@@ -200,6 +200,8 @@ export class QuickAppointmentComponent implements OnInit {
   inactiveRidingTypes: RidingTypeRow[] = [];
 
   bookingMode: BookingMode = 'single';
+  singleIntakeType: 'REGULAR' | 'INTAKE' = 'REGULAR';
+  pendingIntake: { lessonId: string; occurDate: string } | null = null;
   seriesMode: SeriesMode = 'fixed';
   repeatWeeks: number | null = 8;
 
@@ -791,14 +793,57 @@ export class QuickAppointmentComponent implements OnInit {
     }
   }
 
+  dismiss(): void {
+    if (this.loading) return;
+    if (this.pendingIntake) this.saved.emit();
+    this.close.emit();
+  }
+
+  private async finishIntakeBooking(): Promise<void> {
+    const pending = this.pendingIntake;
+    if (!pending) return;
+
+    const { error } = await dbTenant()
+      .from('lesson_occurrence_metadata')
+      .upsert({
+        lesson_id: pending.lessonId,
+        occur_date: pending.occurDate,
+        intake_type: 'INTAKE',
+      }, { onConflict: 'lesson_id,occur_date' });
+
+    if (error) {
+      console.error('Failed to save intake booking metadata', error);
+      throw new Error('השיעור נוצר. לחצי על ״נסי שוב לשמור אינטק״ להשלמת הסימון.');
+    }
+
+    this.pendingIntake = null;
+    this.finishSingleBooking(true);
+  }
+
+  private finishSingleBooking(isIntake: boolean): void {
+    this.saveCompleted = true;
+    this.showSuccess(isIntake ? 'שיעור האינטק נוצר בהצלחה' : 'השיעור הבודד נוצר בהצלחה');
+    this.referralFile = null;
+    this.referralUploadError = null;
+    this.referralUrl = null;
+    this.saved.emit();
+    this.close.emit();
+  }
+
   async save(): Promise<void> {
-    if (this.loading || this.saveCompleted || this.isSlotUnavailable) {
+    if (this.loading || this.saveCompleted || (!this.pendingIntake && this.isSlotUnavailable)) {
       return;
     }
 
     this.loading = true;
 
     try {
+      if (this.pendingIntake) {
+        await this.finishIntakeBooking();
+        return;
+      }
+
+      const isIntake = this.bookingMode === 'single' && this.singleIntakeType === 'INTAKE';
       this.validateCommon();
 
       let referralUrl: string | null = null;
@@ -847,8 +892,9 @@ export class QuickAppointmentComponent implements OnInit {
           throw new Error('לא נמצא סוג שיעור עבור הסלוט');
         }
 
+        const lessonDate = this.date;
         const res = await this.createViaSingleValidation({
-          lessonDate: this.date,
+          lessonDate,
           startTime: this.startTime,
           endTime: this.getCalculatedEndTime(),
           instructorId: this.instructorId,
@@ -864,14 +910,18 @@ export class QuickAppointmentComponent implements OnInit {
         if (!res?.ok) {
           throw new Error(res?.deny_reason || 'לא ניתן ליצור שיעור בודד');
         }
-        this.saveCompleted = true;
+        if (isIntake) {
+          if (!res.lesson_id) {
+            this.saveCompleted = true;
+            this.saved.emit();
+            throw new Error('השיעור נוצר ללא מזהה בתשובת השרת. אפשר לסמן אינטק בהיסטוריית השיעורים של הילד.');
+          }
 
-        this.showSuccess('השיעור הבודד נוצר בהצלחה');
-        this.referralFile = null;
-        this.referralUploadError = null;
-        this.referralUrl = null;
-        this.saved.emit();
-        this.close.emit();
+          this.pendingIntake = { lessonId: res.lesson_id, occurDate: lessonDate };
+          await this.finishIntakeBooking();
+        } else {
+          this.finishSingleBooking(false);
+        }
 
         return;
       }

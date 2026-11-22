@@ -9,7 +9,7 @@ import {
   ViewChild,
   ElementRef,
   inject,
-  
+
 } from '@angular/core';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
@@ -129,7 +129,7 @@ interface ChildDetails {
     MatSelectModule,
     MatListModule,
     MatChipsModule,
-     MatSlideToggleModule, 
+     MatSlideToggleModule,
   ],
 })
 export class NoteComponent implements OnInit, OnChanges {
@@ -195,7 +195,7 @@ get attendanceStatus(): AttendanceStatus {
   @ViewChild('scrollable') scrollable!: ElementRef<HTMLDivElement>;
 
   /* ===================== STATE ===================== */
-  
+
 isInitializing = true;   // ⏳ חסימת אזהרות בזמן טעינה
 
 private dbc = dbTenant();
@@ -244,7 +244,7 @@ lessonDetails: LessonDetails = {
    * - רק אם attendanceStatus === 'present'
    * - מתאפס אחרי addNote()
    */
- 
+
 showCloseWarning: any;
 
   /* ===================== PERMISSIONS ===================== */
@@ -365,7 +365,7 @@ async ngOnChanges(changes: SimpleChanges) {
 }
 
 
-  
+
 
   /* ===================== HELPERS ===================== */
   private isInstructor(): boolean {
@@ -798,10 +798,44 @@ this.presentMarkedNow = false;
   this.recalcPresenceFlags();
 }
 
+private intakeLessonKey: string | null = null;
+
+get isIntakeLesson(): boolean {
+  const lessonId = this.occurrence?.lesson_id;
+  const occurDate = this.getOccurDateForDb();
+  return !!lessonId && !!occurDate &&
+    this.intakeLessonKey === `${lessonId}_${occurDate}`;
+}
+
+private async loadLessonIntakeType(lessonId: string, occurDate: string): Promise<void> {
+  const { data, error } = await this.dbc
+    .from('lesson_occurrence_metadata')
+    .select('intake_type')
+    .eq('lesson_id', lessonId)
+    .eq('occur_date', occurDate)
+    .maybeSingle();
+
+  if (this.occurrence?.lesson_id !== lessonId || this.getOccurDateForDb() !== occurDate) {
+    return;
+  }
+
+  if (error) {
+    console.error('[NOTE] load lesson intake type error', error);
+    return;
+  }
+
+  if (data?.intake_type === 'INTAKE' || data?.intake_type === 'INTAKE_ZERO') {
+    this.intakeLessonKey = `${lessonId}_${occurDate}`;
+  }
+}
+
 async loadLessonDetails() {
   const lessonId = this.occurrence?.lesson_id;
   const occurDate = this.getOccurDateForDb();
+  this.intakeLessonKey = null;
   if (!lessonId || !occurDate) return;
+
+  await this.loadLessonIntakeType(lessonId, occurDate);
 
   /** 1️⃣ נתוני שיעור */
   const { data: lesson, error: lessonError } = await this.dbc
@@ -1091,7 +1125,7 @@ async onBillableChange(newVal: boolean) {
 
   this.lessonDetails.is_makeup_allowed = newVal;
 }
- 
+
 
 
   /* ===================== ATTENDANCE ===================== */
@@ -1100,7 +1134,7 @@ private async saveAttendance(status: AttendanceStatus | null) {
   const occurDate = this.getOccurDateForDb();
   const childId = this.child?.child_uuid;
 
-  
+
 
   if (!lessonId || !occurDate || !childId) {
     console.error('[ATTENDANCE] missing PK', {
@@ -1263,7 +1297,7 @@ getMoveOfficeNote(): string {
   ]
     .filter(Boolean)
     .join(' ');
-    
+
 }
 
 private formatOccurrenceDate(value: any): string {
@@ -1436,7 +1470,7 @@ const { error } = await this.dbc
     child_id: childId,
     occur_date: this.getOccurDateForDb(),
     note: content,
-     category: 'general', 
+     category: 'general',
   }]);
 
 if (error) {
@@ -1505,7 +1539,7 @@ this.recalcPresenceFlags();
   }
 
   /* ===================== CLOSE / WARNINGS ===================== */
- 
+
 
 private canCloseNow(): boolean {
   // ✅ מזכירה / מנהל / אדמין / הורה – תמיד יכולים לסגור

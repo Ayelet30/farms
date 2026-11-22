@@ -1,6 +1,6 @@
-<div class="qa-backdrop" (click)="close.emit()">
+<div class="qa-backdrop" (click)="dismiss()">
   <div class="qa-modal" dir="rtl" (click)="$event.stopPropagation()">
-    <button type="button" class="qa-close" (click)="close.emit()">×</button>
+    <button type="button" class="qa-close" (click)="dismiss()">×</button>
 
     <div class="qa-header">
       <h3>זימון מהיר</h3>
@@ -167,6 +167,15 @@
             </select>
           </div>
 
+          <div class="qa-field" *ngIf="bookingMode === 'single' && !matchingPrefill">
+            <label for="quick-single-lesson-type">סוג שיעור בודד</label>
+            <select id="quick-single-lesson-type" [(ngModel)]="singleIntakeType"
+                [disabled]="loading || !!pendingIntake || saveCompleted">
+              <option value="REGULAR">רגיל</option>
+              <option value="INTAKE">אינטק</option>
+            </select>
+          </div>
+
           <div class="qa-field" *ngIf="bookingMode === 'series'">
             <label>סוג סדרה</label>
             <select [disabled]="!!matchingPrefill" [(ngModel)]="seriesMode">
@@ -319,14 +328,18 @@
         </table>
       </div>
 
+      <p class="qa-error" role="status" *ngIf="pendingIntake && !loading">
+        השיעור כבר נוצר. אפשר לנסות שוב לשמור את סימון האינטק.
+      </p>
+
       <div class="qa-actions">
-        <button type="button" class="secondary" (click)="close.emit()" [disabled]="loading">
-          ביטול
+        <button type="button" class="secondary" (click)="dismiss()" [disabled]="loading">
+          {{ pendingIntake || saveCompleted ? 'סגירה' : 'ביטול' }}
         </button>
 
         <button type="button" class="primary" (click)="save()"
-          [disabled]="loading || saveCompleted || !canEditAppointment">
-          {{ loading ? 'שומר...' : 'שמור זימון' }}
+          [disabled]="loading || saveCompleted || (!pendingIntake && !canEditAppointment)">
+          {{ loading ? 'שומר...' : (pendingIntake ? 'נסי שוב לשמור אינטק' : 'שמור זימון') }}
         </button>
       </div>
     </div>

@@ -249,7 +249,7 @@ export class SecretaryChildrenComponent implements OnInit {
     lessonFrom: '',
     lessonTo: '',
 
-    instructorId: 'all',
+    instructorIds: null as string[] | null,
     lessonType: 'all',
     lessonDay: 'all',
 
@@ -288,6 +288,7 @@ export class SecretaryChildrenComponent implements OnInit {
 
   lessonMetaByChild: Record<string, {
     instructorIds: string[];
+    activeSeriesInstructorIds: string[];
     lessonTypes: string[];
     days: string[];
     hasActiveSeries: boolean;
@@ -414,7 +415,6 @@ export class SecretaryChildrenComponent implements OnInit {
       await this.loadFundingSources();
       await this.loadPaymentPlanOptions();
       await this.loadChildren();
-      await this.loadFilterLookups();
       this.loadSavedFilters();
       const childId = this.route.snapshot.queryParamMap.get('childId');
       if (childId) {
@@ -1120,29 +1120,49 @@ export class SecretaryChildrenComponent implements OnInit {
     try {
       const db = await this.dbc();
 
-      const { data, error } = await db
-        .from('children')
-        .select(`
-          child_uuid,
-          first_name,
-          last_name,
-          parent_uid,
-          gov_id,
-          birth_date,
-          gender,
-          funding_source_id,
-          status,
-          created_at,
-          updated_at,deletion_requested_at,
-scheduled_deletion_at,deletion_note
-        `)
-        .order('first_name', { ascending: true })
-        .order('last_name', { ascending: true });
+      const children: ChildRow[] = [];
+      let offset = 0;
 
-      if (error) throw error;
+      while (true) {
+        const { data, error } = await db
+          .from('children')
+          .select(`
+            child_uuid,
+            first_name,
+            last_name,
+            parent_uid,
+            gov_id,
+            birth_date,
+            gender,
+            funding_source_id,
+            status,
+            created_at,
+            updated_at,
+            deletion_requested_at,
+            scheduled_deletion_at,
+            deletion_note
+          `)
+          .order('first_name', { ascending: true })
+          .order('last_name', { ascending: true })
+          .order('child_uuid', { ascending: true })
+          .range(offset, offset + 99);
 
-      this.children = (data ?? []) as ChildRow[];
+        if (error) throw error;
+
+        const page = (data ?? []) as ChildRow[];
+        children.push(...page);
+        if (page.length < 100) break;
+        offset += page.length;
+      }
+
+      this.children = children;
       await this.loadParentsForChildren();
+      try {
+        await this.loadFilterLookups();
+      } catch (lookupError) {
+        this.error = 'טעינת נתוני הסינון נכשלה. יש לרענן את הדף.';
+        console.error(lookupError);
+      }
       this.updateStats();
     } catch (e: any) {
       this.error = e?.message ?? 'Failed to fetch children.';
@@ -1642,10 +1662,16 @@ scheduled_deletion_at,deletion_note
       });
     }
 
-    if (f.instructorId !== 'all') {
-      rows = rows.filter((c: any) =>
-        this.lessonMetaByChild[c.child_uuid]?.instructorIds.includes(f.instructorId)
-      );
+    if (f.instructorIds !== null) {
+      const selectedIds = new Set(f.instructorIds);
+      rows = rows.filter((c: any) => {
+        const meta = this.lessonMetaByChild[c.child_uuid];
+        const instructorIds = f.series === 'active'
+          ? meta?.activeSeriesInstructorIds
+          : meta?.instructorIds;
+
+        return instructorIds?.some(id => selectedIds.has(id)) ?? false;
+      });
     }
 
     if (f.lessonType !== 'all') {
@@ -1816,7 +1842,15 @@ scheduled_deletion_at,deletion_note
   }
 
   applySavedFilter(item: SavedChildrenFilter): void {
-    this.advancedFilters = structuredClone(item.filters);
+    const { instructorId, instructorIds, ...savedFilters } = structuredClone(item.filters);
+    this.advancedFilters = {
+      ...savedFilters,
+      instructorIds: Array.isArray(instructorIds)
+        ? instructorIds.map(String)
+        : typeof instructorId === 'string' && instructorId !== 'all' && instructorId
+          ? [instructorId]
+          : null,
+    };
     this.statusFilter = item.statusFilter;
     this.parentFilter = item.parentFilter;
     this.onFiltersChanged();
@@ -1825,6 +1859,27 @@ scheduled_deletion_at,deletion_note
   deleteSavedFilter(index: number): void {
     this.savedFilters.splice(index, 1);
     localStorage.setItem(this.FILTERS_STORAGE_KEY, JSON.stringify(this.savedFilters));
+  }
+
+  selectAllInstructors(): void {
+    this.advancedFilters.instructorIds = this.instructors.map(instructor => instructor.id_number);
+    this.onFiltersChanged();
+  }
+
+  clearInstructorFilter(): void {
+    this.advancedFilters.instructorIds = null;
+    this.onFiltersChanged();
+  }
+
+  toggleInstructorFilter(id: string): void {
+    const selected = new Set(this.advancedFilters.instructorIds ?? []);
+    if (selected.has(id)) {
+      selected.delete(id);
+    } else {
+      selected.add(id);
+    }
+    this.advancedFilters.instructorIds = [...selected];
+    this.onFiltersChanged();
   }
 
   onFiltersChanged(): void {
@@ -1856,7 +1911,7 @@ scheduled_deletion_at,deletion_note
       lessonFrom: '',
       lessonTo: '',
 
-      instructorId: 'all',
+      instructorIds: null,
       lessonType: 'all',
       lessonDay: 'all',
 
@@ -1911,10 +1966,19 @@ scheduled_deletion_at,deletion_note
       });
     }
 
-    if (f.instructorId !== 'all') {
+    if (f.instructorIds !== null) {
+      const [firstId] = f.instructorIds;
+      const count = f.instructorIds.length;
+      const label = count === 1
+        ? 'מדריך: ' + this.getInstructorName(firstId)
+        : 'מדריכים שנבחרו: ' + count;
+      chips.push({ label, clear: () => f.instructorIds = null });
+    }
+
+    if (f.series !== 'all') {
       chips.push({
-        label: 'מדריך: ' + this.getInstructorName(f.instructorId),
-        clear: () => f.instructorId = 'all',
+        label: f.series === 'active' ? 'יש סדרה פעילה' : 'אין סדרה פעילה',
+        clear: () => f.series = 'all',
       });
     }
 
@@ -3148,7 +3212,11 @@ scheduled_deletion_at,deletion_note
       .map((c: any) => c.child_uuid)
       .filter(Boolean);
 
-    if (!childIds.length) return;
+    if (!childIds.length) {
+      this.lessonMetaByChild = {};
+      this.lessonTypes = [];
+      return;
+    }
 
     const { data: instructorsData, error: instructorsError } = await db
       .from('instructors')
@@ -3161,6 +3229,7 @@ scheduled_deletion_at,deletion_note
     } else {
       this.instructors = (instructorsData ?? []).map((i: any) => ({
         ...i,
+        id_number: String(i.id_number),
         name: `${i.first_name ?? ''} ${i.last_name ?? ''}`.trim(),
       }));
     }
@@ -3240,6 +3309,12 @@ scheduled_deletion_at,deletion_note
       }
     }
 
+    await this.loadLessonFilterMetadata();
+  }
+
+  private async loadLessonFilterMetadata(): Promise<void> {
+    const db = await this.dbc();
+    const childIds = this.children.map(child => child.child_uuid).filter(Boolean);
     const lessonsData: any[] = [];
 
     for (let i = 0; i < childIds.length; i += 100) {
@@ -3282,6 +3357,7 @@ scheduled_deletion_at,deletion_note
 
     this.lessonMetaByChild = {};
     const typeSet = new Set<string>();
+    const today = this.getTodayIsoDate();
 
     for (const row of lessonsData ?? []) {
       const r: any = row;
@@ -3291,6 +3367,7 @@ scheduled_deletion_at,deletion_note
       if (!this.lessonMetaByChild[cid]) {
         this.lessonMetaByChild[cid] = {
           instructorIds: [],
+          activeSeriesInstructorIds: [],
           lessonTypes: [],
           days: [],
           hasActiveSeries: false,
@@ -3303,8 +3380,10 @@ scheduled_deletion_at,deletion_note
 
       const meta = this.lessonMetaByChild[cid];
 
-      if (r.instructor_id && !meta.instructorIds.includes(r.instructor_id)) {
-        meta.instructorIds.push(r.instructor_id);
+      const instructorId = String(r.instructor_id ?? '');
+
+      if (instructorId && !meta.instructorIds.includes(instructorId)) {
+        meta.instructorIds.push(instructorId);
       }
 
       if (r.lesson_type) {
@@ -3316,18 +3395,19 @@ scheduled_deletion_at,deletion_note
         meta.days.push(r.day_of_week);
       }
 
-      const today = this.getTodayIsoDate();
-
       const status = String(r.status ?? '').trim().toLowerCase();
       const lessonType = String(r.lesson_type ?? '').trim();
 
       const isSeries = ['סידרה', 'סדרה', 'SERIES']
         .includes(lessonType.toUpperCase());
 
-      const isApproved = ['active', 'approved', 'אושר']
+      const isApproved = ['active', 'approved', 'אושר', 'מאושר']
         .includes(status);
 
-      const startDate = String(r.anchor_week_start ?? '').slice(0, 10);
+      const startDate = this.getSeriesActualStartDateIso({
+        anchorWeekStart: r.anchor_week_start,
+        dayOfWeek: r.day_of_week,
+      });
       const endDate = String(r.series_end_date ?? '').slice(0, 10);
 
       const isActiveSeries =
@@ -3338,6 +3418,10 @@ scheduled_deletion_at,deletion_note
 
       if (isActiveSeries) {
         meta.hasActiveSeries = true;
+
+        if (instructorId && !meta.activeSeriesInstructorIds.includes(instructorId)) {
+          meta.activeSeriesInstructorIds.push(instructorId);
+        }
 
         const referrals: SeriesReferral[] =
           Array.isArray(r.payment_docs_history)
@@ -3393,25 +3477,6 @@ scheduled_deletion_at,deletion_note
     }
 
     this.lessonTypes = Array.from(typeSet).sort();
-
-    console.log('בדיקת סינון אינטק', {
-      filters: { ...this.advancedFilters },
-      statusFilter: this.statusFilter,
-      loadedChildren: this.children.length,
-      childrenWithIntake: Object.values(this.intakeByChild)
-        .filter(Boolean).length,
-      displayedChildren: this.filteredChildren.length,
-    });
-
-    console.table(
-      this.children
-        .filter(child => this.intakeByChild[child.child_uuid])
-        .map(child => ({
-          name: `${child.first_name ?? ''} ${child.last_name ?? ''}`,
-          status: child.status,
-          active: this.isChildActive(child),
-        }))
-    );
   }
 
   private isIntakeDocumentName(value: unknown): boolean {
@@ -3441,7 +3506,9 @@ scheduled_deletion_at,deletion_note
     };
   }
 
-  private getSeriesActualStartDateIso(row: SeriesDocRow): string | null {
+  private getSeriesActualStartDateIso(
+    row: Pick<SeriesDocRow, 'anchorWeekStart' | 'dayOfWeek'>
+  ): string | null {
     if (!row.anchorWeekStart) return null;
 
     const dayOffset = row.dayOfWeek
@@ -3529,6 +3596,14 @@ scheduled_deletion_at,deletion_note
 
       if (childId) {
         await this.loadChildSeriesDocs(childId);
+      }
+
+      try {
+        await this.loadLessonFilterMetadata();
+        this.updateStats();
+      } catch (refreshError) {
+        console.error('Failed to refresh lesson filters:', refreshError);
+        this.error = 'הסדרה עודכנה. יש לרענן את הדף כדי לעדכן את סינון הסדרות.';
       }
 
       await this.matchingNavigation.offerSearch(

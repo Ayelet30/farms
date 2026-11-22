@@ -1,14 +1,14 @@
 <div class="note-overlay" (click)="onBackdropClick($event)">
-  <mat-card class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="'כרטיסיה - ' + (childName || '')"
+  <mat-card class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="(isIntakeLesson ? 'אינטק - ' : 'כרטיסיה - ') + (childName || '')"
     (click)="$event.stopPropagation()">
 
     <!-- HEADER (sticky) -->
     <div class="sheet-header">
       <div class="header-main">
-        <mat-icon class="avatar">person</mat-icon>
+        <mat-icon class="avatar" aria-hidden="true">{{ isIntakeLesson ? 'assignment_ind' : 'person' }}</mat-icon>
 
         <div class="header-text">
-          <div class="child-name">{{ childName }}</div>
+          <div class="child-name"><span *ngIf="isIntakeLesson">אינטק · </span>{{ childName }}</div>
 
           <div class="lesson-subline" *ngIf="occurrence">
             <span class="sub-pill">
@@ -204,7 +204,7 @@
           <div class="meta-grid">
             <div class="meta">
               <span class="k">סוג שיעור</span>
-              <span class="v">{{ lessonDetails.lesson_type || '—' }}</span>
+              <span class="v">{{ isIntakeLesson ? 'אינטק' : (lessonDetails.lesson_type || '—') }}</span>
             </div>
 
 
