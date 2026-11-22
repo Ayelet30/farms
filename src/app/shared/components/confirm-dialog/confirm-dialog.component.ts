@@ -16,6 +16,35 @@ import { MatButtonModule } from '@angular/material/button';
 
       <pre class="msg">{{ data.message }}</pre>
 
+      <div
+        *ngIf="data.queuePrecedence?.length"
+        class="queue-precedence-list"
+        role="list"
+        aria-label="ילדים שקודמים בתור">
+
+        <div
+          *ngFor="let child of data.queuePrecedence"
+          class="queue-precedence-child"
+          role="listitem">
+
+          <div class="queue-precedence-child-info">
+            <strong>{{ child.childName }}</strong>
+
+            <span class="queue-precedence-reason">
+              {{ child.reason === 'higher_priority'
+                ? 'עדיפות גבוהה יותר'
+                : 'אותה עדיפות, מיקום מוקדם יותר' }}
+            </span>
+          </div>
+
+          <div class="queue-precedence-child-position">
+            <span>עדיפות {{ getPriorityName(child.priority) }}</span>
+            <strong>מקום {{ child.queuePosition }}</strong>
+          </div>
+
+        </div>
+      </div>
+
       <!-- מיקומים בתור - רק כאשר קיימים נתוני דירוג -->
       <div *ngIf="data.queuePosition as queue" class="queue-positions">
 
@@ -197,6 +226,72 @@ import { MatButtonModule } from '@angular/material/button';
     /* =====================================
        מיקומים בתור
        ===================================== */
+
+    .queue-precedence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: min(270px, 35vh);
+      overflow-y: auto;
+      padding: 4px;
+      margin: 0 0 16px;
+    }
+
+    .queue-precedence-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      background: transparent;
+      border: 1px solid #a6ae8b;
+      border-radius: 12px;
+    }
+
+    .queue-precedence-child-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .queue-precedence-child-info > strong {
+      color: #303d29;
+      font-size: 14px;
+    }
+
+    .queue-precedence-reason {
+      color: #78816e;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .queue-precedence-child-position {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+      color: #647345;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .queue-precedence-child-position strong {
+      padding: 4px 0px;
+      border-radius: 8px;
+      background: transparent;
+      color: #40552b;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ui-dialog-question {
+      margin: 12px 0 18px;
+      text-align: center;
+      font-weight: 700;
+      line-height: 1.6;
+    }
 
     .queue-positions {
       display: grid;

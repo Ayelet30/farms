@@ -137,6 +137,22 @@
   font-size: 0.8rem;
 }
 
+.matching-card-date {
+  white-space: nowrap;
+}
+
+.matching-card-details-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.matching-card-details-row .matching-expired {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
 .matching-slot-kind {
   border-radius: 999px;
   padding: 4px 8px;
@@ -373,4 +389,33 @@
 
 .matching-booking-btn {
   margin-inline-start: auto;
+}
+
+.booking-spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-left-color: transparent;
+  border-radius: 50%;
+  animation: booking-spin 0.7s linear infinite;
+}
+
+@keyframes booking-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.matching-booking-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.matching-booking-btn:disabled {
+  cursor: wait;
+  opacity: 0.8;
 }

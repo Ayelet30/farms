@@ -76,56 +76,56 @@ export class MatchingService {
 
   private readonly farmTimezone = signal('Asia/Jerusalem');
 
-private readonly clock = toSignal(
-  timer(0, 5000).pipe(map(() => Date.now())),
-  { initialValue: Date.now() }
-);
-
-private readonly farmDateFormatter = computed(() =>
-  new Intl.DateTimeFormat('en-GB', {
-    timeZone: this.farmTimezone(),
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23'
-  })
-);
-
-private readonly currentFarmDateTime = computed(() => {
-  const parts = Object.fromEntries(
-    this.farmDateFormatter().formatToParts(this.clock())
-      .map(part => [part.type, part.value])
+  private readonly clock = toSignal(
+    timer(0, 5000).pipe(map(() => Date.now())),
+    { initialValue: Date.now() }
   );
 
-  return `${parts['year']}-${parts['month']}-${parts['day']}` +
-    `T${parts['hour']}:${parts['minute']}:${parts['second']}`;
-});
+  private readonly farmDateFormatter = computed(() =>
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: this.farmTimezone(),
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    })
+  );
 
-async loadFarmTimezone(): Promise<void> {
-  await ensureTenantContextReady();
+  private readonly currentFarmDateTime = computed(() => {
+    const parts = Object.fromEntries(
+      this.farmDateFormatter().formatToParts(this.clock())
+        .map(part => [part.type, part.value])
+    );
 
-  const { data, error } = await dbTenant()
-    .from('farm_settings')
-    .select('timezone')
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    return `${parts['year']}-${parts['month']}-${parts['day']}` +
+      `T${parts['hour']}:${parts['minute']}:${parts['second']}`;
+  });
 
-  if (error) throw error;
+  async loadFarmTimezone(): Promise<void> {
+    await ensureTenantContextReady();
 
-  this.farmTimezone.set(data?.timezone?.trim() || 'Asia/Jerusalem');
-}
+    const { data, error } = await dbTenant()
+      .from('farm_settings')
+      .select('timezone')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-isExpired(startDate: string, startTime: string): boolean {
-  const time = startTime.length === 5
-    ? `${startTime}:00`
-    : startTime.slice(0, 8);
+    if (error) throw error;
 
-  return `${startDate}T${time}` <= this.currentFarmDateTime();
-}
+    this.farmTimezone.set(data?.timezone?.trim() || 'Asia/Jerusalem');
+  }
+
+  isExpired(startDate: string, startTime: string): boolean {
+    const time = startTime.length === 5
+      ? `${startTime}:00`
+      : startTime.slice(0, 8);
+
+    return `${startDate}T${time}` <= this.currentFarmDateTime();
+  }
 
   async searchWeeklyMatches(
     fromDate: string,
@@ -156,6 +156,23 @@ isExpired(startDate: string, startTime: string): boolean {
     if (error) throw error;
 
     return data as SavedMatchingRun | null;
+  }
+
+  async isRunStale(runId: string): Promise<boolean> {
+    await ensureTenantContextReady();
+
+    const { data, error } = await dbTenant().rpc(
+      'matching_get_run_freshness',
+      { p_run_id: runId }
+    );
+
+    if (error) throw error;
+
+    if (typeof data?.is_stale !== 'boolean') {
+      throw new Error('לא התקבל סטטוס עדכניות תקין מהשרת.');
+    }
+
+    return data.is_stale;
   }
 
   async searchAndSaveRun(): Promise<SavedMatchingRun> {

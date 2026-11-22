@@ -8,10 +8,9 @@ import {
   inject,
   EventEmitter,
   Output,
-  signal,
-  HostListener
+  signal
 } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { MatchingBookingService } from '../../../services/matching-booking.service';
 import { CommonModule } from '@angular/common';
 import {
@@ -56,11 +55,13 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private readonly ui = inject(UiDialogService);
   private readonly matchingBooking = inject(MatchingBookingService);
   private bookingSubscription: Subscription | null = null;
+  readonly bookingCandidateId = signal<string | null>(null);
 
 
 
   private searchSequence = 0;
   private searchPending = false;
+  private hasLoadedRun = false;
 
   readonly loading = signal(false);
   readonly searched = signal(false);
@@ -75,6 +76,12 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   readonly lastRunAt = signal<string | null>(null);
   readonly searching = signal(false);
   readonly showLoadingPanel = signal(false);
+
+  readonly runId = signal<string | null>(null);
+  readonly isRunStale = signal(false);
+  readonly checkingFreshness = signal(false);
+
+  private freshnessSequence = 0;
 
   readonly slots = computed<MatchingSlot[]>(() => {
     const grouped = new Map<string, MatchingSlot>();
@@ -184,12 +191,58 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
   );
 
+  async checkRunFreshness(): Promise<boolean> {
+    const runId = this.runId();
+
+    if (!runId) {
+      return false;
+    }
+
+    const sequence = ++this.freshnessSequence;
+    this.checkingFreshness.set(true);
+
+    try {
+      const stale = await this.matchingService.isRunStale(runId);
+
+      if (sequence === this.freshnessSequence && this.runId() === runId) {
+        this.isRunStale.set(stale);
+      }
+
+      return stale;
+    } catch (error) {
+      console.error('Matching freshness check failed:', error);
+
+      // כשאי אפשר לוודא שהתוצאות מעודכנות,
+      // לא נאפשר שיבוץ על בסיסן.
+      if (sequence === this.freshnessSequence) {
+        this.isRunStale.set(true);
+      }
+
+      return true;
+    } finally {
+      if (sequence === this.freshnessSequence) {
+        this.checkingFreshness.set(false);
+      }
+    }
+  }
 
   async openMatchingBooking(candidate: WeeklyMatchingCandidate): Promise<void> {
     const slot = this.selectedSlot();
 
-    if (!slot?.candidates.includes(candidate) ||
-      (this.bookingSubscription && !this.bookingSubscription.closed)) {
+    if (
+      !slot?.candidates.includes(candidate) ||
+      this.loading() ||
+      this.searching() ||
+      this.checkingFreshness() ||
+      this.isRunStale() ||
+      (this.bookingSubscription && !this.bookingSubscription.closed)
+    ) {
+      return;
+    }
+
+    const isStale = await this.checkRunFreshness();
+
+    if (isStale || this.runId() === null) {
       return;
     }
 
@@ -211,10 +264,14 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       return;
     }
 
+    this.bookingCandidateId.set(candidate.request_id);
+
     this.bookingSubscription = this.matchingBooking.open(
       candidate,
       request.child_uuid,
       this.instructorName(candidate.instructor_id)
+    ).pipe(
+      finalize(() => this.bookingCandidateId.set(null))
     ).subscribe({
       next: saved => {
         if (!saved) return;
@@ -230,7 +287,10 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         void this.search();
       },
       error: () => {
-        void this.ui.alert('לא ניתן היה לפתוח את חלון השיבוץ.', 'פתיחת שיבוץ');
+        void this.ui.alert(
+          'לא ניתן היה לפתוח את חלון השיבוץ.',
+          'פתיחת שיבוץ'
+        );
       }
     });
   }
@@ -255,30 +315,23 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     this.childSearchText.set('');
   }
 
-  @HostListener('window:focus')
-reloadLatestRunOnFocus(): void {
-  if (this.active && !this.loading() && !this.searching()) {
-    void this.loadRun(false);
-  }
-}
-
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['internalEntries']) {
-  const pausedRequestIds = new Set(
-    this.internalEntries
-      .filter(entry => entry.status === 'paused')
-      .map(entry => entry.id)
-  );
+      const pausedRequestIds = new Set(
+        this.internalEntries
+          .filter(entry => entry.status === 'paused')
+          .map(entry => entry.id)
+      );
 
-  if (pausedRequestIds.size > 0) {
-    this.results.update(results =>
-      results.filter(candidate =>
-        candidate.request_source !== 'internal' ||
-        !pausedRequestIds.has(candidate.request_id)
-      )
-    );
-  }
-}
+      if (pausedRequestIds.size > 0) {
+        this.results.update(results =>
+          results.filter(candidate =>
+            candidate.request_source !== 'internal' ||
+            !pausedRequestIds.has(candidate.request_id)
+          )
+        );
+      }
+    }
     if (
       changes['internalEntries'] ||
       changes['externalEntries'] ||
@@ -289,32 +342,34 @@ reloadLatestRunOnFocus(): void {
       this.bookingListsRevision.update(revision => revision + 1);
     }
     if (changes['active']?.previousValue === true && !this.active) {
-      this.clearFilters();
-      this.closeSlot();
       return;
     }
     if (changes['searchVersion'] && this.searchVersion > 0) {
-  void this.search(true);
-  return;
-}
+      void this.search(true);
+      return;
+    }
 
     if (changes['active'] && this.active && !this.searching()) {
-      void this.loadRun(false);
+      if (!this.hasLoadedRun) {
+        void this.loadRun(false);
+      } else {
+        void this.checkRunFreshness();
+      }
     }
   }
 
   async search(queueIfBusy = false): Promise<void> {
-  if (this.searching()) {
-    if (queueIfBusy) this.searchPending = true;
-    return;
-  }
+    if (this.searching()) {
+      if (queueIfBusy) this.searchPending = true;
+      return;
+    }
 
-  do {
-    this.searchPending = false;
-    this.closeSlot();
-    await this.loadRun(true);
-  } while (this.searchPending);
-}
+    do {
+      this.searchPending = false;
+      this.closeSlot();
+      await this.loadRun(true);
+    } while (this.searchPending);
+  }
 
   private async loadRun(runNewSearch: boolean): Promise<void> {
     const sequence = ++this.searchSequence;
@@ -344,6 +399,11 @@ reloadLatestRunOnFocus(): void {
       this.results.set(run?.candidates ?? []);
       this.lastRunAt.set(run?.completed_at ?? null);
       this.searched.set(run !== null);
+      this.hasLoadedRun = true;
+
+      this.runId.set(run?.id ?? null);
+      this.isRunStale.set(run !== null);
+      void this.checkRunFreshness();
 
       if (this.expandedSlotKey() && !this.selectedSlot()) {
         this.closeSlot();
@@ -404,8 +464,8 @@ reloadLatestRunOnFocus(): void {
   }
 
   isExpired(startDate: string, startTime: string): boolean {
-  return this.matchingService.isExpired(startDate, startTime);
-}
+    return this.matchingService.isExpired(startDate, startTime);
+  }
 
   dayName(day: number): string {
     return ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][day] ?? String(day);

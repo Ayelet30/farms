@@ -22,6 +22,7 @@ export interface RequestMatchingDialogData {
 })
 export class RequestMatchingDialogComponent implements OnInit {
     @Input({ required: true }) data!: RequestMatchingDialogData;
+    @Input() bookingChecking = false;
     @Output() readonly closed = new EventEmitter<void>();
     @Output() readonly bookingRequested = new EventEmitter<{
         candidate: WeeklyMatchingCandidate;
@@ -32,6 +33,8 @@ export class RequestMatchingDialogComponent implements OnInit {
     readonly run = signal<SavedRequestMatchingRun | null>(null);
     readonly selectedCandidate = signal<WeeklyMatchingCandidate | null>(null);
     readonly loading = signal(false);
+    readonly searching = signal(false);
+    readonly checkingSavedRun = signal(false);
     readonly error = signal<string | null>(null);
 
     ngOnInit(): void {
@@ -42,13 +45,22 @@ export class RequestMatchingDialogComponent implements OnInit {
         if (this.loading()) return;
 
         this.loading.set(true);
+        this.searching.set(searchAgain);
+        this.checkingSavedRun.set(!searchAgain);
         this.error.set(null);
 
         try {
             await this.matchingService.loadFarmTimezone();
+
             const savedRun = searchAgain
                 ? null
                 : await this.matchingService.loadLatestRequestRun(this.data.requestId);
+
+            this.checkingSavedRun.set(false);
+
+            if (!savedRun) {
+                this.searching.set(true);
+            }
 
             const run = savedRun
                 ?? await this.matchingService.searchAndSaveRequestRun(this.data.requestId);
@@ -67,13 +79,16 @@ export class RequestMatchingDialogComponent implements OnInit {
                     : 'לא ניתן לטעון את ההתאמות. אפשר לנסות שוב.'
             );
         } finally {
+            this.checkingSavedRun.set(false);
+            this.searching.set(false);
             this.loading.set(false);
         }
     }
 
+
     isExpired(startDate: string, startTime: string): boolean {
-  return this.matchingService.isExpired(startDate, startTime);
-}
+        return this.matchingService.isExpired(startDate, startTime);
+    }
 
     dayName(day: number): string {
         return ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][day]

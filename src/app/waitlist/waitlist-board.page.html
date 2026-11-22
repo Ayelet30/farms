@@ -1488,10 +1488,10 @@
      WAITLIST - EXISTING SHARED DIALOG
      ===================================== -->
 
-  <app-waiting-list-dialog *ngIf="showAddWaitlistDialog() && selectedWaitlistChild() as child" [searchMatchesAfterCreate]="searchMatchesAfterCreate"
-    [childId]="child.child_uuid" [parentUid]="child.parent_uid" [childName]="getFarmChildName(child)"
-    [childAge]="getFarmChildAge(child.birth_date)" [instructors]="waitlistInstructors" (saved)="onBoardWaitlistSaved()"
-    (closed)="closeBoardWaitlistDialog()">
+  <app-waiting-list-dialog *ngIf="showAddWaitlistDialog() && selectedWaitlistChild() as child"
+    [searchMatchesAfterCreate]="searchMatchesAfterCreate" [childId]="child.child_uuid" [parentUid]="child.parent_uid"
+    [childName]="getFarmChildName(child)" [childAge]="getFarmChildAge(child.birth_date)"
+    [instructors]="waitlistInstructors" (saved)="onBoardWaitlistSaved()" (closed)="closeBoardWaitlistDialog()">
 
   </app-waiting-list-dialog>
 
@@ -1506,18 +1506,15 @@
     [instructors]="waitlistInstructors" (saved)="onEditWaitlistSaved()" (closed)="closeEditWaitlistDialog()">
   </app-waiting-list-dialog>
 
-  <div *ngIf="requestMatchingDialog() as matchingData" class="wl-picker-backdrop" [class.wl-booking-flow-open]="requestMatchingBookingOpen()"
-    [attr.inert]="requestMatchingBookingOpen() ? '' : null" (click)="closeRequestMatching()">
-
-    <div class="wl-picker-modal wl-request-matching-modal" role="dialog" aria-modal="true"
-      aria-labelledby="request-matching-title" [cdkTrapFocus]="!requestMatchingBookingOpen()"
-      [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()"
-      (keydown.escape)="$event.stopPropagation(); closeRequestMatching()">
-
-      <app-request-matching-dialog [data]="matchingData" (closed)="closeRequestMatching()"
-        (bookingRequested)="openRequestMatchingBooking($event)">
-      </app-request-matching-dialog>
-    </div>
-</div>
+  <ng-container *ngIf="requestMatchingDialog() as matchingData">
+  <app-request-matching-dialog-host
+    *ngIf="matchingRequestEntry() as entry"
+    [data]="matchingData"
+    [childId]="entry.child_uuid"
+    (closed)="closeRequestMatching()"
+    (bookingSaved)="onRequestMatchingBookingSaved(matchingData.requestId)"
+    (bookingStateChanged)="requestMatchingBookingOpen.set($event)">
+  </app-request-matching-dialog-host>
+</ng-container>
 
 </div>

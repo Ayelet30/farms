@@ -1,5 +1,16 @@
 <section class="matching-page" dir="rtl">
 
+  <div *ngIf="searched() && isRunStale()" class="matching-state matching-stale-warning"
+    role="alert">
+    <strong>ההתאמות אינן מעודכנות — צפייה בלבד</strong>
+
+    <p>
+      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון.
+      ניתן להמשיך לעיין בתוצאות, אך כדי לבצע שיבוצים
+      יש להריץ חיפוש התאמות מחדש.
+    </p>
+  </div>
+
   <div *ngIf="showLoadingPanel()" class="matching-loading" role="status" aria-live="polite">
     <div class="matching-hourglass" aria-hidden="true">⌛</div>
     <strong>
@@ -35,7 +46,7 @@
           </label>
           <label class="matching-filter-field">
             <span>חיפוש ילד/ה</span>
-            <input type="search" placeholder="חיפוש לפי שם" [value]="childSearchText()"
+            <input type="search" placeholder="חיפוש לפי שם הילד/ה" [value]="childSearchText()"
               (input)="childSearchText.set($any($event.target).value)" />
           </label>
 
@@ -83,20 +94,25 @@
             <span class="slot-kind" [class.is-existing]="slot.slotKind === 'existing_group'">
               {{ slot.slotKind === 'existing_group' ? 'קבוצה קיימת' : 'סדרה חדשה' }}
             </span>
-            <span class="slot-card-date">החל מ־{{ dateLabel(slot.firstDate) }}</span>
-            <span *ngIf="isExpired(slot.firstDate, slot.startTime)" class="matching-expired">
-              פג תוקף
+            <span class="slot-card-date">
+              החל מ־{{ dateLabel(slot.firstDate) }}
             </span>
           </div>
           <strong class="slot-card-time">
             יום {{ dayName(slot.dayOfWeek) }} ·
             <bdi dir="ltr">{{ shortTime(slot.startTime) }}–{{ shortTime(slot.endTime) }}</bdi>
           </strong>
-          <span class="slot-card-meta">
-            {{ instructorName(slot.instructorId) }}
-            <span aria-hidden="true"> · </span>
-            {{ slot.ridingType }}
-          </span>
+          <div class="slot-card-meta">
+            <span>
+              {{ instructorName(slot.instructorId) }}
+              <span aria-hidden="true"> · </span>
+              {{ slot.ridingType }}
+            </span>
+
+            <span *ngIf="isExpired(slot.firstDate, slot.startTime)" class="matching-expired">
+              פג תוקף
+            </span>
+          </div>
           <div class="slot-card-bottom">
             <span class="slot-child-count">{{ slot.candidates.length }} ילדים מתאימים</span>
             <span class="slot-warning-count" *ngIf="slotWarningCount(slot) > 0">
@@ -165,10 +181,24 @@
                 {{ candidate.warning_weeks }} שבועות עם אזהרה
               </div>
 
-              <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time)" type="button"
-                class="matching-booking-btn" (click)="openMatchingBooking(candidate)">
-                שיבוץ
+              <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time) &&!isRunStale()"
+                type="button" class="matching-booking-btn"
+                [disabled]="bookingCandidateId() !== null ||checkingFreshness() || runId() === null || loading() || searching()"
+                (click)="openMatchingBooking(candidate)">
+
+                <span *ngIf="bookingCandidateId() === candidate.request_id" class="booking-spinner" aria-hidden="true">
+                </span>
+
+                {{ bookingCandidateId() === candidate.request_id
+                ? 'בודקים התאמה…'
+                : 'שיבוץ' }}
               </button>
+              <span *ngIf="
+    !isExpired(candidate.series_start_date, candidate.start_time) &&
+    isRunStale()
+  " class="matching-expired" title="יש להריץ חיפוש התאמות מחדש לפני השיבוץ">
+                נדרש רענון
+              </span>
 
               <span *ngIf="isExpired(candidate.series_start_date, candidate.start_time)" class="matching-expired">
                 פג תוקף

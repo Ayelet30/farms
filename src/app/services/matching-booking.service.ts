@@ -167,22 +167,29 @@ export class MatchingBookingService {
             reason: 'higher_priority' | 'earlier_position';
         }[];
 
-        if (earlierChildren.length === 0) return true;
+        console.log('QUEUE PRIORITY CHECK', {
+  selectedRequestId: candidate.request_id,
+  slotDate: candidate.series_start_date,
+  slotStartTime: candidate.start_time,
+  slotEndTime: candidate.end_time,
+  instructorId: candidate.instructor_id,
+  ridingTypeId: candidate.riding_type_id,
+  slotKind: candidate.initial_slot_kind,
+  earlierChildren
+});
 
-        const lines = earlierChildren.map(child => {
-            const name = child.child_name || 'ילד/ה ללא שם';
-            const reason = child.reason === 'higher_priority'
-                ? 'עדיפות גבוהה יותר'
-                : 'אותה עדיפות, מיקום מוקדם יותר';
-
-            return `• ${name} — ${reason} (מקום ${child.queue_position} בעדיפות)`;
-        });
+if (earlierChildren.length === 0) return true;
 
         return this.ui.confirm({
             title: 'יש בקשות שקודמות בתור',
-            message:
-                `הילדים הבאים קודמים בתור ומתאימים למשבצת הזו:\n${lines.join('\n')}\n\n` +
-                'האם להמשיך לשיבוץ?',
+            message: `נמצאו ${earlierChildren.length} ילדים שמתאימים למשבצת וקודמים בתור.`,
+            queuePrecedence: earlierChildren.map(child => ({
+                childName: child.child_name || 'ילד/ה ללא שם',
+                priority: child.priority,
+                queuePosition: child.queue_position,
+                reason: child.reason
+            })),
+            question: 'האם להמשיך לשיבוץ למרות הקדימות בתור?',
             okText: 'המשך לשיבוץ',
             cancelText: 'ביטול',
             showCancel: true
