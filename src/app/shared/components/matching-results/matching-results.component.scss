@@ -550,6 +550,19 @@ summary:focus-visible {
   margin-top: 9px;
 }
 
+.matching-child-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.matching-child-actions .matching-booking-btn {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
 .matching-booking-btn {
   display: inline-flex;
   align-items: center;
@@ -600,3 +613,4 @@ summary:focus-visible {
   cursor: wait;
   opacity: 0.8;
 }
+

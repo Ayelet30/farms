@@ -15,7 +15,8 @@ import { MatchingBookingService } from '../../../services/matching-booking.servi
 import { CommonModule } from '@angular/common';
 import {
   MatchingService,
-  WeeklyMatchingCandidate
+  WeeklyMatchingCandidate,
+  ParentOfferBlockingStatus
 } from '../../../services/matching.service';
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
@@ -56,6 +57,15 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private readonly matchingBooking = inject(MatchingBookingService);
   private bookingSubscription: Subscription | null = null;
   readonly bookingCandidateId = signal<string | null>(null);
+  readonly creatingOfferCandidateId = signal<string | null>(null);
+
+  readonly parentOfferStatuses =
+    signal<Record<string, ParentOfferBlockingStatus>>({});
+
+  readonly loadingParentOffers = signal(false);
+  readonly parentOffersLoadFailed = signal(false);
+
+  private parentOffersLoadSequence = 0;
 
 
 
@@ -223,6 +233,125 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       if (sequence === this.freshnessSequence) {
         this.checkingFreshness.set(false);
       }
+    }
+  }
+
+  async refreshParentOfferStatuses(): Promise<void> {
+    const sequence = ++this.parentOffersLoadSequence;
+
+    this.loadingParentOffers.set(true);
+    this.parentOffersLoadFailed.set(false);
+
+    try {
+      const statuses =
+        await this.matchingService.loadBlockingParentOffers();
+
+      if (sequence !== this.parentOffersLoadSequence) return;
+
+      this.parentOfferStatuses.set(statuses);
+
+    } catch (error) {
+      if (sequence !== this.parentOffersLoadSequence) return;
+
+      console.error('Failed loading parent offer statuses:', error);
+      this.parentOffersLoadFailed.set(true);
+      this.parentOfferStatuses.set({});
+
+    } finally {
+      if (sequence === this.parentOffersLoadSequence) {
+        this.loadingParentOffers.set(false);
+      }
+    }
+  }
+
+  async createParentOffer(
+    candidate: WeeklyMatchingCandidate
+  ): Promise<void> {
+    const slot = this.selectedSlot();
+
+    if (
+      !slot?.candidates.includes(candidate) ||
+      candidate.request_source !== 'internal' ||
+      !candidate.is_viable_candidate ||
+      this.isExpired(candidate.series_start_date, candidate.start_time) ||
+      this.loading() ||
+      this.searching() ||
+      this.checkingFreshness() ||
+      this.creatingOfferCandidateId() !== null ||
+      this.bookingCandidateId() !== null ||
+      this.loadingParentOffers() ||
+      this.parentOffersLoadFailed() ||
+      !!this.parentOfferStatuses()[candidate.request_id] ||
+      (this.bookingSubscription && !this.bookingSubscription.closed)
+    ) {
+      return;
+    }
+
+    this.creatingOfferCandidateId.set(candidate.request_id);
+
+    try {
+      // מוודאות שההתאמות עדיין מעודכנות
+      const isStale = await this.checkRunFreshness();
+
+      if (isStale || this.runId() === null) {
+        await this.ui.alert(
+          'תוצאות ההתאמות אינן מעודכנות. יש להריץ חיפוש מחדש.',
+          'לא ניתן ליצור הצעה'
+        );
+        return;
+      }
+
+      // אישור לפני יצירת רשומה במסד הנתונים
+      const confirmed = await this.ui.confirm({
+        title: 'יצירת הצעה להורה – בדיקה',
+        message:
+          `האם ליצור הצעה עבור ${this.childName(candidate)}?\n\n` +
+          `תאריך: ${this.dateLabel(candidate.series_start_date)}\n` +
+          `שעה: ${this.shortTime(candidate.start_time)}–${this.shortTime(candidate.end_time)}\n` +
+          `מדריך/ה: ${this.instructorName(candidate.instructor_id)}\n\n` +
+          'ההצעה תישמר במסד הנתונים, אך עדיין לא יישלח מייל להורה.',
+        okText: 'יצירת הצעה',
+        cancelText: 'ביטול',
+        showCancel: true
+      });
+
+      if (!confirmed) return;
+
+      // בדיקה חוזרת לאחר חלון האישור
+      if (
+        await this.checkRunFreshness() ||
+        this.isExpired(candidate.series_start_date, candidate.start_time)
+      ) {
+        await this.ui.alert(
+          'ההתאמה כבר אינה עדכנית. יש להריץ חיפוש מחדש.',
+          'לא ניתן ליצור הצעה'
+        );
+        return;
+      }
+
+      const offerId = await this.matchingService.createParentOffer(candidate);
+
+      console.log('Parent offer created:', offerId);
+
+      // לאחר יצירת ההצעה מרעננות את הסטטוסים מהשרת
+      await this.refreshParentOfferStatuses();
+
+      await this.ui.alert(
+        'ההצעה נוצרה ונשמרה בהצלחה.\n' +
+        'טרם נשלח מייל להורה.',
+        'הצעה נוצרה'
+      );
+
+    } catch (error: any) {
+      console.error('Failed to create parent offer:', error);
+
+      await this.ui.alert(
+        error?.message ?? 'לא ניתן ליצור את ההצעה.',
+        'שגיאה ביצירת הצעה'
+      );
+
+    } finally {
+      this.creatingOfferCandidateId.set(null);
     }
   }
 
@@ -397,6 +526,8 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       if (sequence !== this.searchSequence) return;
 
       this.results.set(run?.candidates ?? []);
+      void this.refreshParentOfferStatuses();
+
       this.lastRunAt.set(run?.completed_at ?? null);
       this.searched.set(run !== null);
       this.hasLoadedRun = true;

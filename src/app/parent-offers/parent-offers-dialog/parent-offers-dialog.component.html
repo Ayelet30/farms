@@ -1,0 +1,72 @@
+
+<section class="parent-offers-dialog" dir="rtl">
+
+  <header class="offers-header">
+    <h2>הצעות שיעורים לילדיך</h2>
+    <p>
+      יש לך {{ offers().length }}
+      {{ offers().length === 1 ? 'הצעה שממתינה' : 'הצעות שממתינות' }}
+      לתשובה
+    </p>
+  </header>
+
+  <p *ngIf="errorMessage()" class="offers-error" role="alert">
+    {{ errorMessage() }}
+  </p>
+
+  <div class="offers-list">
+    <article
+      class="offer-card"
+      *ngFor="let offer of offers(); trackBy: trackOffer"
+    >
+      <div class="offer-card-heading">
+        <strong>{{ childName(offer) }}</strong>
+        <span class="offer-status">ממתין לתשובה</span>
+      </div>
+
+      <div class="offer-details">
+        <div class="offer-detail">
+          <span class="offer-detail-icon" aria-hidden="true">▦</span>
+          <span>
+            {{ lessonDateLabel(offer.series_start_date, offer.start_time) }}
+          </span>
+        </div>
+
+        <div class="offer-detail">
+          <span class="offer-detail-icon" aria-hidden="true">♙</span>
+          <span>מדריך/ה: {{ instructorName(offer) }}</span>
+        </div>
+      </div>
+
+      <div class="offer-actions">
+        <button
+          type="button"
+          class="offer-decline"
+          [disabled]="respondingOfferId() !== null"
+          (click)="respond(offer, 'declined')"
+        >
+          דחייה
+        </button>
+
+        <button
+          type="button"
+          class="offer-accept"
+          [disabled]="respondingOfferId() !== null"
+          (click)="respond(offer, 'accepted')"
+        >
+          {{
+            respondingOfferId() === offer.id
+              ? 'שומרים...'
+              : 'אישור'
+          }}
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <footer class="offers-footer">
+    אישור הצעה אינו מהווה שיבוץ סופי או שמירת מקום.
+    השיבוץ כפוף לאישור המזכירות ולבדיקת זמינות נוספת.
+  </footer>
+
+</section>

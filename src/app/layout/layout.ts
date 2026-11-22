@@ -5,6 +5,11 @@ import { HeaderComponent } from '../shared/header/header';
 import { SliderComponent } from '../shared/slider/slider';
 import { AccessibilityComponent } from '../pages/accessibility/accessibility.component';
 import { PrivacyPolicyComponent } from '../pages/privacy-policy/privacy-policy.component';
+import { MatDialog } from '@angular/material/dialog';
+import { ParentOffersService } from '../services/parent-offers.service';
+import { ParentOffersDialogComponent } from
+  '../parent-offers/parent-offers-dialog/parent-offers-dialog.component';
+
 
 @Component({
   selector: 'app-layout',
@@ -26,42 +31,78 @@ export class LayoutComponent {
   isAccessibilityOpen = false;
   isPrivacyOpen = false;
 
-openAccessibilityModal(): void {
-  this.isAccessibilityOpen = true;
-  document.body.style.overflow = 'hidden';
-}
+  openAccessibilityModal(): void {
+    this.isAccessibilityOpen = true;
+    document.body.style.overflow = 'hidden';
+  }
 
-closeAccessibilityModal(): void {
-  this.isAccessibilityOpen = false;
-  document.body.style.overflow = '';
-}
+  closeAccessibilityModal(): void {
+    this.isAccessibilityOpen = false;
+    document.body.style.overflow = '';
+  }
 
-openPrivacyModal(): void {
-  this.isPrivacyOpen = true;
-  document.body.style.overflow = 'hidden';
-}
+  openPrivacyModal(): void {
+    this.isPrivacyOpen = true;
+    document.body.style.overflow = 'hidden';
+  }
 
-closePrivacyModal(): void {
-  this.isPrivacyOpen = false;
-  document.body.style.overflow = '';
-}
+  closePrivacyModal(): void {
+    this.isPrivacyOpen = false;
+    document.body.style.overflow = '';
+  }
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private dialog: MatDialog,
+    private parentOffersService: ParentOffersService
+  ) { }
 
-  ngOnInit() {
+
+  ngOnInit(): void {
     const apply = () => {
       if (this.MQ.matches) {
-        // מובייל
         this.menuCollapsed = true;
       } else {
-        // דסקטופ
         this.menuCollapsed = false;
       }
     };
 
     apply();
     this.MQ.addEventListener?.('change', apply);
+
+    if (
+      this.router.url === '/parent' ||
+      this.router.url.startsWith('/parent/')
+    ) {
+      void this.openPendingParentOffers();
+    }
   }
+
+
+  private async openPendingParentOffers(): Promise<void> {
+    try {
+      const offers = await this.parentOffersService.loadPendingOffers();
+
+      if (offers.length === 0) {
+        return;
+      }
+
+      this.dialog.open(ParentOffersDialogComponent, {
+        width: '540px',
+        maxWidth: 'calc(100vw - 24px)',
+        maxHeight: 'calc(100dvh - 24px)',
+        disableClose: true,
+        direction: 'rtl',
+        autoFocus: false,
+        restoreFocus: true,
+        data: offers
+      });
+
+    } catch (error) {
+      console.error('Failed loading pending parent offers:', error);
+    }
+  }
+
 
 
   onCollapsedChange(v: boolean) {

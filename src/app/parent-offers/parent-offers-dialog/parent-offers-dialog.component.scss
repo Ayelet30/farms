@@ -1,0 +1,152 @@
+
+.parent-offers-dialog {
+  direction: rtl;
+  padding: 24px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.offers-header {
+  margin-bottom: 20px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #293d2c;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: #6b756e;
+  }
+}
+
+.offers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.offer-card {
+  padding: 16px;
+  border: 1px solid #e2e8db;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.offer-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+
+  strong {
+    font-size: 16px;
+    color: #293d2c;
+  }
+}
+
+.offer-status {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: 30px;
+  background: #f5ecdc;
+  color: #a47634;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.offer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 17px;
+}
+
+.offer-detail {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: #46564a;
+}
+
+.offer-detail-icon {
+  width: 20px;
+  text-align: center;
+  color: #84977a;
+  font-size: 17px;
+}
+
+.offer-actions {
+  display: flex;
+  gap: 10px;
+
+  button {
+    flex: 1;
+    min-height: 36px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.offer-decline {
+  background: #fff;
+  color: #59685c;
+  border: 1px solid #d8e0d6;
+
+  &:hover:not(:disabled) {
+    background: #f5f7f3;
+  }
+}
+
+.offer-accept {
+  background: #6e8d44;
+  color: #fff;
+  border: 1px solid #6e8d44;
+
+  &:hover:not(:disabled) {
+    background: #5d7938;
+  }
+}
+
+.offers-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e7ece4;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #707a72;
+}
+
+.offers-error {
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #fff1ed;
+  color: #a43e30;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .parent-offers-dialog {
+    padding: 18px;
+  }
+
+  .offer-card {
+    padding: 14px;
+  }
+}

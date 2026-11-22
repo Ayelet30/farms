@@ -34,6 +34,8 @@ export interface MatchingParticipant {
   age: number | null;
 }
 
+export type ParentOfferBlockingStatus = 'pending' | 'accepted';
+
 export interface WeeklyMatchingCandidate {
   request_id: string;
   request_source: 'internal' | 'external';
@@ -215,5 +217,74 @@ export class MatchingService {
 
     return data as SavedRequestMatchingRun;
   }
+
+  async createParentOffer(
+    candidate: WeeklyMatchingCandidate
+  ): Promise<string> {
+    if (
+      candidate.request_source !== 'internal' ||
+      !candidate.is_viable_candidate ||
+      this.isExpired(candidate.series_start_date, candidate.start_time)
+    ) {
+      throw new Error('לא ניתן לשלוח הצעה עבור התאמה שאינה תקפה.');
+    }
+
+    await ensureTenantContextReady();
+
+    const { data, error } = await dbTenant().rpc(
+      'parent_offer_create',
+      {
+        p_entry_id: candidate.request_id,
+        p_series_start_date: candidate.series_start_date,
+        p_instructor_id: candidate.instructor_id,
+        p_start_time: candidate.start_time,
+        p_end_time: candidate.end_time,
+        p_riding_type_id: candidate.riding_type_id,
+        p_slot_kind: candidate.initial_slot_kind
+      }
+    );
+
+    if (error) throw error;
+    if (!data) {
+      throw new Error('השרת לא החזיר מזהה להצעה שנוצרה.');
+    }
+
+    return data as string;
+  }
+
+  async loadBlockingParentOffers(): Promise<
+    Record<string, ParentOfferBlockingStatus>
+  > {
+    await ensureTenantContextReady();
+
+    const { data, error } = await dbTenant()
+      .from('parent_lesson_offers')
+      .select('waitlist_entry_id, status, processing_status, expires_at')
+      .in('status', ['pending', 'accepted']);
+
+    if (error) throw error;
+
+    const statuses: Record<string, ParentOfferBlockingStatus> = {};
+    const now = Date.now();
+
+    for (const offer of data ?? []) {
+      if (
+        offer.status === 'pending' &&
+        new Date(offer.expires_at).getTime() > now
+      ) {
+        statuses[offer.waitlist_entry_id] = 'pending';
+      }
+
+      if (
+        offer.status === 'accepted' &&
+        offer.processing_status === 'pending'
+      ) {
+        statuses[offer.waitlist_entry_id] = 'accepted';
+      }
+    }
+
+    return statuses;
+  }
+
 
 }

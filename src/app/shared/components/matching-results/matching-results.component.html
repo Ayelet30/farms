@@ -1,7 +1,6 @@
 <section class="matching-page" dir="rtl">
 
-  <div *ngIf="searched() && isRunStale()" class="matching-state matching-stale-warning"
-    role="alert">
+  <div *ngIf="searched() && isRunStale()" class="matching-state matching-stale-warning" role="alert">
     <strong>ההתאמות אינן מעודכנות — צפייה בלבד</strong>
 
     <p>
@@ -181,28 +180,75 @@
                 {{ candidate.warning_weeks }} שבועות עם אזהרה
               </div>
 
-              <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time) &&!isRunStale()"
-                type="button" class="matching-booking-btn"
-                [disabled]="bookingCandidateId() !== null ||checkingFreshness() || runId() === null || loading() || searching()"
-                (click)="openMatchingBooking(candidate)">
+              <div class="matching-child-actions">
+                <button *ngIf="
+    candidate.request_source === 'internal' &&
+    !parentOfferStatuses()[candidate.request_id] &&
+    !isExpired(candidate.series_start_date, candidate.start_time) &&
+    !isRunStale()
+  " type="button" class="matching-booking-btn" [disabled]="
+    creatingOfferCandidateId() !== null ||
+    bookingCandidateId() !== null ||
+    checkingFreshness() ||
+    loadingParentOffers() ||
+    parentOffersLoadFailed() ||
+    runId() === null ||
+    loading() ||
+    searching()
+  " (click)="createParentOffer(candidate)">
+                  {{
+                  creatingOfferCandidateId() === candidate.request_id
+                  ? 'יוצרים הצעה…'
+                  : 'יצירת הצעה (בדיקה)'
+                  }}
+                </button>
 
-                <span *ngIf="bookingCandidateId() === candidate.request_id" class="booking-spinner" aria-hidden="true">
+                <span *ngIf="
+    candidate.request_source === 'internal' &&
+    parentOfferStatuses()[candidate.request_id] === 'pending'
+  " class="slot-kind is-existing">
+                  ממתין לתשובת ההורה
                 </span>
 
-                {{ bookingCandidateId() === candidate.request_id
-                ? 'בודקים התאמה…'
-                : 'שיבוץ' }}
-              </button>
-              <span *ngIf="
+                <span *ngIf="
+    candidate.request_source === 'internal' &&
+    parentOfferStatuses()[candidate.request_id] === 'accepted'
+  " class="slot-kind">
+                  ההורה אישר – ממתין לטיפול
+                </span>
+
+                <span *ngIf="
+    candidate.request_source === 'internal' &&
+    parentOffersLoadFailed()
+  " class="matching-expired">
+                  לא ניתן לטעון סטטוס הצעה
+                </span>
+
+                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time) &&!isRunStale()"
+                  type="button" class="matching-booking-btn"
+                  [disabled]="bookingCandidateId() !== null ||checkingFreshness() || runId() === null || loading() || searching()"
+                  (click)="openMatchingBooking(candidate)">
+
+                  <span *ngIf="bookingCandidateId() === candidate.request_id" class="booking-spinner"
+                    aria-hidden="true">
+                  </span>
+
+                  {{ bookingCandidateId() === candidate.request_id
+                  ? 'בודקים התאמה…'
+                  : 'שיבוץ' }}
+                </button>
+                <span *ngIf="
     !isExpired(candidate.series_start_date, candidate.start_time) &&
     isRunStale()
   " class="matching-expired" title="יש להריץ חיפוש התאמות מחדש לפני השיבוץ">
-                נדרש רענון
-              </span>
+                  נדרש רענון
+                </span>
 
-              <span *ngIf="isExpired(candidate.series_start_date, candidate.start_time)" class="matching-expired">
-                פג תוקף
-              </span>
+                <span *ngIf="isExpired(candidate.series_start_date, candidate.start_time)" class="matching-expired">
+                  פג תוקף
+                </span>
+              </div>
+
             </div>
 
             <details class="matching-warning-details" *ngIf="candidate.warnings.length > 0">

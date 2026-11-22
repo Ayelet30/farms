@@ -168,6 +168,7 @@ onScheduleFullscreenChange(event: Event): void {
           { path: 'secretary/rider-service-tasks', label: 'משימות שירותים', icon: 'checklist', featureKey: 'rider_services' },
 
           { path: 'secretary/waitlist', label: 'רשימת המתנה', icon: 'waitlist', featureKey: 'therapeutic_core' },
+          { path: 'secretary/parent-offers', label: 'ניהול הצעות', icon: 'checklist', featureKey: 'therapeutic_core' },
           { path: 'secretary/messages', label: 'יצירת קשר', icon: 'messages', featureKey: 'communications' },
           { path: 'secretary/monthly-summary', label: 'סיכום וגרפים', icon: 'bar_chart', featureKey: 'farm_operations_advanced' },
 
