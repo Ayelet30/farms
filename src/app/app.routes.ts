@@ -230,7 +230,7 @@ export const routes: Routes = [
       {
         path: 'parent-offers',
         loadComponent: () =>
-          import('./pages/secretary/secretary-offers-management/secretary-offers-management')
+          import('./pages/secretary-offers-management/secretary-offers-management')
             .then(m => m.SecretaryOffersManagement)
       },
       {

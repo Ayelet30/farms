@@ -40,7 +40,7 @@
         <div class="matching-filter-grid">
           <label class="matching-filter-field">
             <span>חיפוש משבצת</span>
-            <input type="search" placeholder="חיפוש לפי מדריך, סוג רכיבה או שעה" [value]="searchText()"
+            <input type="search" placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה" [value]="searchText()"
               (input)="searchText.set($any($event.target).value)" />
           </label>
           <label class="matching-filter-field">
@@ -224,9 +224,9 @@
                   לא ניתן לטעון סטטוס הצעה
                 </span>
 
-                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time) &&!isRunStale()"
+                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time)"
                   type="button" class="matching-booking-btn"
-                  [disabled]="bookingCandidateId() !== null ||checkingFreshness() || runId() === null || loading() || searching()"
+                  [disabled]="bookingCandidateId() !== null || runId() === null || loading() || searching()"
                   (click)="openMatchingBooking(candidate)">
 
                   <span *ngIf="bookingCandidateId() === candidate.request_id" class="booking-spinner"
@@ -237,12 +237,6 @@
                   ? 'בודקים התאמה…'
                   : 'שיבוץ' }}
                 </button>
-                <span *ngIf="
-    !isExpired(candidate.series_start_date, candidate.start_time) &&
-    isRunStale()
-  " class="matching-expired" title="יש להריץ חיפוש התאמות מחדש לפני השיבוץ">
-                  נדרש רענון
-                </span>
 
                 <span *ngIf="isExpired(candidate.series_start_date, candidate.start_time)" class="matching-expired">
                   פג תוקף

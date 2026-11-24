@@ -170,6 +170,7 @@ export class ParentOffersDialogComponent implements OnInit {
     return `יום ${dayName}, ${formattedDate} · ${time.slice(0, 5)}`;
   }
 
+  
 
   dateLabel(date: string): string {
     const parts = date.split('-');

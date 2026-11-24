@@ -169,13 +169,18 @@ export class QuickAppointmentComponent implements OnInit {
   @Input({ required: true }) endTime = '';
   @Input({ required: true }) instructorId = '';
   @Input() instructorName = '';
-    @Input() matchingPrefill: {
+  @Input() matchingPrefill: {
     requestId: string;
     childId: string;
     ridingTypeId: string;
     ridingTypeName: string;
     slotKind: 'existing_group' | 'new_slot';
+
+    // קיימים רק בשיבוץ מתוך הצעת הורה שאושרה
+    offerId?: string;
+    confirmedEarlierRequestIds?: string[];
   } | null = null;
+
 
   @Output() close = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
@@ -810,7 +815,7 @@ export class QuickAppointmentComponent implements OnInit {
       ) {
         referralUrl = await this.uploadReferralIfNeeded(this.selectedChildId);
       }
-            if (this.matchingPrefill) {
+      if (this.matchingPrefill) {
         const { data, error } = await dbTenant().rpc('waitlist_book_matching_series', {
           p_entry_id: this.matchingPrefill.requestId,
           p_series_start_date: this.date,
