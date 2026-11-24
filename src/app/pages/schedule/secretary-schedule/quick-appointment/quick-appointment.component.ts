@@ -169,18 +169,15 @@ export class QuickAppointmentComponent implements OnInit {
   @Input({ required: true }) endTime = '';
   @Input({ required: true }) instructorId = '';
   @Input() instructorName = '';
-  @Input() matchingPrefill: {
+    @Input() matchingPrefill: {
     requestId: string;
     childId: string;
     ridingTypeId: string;
     ridingTypeName: string;
     slotKind: 'existing_group' | 'new_slot';
-
-    // קיימים רק בשיבוץ מתוך הצעת הורה שאושרה
     offerId?: string;
     confirmedEarlierRequestIds?: string[];
   } | null = null;
-
 
   @Output() close = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
@@ -815,8 +812,16 @@ export class QuickAppointmentComponent implements OnInit {
       ) {
         referralUrl = await this.uploadReferralIfNeeded(this.selectedChildId);
       }
-      if (this.matchingPrefill) {
-        const { data, error } = await dbTenant().rpc('waitlist_book_matching_series', {
+            if (this.matchingPrefill) {
+        const isParentOffer = !!this.matchingPrefill.offerId;
+        const { data, error } = isParentOffer
+          ? await dbTenant().rpc('parent_offer_book', {
+              p_offer_id: this.matchingPrefill.offerId!,
+              p_payment_plan_id: this.selectedPaymentPlanId,
+              p_confirmed_earlier_request_ids: this.matchingPrefill.confirmedEarlierRequestIds ?? [],
+              p_payment_docs_url: referralUrl
+            })
+          : await dbTenant().rpc('waitlist_book_matching_series', {
           p_entry_id: this.matchingPrefill.requestId,
           p_series_start_date: this.date,
           p_instructor_id: this.instructorId,
@@ -1021,6 +1026,27 @@ export class QuickAppointmentComponent implements OnInit {
       throw new Error('מצב זימון לא נתמך');
     } catch (err: any) {
       console.error(err);
+
+      // בשיבוץ מתוך הצעה בלבד: אם הזמינות השתנתה בזמן
+      // שחלון השיבוץ היה פתוח, נעדכן את הסטטוס בשרת.
+      if (this.matchingPrefill?.offerId) {
+        try {
+          const { data: check, error: checkError } = await dbTenant().rpc(
+            'parent_offer_prepare_booking',
+            { p_offer_id: this.matchingPrefill.offerId }
+          );
+          if (!checkError && check?.marked_unavailable === true) {
+            this.showError(
+              `${check.message || 'המשבצת כבר אינה זמינה.'} ההצעה סומנה כלא זמינה.`
+            );
+            this.close.emit();
+            return;
+          }
+        } catch (checkError) {
+          console.error('Failed rechecking parent offer availability:', checkError);
+        }
+      }
+
       this.showError(err?.message || 'שגיאה בשמירה');
     } finally {
       this.loading = false;

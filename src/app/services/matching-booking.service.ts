@@ -8,6 +8,10 @@ import { defer, finalize, Observable, of, switchMap } from 'rxjs';
 import { ACTIVE_CHILD_UPDATE } from './child-activation';
 import { dbTenant, ensureTenantContextReady } from './legacy-compat';
 
+type MatchingBookingCandidate = Pick<WeeklyMatchingCandidate,
+    'request_id' | 'series_start_date' | 'start_time' | 'end_time' |
+    'instructor_id' | 'riding_type_id' | 'riding_type' | 'initial_slot_kind'>;
+
 @Injectable({ providedIn: 'root' })
 export class MatchingBookingService {
     private readonly overlay = inject(Overlay);
@@ -34,18 +38,110 @@ export class MatchingBookingService {
         });
     }
 
+    openParentOffer(offer: {
+        offerId: string;
+        requestId: string;
+        childId: string;
+        date: string;
+        startTime: string;
+        endTime: string;
+        instructorId: string;
+        instructorName: string;
+        ridingTypeId: string;
+        ridingTypeName: string;
+        slotKind: 'existing_group' | 'new_slot';
+    }): Observable<boolean> {
+        return defer(() => {
+            const controller = new AbortController();
+            return defer(async () => {
+                await ensureTenantContextReady();
+                const { data, error } = await dbTenant().rpc('parent_offer_prepare_booking', {
+                    p_offer_id: offer.offerId
+                });
+                if (controller.signal.aborted) return null;
+                if (error) throw error;
+                const result = data as {
+                    ok: boolean;
+                    message?: string;
+                    marked_unavailable?: boolean;
+                    earlier_approved_children?: Array<{
+                        request_id: string;
+                        child_name: string | null;
+                        priority: number;
+                        queue_position: number;
+                        reason: 'higher_priority' | 'earlier_position';
+                    }>;
+                };
+                if (!result?.ok) {
+                    await this.ui.alert(
+                        result?.marked_unavailable
+                            ? `${result.message || 'המשבצת אינה זמינה לשיבוץ.'}\nההצעה סומנה אוטומטית כלא זמינה, והסיבה נשמרה.`
+                            : result?.message || 'המשבצת אינה זמינה לשיבוץ.',
+                        'לא ניתן לשבץ'
+                    );
+                    return null;
+                }
+                const earlier = result.earlier_approved_children ?? [];
+                if (earlier.length) {
+                    const confirmed = await this.ui.confirm({
+                        title: 'יש בקשות שקודמות בתור',
+                        message: `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
+                        queuePrecedence: earlier.map(child => ({
+                            childName: child.child_name || 'ילד/ה ללא שם',
+                            priority: child.priority,
+                            queuePosition: child.queue_position,
+                            reason: child.reason
+                        })),
+                        question: 'האם להמשיך לשיבוץ למרות הקדימות בתור?',
+                        okText: 'המשך לשיבוץ',
+                        cancelText: 'ביטול',
+                        showCancel: true
+                    });
+                    if (!confirmed || controller.signal.aborted) return null;
+                }
+                return earlier.map(child => child.request_id);
+            }).pipe(
+                switchMap(confirmedIds => {
+                    if (confirmedIds === null || controller.signal.aborted) return of(false);
+                    const candidate = {
+                        request_id: offer.requestId,
+                        series_start_date: offer.date,
+                        start_time: offer.startTime,
+                        end_time: offer.endTime,
+                        instructor_id: offer.instructorId,
+                        riding_type_id: offer.ridingTypeId,
+                        riding_type: offer.ridingTypeName,
+                        initial_slot_kind: offer.slotKind
+                    };
+                    return defer(() =>
+                        this.prepareChildForBooking(candidate, offer.childId, controller.signal, false)
+                    ).pipe(
+                        switchMap(ready => ready
+                            ? this.openQuickAppointment(candidate, offer.childId, offer.instructorName,
+                                { offerId: offer.offerId, confirmedEarlierRequestIds: confirmedIds })
+                            : of(false))
+                    );
+                }),
+                finalize(() => controller.abort())
+            );
+        });
+    }
+
     private async prepareChildForBooking(
-        candidate: WeeklyMatchingCandidate,
+        candidate: MatchingBookingCandidate,
         childId: string,
-        signal: AbortSignal
+        signal: AbortSignal,
+        checkPriority = true
     ): Promise<boolean> {
         try {
             await ensureTenantContextReady();
             if (signal.aborted) return false;
 
             const db = dbTenant();
-            const canContinue = await this.confirmQueuePriority(db, candidate, signal);
-            if (!canContinue || signal.aborted) return false;
+            if (checkPriority) {
+                const canContinue = await this.confirmQueuePriority(db, candidate, signal);
+                if (!canContinue || signal.aborted) return false;
+            }
             const { data: child, error: readError } = await db
                 .from('children')
                 .select('status')
@@ -136,7 +232,7 @@ export class MatchingBookingService {
 
     private async confirmQueuePriority(
         db: ReturnType<typeof dbTenant>,
-        candidate: WeeklyMatchingCandidate,
+        candidate: MatchingBookingCandidate,
         signal: AbortSignal
     ): Promise<boolean> {
         const { data, error } = await db.rpc('matching_find_earlier_request', {
@@ -197,9 +293,10 @@ if (earlierChildren.length === 0) return true;
     }
 
     private openQuickAppointment(
-        candidate: WeeklyMatchingCandidate,
+        candidate: MatchingBookingCandidate,
         childId: string,
-        instructorName: string
+        instructorName: string,
+        offerContext?: { offerId: string; confirmedEarlierRequestIds: string[] }
     ): Observable<boolean> {
         return new Observable<boolean>(subscriber => {
             const overlayRef = this.overlay.create({
@@ -229,7 +326,8 @@ if (earlierChildren.length === 0) return true;
                 childId,
                 ridingTypeId: candidate.riding_type_id,
                 ridingTypeName: candidate.riding_type,
-                slotKind: candidate.initial_slot_kind
+                slotKind: candidate.initial_slot_kind,
+                ...(offerContext ?? {})
             });
 
             let saved = false;

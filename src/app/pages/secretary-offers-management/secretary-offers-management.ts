@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   OnInit,
+  OnDestroy,
   computed,
   signal,
   inject,
@@ -15,6 +16,9 @@ import {
   ensureTenantContextReady
 } from '../../services/legacy-compat';
 import { ParentOffersManagementService } from '../../services/parent-offers-management.service';
+import { MatchingBookingService } from '../../services/matching-booking.service';
+import { UiDialogService } from '../../services/ui-dialog.service';
+import { finalize, Subscription } from 'rxjs';
 type OfferStatus =
   | 'pending'
   | 'accepted'
@@ -36,16 +40,24 @@ interface OfferRecord {
   start_time: string;
   end_time: string;
   instructor_id: string;
+  riding_type_id: string;
+  slot_kind: 'existing_group' | 'new_slot';
   status: OfferStatus;
   processing_status: string | null;
   sent_at: string;
   expires_at: string;
   responded_at: string | null;
+  unavailable_date_note: string | null;
+  unavailable_slot_note: string | null;
+  closure_note: string | null;
+  cancellation_reason: string | null;
 }
 
 interface OfferRow extends OfferRecord {
   childName: string;
   instructorName: string;
+  childId: string | null;
+  ridingTypeName: string;
 }
 
 @Component({
@@ -55,12 +67,30 @@ interface OfferRow extends OfferRecord {
   templateUrl: './secretary-offers-management.html',
   styleUrl: './secretary-offers-management.scss'
 })
-export class SecretaryOffersManagement implements OnInit {
+export class SecretaryOffersManagement implements OnInit, OnDestroy {
 
   private readonly offersManagementService =
     inject(ParentOffersManagementService);
 
   private reloadRequested = false;
+  private readonly matchingBooking = inject(MatchingBookingService);
+  private readonly ui = inject(UiDialogService);
+  private bookingSubscription: Subscription | null = null;
+  readonly processingOfferId = signal<string | null>(null);
+  readonly closingOfferId = signal<string | null>(null);
+  readonly closureNote = signal('');
+  readonly closureError = signal<string | null>(null);
+  readonly childSearch = signal('');
+  readonly selectedDay = signal('all');
+  readonly selectedInstructorId = signal('all');
+  readonly filterInstructors = computed(() => {
+    const byId = new Map<string, string>();
+    for (const offer of this.offers()) {
+      byId.set(offer.instructor_id, offer.instructorName);
+    }
+    return [...byId].map(([id_number, name]) => ({ id_number, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  });
 
 
   constructor() {
@@ -105,27 +135,141 @@ export class SecretaryOffersManagement implements OnInit {
   });
 
   readonly visibleOffers = computed(() => {
-    const filter = this.activeFilter();
+    const category = this.activeFilter();
+    const childQuery = this.childSearch().trim().toLocaleLowerCase();
+    const day = this.selectedDay();
+    const instructor = this.selectedInstructorId();
 
     return this.offers()
-      .filter(row =>
-        filter === 'all' || this.categoryOf(row) === filter
+      .filter(offer =>
+        (category === 'all' || this.categoryOf(offer) === category) &&
+        (!childQuery || offer.childName.toLocaleLowerCase().includes(childQuery)) &&
+        (instructor === 'all' || offer.instructor_id === instructor) &&
+        (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
       )
       .sort((a, b) => {
-        if (filter === 'all') {
-          const aUrgent =
-            this.categoryOf(a) === 'accepted' ? 0 : 1;
-          const bUrgent =
-            this.categoryOf(b) === 'accepted' ? 0 : 1;
-
-          if (aUrgent !== bUrgent) {
-            return aUrgent - bUrgent;
-          }
+        if (category === 'all') {
+          const aUrgent = this.categoryOf(a) === 'accepted' ? 0 : 1;
+          const bUrgent = this.categoryOf(b) === 'accepted' ? 0 : 1;
+          if (aUrgent !== bUrgent) return aUrgent - bUrgent;
         }
-
         return b.sent_at.localeCompare(a.sent_at);
       });
   });
+
+  dayOfWeek(date: string): number {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  }
+
+  clearFilters(): void {
+    this.childSearch.set('');
+    this.selectedDay.set('all');
+    this.selectedInstructorId.set('all');
+  }
+
+  get hasActiveFilters(): boolean {
+    return this.selectedInstructorId() !== 'all' ||
+      this.childSearch().trim() !== '' ||
+      this.selectedDay() !== 'all';
+  }
+
+  async bookOffer(offer: OfferRow): Promise<void> {
+    if (this.processingOfferId() || this.categoryOf(offer) !== 'accepted') return;
+    if (!offer.childId) {
+      await this.ui.alert('פרטי הילד/ה אינם זמינים. יש לרענן את המסך.', 'לא ניתן לשבץ');
+      return;
+    }
+
+    this.processingOfferId.set(offer.id);
+    this.bookingSubscription = this.matchingBooking.openParentOffer({
+      offerId: offer.id,
+      requestId: offer.waitlist_entry_id,
+      childId: offer.childId,
+      date: offer.series_start_date,
+      startTime: offer.start_time,
+      endTime: offer.end_time,
+      instructorId: offer.instructor_id,
+      instructorName: offer.instructorName,
+      ridingTypeId: offer.riding_type_id,
+      ridingTypeName: offer.ridingTypeName,
+      slotKind: offer.slot_kind
+    }).pipe(
+      finalize(() => this.processingOfferId.set(null))
+    ).subscribe({
+      next: () => {
+        // גם בדיקה שסימנה הצעה כלא זמינה דורשת רענון.
+        void this.loadOffers();
+        void this.offersManagementService.reloadCount();
+      },
+      error: error => {
+        console.error('Failed opening parent offer booking:', error);
+        void this.ui.alert('לא ניתן לפתוח את השיבוץ. נסי שוב.', 'שגיאה');
+      }
+    });
+  }
+
+  startClosingOffer(offer: OfferRow): void {
+    if (this.processingOfferId() || this.categoryOf(offer) !== 'accepted') return;
+    this.closingOfferId.set(offer.id);
+    this.closureNote.set('');
+    this.closureError.set(null);
+  }
+
+  cancelClosingOffer(): void {
+    this.closingOfferId.set(null);
+    this.closureNote.set('');
+    this.closureError.set(null);
+  }
+
+  async confirmCloseOffer(offer: OfferRow): Promise<void> {
+    if (this.processingOfferId() || this.closingOfferId() !== offer.id) return;
+
+    const note = this.closureNote().trim();
+    if (!note) {
+      this.closureError.set('חובה להזין סיבת סגירה.');
+      return;
+    }
+
+    this.processingOfferId.set(offer.id);
+    this.closureError.set(null);
+
+    try {
+      await ensureTenantContextReady();
+      const { error } = await dbTenant().rpc('parent_offer_close_processing', {
+        p_offer_id: offer.id,
+        p_processing_status: 'closed',
+        p_closure_note: note
+      });
+      if (error) throw error;
+
+      this.cancelClosingOffer();
+      await this.loadOffers();
+      await this.offersManagementService.reloadCount();
+    } catch (error: any) {
+      console.error('Failed closing parent offer:', error);
+      this.closureError.set(error?.message || 'לא ניתן לסגור את ההצעה.');
+    } finally {
+      this.processingOfferId.set(null);
+    }
+  }
+
+  offerReason(offer: OfferRecord): string | null {
+    if (offer.status === 'cancelled') {
+      return offer.cancellation_reason;
+    }
+    if (offer.status === 'accepted' && offer.processing_status === 'unavailable') {
+      return offer.unavailable_date_note || offer.unavailable_slot_note;
+    }
+    if (offer.status === 'accepted' && offer.processing_status === 'closed') {
+      return offer.closure_note;
+    }
+    return null;
+  }
+
+  ngOnDestroy(): void {
+    this.bookingSubscription?.unsubscribe();
+  }
 
   ngOnInit(): void {
     void this.loadOffers();
@@ -191,7 +335,7 @@ export class SecretaryOffersManagement implements OnInit {
       case 'unavailable':
         return 'לא זמין';
       case 'closed':
-        return 'טופל';
+        return 'נסגר';
       default:
         return 'אושר';
     }
@@ -240,14 +384,6 @@ export class SecretaryOffersManagement implements OnInit {
     return offer.id;
   }
 
-  get hasActiveFilters(): boolean {
-    return (
-      this.selectedInstructorId() !== 'none' ||
-      this.childSearch().trim() !== ''||
-      this.selectedDay()!== 'all'
-    );
-  }
-
   async loadOffers(): Promise<void> {
     if (this.loading()) {
       this.reloadRequested = true;
@@ -265,7 +401,7 @@ export class SecretaryOffersManagement implements OnInit {
       const { data, error } = await db
         .from('parent_lesson_offers')
         .select(
-          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, status, processing_status, sent_at, expires_at, responded_at'
+          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason'
         )
         .order('sent_at', { ascending: false });
 
@@ -276,7 +412,9 @@ export class SecretaryOffersManagement implements OnInit {
       const rows: OfferRow[] = records.map(record => ({
         ...record,
         childName: '—',
-        instructorName: '—'
+        instructorName: '—',
+        childId: null,
+        ridingTypeName: '—'
       }));
 
       const requestIds = [
@@ -336,7 +474,9 @@ export class SecretaryOffersManagement implements OnInit {
             ])
           );
 
+          const childIdByRequest = new Map(typedEntries.map(entry => [entry.id, entry.child_uuid]));
           for (const row of rows) {
+            row.childId = childIdByRequest.get(row.waitlist_entry_id) ?? null;
             row.childName =
               requestNames.get(row.waitlist_entry_id) || '—';
           }
@@ -376,6 +516,22 @@ export class SecretaryOffersManagement implements OnInit {
         for (const row of rows) {
           row.instructorName =
             instructorNames.get(row.instructor_id) || '—';
+        }
+      }
+
+      const ridingTypeIds = [...new Set(records.map(row => row.riding_type_id))];
+      if (ridingTypeIds.length) {
+        const { data: ridingTypes, error: ridingTypesError } = await db
+          .from('riding_types')
+          .select('id, name')
+          .in('id', ridingTypeIds);
+        if (ridingTypesError) throw ridingTypesError;
+        const typedRidingTypes = (ridingTypes ?? []) as { id: string; name: string }[];
+        const ridingTypeNames = new Map<string, string>(
+          typedRidingTypes.map(ridingType => [ridingType.id, ridingType.name])
+        );
+        for (const row of rows) {
+          row.ridingTypeName = ridingTypeNames.get(row.riding_type_id) ?? '—';
         }
       }
 
