@@ -1,7 +1,5 @@
-// functions/src/send-cancel-occurrence-decision-email.ts
-
-function escapeHtml(s: any) {
-  return String(s ?? '')
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -9,10 +7,13 @@ function escapeHtml(s: any) {
     .replace(/'/g, '&#039;');
 }
 
-function fmtTime(t: any) {
-  const s = String(t ?? '');
-  if (!s) return '—';
-  return s.length >= 5 ? s.slice(0, 5) : s;
+function fmtTime(time: string | null): string {
+  return time?.trim().slice(0, 5) || '—';
+}
+
+function fmtDate(date: string): string {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return parts ? `${parts[3]}.${parts[2]}.${parts[1]}` : date;
 }
 
 export type CancelOccurrenceDecisionEmailArgs = {
@@ -20,29 +21,106 @@ export type CancelOccurrenceDecisionEmailArgs = {
   farmName: string;
   parentName: string;
   childName: string;
-
-  occurDate: string;              // YYYY-MM-DD
+  occurDate: string;
   startTime: string | null;
   endTime: string | null;
   instructorName: string | null;
-
+  cancellationReason?: string | null;
   decisionNote?: string | null;
+  // Pass the effective values from the server after approving the cancellation.
+  isBillable?: boolean | null;
+  isMakeupAllowed?: boolean | null;
+  isMakeupBillable?: boolean | null;
 };
 
+function buildApprovedEmail(a: CancelOccurrenceDecisionEmailArgs) {
+  const subject = `הודעה חשובה מ${a.farmName}`;
+  const heading = 'אישור בקשת ביטול שיעור';
+  const greeting = a.parentName.trim() ? `שלום ${a.parentName.trim()},` : 'הורים יקרים, שלום וברכה 🌿';
+  const confirmation = 'בקשתך אושרה במערכת ✅';
+  const date = fmtDate(a.occurDate);
+  const start = a.startTime?.trim();
+  const end = a.endTime?.trim();
+  const time = start && end ? `${fmtTime(start)}–${fmtTime(end)}` : fmtTime(start || end || null);
+  const billing = a.isBillable === false ? ' ואינו מחויב' : '';
+  const treatment = `הטיפול של ${a.childName}, שנקבע לתאריך ${date}${start ? ` בשעה ${fmtTime(start)}` : ''}, מבוטל${billing}.`;
+  const reason = a.cancellationReason?.trim();
+  const note = a.decisionNote?.trim();
+
+  const details = [
+    ['חווה', a.farmName],
+    ['ילד/ה', a.childName],
+    ['תאריך', date],
+    ['שעה', time],
+    ['מדריך/ה', a.instructorName?.trim() || '—'],
+    ...(reason ? [['סיבת הביטול', reason]] : []),
+  ];
+
+  const policy: string[] = [];
+  if (a.isMakeupAllowed === true) {
+    policy.push('אפשר לתאם טיפול חלופי מול החווה, בהתאם לזמינות.');
+  } else if (a.isMakeupAllowed === false) {
+    policy.push('הטיפול אינו מזכה בשיעור השלמה.');
+  }
+  if (a.isBillable === true) {
+    policy.push('הטיפול יחויב בהתאם לכללי הביטול של החווה.');
+  }
+  if (a.isMakeupAllowed === true && a.isMakeupBillable === true) {
+    policy.push('טיפול חלופי שיתקיים יחויב כרגיל.');
+  } else if (a.isMakeupAllowed === true && a.isMakeupBillable === false) {
+    policy.push('טיפול חלופי שיתקיים לא יחויב.');
+  }
+
+  const detailsHtml = details.map(([label, value]) => {
+    const direction = label === 'שעה' || label === 'תאריך' ? ' dir="ltr" style="display:inline-block"' : '';
+    return `<div><b>${escapeHtml(label)}:</b> <span${direction}>${escapeHtml(value)}</span></div>`;
+  }).join('\n');
+  const policyHtml = policy.length ? `
+    <div style="margin-top:8px;padding:10px 14px;border:1px solid #d8dce6;border-radius:10px;background:#eaedf5">
+      <strong>לפי נהלי החווה:</strong>
+      ${policy.map(line => `<div>${escapeHtml(line)}</div>`).join('')}
+    </div>` : '';
+
+  const automatic = `הודעה זו נשלחה אוטומטית ממערכת ${a.farmName}.`;
+  const html = `
+    <div dir="rtl" style="max-width:580px;margin:0 auto;padding:16px;background:#f6f7fb;color:#111827;font-family:Arial,Helvetica,sans-serif;line-height:1.55;text-align:right">
+      <h2 style="margin:0 0 8px;font-size:21px">${escapeHtml(heading)}</h2>
+      <div>${escapeHtml(greeting)}</div>
+      <strong>${escapeHtml(confirmation)}</strong>
+      <div style="margin-top:12px;padding:10px 14px;border:1px solid #d8dce6;border-radius:10px">
+        ${detailsHtml}
+      </div>
+      <p style="margin:12px 0 8px"><strong>${escapeHtml(treatment)}</strong></p>
+      ${policyHtml}
+      ${note ? `<p><strong>הערה:</strong> ${escapeHtml(note)}</p>` : ''}
+      <div style="margin-top:14px;padding-top:9px;border-top:1px solid #d8dce6;text-align:center;font-size:12px">
+        <strong style="font-size:14px">אין להשיב למייל זה</strong><br>
+        ${escapeHtml(automatic)}<br>
+        לשאלות אפשר לפנות למזכירות החווה.
+      </div>
+    </div>
+  `.trim();
+
+  const text = [
+    heading,
+    `${greeting}\n${confirmation}`,
+    details.map(([label, value]) => `${label}: ${value}`).join('\n'),
+    treatment,
+    ...(policy.length ? [`לפי נהלי החווה:\n${policy.join('\n')}`] : []),
+    ...(note ? [`הערה: ${note}`] : []),
+    `אין להשיב למייל זה\n${automatic}\nלשאלות אפשר לפנות למזכירות החווה.`,
+  ].join('\n\n');
+
+  return { subject, html, text };
+}
+
 export function buildCancelOccurrenceDecisionEmail(a: CancelOccurrenceDecisionEmailArgs) {
-  const isApproved = a.kind === 'approved';
+  if (a.kind === 'approved') return buildApprovedEmail(a);
 
-  const subject = isApproved
-    ? `אישור בקשת ביטול שיעור – ${a.childName} (${a.farmName})`
-    : `דחיית בקשת ביטול שיעור – ${a.childName} (${a.farmName})`;
-
-  const header = isApproved ? 'הבקשה אושרה ✅' : 'הבקשה נדחתה ❌';
+  const subject = `דחיית בקשת ביטול שיעור – ${a.childName} (${a.farmName})`;
+  const header = 'הבקשה נדחתה ❌';
   const range = `${fmtTime(a.startTime)}–${fmtTime(a.endTime)}`;
-
-  const actionLine = isApproved
-    ? 'השיעור בוטל במערכת.'
-    : 'השיעור נשאר כמתוכנן (לא בוטל).';
-
+  const actionLine = 'השיעור נשאר כמתוכנן (לא בוטל).';
   const noteHtml = a.decisionNote
     ? `<div style="margin-top:12px;padding:10px;border:1px solid #eee;border-radius:10px">
          <b>הערה:</b> ${escapeHtml(a.decisionNote)}
@@ -63,7 +141,6 @@ export function buildCancelOccurrenceDecisionEmail(a: CancelOccurrenceDecisionEm
     </div>
 
     <div style="margin-top:12px;font-weight:700">${escapeHtml(actionLine)}</div>
-
     ${noteHtml}
 
     <div style="margin-top:14px;color:#6b7280;font-size:13px">

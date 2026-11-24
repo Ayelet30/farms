@@ -164,7 +164,8 @@ export const approveCancelOccurrenceAndNotify = onRequest(
           makeups_period_days,
           parent_cancel_charge_before_deadline,
           parent_cancel_charge_after_deadline,
-          parent_cancel_charge_timing
+          parent_cancel_charge_timing,
+          parent_makeup_is_billable
         `)
         .order('updated_at', { ascending: false })
         .limit(1)
@@ -232,19 +233,12 @@ export const approveCancelOccurrenceAndNotify = onRequest(
       }
 
       const isMakeupAllowed = suggestMakeup && isBeforeCancelDeadline && underQuota;
-      // 2.6) החלטת חיוב
-      // 2.6) החלטה האם הביטול עצמו מחויב
-      let isBillable = false;
+      const chargeEnabled = isBeforeCancelDeadline
+        ? farmSettings.parent_cancel_charge_before_deadline === true
+        : farmSettings.parent_cancel_charge_after_deadline === true;
+      const chargeAtCancellation = String(farmSettings.parent_cancel_charge_timing || 'at_cancel') === 'at_cancel';
+      const isBillable = chargeEnabled && chargeAtCancellation;
 
-      if (isBeforeCancelDeadline) {
-        // ביטול בזמן
-        isBillable = farmSettings.parent_cancel_charge_before_deadline === true
-          && String(farmSettings.parent_cancel_charge_timing || 'at_cancel') === 'at_cancel';
-      } else {
-        // ביטול מאוחר
-        isBillable = farmSettings.parent_cancel_charge_after_deadline === true
-          && String(farmSettings.parent_cancel_charge_timing || 'at_cancel') === 'at_cancel';
-      }
       console.log('cancel billing decision', {
         cancelDate,
         lessonStart: lessonStart.toISOString(),
@@ -257,9 +251,8 @@ export const approveCancelOccurrenceAndNotify = onRequest(
         parent_cancel_charge_timing: farmSettings.parent_cancel_charge_timing,
         isBillable,
       });
-      // 3) upsert exception (כמו RPC)
-      // 3) upsert exception (כמו RPC)
-      const { error: upExErr } = await sbTenant
+      // 3) שמירת הביטול ושליפת הערכים שנשמרו למייל
+      const { data: savedException, error: upExErr } = await sbTenant
         .from('lesson_occurrence_exceptions')
         .upsert(
           {
@@ -275,7 +268,9 @@ export const approveCancelOccurrenceAndNotify = onRequest(
             is_billable: isBillable,
           } as any,
           { onConflict: 'lesson_id,occur_date' }
-        );
+        )
+        .select('is_billable,is_makeup_allowed')
+        .single();
       if (upExErr) throw upExErr;
 
       // 4) update request -> APPROVED
@@ -364,6 +359,13 @@ export const approveCancelOccurrenceAndNotify = onRequest(
         endTime: fmtTime(occRow?.end_time),
         instructorName,
         decisionNote,
+        cancellationReason: cancelReason,
+        // Deferred billing does not justify promising a full exemption.
+        isBillable: chargeEnabled && !chargeAtCancellation && savedException.is_billable === false
+          ? null
+          : savedException.is_billable,
+        isMakeupAllowed: savedException.is_makeup_allowed,
+        isMakeupBillable: farmSettings.parent_makeup_is_billable,
       });
 
       let mailOk = false;
@@ -386,6 +388,7 @@ export const approveCancelOccurrenceAndNotify = onRequest(
 
       } else {
         try {
+          console.info('cancel_occurrence email template: approval-card-v2');
           mail = await notifyUserInternal({
             tenantSchema,
             userType: 'parent',
