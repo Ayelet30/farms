@@ -308,11 +308,11 @@
     font-size: 20px;
   }
 
-  p {
-    margin: 0;
-    color: #74805c;
-    font-size: 13px;
-  }
+  p:not(.matching-declined-notice) {
+  margin: 0;
+  color: #74805c;
+  font-size: 13px;
+}
 }
 
 .matching-existing {
@@ -387,10 +387,6 @@
   gap: 8px 12px;
 }
 
-.matching-booking-btn {
-  margin-inline-start: auto;
-}
-
 .booking-spinner {
   display: inline-block;
   width: 13px;
@@ -418,4 +414,57 @@
 .matching-booking-btn:disabled {
   cursor: wait;
   opacity: 0.8;
+}
+
+.matching-offer-notice {
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: right;
+  margin: 0 0 8px;
+}
+
+.matching-declined-notice {
+  margin: 4px 0 0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.matching-detail:has(.matching-declined-notice) {
+  row-gap: 4px;
+
+  .matching-back {
+    margin-bottom: 12px;
+  }
+
+  .matching-booking-row {
+    align-items: flex-start;
+  }
+
+  .matching-existing,
+  .matching-warning-details {
+    margin-top: 12px;
+  }
+}
+
+
+.matching-booking-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .matching-booking-btn {
+    width: 172px;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+
+  .matching-booking-assign {
+    width: auto;
+    padding-inline: 18px;
+  }
 }

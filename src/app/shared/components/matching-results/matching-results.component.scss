@@ -38,6 +38,22 @@
   text-align: center;
 }
 
+.matching-state.matching-stale-warning {
+  background: #fff5f4;
+  border-color: #efc7c3;
+  color: #a43d35;
+
+  strong {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+}
+
 .matching-loading {
   display: grid;
   justify-items: center;
@@ -567,6 +583,7 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   min-height: 36px;
   padding: 7px 10px;
   border: 1px solid #cfd7b9;
@@ -602,15 +619,22 @@ summary:focus-visible {
   }
 }
 
-.matching-booking-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
 
 .matching-booking-btn:disabled {
   cursor: wait;
   opacity: 0.8;
 }
 
+
+
+.matching-child-name .matching-declined-notice {
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.matching-child-head:has(.matching-declined-notice) + .matching-child-footer {
+  margin-top: 5px;
+  align-items: start;
+}

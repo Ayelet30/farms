@@ -312,7 +312,7 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     if (offer.status === 'pending') {
       return this.categoryOf(offer) === 'history'
         ? 'פג תוקף'
-        : 'ממתין לתשובה';
+        : 'ממתינה';
     }
 
     if (offer.status === 'declined') {

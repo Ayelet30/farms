@@ -8,20 +8,34 @@ import {
   inject,
   EventEmitter,
   Output,
-  signal
+  signal,
+  effect,
+  untracked,
 } from '@angular/core';
+import { ParentOffersManagementService } from '../../../services/parent-offers-management.service';
 import { finalize, Subscription } from 'rxjs';
 import { MatchingBookingService } from '../../../services/matching-booking.service';
 import { CommonModule } from '@angular/common';
 import {
   MatchingService,
   WeeklyMatchingCandidate,
-  ParentOfferBlockingStatus
+  ParentOfferBlockingStatus,
+  RequestParentOffer
 } from '../../../services/matching.service';
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistEntry } from '../../../Types/waitlist.types';
 import { QuickAppointmentComponent } from '../../../pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component';
+import {
+  ensureTenantContextReady,
+  getSupabaseClient
+} from '../../../services/legacy-compat';
+
+import {
+  SupabaseTenantService
+} from '../../../services/supabase-tenant.service';
+
+import type { RealtimeChannel } from '@supabase/supabase-js';
 interface MatchingSlot {
   key: string;
   dayOfWeek: number;
@@ -55,6 +69,12 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private readonly matchingService = inject(MatchingService);
   private readonly ui = inject(UiDialogService);
   private readonly matchingBooking = inject(MatchingBookingService);
+  private readonly tenantService = inject(SupabaseTenantService);
+  private freshnessChannel: RealtimeChannel | null = null;
+  private freshnessListening = false;
+  private destroyed = false;
+  private readonly offersManagementService =
+    inject(ParentOffersManagementService);
   private bookingSubscription: Subscription | null = null;
   readonly bookingCandidateId = signal<string | null>(null);
   readonly creatingOfferCandidateId = signal<string | null>(null);
@@ -64,6 +84,34 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
   readonly loadingParentOffers = signal(false);
   readonly parentOffersLoadFailed = signal(false);
+  readonly declinedOffers = signal<RequestParentOffer[]>([]);
+
+  constructor() {
+    effect(() => {
+      const version = this.offersManagementService.changesVersion();
+
+      if (version > 0) {
+        untracked(() => {
+          if (this.active && this.hasLoadedRun) {
+            void this.refreshParentOfferStatuses();
+          }
+        });
+      }
+    });
+  }
+  wasDeclined(candidate: WeeklyMatchingCandidate): boolean {
+    return candidate.request_source === 'internal' &&
+      this.declinedOffers().some(offer =>
+        offer.waitlist_entry_id === candidate.request_id &&
+        offer.series_start_date === candidate.series_start_date &&
+        offer.instructor_id === candidate.instructor_id &&
+        offer.start_time.slice(0, 5) === candidate.start_time.slice(0, 5) &&
+        offer.end_time.slice(0, 5) === candidate.end_time.slice(0, 5) &&
+        offer.riding_type_id === candidate.riding_type_id &&
+        offer.slot_kind === candidate.initial_slot_kind
+      );
+  }
+
 
   private parentOffersLoadSequence = 0;
 
@@ -97,7 +145,7 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     const grouped = new Map<string, MatchingSlot>();
 
     this.bookingListsRevision();
-
+    const blockingParentOffers = this.parentOfferStatuses();
     const activeInternalIds = new Set(
       this.internalEntries
         .filter(entry => entry.status === 'active')
@@ -112,6 +160,13 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
     for (const candidate of this.results()) {
       if (!candidate.is_viable_candidate) continue;
+
+      if (
+        candidate.request_source === 'internal' &&
+        blockingParentOffers[candidate.request_id]
+      ) {
+        continue;
+      }
       const eligibleRequestIds = candidate.request_source === 'external'
         ? openExternalIds
         : activeInternalIds;
@@ -236,6 +291,56 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     }
   }
 
+  private async listenToMatchingFreshness(): Promise<void> {
+    if (this.freshnessListening || this.destroyed) return;
+
+    this.freshnessListening = true;
+
+    try {
+      await ensureTenantContextReady();
+      if (this.destroyed) return;
+
+      const tenant = this.tenantService.requireTenant();
+      const client = getSupabaseClient();
+
+      if (tenant.accessToken) {
+        await client.realtime.setAuth(tenant.accessToken);
+      }
+
+      if (this.destroyed) return;
+
+      this.freshnessChannel = client
+        .channel(`matching-freshness-${tenant.schema}`)
+        .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: tenant.schema,
+          table: 'matching_data_revision',
+          filter: 'id=eq.1'
+        }, () => {
+          if (!this.destroyed && this.active) {
+            void this.checkRunFreshness();
+          }
+        })
+        .subscribe((status, error) => {
+          if (this.destroyed) return;
+
+          if (status === 'SUBSCRIBED' && this.active) {
+            void this.checkRunFreshness();
+          }
+
+          if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT'
+          ) {
+            console.error('Matching freshness realtime error:', error);
+          }
+        });
+
+    } catch (error) {
+      this.freshnessListening = false;
+      console.error('Could not listen to matching freshness:', error);
+    }
+  }
   async refreshParentOfferStatuses(): Promise<void> {
     const sequence = ++this.parentOffersLoadSequence;
 
@@ -243,19 +348,25 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     this.parentOffersLoadFailed.set(false);
 
     try {
-      const statuses =
-        await this.matchingService.loadBlockingParentOffers();
+      const requestIds = this.results()
+        .filter(candidate => candidate.request_source === 'internal')
+        .map(candidate => candidate.request_id);
+
+      const [statuses, declined] = await Promise.all([
+        this.matchingService.loadBlockingParentOffers(),
+        this.matchingService.loadDeclinedParentOffers(requestIds)
+      ]);
 
       if (sequence !== this.parentOffersLoadSequence) return;
 
       this.parentOfferStatuses.set(statuses);
+      this.declinedOffers.set(declined);
 
     } catch (error) {
       if (sequence !== this.parentOffersLoadSequence) return;
 
       console.error('Failed loading parent offer statuses:', error);
       this.parentOffersLoadFailed.set(true);
-      this.parentOfferStatuses.set({});
 
     } finally {
       if (sequence === this.parentOffersLoadSequence) {
@@ -363,15 +474,10 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       this.loading() ||
       this.searching() ||
       this.checkingFreshness() ||
-      this.isRunStale() ||
+      this.isExpired(candidate.series_start_date, candidate.start_time) ||
+      this.runId() === null ||
       (this.bookingSubscription && !this.bookingSubscription.closed)
     ) {
-      return;
-    }
-
-    const isStale = await this.checkRunFreshness();
-
-    if (isStale || this.runId() === null) {
       return;
     }
 
@@ -425,8 +531,22 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.searchPending = false;
+
+    this.searchSequence++;
+    this.freshnessSequence++;
+    this.parentOffersLoadSequence++;
+
     this.bookingSubscription?.unsubscribe();
+
+    if (this.freshnessChannel) {
+      void getSupabaseClient().removeChannel(
+        this.freshnessChannel
+      );
+
+      this.freshnessChannel = null;
+    }
   }
 
   toggleSlot(slotKey: string): void {
@@ -479,10 +599,17 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     }
 
     if (changes['active'] && this.active && !this.searching()) {
+      void this.listenToMatchingFreshness();
+      void this.offersManagementService.refreshTenant()
+        .catch(error => {
+          console.error('Failed starting offers realtime:', error);
+        });
+
       if (!this.hasLoadedRun) {
         void this.loadRun(false);
       } else {
         void this.checkRunFreshness();
+        void this.refreshParentOfferStatuses();
       }
     }
   }
@@ -526,7 +653,9 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       if (sequence !== this.searchSequence) return;
 
       this.results.set(run?.candidates ?? []);
-      void this.refreshParentOfferStatuses();
+      await this.refreshParentOfferStatuses();
+
+      if (sequence !== this.searchSequence) return;
 
       this.lastRunAt.set(run?.completed_at ?? null);
       this.searched.set(run !== null);

@@ -1,8 +1,3 @@
-export interface SavedMatchingRun {
-  id: string;
-  completed_at: string;
-  candidates: WeeklyMatchingCandidate[];
-}
 import { Injectable, computed, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
@@ -35,6 +30,21 @@ export interface MatchingParticipant {
 }
 
 export type ParentOfferBlockingStatus = 'pending' | 'accepted';
+
+export interface RequestParentOffer {
+  id: string;
+  waitlist_entry_id: string;
+  status: string;
+  processing_status: string | null;
+  expires_at: string;
+  series_start_date: string;
+  instructor_id: string;
+  start_time: string;
+  end_time: string;
+  riding_type_id: string;
+  slot_kind: string;
+}
+
 
 export interface WeeklyMatchingCandidate {
   request_id: string;
@@ -249,6 +259,66 @@ export class MatchingService {
       throw new Error('השרת לא החזיר מזהה להצעה שנוצרה.');
     }
 
+    return data as string;
+  }
+
+  async loadRequestParentOffers(
+  requestId: string
+): Promise<RequestParentOffer[]> {
+  await ensureTenantContextReady();
+
+  const { data, error } = await dbTenant()
+    .from('parent_lesson_offers')
+    .select('id, waitlist_entry_id, status, processing_status, expires_at, series_start_date, instructor_id, start_time, end_time, riding_type_id, slot_kind')
+    .eq('waitlist_entry_id', requestId);
+
+  if (error) throw error;
+
+  return (data ?? []) as RequestParentOffer[];
+}
+
+  async loadDeclinedParentOffers(requestIds: string[]): Promise<RequestParentOffer[]> {
+    const ids = [...new Set(requestIds)];
+    if (!ids.length) return [];
+
+    await ensureTenantContextReady();
+    const offers: RequestParentOffer[] = [];
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const { data, error } = await dbTenant()
+        .from('parent_lesson_offers')
+        .select('id, waitlist_entry_id, status, processing_status, expires_at, series_start_date, instructor_id, start_time, end_time, riding_type_id, slot_kind')
+        .eq('status', 'declined')
+        .in('waitlist_entry_id', ids.slice(offset, offset + 100));
+
+      if (error) throw error;
+      offers.push(...(data ?? []) as RequestParentOffer[]);
+    }
+    return offers;
+  }
+
+  async replacePendingParentOffer(candidate: WeeklyMatchingCandidate): Promise<string> {
+    if (
+      candidate.request_source !== 'internal' ||
+      !candidate.is_viable_candidate ||
+      this.isExpired(candidate.series_start_date, candidate.start_time)
+    ) {
+      throw new Error('לא ניתן להחליף הצעה בהתאמה שאינה תקפה.');
+    }
+
+    await ensureTenantContextReady();
+
+    const { data, error } = await dbTenant().rpc('parent_offer_replace_pending', {
+      p_entry_id: candidate.request_id,
+      p_series_start_date: candidate.series_start_date,
+      p_instructor_id: candidate.instructor_id,
+      p_start_time: candidate.start_time,
+      p_end_time: candidate.end_time,
+      p_riding_type_id: candidate.riding_type_id,
+      p_slot_kind: candidate.initial_slot_kind
+    });
+
+    if (error) throw error;
+    if (!data) throw new Error('השרת לא החזיר מזהה להצעה החדשה.');
     return data as string;
   }
 

@@ -1,12 +1,14 @@
 <section class="matching-page" dir="rtl">
 
   <div *ngIf="searched() && isRunStale()" class="matching-state matching-stale-warning" role="alert">
-    <strong>ההתאמות אינן מעודכנות — צפייה בלבד</strong>
+
+    <strong>שימי לב, התוצאות אינן מעודכנות</strong>
 
     <p>
-      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון.
-      ניתן להמשיך לעיין בתוצאות, אך כדי לבצע שיבוצים
-      יש להריץ חיפוש התאמות מחדש.
+      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון. 
+      הנתונים המוצגים עשויים שלא לשקף את מצב המערכת הנוכחי.
+      ניתן להמשיך לשיבוץ, בהתאם לתוצאות בדיקות ההתאמה שיתבצעו בעת השיבוץ.
+      לא ניתן לשלוח הצעות להורים.
     </p>
   </div>
 
@@ -168,6 +170,12 @@
                   · עדיפות {{ priorityName(candidate.priority) }}
                   · מקום {{ queuePosition(candidate) ?? '—' }}
                 </span>
+
+                <span *ngIf="wasDeclined(candidate) && !isExpired(candidate.series_start_date, candidate.start_time)"
+                  class="matching-declined-notice">
+                  נדחה בעבר – ניתן לשלוח שוב
+                </span>
+
               </div>
             </div>
 
@@ -198,8 +206,8 @@
   " (click)="createParentOffer(candidate)">
                   {{
                   creatingOfferCandidateId() === candidate.request_id
-                  ? 'יוצרים הצעה…'
-                  : 'יצירת הצעה (בדיקה)'
+                  ? 'שולחים הצעה…'
+                  : 'שליחת הצעה'
                   }}
                 </button>
 
@@ -224,8 +232,8 @@
                   לא ניתן לטעון סטטוס הצעה
                 </span>
 
-                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time)"
-                  type="button" class="matching-booking-btn"
+                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time)" type="button"
+                  class="matching-booking-btn"
                   [disabled]="bookingCandidateId() !== null || runId() === null || loading() || searching()"
                   (click)="openMatchingBooking(candidate)">
 
@@ -242,7 +250,6 @@
                   פג תוקף
                 </span>
               </div>
-
             </div>
 
             <details class="matching-warning-details" *ngIf="candidate.warnings.length > 0">
