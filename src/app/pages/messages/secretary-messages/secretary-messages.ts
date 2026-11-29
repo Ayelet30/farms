@@ -105,6 +105,24 @@ export class SecretaryMessagesComponent {
     this.tab.set('compose');
   }
 
+  boldSelection(editor: HTMLTextAreaElement): void {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selected = editor.value.slice(start, end);
+
+  if (!selected.trim() || /[\r\n*]/.test(selected)) return;
+  if (editor.maxLength >= 0 && editor.value.length + 4 > editor.maxLength) return;
+
+  editor.setRangeText(`**${selected}**`, start, end, 'select');
+  this.body = editor.value;
+  this.invalidate();
+  editor.focus();
+}
+
+formatMessageParts(body: string): string[] {
+  return body.split(/\*\*([^*\r\n]+)\*\*/g);
+}
+
   async loadHistory(append = false) {
     this.tab.set('sent');
     this.detail.set(null);

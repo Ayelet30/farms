@@ -200,8 +200,16 @@ export const parentMessaging = onCall(
 );
 
 function htmlBody(text: string): string {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return '<div dir="rtl">' + escaped.replace(/\r\n|\r|\n/g, '<br>') + '</div>';
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  const formatted = escaped
+    .replace(/\*\*([^*\r\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\r\n|\r|\n/g, '<br>');
+
+  return `<div dir="rtl">${formatted}</div>`;
 }
 
 export const publishParentMessage = onDocumentCreated(
