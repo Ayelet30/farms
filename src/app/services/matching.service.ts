@@ -30,6 +30,12 @@ export interface MatchingParticipant {
 }
 
 export type ParentOfferBlockingStatus = 'pending' | 'accepted';
+export interface BlockingParentOffer {
+  waitlist_entry_id: string;
+  status: string;
+  processing_status: string | null;
+  expires_at: string;
+}
 
 export interface RequestParentOffer {
   id: string;
@@ -92,6 +98,8 @@ export class MatchingService {
     timer(0, 5000).pipe(map(() => Date.now())),
     { initialValue: Date.now() }
   );
+
+  readonly currentTime = this.clock;
 
   private readonly farmDateFormatter = computed(() =>
     new Intl.DateTimeFormat('en-GB', {
@@ -263,19 +271,32 @@ export class MatchingService {
   }
 
   async loadRequestParentOffers(
-  requestId: string
-): Promise<RequestParentOffer[]> {
-  await ensureTenantContextReady();
+    requestId: string
+  ): Promise<RequestParentOffer[]> {
+    await ensureTenantContextReady();
 
-  const { data, error } = await dbTenant()
-    .from('parent_lesson_offers')
-    .select('id, waitlist_entry_id, status, processing_status, expires_at, series_start_date, instructor_id, start_time, end_time, riding_type_id, slot_kind')
-    .eq('waitlist_entry_id', requestId);
+    const { data, error } = await dbTenant()
+      .from('parent_lesson_offers')
+      .select('id, waitlist_entry_id, status, processing_status, expires_at, series_start_date, instructor_id, start_time, end_time, riding_type_id, slot_kind')
+      .eq('waitlist_entry_id', requestId);
 
-  if (error) throw error;
+    if (error) throw error;
 
-  return (data ?? []) as RequestParentOffer[];
-}
+    return (data ?? []) as RequestParentOffer[];
+  }
+
+  async loadBlockingParentOfferRecords(): Promise<BlockingParentOffer[]> {
+    await ensureTenantContextReady();
+
+    const { data, error } = await dbTenant()
+      .from('parent_lesson_offers')
+      .select('waitlist_entry_id, status, processing_status, expires_at')
+      .in('status', ['pending', 'accepted']);
+
+    if (error) throw error;
+
+    return (data ?? []) as BlockingParentOffer[];
+  }
 
   async loadDeclinedParentOffers(requestIds: string[]): Promise<RequestParentOffer[]> {
     const ids = [...new Set(requestIds)];
@@ -325,14 +346,7 @@ export class MatchingService {
   async loadBlockingParentOffers(): Promise<
     Record<string, ParentOfferBlockingStatus>
   > {
-    await ensureTenantContextReady();
-
-    const { data, error } = await dbTenant()
-      .from('parent_lesson_offers')
-      .select('waitlist_entry_id, status, processing_status, expires_at')
-      .in('status', ['pending', 'accepted']);
-
-    if (error) throw error;
+    const data = await this.loadBlockingParentOfferRecords();
 
     const statuses: Record<string, ParentOfferBlockingStatus> = {};
     const now = Date.now();

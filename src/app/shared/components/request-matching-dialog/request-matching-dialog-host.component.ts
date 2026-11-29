@@ -35,7 +35,8 @@ import {
 
         <app-request-matching-dialog
           [data]="data"
-          [bookingChecking]="bookingOpen()"
+          [bookingChecking]="bookingChecking()"
+          [bookingInProgress]="bookingOpen()"
           (closed)="closed.emit()"
           (bookingRequested)="book($event)">
         </app-request-matching-dialog>
@@ -99,8 +100,8 @@ export class RequestMatchingDialogHostComponent {
   @Input({ required: true }) data!: RequestMatchingDialogData;
   @Input({ required: true }) childId!: string;
   @Output() readonly closed = new EventEmitter<void>();
-@Output() readonly bookingSaved = new EventEmitter<void>();
-@Output() readonly bookingStateChanged = new EventEmitter<boolean>();
+  @Output() readonly bookingSaved = new EventEmitter<void>();
+  @Output() readonly bookingStateChanged = new EventEmitter<boolean>();
 
   private readonly booking = inject(MatchingBookingService);
   private readonly ui = inject(UiDialogService);
@@ -108,10 +109,13 @@ export class RequestMatchingDialogHostComponent {
   private readonly injector = inject(Injector);
 
   readonly bookingOpen = signal(false);
+  readonly bookingChecking = signal(false);
+
   private setBookingOpen(open: boolean): void {
-  this.bookingOpen.set(open);
-  this.bookingStateChanged.emit(open);
-}
+    this.bookingOpen.set(open);
+    this.bookingChecking.set(open);
+    this.bookingStateChanged.emit(open);
+  }
 
   book(event: {
     candidate: WeeklyMatchingCandidate;
@@ -133,7 +137,14 @@ export class RequestMatchingDialogHostComponent {
 
     this.setBookingOpen(true);
 
-    this.booking.open(candidate, this.childId, instructorName)
+    this.booking.open(
+      candidate,
+      this.childId,
+      instructorName,
+      () => {
+        this.bookingChecking.set(false);
+      }
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: saved => {

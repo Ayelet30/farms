@@ -1,27 +1,62 @@
-
-.parent-offers-dialog {
-  direction: rtl;
-  padding: 24px;
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  box-sizing: border-box;
+:host {
+  display: block;
+  min-height: 0;
 }
 
+.parent-offers-dialog {
+  display: flex;
+  flex-direction: column;
+
+  direction: rtl;
+
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+
+  box-sizing: border-box;
+
+  background: #fffdf8;
+  color: #30402b;
+
+  border: 1px solid #d5dcc1;
+  border-radius: 18px;
+
+  overflow: hidden;
+}
+
+/* כותרת קבועה */
+
 .offers-header {
-  margin-bottom: 20px;
+  flex: 0 0 auto;
+
+  padding: 20px;
+  border-bottom: 1px solid #d5dcc1;
 
   h2 {
     margin: 0 0 6px;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 700;
-    color: #293d2c;
+    color: #283522;
   }
 
   p {
     margin: 0;
     font-size: 14px;
-    color: #6b756e;
+    color: #6a765d;
   }
+}
+
+/* תוכן נגלל */
+
+.offers-content {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  padding: 16px 20px;
+
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #c4d0a8 transparent;
 }
 
 .offers-list {
@@ -30,11 +65,15 @@
   gap: 12px;
 }
 
+/* כרטיס הצעה */
+
 .offer-card {
   padding: 16px;
-  border: 1px solid #e2e8db;
-  border-radius: 12px;
-  background: #fff;
+
+  border: 1px solid #d5dcc1;
+  border-radius: 14px;
+
+  background: #fffefa;
 }
 
 .offer-card-heading {
@@ -42,111 +81,167 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+
   gap: 8px;
-  margin-bottom: 14px;
+
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+
+  border-bottom: 1px solid #e1e6d5;
 
   strong {
     font-size: 16px;
-    color: #293d2c;
+    font-weight: 700;
+    color: #30402b;
   }
 }
 
+/* תגית סטטוס */
+
 .offer-status {
   display: inline-flex;
-  padding: 5px 10px;
-  border-radius: 30px;
+
+  padding: 4px 9px;
+  border-radius: 20px;
+
   background: #f5ecdc;
   color: #a47634;
+
   font-size: 11px;
   font-weight: 700;
+
+  white-space: nowrap;
 }
 
+/* פרטי ההצעה */
+
 .offer-details {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 10px;
-  margin-bottom: 17px;
+
+  margin-bottom: 16px;
 }
 
 .offer-detail {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+
   font-size: 14px;
-  color: #46564a;
+  color: #30402b;
 }
 
 .offer-detail-icon {
-  width: 20px;
-  text-align: center;
-  color: #84977a;
-  font-size: 17px;
+  width: 18px;
+  height: 18px;
+
+  flex-shrink: 0;
+
+  fill: none;
+  stroke: #758d43;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+
+/* כפתורי אישור ודחייה */
 
 .offer-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 
   button {
     flex: 1;
+
     min-height: 36px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
+    padding: 7px 12px;
+
+    border-radius: 10px;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+
+    transition: background-color 0.2s;
 
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
+
+    &:focus-visible {
+      outline: 2px solid #879c46;
+      outline-offset: 2px;
+    }
   }
 }
 
 .offer-decline {
-  background: #fff;
-  color: #59685c;
-  border: 1px solid #d8e0d6;
+  background: #f5f5e9;
+  color: #34412d;
+
+  border: 1px solid #cfd7b9;
 
   &:hover:not(:disabled) {
-    background: #f5f7f3;
+    background: #e9eddd;
   }
 }
 
 .offer-accept {
-  background: #6e8d44;
-  color: #fff;
-  border: 1px solid #6e8d44;
+  background: #758d43;
+  color: #ffffff;
+
+  border: 1px solid #758d43;
 
   &:hover:not(:disabled) {
-    background: #5d7938;
+    background: #657d35;
   }
 }
 
+/* הבהרה קבועה בתחתית החלון */
+
 .offers-footer {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #e7ece4;
+  flex: 0 0 auto;
+  padding: 15px 20px;
+  border-top: 1px solid #d5dcc1;
   font-size: 12px;
   line-height: 1.7;
-  color: #707a72;
+  color: #6a765d;
 }
 
+/* הודעת שגיאה */
+
 .offers-error {
+  margin: 0 0 12px;
   padding: 10px 12px;
-  margin-bottom: 14px;
-  border-radius: 8px;
-  background: #fff1ed;
-  color: #a43e30;
+
+  border: 1px solid #e8c4c1;
+  border-radius: 10px;
+
+  background: #fff0ef;
+  color: #b42318;
+
   font-size: 13px;
 }
 
+/* התאמה למסכים קטנים */
+
 @media (max-width: 520px) {
-  .parent-offers-dialog {
-    padding: 18px;
+
+  .offers-header,
+  .offers-content,
+  .offers-footer {
+    padding: 14px 16px;
   }
 
   .offer-card {
-    padding: 14px;
+    padding: 12px;
+  }
+
+  .offers-header h2 {
+    font-size: 18px;
   }
 }

@@ -10,6 +10,7 @@ import { UiDialogService } from '../../../services/ui-dialog.service';
 import { ensureTenantContextReady, getSupabaseClient } from '../../../services/legacy-compat';
 import { SupabaseTenantService } from '../../../services/supabase-tenant.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { BookingButtonContentComponent } from '../../../waitlist/components/booking-button-content/booking-button-content.component';
 
 export interface RequestMatchingDialogData {
     requestId: string;
@@ -20,7 +21,7 @@ export interface RequestMatchingDialogData {
 @Component({
     selector: 'app-request-matching-dialog',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule,BookingButtonContentComponent],
     templateUrl: './request-matching-dialog.component.html',
     styleUrls: ['./request-matching-dialog.component.scss']
 
@@ -28,6 +29,7 @@ export interface RequestMatchingDialogData {
 export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
     @Input({ required: true }) data!: RequestMatchingDialogData;
     @Input() bookingChecking = false;
+    @Input() bookingInProgress = false;
     @Output() readonly closed = new EventEmitter<void>();
     @Output() readonly bookingRequested = new EventEmitter<{
         candidate: WeeklyMatchingCandidate;
@@ -88,7 +90,7 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
 
     async createOffer(candidate: WeeklyMatchingCandidate): Promise<void> {
         if (
-            this.creatingOffer() || this.loading() || this.bookingChecking ||
+            this.creatingOffer() || this.loading() || this.bookingInProgress ||
             this.loadingParentOffers() || this.parentOffersError() ||
             candidate.request_source !== 'internal' ||
             this.isExpired(candidate.series_start_date, candidate.start_time)
@@ -114,7 +116,7 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                     : '') +
                     `האם לשלוח הצעה עבור ${this.data.childName}?\n` +
                     `תאריך: ${candidate.series_start_date}\n` +
-                    `שעה: ${candidate.start_time.slice(0, 5)}–${candidate.end_time.slice(0, 5)}\n` +
+                    `שעה: \u2066${candidate.start_time.slice(0, 5)}–${candidate.end_time.slice(0, 5)}\u2069\n` +
                     `מדריך/ה: ${this.instructorName(candidate.instructor_id)}\n\n` +
                     'ההצעה תישמר במערכת, אך עדיין לא יישלח מייל.',
                 okText: replace ? 'החלפת הצעה' : 'יצירת הצעה',

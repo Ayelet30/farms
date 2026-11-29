@@ -28,6 +28,7 @@ import { ExternalWaitlistEditComponent } from '../shared/components/external-wai
 import { MatchingResultsComponent } from '../shared/components/matching-results/matching-results.component';
 import { RequestMatchingDialogData } from '../shared/components/request-matching-dialog/request-matching-dialog.component';
 import { RequestMatchingDialogHostComponent } from '../shared/components/request-matching-dialog/request-matching-dialog-host.component';
+import { LoadingPanelComponent } from './components/loading-panel/loading-panel.component';
 type Priority = 0 | 1 | 2;
 
 @Component({
@@ -42,6 +43,7 @@ type Priority = 0 | 1 | 2;
     MatchingResultsComponent,
     RequestMatchingDialogHostComponent,
     MatSidenavModule,
+    LoadingPanelComponent,
     MatTooltipModule
   ],
   templateUrl: './waitlist-board.page.html',
@@ -207,12 +209,12 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
   }
 
   onRequestMatchingBookingSaved(requestId: string): void {
-  if (this.expandedEntryId() === requestId) {
-    this.closeDetails();
-  }
+    if (this.expandedEntryId() === requestId) {
+      this.closeDetails();
+    }
 
-  void this.refresh();
-}
+    void this.refresh();
+  }
 
   selectedRidingTypeId = signal<string>('none');
   selectedInstructorId = signal<string>('none');
@@ -1399,29 +1401,17 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
   changeTab(
     tab: 'active' | 'paused' | 'external' | 'matching'
   ): void {
-    const previousTab = this.selectedTab();
-
-    // איפוס סינון רק במעבר בין הבקשות הרגילות לחיצוניות
-    if (previousTab !== tab &&
-      (previousTab === 'external' || tab === 'external')) {
-
-      // איפוס סינון בקשות פעילות ומושהות
-      this.childSearch.set('');
-      this.selectedRidingTypeId.set('none');
-      this.selectedInstructorId.set('none');
-
-      // איפוס סינון בקשות חיצוניות
-      this.externalSearch.set('');
-      this.externalRidingTypeId.set('none');
-      this.externalDateFilter.set('');
-    }
-
     this.selectedTab.set(tab);
+
     this.closeDetails();
     this.closeExternalDetails();
 
-    // סנכרון אוטומטי בכניסה ללשונית החיצונית
-    if (tab === 'external' && previousTab !== 'external') {
+    // טעינה חוזרת רק אם הטעינה הראשונית נכשלה
+    if (
+      tab === 'external' &&
+      !this.externalListLoaded() &&
+      !this.externalLoading()
+    ) {
       void this.loadExternalRequests();
     }
   }

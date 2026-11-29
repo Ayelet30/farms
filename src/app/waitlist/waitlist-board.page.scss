@@ -314,6 +314,7 @@
 .wl-filter-actions {
   display: flex;
   align-items: flex-end;
+  gap: 13px;
 }
 
 .wl-clear-btn {
@@ -344,12 +345,6 @@
   background: #fdeaea;
   border: 1px solid #edc8c8;
   color: #9a3333;
-}
-
-.wl-loading {
-  background: #eff4e4;
-  border: 1px solid #d2debd;
-  color: #526b35;
 }
 
 /* =========================================
@@ -1700,4 +1695,23 @@
   background: #fffdf8;
   border-color: var(--wl-border);
   align-self: center;
+}
+
+.wl-main-btn.wl-sync-btn {
+  width: 45px;
+  min-width: 45px;
+  min-height: 45px;
+  height: 45px;
+  padding: 0;
+  justify-content: center;
+}
+
+.wl-sync-spinning {
+  animation: wl-sync-spin 0.9s linear infinite;
+}
+
+@keyframes wl-sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

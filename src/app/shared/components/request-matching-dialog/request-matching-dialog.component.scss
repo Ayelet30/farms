@@ -387,22 +387,6 @@
   gap: 8px 12px;
 }
 
-.booking-spinner {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  border: 2px solid currentColor;
-  border-left-color: transparent;
-  border-radius: 50%;
-  animation: booking-spin 0.7s linear infinite;
-}
-
-@keyframes booking-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 .matching-booking-btn {
   display: inline-flex;

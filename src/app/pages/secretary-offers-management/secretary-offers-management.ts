@@ -10,7 +10,8 @@ import {
   effect,
   untracked
 } from '@angular/core';
-
+import { MatchingService } from '../../services/matching.service';
+import { BookingButtonContentComponent } from '../../waitlist/components/booking-button-content/booking-button-content.component';
 import {
   dbTenant,
   ensureTenantContextReady
@@ -19,6 +20,8 @@ import { ParentOffersManagementService } from '../../services/parent-offers-mana
 import { MatchingBookingService } from '../../services/matching-booking.service';
 import { UiDialogService } from '../../services/ui-dialog.service';
 import { finalize, Subscription } from 'rxjs';
+import { LoadingPanelComponent } from '../../waitlist/components/loading-panel/loading-panel.component';
+import { A11yModule } from '@angular/cdk/a11y';
 type OfferStatus =
   | 'pending'
   | 'accepted'
@@ -47,6 +50,7 @@ interface OfferRecord {
   sent_at: string;
   expires_at: string;
   responded_at: string | null;
+  updated_at: string | null;
   unavailable_date_note: string | null;
   unavailable_slot_note: string | null;
   closure_note: string | null;
@@ -63,7 +67,7 @@ interface OfferRow extends OfferRecord {
 @Component({
   selector: 'app-secretary-offers-management',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,  A11yModule, LoadingPanelComponent,BookingButtonContentComponent],
   templateUrl: './secretary-offers-management.html',
   styleUrl: './secretary-offers-management.scss'
 })
@@ -73,10 +77,15 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     inject(ParentOffersManagementService);
 
   private reloadRequested = false;
+  private bookingInProgress = false;
+  private bookingRefreshRequested = false;
+  private destroyed = false;
   private readonly matchingBooking = inject(MatchingBookingService);
+  private readonly matchingService = inject(MatchingService);
   private readonly ui = inject(UiDialogService);
   private bookingSubscription: Subscription | null = null;
   readonly processingOfferId = signal<string | null>(null);
+  readonly bookingCheckingOfferId = signal<string | null>(null);
   readonly closingOfferId = signal<string | null>(null);
   readonly closureNote = signal('');
   readonly closureError = signal<string | null>(null);
@@ -100,6 +109,11 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
 
       if (version > 0) {
         untracked(() => {
+          if (this.bookingInProgress) {
+            this.bookingRefreshRequested = true;
+            return;
+          }
+
           void this.loadOffers();
         });
       }
@@ -109,6 +123,11 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
 
 
   readonly offers = signal<OfferRow[]>([]);
+  readonly closingOffer = computed(() =>
+  this.offers().find(
+    offer => offer.id === this.closingOfferId()
+  ) ?? null
+);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
@@ -148,14 +167,50 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
         (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
       )
       .sort((a, b) => {
+        const aCategory = this.categoryOf(a);
+        const bCategory = this.categoryOf(b);
+
+        // בכל ההצעות - הפעילות האחרונה ראשונה
         if (category === 'all') {
-          const aUrgent = this.categoryOf(a) === 'accepted' ? 0 : 1;
-          const bUrgent = this.categoryOf(b) === 'accepted' ? 0 : 1;
-          if (aUrgent !== bUrgent) return aUrgent - bUrgent;
+          const aDate = this.lastOfferActivity(a);
+          const bDate = this.lastOfferActivity(b);
+
+          return bDate - aDate;
         }
-        return b.sent_at.localeCompare(a.sent_at);
+
+        // בקטגוריות ספציפיות - סדר טיפול כרונולוגי
+        const aDate = aCategory === 'pending'
+          ? a.sent_at
+          : a.responded_at ?? a.sent_at;
+
+        const bDate = bCategory === 'pending'
+          ? b.sent_at
+          : b.responded_at ?? b.sent_at;
+
+        return new Date(aDate).getTime() -
+          new Date(bDate).getTime();
       });
   });
+
+  private lastOfferActivity(offer: OfferRecord): number {
+    const lastUpdate = new Date(
+      offer.updated_at ??
+      offer.responded_at ??
+      offer.sent_at
+    ).getTime();
+
+    if (
+      offer.status === 'pending' &&
+      this.categoryOf(offer) === 'history'
+    ) {
+      return Math.max(
+        lastUpdate,
+        new Date(offer.expires_at).getTime()
+      );
+    }
+
+    return lastUpdate;
+  }
 
   dayOfWeek(date: string): number {
     const [year, month, day] = date.split('-').map(Number);
@@ -175,38 +230,81 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   async bookOffer(offer: OfferRow): Promise<void> {
-    if (this.processingOfferId() || this.categoryOf(offer) !== 'accepted') return;
+    if (
+      this.processingOfferId() ||
+      this.categoryOf(offer) !== 'accepted'
+    ) {
+      return;
+    }
+
     if (!offer.childId) {
-      await this.ui.alert('פרטי הילד/ה אינם זמינים. יש לרענן את המסך.', 'לא ניתן לשבץ');
+      await this.ui.alert(
+        'פרטי הילד/ה אינם זמינים. יש לרענן את המסך.',
+        'לא ניתן לשבץ'
+      );
       return;
     }
 
     this.processingOfferId.set(offer.id);
-    this.bookingSubscription = this.matchingBooking.openParentOffer({
-      offerId: offer.id,
-      requestId: offer.waitlist_entry_id,
-      childId: offer.childId,
-      date: offer.series_start_date,
-      startTime: offer.start_time,
-      endTime: offer.end_time,
-      instructorId: offer.instructor_id,
-      instructorName: offer.instructorName,
-      ridingTypeId: offer.riding_type_id,
-      ridingTypeName: offer.ridingTypeName,
-      slotKind: offer.slot_kind
-    }).pipe(
-      finalize(() => this.processingOfferId.set(null))
-    ).subscribe({
-      next: () => {
-        // גם בדיקה שסימנה הצעה כלא זמינה דורשת רענון.
-        void this.loadOffers();
-        void this.offersManagementService.reloadCount();
-      },
-      error: error => {
-        console.error('Failed opening parent offer booking:', error);
-        void this.ui.alert('לא ניתן לפתוח את השיבוץ. נסי שוב.', 'שגיאה');
-      }
-    });
+    this.bookingCheckingOfferId.set(offer.id);
+    this.bookingInProgress = true;
+    this.bookingRefreshRequested = false;
+
+    this.bookingSubscription =
+      this.matchingBooking.openParentOffer({
+        offerId: offer.id,
+        requestId: offer.waitlist_entry_id,
+        childId: offer.childId,
+        date: offer.series_start_date,
+        startTime: offer.start_time,
+        endTime: offer.end_time,
+        instructorId: offer.instructor_id,
+        instructorName: offer.instructorName,
+        ridingTypeId: offer.riding_type_id,
+        ridingTypeName: offer.ridingTypeName,
+        slotKind: offer.slot_kind
+
+      }, () => {
+        this.bookingCheckingOfferId.set(null);
+      }).pipe(
+
+        finalize(() => {
+          this.processingOfferId.set(null);
+          this.bookingCheckingOfferId.set(null);
+
+          this.bookingInProgress = false;
+
+          const shouldRefresh = this.bookingRefreshRequested;
+          this.bookingRefreshRequested = false;
+
+          if (shouldRefresh && !this.destroyed) {
+            void this.loadOffers();
+            void this.offersManagementService.reloadCount();
+          }
+        })
+
+      ).subscribe({
+        next: result => {
+          if (
+            result === 'saved' ||
+            result === 'unavailable'
+          ) {
+            this.bookingRefreshRequested = true;
+          }
+        },
+
+        error: error => {
+          console.error(
+            'Failed opening parent offer booking:',
+            error
+          );
+
+          void this.ui.alert(
+            'לא ניתן לפתוח את השיבוץ. נסי שוב.',
+            'שגיאה'
+          );
+        }
+      });
   }
 
   startClosingOffer(offer: OfferRow): void {
@@ -216,6 +314,11 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     this.closureError.set(null);
   }
 
+  requestCancelClosingOffer(): void {
+  if (this.processingOfferId() !== null) return;
+
+  this.cancelClosingOffer();
+}
   cancelClosingOffer(): void {
     this.closingOfferId.set(null);
     this.closureNote.set('');
@@ -268,6 +371,7 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.bookingSubscription?.unsubscribe();
   }
 
@@ -296,7 +400,8 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     }
 
     if (offer.status === 'pending') {
-      return new Date(offer.expires_at).getTime() > Date.now()
+      return new Date(offer.expires_at).getTime() >
+        this.matchingService.currentTime()
         ? 'pending'
         : 'history';
     }
@@ -401,7 +506,7 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
       const { data, error } = await db
         .from('parent_lesson_offers')
         .select(
-          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason'
+          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason'
         )
         .order('sent_at', { ascending: false });
 

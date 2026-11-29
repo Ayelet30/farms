@@ -1,72 +1,160 @@
-
 <section class="parent-offers-dialog" dir="rtl">
 
+  <!-- כותרת קבועה -->
   <header class="offers-header">
+
     <h2>הצעות שיעורים לילדיך</h2>
+
     <p>
       יש לך {{ offers().length }}
-      {{ offers().length === 1 ? 'הצעה שממתינה' : 'הצעות שממתינות' }}
+      {{ offers().length === 1
+        ? 'הצעה שממתינה'
+        : 'הצעות שממתינות' }}
       לתשובה
     </p>
+
   </header>
 
-  <p *ngIf="errorMessage()" class="offers-error" role="alert">
-    {{ errorMessage() }}
-  </p>
+  <!-- תוכן נגלל -->
+  <div class="offers-content">
 
-  <div class="offers-list">
-    <article
-      class="offer-card"
-      *ngFor="let offer of offers(); trackBy: trackOffer"
-    >
-      <div class="offer-card-heading">
-        <strong>{{ childName(offer) }}</strong>
-        <span class="offer-status">ממתין לתשובה</span>
-      </div>
+    <p *ngIf="errorMessage()"
+      class="offers-error"
+      role="alert">
 
-      <div class="offer-details">
-        <div class="offer-detail">
-          <span class="offer-detail-icon" aria-hidden="true">▦</span>
-          <span>
-            {{ lessonDateLabel(offer.series_start_date, offer.start_time) }}
+      {{ errorMessage() }}
+
+    </p>
+
+    <div class="offers-list">
+
+      <article
+        class="offer-card"
+        *ngFor="let offer of offers(); trackBy: trackOffer"
+        [attr.aria-busy]="respondingOfferId() === offer.id">
+
+        <!-- כותרת ההצעה -->
+        <div class="offer-card-heading">
+
+          <strong>{{ childName(offer) }}</strong>
+
+          <span class="offer-status">
+            ממתינה לתשובה
           </span>
+
         </div>
 
-        <div class="offer-detail">
-          <span class="offer-detail-icon" aria-hidden="true">♙</span>
-          <span>מדריך/ה: {{ instructorName(offer) }}</span>
+        <!-- פרטי ההצעה -->
+        <div class="offer-details">
+
+          <!-- תאריך -->
+          <div class="offer-detail">
+
+            <svg class="offer-detail-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true">
+
+              <rect x="3" y="5"
+                width="18" height="16" rx="2">
+              </rect>
+
+              <path d="M16 3v4M8 3v4M3 10h18">
+              </path>
+
+            </svg>
+
+            <span>
+              {{ lessonDateLabel(offer.series_start_date) }}
+            </span>
+
+          </div>
+
+          <!-- שעות -->
+          <div class="offer-detail">
+
+            <svg class="offer-detail-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true">
+
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+
+            </svg>
+
+            <bdi dir="ltr">
+              {{ shortTime(offer.start_time) }}–{{ shortTime(offer.end_time) }}
+            </bdi>
+
+          </div>
+
+          <!-- מדריך -->
+          <div class="offer-detail">
+
+            <svg class="offer-detail-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true">
+
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 21v-2a8 8 0 0 1 16 0v2">
+              </path>
+
+            </svg>
+
+            <span>
+              מדריך/ה: {{ instructorName(offer) }}
+            </span>
+
+          </div>
+
         </div>
-      </div>
 
-      <div class="offer-actions">
-        <button
-          type="button"
-          class="offer-decline"
-          [disabled]="respondingOfferId() !== null"
-          (click)="respond(offer, 'declined')"
-        >
-          דחייה
-        </button>
+        <!-- פעולות -->
+        <div class="offer-actions">
 
-        <button
-          type="button"
-          class="offer-accept"
-          [disabled]="respondingOfferId() !== null"
-          (click)="respond(offer, 'accepted')"
-        >
-          {{
-            respondingOfferId() === offer.id
-              ? 'שומרים...'
-              : 'אישור'
-          }}
-        </button>
-      </div>
-    </article>
+          <button
+            type="button"
+            class="offer-decline"
+            [disabled]="respondingOfferId() !== null"
+            (click)="respond(offer, 'declined')">
+
+            {{
+              respondingOfferId() === offer.id &&
+              respondingAction() === 'declined'
+                ? 'שומרים...'
+                : 'דחייה'
+            }}
+
+          </button>
+
+          <button
+            type="button"
+            class="offer-accept"
+            [disabled]="respondingOfferId() !== null"
+            (click)="respond(offer, 'accepted')">
+
+            {{
+              respondingOfferId() === offer.id &&
+              respondingAction() === 'accepted'
+                ? 'שומרים...'
+                : 'אישור'
+            }}
+
+          </button>
+
+        </div>
+
+      </article>
+
+    </div>
+
   </div>
 
+  <!-- הבהרה קבועה בתחתית -->
   <footer class="offers-footer">
+
     אישור הצעה אינו מהווה שיבוץ סופי או שמירת מקום.
     השיבוץ כפוף לאישור המזכירות ולבדיקת זמינות נוספת.
+
   </footer>
 
 </section>

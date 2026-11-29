@@ -28,6 +28,7 @@ export class ParentOffersDialogComponent implements OnInit {
 
   readonly offers = signal<ParentLessonOffer[]>([]);
   readonly respondingOfferId = signal<string | null>(null);
+  readonly respondingAction = signal<ParentOfferResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
 
   readonly childNames = signal<Record<string, string>>({});
@@ -35,6 +36,7 @@ export class ParentOffersDialogComponent implements OnInit {
 
   private readonly initialOffers =
     inject<ParentLessonOffer[]>(MAT_DIALOG_DATA);
+  private readonly respondedOfferIds = new Set<string>();
 
   constructor(
     private readonly dialogRef: MatDialogRef<ParentOffersDialogComponent>,
@@ -44,6 +46,24 @@ export class ParentOffersDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    void this.loadDisplayNames();
+  }
+
+  updateOffers(offers: ParentLessonOffer[]): void {
+    const updatedOffers = offers.filter(
+      offer => !this.respondedOfferIds.has(offer.id)
+    );
+
+    this.offers.set(updatedOffers);
+
+    if (updatedOffers.length === 0) {
+      if (this.respondingOfferId() === null) {
+        this.dialogRef.close();
+      }
+
+      return;
+    }
+
     void this.loadDisplayNames();
   }
 
@@ -147,7 +167,7 @@ export class ParentOffersDialogComponent implements OnInit {
   }
 
 
-  lessonDateLabel(date: string, time: string): string {
+  lessonDateLabel(date: string): string {
     const [year, month, day] = date.split('-').map(Number);
 
     const lessonDate = new Date(Date.UTC(year, month - 1, day));
@@ -164,14 +184,8 @@ export class ParentOffersDialogComponent implements OnInit {
 
     const dayName = days[lessonDate.getUTCDay()];
 
-    const formattedDate =
-      `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}`;
-
-    return `יום ${dayName}, ${formattedDate} · ${time.slice(0, 5)}`;
+    return `יום ${dayName}, ${this.dateLabel(date)}`;
   }
-
-  
-
   dateLabel(date: string): string {
     const parts = date.split('-');
 
@@ -199,6 +213,7 @@ export class ParentOffersDialogComponent implements OnInit {
     if (this.respondingOfferId() !== null) return;
 
     this.respondingOfferId.set(offer.id);
+    this.respondingAction.set(response);
     this.errorMessage.set(null);
 
     try {
@@ -207,6 +222,7 @@ export class ParentOffersDialogComponent implements OnInit {
         response
       );
 
+      this.respondedOfferIds.add(offer.id);
       // מסירים מהחלון רק הצעות שהשרת טיפל בהן
       this.offers.update(offers =>
         offers.filter(item => item.id !== offer.id)
@@ -233,6 +249,11 @@ export class ParentOffersDialogComponent implements OnInit {
 
     } finally {
       this.respondingOfferId.set(null);
+      this.respondingAction.set(null);
+
+      if (this.offers().length === 0) {
+        this.dialogRef.close();
+      }
     }
   }
 

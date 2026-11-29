@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+
+.loading-panel {
+  padding: 10px 20px;
+  border: 1px solid #d9e4b9;
+  border-radius: 18px;
+  background: #f0f5e5;
+  text-align: center;
+
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  align-content: center;
+
+  strong {
+    font-size: 17px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: #697853;
+  }
+}
+
+.loading-hourglass {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid #d9e4b9;
+  background: #fffef8;
+  border-radius: 15px;
+  font-size: 32px;
+  animation: loading-hourglass 2.4s ease-in-out infinite;
+}
+
+.loading-line {
+  margin-top: 8px;
+  width: min(240px, 80%);
+  height: 5px;
+  background: #dce7c5;
+  border-radius: 20px;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    width: 42%;
+    border-radius: inherit;
+    background: #90a74f;
+    animation: loading-progress 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes loading-hourglass {
+  0%,
+  28% {
+    transform: rotate(0deg);
+  }
+
+  60%,
+  88% {
+    transform: rotate(180deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loading-progress {
+  from {
+    transform: translateX(145%);
+  }
+
+  to {
+    transform: translateX(-145%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-hourglass,
+  .loading-line span {
+    animation: none;
+  }
+}

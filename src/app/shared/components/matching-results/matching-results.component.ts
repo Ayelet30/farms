@@ -20,7 +20,8 @@ import {
   MatchingService,
   WeeklyMatchingCandidate,
   ParentOfferBlockingStatus,
-  RequestParentOffer
+  RequestParentOffer,
+  BlockingParentOffer,
 } from '../../../services/matching.service';
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
@@ -28,12 +29,11 @@ import { WaitlistEntry } from '../../../Types/waitlist.types';
 import { QuickAppointmentComponent } from '../../../pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component';
 import {
   ensureTenantContextReady,
-  getSupabaseClient
-} from '../../../services/legacy-compat';
-
-import {
-  SupabaseTenantService
-} from '../../../services/supabase-tenant.service';
+  getCurrentFarmMetaSync,
+  getSupabaseClient,
+  requireTenant
+} from '../../../services/supabaseClient.service';
+import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component'; import { BookingButtonContentComponent } from '../../../waitlist/components/booking-button-content/booking-button-content.component';
 
 import type { RealtimeChannel } from '@supabase/supabase-js';
 interface MatchingSlot {
@@ -52,7 +52,7 @@ interface MatchingSlot {
 @Component({
   selector: 'app-matching-results',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LoadingPanelComponent, BookingButtonContentComponent],
   templateUrl: './matching-results.component.html',
   styleUrls: ['./matching-results.component.scss']
 })
@@ -69,18 +69,49 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private readonly matchingService = inject(MatchingService);
   private readonly ui = inject(UiDialogService);
   private readonly matchingBooking = inject(MatchingBookingService);
-  private readonly tenantService = inject(SupabaseTenantService);
   private freshnessChannel: RealtimeChannel | null = null;
+  private freshnessClient:
+    ReturnType<typeof getSupabaseClient> | null = null;
+
   private freshnessListening = false;
   private destroyed = false;
   private readonly offersManagementService =
     inject(ParentOffersManagementService);
   private bookingSubscription: Subscription | null = null;
   readonly bookingCandidateId = signal<string | null>(null);
+  readonly bookingCheckingCandidateId = signal<string | null>(null);
   readonly creatingOfferCandidateId = signal<string | null>(null);
 
-  readonly parentOfferStatuses =
-    signal<Record<string, ParentOfferBlockingStatus>>({});
+  private readonly blockingParentOffers =
+    signal<BlockingParentOffer[]>([]);
+
+  readonly parentOfferStatuses = computed(() => {
+    const now = this.matchingService.currentTime();
+
+    const statuses: Record<string, ParentOfferBlockingStatus> = {};
+
+    for (const offer of this.blockingParentOffers()) {
+      const requestId = offer.waitlist_entry_id;
+
+      if (
+        offer.status === 'accepted' &&
+        offer.processing_status === 'pending'
+      ) {
+        statuses[requestId] = 'accepted';
+        continue;
+      }
+
+      if (
+        offer.status === 'pending' &&
+        new Date(offer.expires_at).getTime() > now &&
+        statuses[requestId] !== 'accepted'
+      ) {
+        statuses[requestId] = 'pending';
+      }
+    }
+
+    return statuses;
+  });
 
   readonly loadingParentOffers = signal(false);
   readonly parentOffersLoadFailed = signal(false);
@@ -298,30 +329,43 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
     try {
       await ensureTenantContextReady();
+
       if (this.destroyed) return;
 
-      const tenant = this.tenantService.requireTenant();
+      const farm = getCurrentFarmMetaSync();
+      const schema = farm?.schema_name;
+
+      if (!schema) {
+        throw new Error('Matching freshness: farm schema not found');
+      }
+
       const client = getSupabaseClient();
+      const tenant = requireTenant();
 
       if (tenant.accessToken) {
         await client.realtime.setAuth(tenant.accessToken);
       }
-
       if (this.destroyed) return;
+      this.freshnessClient = client;
 
       this.freshnessChannel = client
-        .channel(`matching-freshness-${tenant.schema}`)
+        .channel(`matching-freshness-${schema}`)
         .on('postgres_changes', {
           event: 'UPDATE',
-          schema: tenant.schema,
-          table: 'matching_data_revision',
-          filter: 'id=eq.1'
+          schema,
+          table: 'matching_data_revision'
         }, () => {
+
+          console.log('MATCHING REVISION CHANGED');
+
           if (!this.destroyed && this.active) {
             void this.checkRunFreshness();
           }
         })
         .subscribe((status, error) => {
+
+          console.log('MATCHING REALTIME STATUS:', status, error);
+
           if (this.destroyed) return;
 
           if (status === 'SUBSCRIBED' && this.active) {
@@ -332,13 +376,20 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
             status === 'CHANNEL_ERROR' ||
             status === 'TIMED_OUT'
           ) {
-            console.error('Matching freshness realtime error:', error);
+            console.error(
+              'Matching freshness realtime error:',
+              error
+            );
           }
         });
 
     } catch (error) {
       this.freshnessListening = false;
-      console.error('Could not listen to matching freshness:', error);
+
+      console.error(
+        'Could not listen to matching freshness:',
+        error
+      );
     }
   }
   async refreshParentOfferStatuses(): Promise<void> {
@@ -353,13 +404,13 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         .map(candidate => candidate.request_id);
 
       const [statuses, declined] = await Promise.all([
-        this.matchingService.loadBlockingParentOffers(),
+        this.matchingService.loadBlockingParentOfferRecords(),
         this.matchingService.loadDeclinedParentOffers(requestIds)
       ]);
 
       if (sequence !== this.parentOffersLoadSequence) return;
 
-      this.parentOfferStatuses.set(statuses);
+      this.blockingParentOffers.set(statuses);
       this.declinedOffers.set(declined);
 
     } catch (error) {
@@ -418,7 +469,7 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         message:
           `האם ליצור הצעה עבור ${this.childName(candidate)}?\n\n` +
           `תאריך: ${this.dateLabel(candidate.series_start_date)}\n` +
-          `שעה: ${this.shortTime(candidate.start_time)}–${this.shortTime(candidate.end_time)}\n` +
+          `שעה: \u2066${this.shortTime(candidate.start_time)}–${this.shortTime(candidate.end_time)}\u2069\n` +
           `מדריך/ה: ${this.instructorName(candidate.instructor_id)}\n\n` +
           'ההצעה תישמר במסד הנתונים, אך עדיין לא יישלח מייל להורה.',
         okText: 'יצירת הצעה',
@@ -500,13 +551,20 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     }
 
     this.bookingCandidateId.set(candidate.request_id);
+    this.bookingCheckingCandidateId.set(candidate.request_id);
 
     this.bookingSubscription = this.matchingBooking.open(
       candidate,
       request.child_uuid,
-      this.instructorName(candidate.instructor_id)
+      this.instructorName(candidate.instructor_id),
+      () => {
+        this.bookingCheckingCandidateId.set(null);
+      }
     ).pipe(
-      finalize(() => this.bookingCandidateId.set(null))
+      finalize(() => {
+        this.bookingCandidateId.set(null);
+        this.bookingCheckingCandidateId.set(null);
+      })
     ).subscribe({
       next: saved => {
         if (!saved) return;
@@ -540,13 +598,15 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
     this.bookingSubscription?.unsubscribe();
 
-    if (this.freshnessChannel) {
-      void getSupabaseClient().removeChannel(
+    if (this.freshnessChannel && this.freshnessClient) {
+      void this.freshnessClient.removeChannel(
         this.freshnessChannel
       );
-
-      this.freshnessChannel = null;
     }
+
+    this.freshnessChannel = null;
+    this.freshnessClient = null;
+    this.freshnessListening = false;
   }
 
   toggleSlot(slotKey: string): void {
