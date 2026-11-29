@@ -9,7 +9,7 @@ import {
 import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { dbTenant, ensureTenantContextReady, getSupabaseClient } from '../services/legacy-compat';
-import { WaitingListDialog } from '../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { WaitingListDialog } from './components/waiting-list-dialog/waiting-list-dialog';
 import { inject } from '@angular/core';
 import { UiDialogService } from '../services/ui-dialog.service';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -19,15 +19,15 @@ import {
   CdkDragDrop,
   DragDropModule
 } from '@angular/cdk/drag-drop';
-import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
+import { ButtonLoadingContentComponent } from './components/button-loading-content/button-loading-content.component';
 import { WaitlistEntry } from '../Types/waitlist.types';
 import { WaitlistService, ExternalWaitlistRequest } from '../services/waitlist.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { SupabaseTenantService } from '../services/supabase-tenant.service';
-import { ExternalWaitlistEditComponent } from '../shared/components/external-waitlist-edit/external-waitlist-edit.component';
-import { MatchingResultsComponent } from '../shared/components/matching-results/matching-results.component';
-import { RequestMatchingDialogData } from '../shared/components/request-matching-dialog/request-matching-dialog.component';
-import { RequestMatchingDialogHostComponent } from '../shared/components/request-matching-dialog/request-matching-dialog-host.component';
+import { ExternalWaitlistEditComponent } from './components/external-waitlist-edit/external-waitlist-edit.component';
+import { MatchingResultsComponent } from './components/matching-results/matching-results.component';
+import { RequestMatchingDialogData } from './components/request-matching-dialog/request-matching-dialog.component';
+import { RequestMatchingDialogHostComponent } from './components/request-matching-dialog/request-matching-dialog-host.component';
 import { LoadingPanelComponent } from './components/loading-panel/loading-panel.component';
 type Priority = 0 | 1 | 2;
 

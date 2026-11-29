@@ -33,8 +33,8 @@ import {
   getSupabaseClient,
   requireTenant
 } from '../../../services/supabaseClient.service';
-import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component';
-import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
+import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
+import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 
 import type { RealtimeChannel } from '@supabase/supabase-js';
 interface MatchingSlot {
@@ -661,20 +661,25 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       return;
     }
 
-    if (changes['active'] && this.active && !this.searching()) {
-      void this.listenToMatchingFreshness();
-      void this.offersManagementService.refreshTenant()
-        .catch(error => {
-          console.error('Failed starting offers realtime:', error);
-        });
+    if (changes['active']?.firstChange || 
+    (changes['active'] && this.active)) {
 
-      if (!this.hasLoadedRun) {
-        void this.loadRun(false);
-      } else {
-        void this.checkRunFreshness();
-        void this.refreshParentOfferStatuses();
-      }
+  void this.listenToMatchingFreshness();
+
+  void this.offersManagementService.refreshTenant()
+    .catch(error => {
+      console.error('Failed starting offers realtime:', error);
+    });
+
+  if (!this.loading()) {
+    if (!this.hasLoadedRun) {
+      void this.loadRun(false);
+    } else {
+      void this.checkRunFreshness();
+      void this.refreshParentOfferStatuses();
     }
+  }
+}
   }
 
   async search(queueIfBusy = false): Promise<void> {

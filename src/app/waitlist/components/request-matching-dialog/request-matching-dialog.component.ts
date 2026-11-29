@@ -10,9 +10,8 @@ import { UiDialogService } from '../../../services/ui-dialog.service';
 import { ensureTenantContextReady, getSupabaseClient } from '../../../services/legacy-compat';
 import { SupabaseTenantService } from '../../../services/supabase-tenant.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { ButtonLoadingContentComponent } from '../../../waitlist/components/button-loading-content/button-loading-content.component';
-import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component';
-
+import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
+import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 export interface RequestMatchingDialogData {
     requestId: string;
     childName: string;

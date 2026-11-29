@@ -1440,8 +1440,9 @@
 
   <div class="wl-picker-backdrop" *ngIf="showChildPicker()" (click)="closeChildPicker()">
 
-    <div class="wl-picker-modal" dir="rtl" role="dialog" aria-modal="true" aria-label="בחירת ילד לרשימת המתנה"
-      (click)="$event.stopPropagation()">
+    <div class="wl-picker-modal wl-child-picker-modal" dir="rtl" role="dialog"
+  aria-modal="true" aria-label="בחירת ילד לרשימת המתנה"
+  (click)="$event.stopPropagation()">
 
       <div class="wl-picker-header">
 

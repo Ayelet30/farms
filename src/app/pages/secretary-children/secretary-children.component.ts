@@ -7,9 +7,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
-import { RequestMatchingDialogHostComponent } from '../../shared/components/request-matching-dialog/request-matching-dialog-host.component';
-import type { RequestMatchingDialogData } from '../../shared/components/request-matching-dialog/request-matching-dialog.component';
-import { WaitingListDialog } from '../../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { RequestMatchingDialogHostComponent } from '../../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
+import type { RequestMatchingDialogData } from '../../waitlist/components/request-matching-dialog/request-matching-dialog.component';
+import { WaitingListDialog } from '../../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 import {
   ensureTenantContextReady,
   dbTenant,

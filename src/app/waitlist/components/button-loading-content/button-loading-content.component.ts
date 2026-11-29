@@ -41,10 +41,42 @@ import { Component, Input } from '@angular/core';
       </span>
 
       <span
-        class="button-spinner"
-        [class.is-visible]="busy"
-        aria-hidden="true">
-      </span>
+  class="button-spinner"
+  [class.is-visible]="busy"
+  aria-hidden="true">
+
+  <svg
+    width="21"
+    height="21"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.4"
+    stroke-linecap="round">
+
+    <path d="M12 3v3" opacity="1" />
+
+    <path d="M18.36 5.64l-2.12 2.12"
+          opacity=".9" />
+
+    <path d="M21 12h-3" opacity=".8" />
+
+    <path d="M18.36 18.36l-2.12-2.12"
+          opacity=".65" />
+
+    <path d="M12 21v-3" opacity=".5" />
+
+    <path d="M5.64 18.36l2.12-2.12"
+          opacity=".35" />
+
+    <path d="M3 12h3" opacity=".2" />
+
+    <path d="M5.64 5.64l2.12 2.12"
+          opacity=".1" />
+
+  </svg>
+
+</span>
 
     </span>
   `,
@@ -87,19 +119,22 @@ import { Component, Input } from '@angular/core';
     }
 
     .button-spinner {
-      display: none;
-      box-sizing: border-box;
-      width: 15px;
-      height: 15px;
-      border: 2px solid currentColor;
-      border-left-color: transparent;
-      border-radius: 50%;
-    }
+  display: none;
+  width: 21px;
+  height: 21px;
+  line-height: 0;
+}
 
-    .button-spinner.is-visible {
-      display: inline-block;
-      animation: button-spin 0.7s linear infinite;
-    }
+.button-spinner.is-visible {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.button-spinner svg {
+  display: block;
+  animation: button-spin 0.85s linear infinite;
+}
 
     @keyframes button-spin {
       to {
@@ -108,10 +143,10 @@ import { Component, Input } from '@angular/core';
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .button-spinner.is-visible {
-        animation: none;
-      }
-    }
+  .button-spinner svg {
+    animation: none;
+  }
+}
   `]
 })
 export class ButtonLoadingContentComponent {

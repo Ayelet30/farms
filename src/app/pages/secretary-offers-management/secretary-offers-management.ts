@@ -14,7 +14,6 @@ import {
   MatchingService,
   ParentOfferEmailStatus
 } from '../../services/matching.service';
-import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 import {
   dbTenant,
   ensureTenantContextReady
@@ -25,6 +24,7 @@ import { UiDialogService } from '../../services/ui-dialog.service';
 import { finalize, Subscription } from 'rxjs';
 import { LoadingPanelComponent } from '../../waitlist/components/loading-panel/loading-panel.component';
 import { A11yModule } from '@angular/cdk/a11y';
+import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 type OfferStatus =
   | 'pending'
   | 'accepted'

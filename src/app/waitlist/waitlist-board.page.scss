@@ -1,4 +1,4 @@
-@use '../shared/components/waitlist-styles/waitlist-notes';
+@use './components/waitlist-styles/_waitlist-notes';
 
 :host {
   display: block;
@@ -1239,27 +1239,33 @@
 }
 
 /* גוף החלון */
+/* עיצוב בסיס משותף לחלונות */
 .wl-picker-modal {
   display: flex;
   flex-direction: column;
 
-  width: min(620px, 100%);
-  height: min(80vh, calc(100dvh - 124px));
-  max-height: calc(100dvh - 124px);
   min-height: 0;
 
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: #fffdf8;
+  border: 1px solid var(--wl-border);
   border-radius: 18px;
 
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
 
   direction: rtl;
   overflow: hidden;
+  align-self: center;
+}
+
+/* מידות חלון בחירת ילד מילדי החווה */
+.wl-child-picker-modal {
+  width: min(760px, 100%);
+  height: auto;
+  max-height: 100%;
 }
 
 /* כותרת קבועה */
@@ -1286,7 +1292,7 @@
   p {
     margin: 0;
     font-size: 14px;
-    color: #64748b;
+    color: #79836c;
   }
 }
 
@@ -1332,6 +1338,7 @@
   box-sizing: border-box;
   overflow: hidden;
 }
+
 .wl-child-picker-content {
   background: #ffffff;
 }
@@ -1506,10 +1513,15 @@
   }
 
   .wl-picker-modal {
-    width: 100%;
-    height: calc(100dvh - 116px);
-    max-height: calc(100dvh - 116px);
     border-radius: 14px;
+  }
+
+  .wl-child-picker-modal {
+    width: 100%;
+  }
+
+  .wl-external-close-modal {
+    width: min(460px, 100%);
   }
 
   .wl-picker-header,
@@ -1617,10 +1629,28 @@
 
 /* התאמת חלון בחירת הילד לשימוש כטופס סגירת בקשה */
 .wl-external-close-modal {
+  width: min(460px, 100%);
+  height: auto;
+  max-height: min(90dvh, 100%);
+  background: #ffffff;
+
+  .wl-picker-header p {
+    color: #79836c;
+  }
 
   .wl-picker-content {
+    flex: 0 1 auto;
     overflow-y: auto;
-    gap: 16px;
+    gap: 12px;
+    background: #ffffff;
+    padding: 16px 20px;
+
+    >p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #40503a;
+    }
   }
 
   .wl-picker-footer {
@@ -1650,22 +1680,29 @@
     min-height: 90px;
     box-sizing: border-box;
     padding: 12px;
+
     border: 1px solid #cdd4bc;
     border-radius: 11px;
+
     background: #ffffff;
     color: #30402b;
+
     font: inherit;
     outline: none;
+    box-shadow: none;
     resize: vertical;
 
     &:focus {
       border-color: #879c46;
+      outline: none;
+      box-shadow: none;
     }
 
     &::placeholder {
       color: #a2a590;
     }
   }
+
 
   /* הודעות תקינות מתחת לשדה סיבת הסגירה */
   .wl-picker-error {
@@ -1731,14 +1768,6 @@
   }
 }
 
-.wl-picker-modal {
-  width: min(760px, 100%);
-  height: auto;
-  max-height: 100%;
-  background: #fffdf8;
-  border-color: var(--wl-border);
-  align-self: center;
-}
 
 .wl-main-btn.wl-sync-btn {
   width: 45px;
@@ -1748,4 +1777,3 @@
   padding: 0;
   justify-content: center;
 }
-

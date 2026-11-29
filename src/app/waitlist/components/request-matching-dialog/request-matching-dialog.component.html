@@ -19,7 +19,7 @@
 
   <div class="matching-content">
     <app-loading-panel *ngIf="loading(); else results" [message]="checkingSavedRun()
-        ? 'בודקים אם קיימות התאמות שמורות…'
+        ? 'טוענים את ההתאמות השמורות…'
         : 'המערכת מחפשת התאמות…'" [description]="searching() && !checkingSavedRun()
         ? 'בודקים זמינות, מדריכים, סוגי רכיבה וסדרות שבועיות.'
         : ''">
