@@ -15,16 +15,8 @@
     <div class="input-container">
       <div class="input-box-wrapper">
 
-        <div class="file-preview-container animate-in" *ngIf="selectedFile">
-          <div class="file-card">
-            <span class="file-icon">📄</span>
-            <span class="file-name">{{ selectedFile.name }}</span>
-            <button class="remove-file-btn" (click)="removeFile()">✕</button>
-          </div>
-        </div>
-        
         <textarea 
-          [(ngModel)]="newBody" 
+          [(ngModel)]="newBody" maxlength="10000" aria-label="תוכן הפנייה" [disabled]="creating()" 
           placeholder="איך נוכל לעזור?" 
           rows="1" 
           (input)="adjustHeight($event)">
@@ -33,36 +25,20 @@
         <div class="input-toolbar">
           <div class="toolbar-left">
             
-            <label class="tool-btn plus-btn">
-              <span class="icon">+</span>
-              <input type="file" (change)="onFileSelected($event)" hidden>
-            </label>
-
             <div class="tool-dropdown-wrapper">
-              <select [(ngModel)]="newSubject" class="minimal-select">
+              <select [(ngModel)]="newSubject" class="minimal-select" aria-label="נושא הפנייה" [disabled]="creating()">
                 <option value="" disabled selected>בחרו נושא</option>
                 <option value="billing">חיוב ותשלומים</option>
                 <option value="schedule">שינוי לוח זמנים</option>
                 <option value="general">בקשה כללית</option>
-                <option value="files">שליחת קבצים</option>
               </select>
             </div>
 
-            <div class="tool-dropdown-wrapper child-selection-animator" 
-              [class.is-visible]="newSubject === 'files'">
-              <select class="minimal-select" [(ngModel)]="selectedKidId">
-                <option value="" disabled selected>עבור איזה ילד?</option>
-                <option *ngFor="let kid of kids()" [value]="kid.id">
-                  {{ kid.student_name }}
-                </option>
-              </select>
-            </div>
-            
           </div>
 
           <div class="toolbar-right">
-            <button class="send-action-btn" (click)="createConversation()" [disabled]="creating()">
-              <span class="send-arrow">➤</span>
+            <button class="send-action-btn" type="button" (click)="createConversation()" [disabled]="creating() || !newSubject || !newBody.trim()">
+              שליחה
             </button>
           </div>
         </div>
@@ -74,13 +50,13 @@
     <div class="split-chat-layout" *ngIf="threads().length > 0; else noThreads">
       
       <aside class="threads-list">
-        <div class="thread-row" 
+        <div class="thread-row" role="button" tabindex="0" (keydown.enter)="openConversation(c)" (keydown.space)="$event.preventDefault(); openConversation(c)" 
              *ngFor="let c of threads()" 
              (click)="openConversation(c)" 
              [class.active]="activeConv()?.id === c.id">
           
           <div class="thread-info">
-            <div class="thread-title">{{ c.subject || 'פנייה כללית' }}</div>
+            <div class="thread-title">{{ subjectLabel(c.subject) }}</div>
             <div class="thread-time">{{ c.updated_at | date:'dd/MM/yy HH:mm' }}</div>
           </div>
           
@@ -95,7 +71,7 @@
 
       <main class="chat-window" *ngIf="activeConv(); else pickConv">
         <header class="chat-header">
-          <h3>נושא הפנייה: {{ activeConv()?.subject || 'כללי' }}</h3>
+          <h3>נושא הפנייה: {{ subjectLabel(activeConv()?.subject) }}</h3>
           
           <div class="header-status" [ngSwitch]="activeConv()?.status">
              <span *ngSwitchCase="'sent'" style="color: #9ca3af;">✓ נשלח למזכירות</span>
@@ -115,21 +91,21 @@
               <strong>{{ m.sender_role === 'parent' ? 'אני' : 'צוות החווה' }}</strong>
               <small>{{ m.created_at | date:'HH:mm' }}</small>
             </div>
-            <div class="message-body" [innerHTML]="m.body_md"></div>
+            <div class="message-body" style="white-space: pre-wrap">{{ m.body_md }}</div>
           </div>
         </div>
 
         <footer class="reply-area" *ngIf="activeConv()?.status !== 'completed'">
           <div class="input-box-wrapper reply-wrapper">
             <textarea 
-              [(ngModel)]="replyText" 
+              [(ngModel)]="replyText" maxlength="10000" aria-label="תגובה לפנייה" [disabled]="creating()" 
               placeholder="כתבו תגובה..." 
               rows="1" 
               (input)="adjustHeight($event)">
             </textarea>
             <div class="toolbar-right">
               <button class="send-action-btn" (click)="sendReply()" [disabled]="creating() || !replyText.trim()">
-                <span class="send-arrow">➤</span>
+                שליחה
               </button>
             </div>
           </div>

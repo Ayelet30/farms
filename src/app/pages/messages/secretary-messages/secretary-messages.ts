@@ -1,189 +1,159 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { getAuth } from 'firebase/auth';
-import { db, ensureTenantContextReady, replyToThread } from '../../../services/legacy-compat';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { ensureTenantContextReady, getCurrentFarmMetaSync } from '../../../services/legacy-compat';
 
-type Tab = 'inbox' | 'compose' | 'sent';
-
-type Conversation = {
-  id: string;
-  subject: string | null;
-  status: 'open' | 'pending' | 'closed';
-  opened_by_parent_uid: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type ConversationMessage = {
-  id: string;
-  conversation_id: string;
-  body_md: string;
-  sender_role: 'parent' | 'secretary' | 'instructor' | 'manager' | 'admin';
-  sender_uid: string | null;
-  created_at: string;
-};
-
-type SentMsg = {
-  id: string;
-  subject: string | null;
-  status: 'scheduled' | 'sent' | 'failed';
-  sent_at: string | null;
-  scheduled_at: string | null;
-  channel_inapp: boolean;
-  channel_email: boolean;
-  channel_sms: boolean;
-};
+type RuleKind = 'activeChild' | 'lesson' | 'missingSignedIntake' | 'missingReferral';
+type Rule = { kind: RuleKind; join: 'and' | 'or'; date: string; instructorIds: string[]; fundId: string };
+type Recipient = { uid: string; name: string; emails: string[]; emailStatus?: string; inAppStatus?: string };
+type Preview = { id: string; recipients: Recipient[] };
+type HistoryItem = { id: string; subject: string; senderName: string; createdAt: string; recipientCount: number };
+type Detail = HistoryItem & { body: string; recipients: Recipient[] };
+type Option = { id: string; name: string };
 
 @Component({
   selector: 'app-secretary-messages',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
-  styleUrls: ['./secretary-messages.css']
+  styleUrls: ['./secretary-messages.css'],
 })
-export class SecretaryMessagesComponent implements OnInit {
-  tab = signal<Tab>('inbox');
-
-  // Inbox
-  loadingInbox = signal(false);
-  inbox = signal<Conversation[]>([]);
-  activeConv = signal<Conversation | null>(null);
-  thread = signal<ConversationMessage[]>([]);
-  replyText: string = '';   
-
-  // Compose (שידור)
-  compose = {
-    subject: '',
-    body: '',
-    channels: { inapp: true, email: false, sms: false },
-    audience: 'all' as 'all' | 'manual' | 'single',
-    manualUids: '' as string,
-    singleUid: '' as string,
-    scheduledAt: '' as string
-  };
-  sending = signal(false);
-  toast = signal<string | null>(null);
-
-  // Sent
-  loadingSent = signal(false);
-  sent = signal<SentMsg[]>([]);
+export class SecretaryMessagesComponent {
+  tab = signal<'compose' | 'sent'>('compose');
+  busy = signal(false);
+  error = signal('');
+  preview = signal<Preview | null>(null);
+  history = signal<HistoryItem[]>([]);
+  detail = signal<Detail | null>(null);
+  historyCursor: string | null = null;
+  instructors: Option[] = [];
+  funds: Option[] = [];
+  subject = '';
+  body = '';
+  rules: Rule[] = [this.newRule()];
+  confirmSend = false;
+  submitted = false;
 
   async ngOnInit() {
-    await ensureTenantContextReady();
-    await this.loadInbox();
+    await this.run(async () => {
+      await ensureTenantContextReady();
+      const options = await this.api<{ instructors: Option[]; funds: Option[] }>('options');
+      this.instructors = options.instructors;
+      this.funds = options.funds;
+    });
   }
 
-  private myUid(): string {
-    const uid = getAuth().currentUser?.uid;
-    if (!uid) throw new Error('No logged-in user');
-    return uid;
+  private newRule(): Rule {
+    return { kind: 'activeChild', join: 'and', date: '', instructorIds: [], fundId: '' };
   }
 
-  // ===== Inbox / Threads =====
-  async loadInbox() {
-    this.loadingInbox.set(true);
-    try {
-      const { data, error } = await db()
-        .from('conversations')
-        .select('id, subject, status, opened_by_parent_uid, created_at, updated_at')
-        .order('updated_at', { ascending: false });
-      if (error) throw error;
-      this.inbox.set((data ?? []) as Conversation[]);
-      if (!this.activeConv() && this.inbox().length) this.openConversation(this.inbox()[0]);
-    } finally {
-      this.loadingInbox.set(false);
-    }
+  addRule() {
+    this.rules.push(this.newRule());
+    this.invalidate();
   }
 
-  async openConversation(c: Conversation) {
-    this.activeConv.set(c);
-    const { data, error } = await db()
-      .from('conversation_messages')
-      .select('*')
-      .eq('conversation_id', c.id)
-      .order('created_at', { ascending: true });
-    if (error) throw error;
-    this.thread.set((data ?? []) as ConversationMessage[]);
+  removeRule(index: number) {
+    this.rules.splice(index, 1);
+    this.invalidate();
   }
 
-  async sendReply() {
-    const txt = this.replyText.trim();
-    if (!txt || !this.activeConv()) return;
-    const msg = await replyToThread(this.activeConv()!.id, txt);
-    this.thread.update(arr => [...arr, msg]);
-    this.replyText = '';
+  invalidate() {
+    this.preview.set(null);
+    this.confirmSend = false;
   }
 
-  // ===== Broadcast =====
-  async doSendBroadcast() {
-    this.sending.set(true);
-    try {
-      // 1) יצירת הודעה
-      const { data: msg, error: e1 } = await db().from('messages').insert({
-        subject: this.compose.subject?.trim() || null,
-        body_md: this.compose.body.trim(),
-        channel_inapp: !!this.compose.channels.inapp,
-        channel_email: !!this.compose.channels.email,
-        channel_sms: !!this.compose.channels.sms,
-        audience_type: this.compose.audience,
-        audience_ref: this.compose.audience === 'all'
-          ? { type: 'all' }
-          : this.compose.audience === 'single'
-            ? { type: 'single', singleUid: this.compose.singleUid?.trim() || null }
-            : { type: 'manual', parentUids: (this.compose.manualUids || '').split(',').map(s => s.trim()).filter(Boolean) },
-        scheduled_at: this.compose.scheduledAt?.trim() || null,
-        status: this.compose.scheduledAt ? 'scheduled' : 'sent',
-        sent_at: this.compose.scheduledAt ? null : new Date().toISOString()
-      }).select().single();
-      if (e1) throw e1;
+  get readyToPreview(): boolean {
+    return !!this.subject.trim() && !!this.body.trim() && this.rules.every(rule =>
+      (rule.kind !== 'lesson' || (!!rule.date && rule.instructorIds.length > 0)) &&
+      (rule.kind !== 'missingReferral' || !!rule.fundId));
+  }
 
-      // 2) בניית נמענים
-      let parentUids: string[] = [];
-      if (this.compose.audience === 'all') {
-        const { data: parents } = await db().from('parents').select('uid').eq('is_active', true);
-        parentUids = (parents ?? []).map((p: any) => p.uid).filter(Boolean);
-      } else if (this.compose.audience === 'manual') {
-        parentUids = (this.compose.manualUids || '').split(',').map(s => s.trim()).filter(Boolean);
-      } else if (this.compose.audience === 'single' && this.compose.singleUid?.trim()) {
-        parentUids = [this.compose.singleUid.trim()];
-      }
-      parentUids = Array.from(new Set(parentUids));
+  async loadPreview() {
+    this.invalidate();
+    await this.run(async () => {
+      this.preview.set(await this.api<Preview>('preview', {
+        subject: this.subject.trim(), body: this.body.trim(),
+        rules: this.rules.map((rule, index) => ({ ...rule, join: index ? rule.join : 'and' })),
+      }));
+    });
+  }
 
-      if (parentUids.length) {
-        const rows = parentUids.map(uid => ({
-          message_id: (msg as any).id,
-          recipient_parent_uid: uid,
-          delivery_status: this.compose.scheduledAt ? 'pending' : 'sent'
-        }));
-        const { error: e2 } = await db().from('message_recipients').insert(rows);
-        if (e2) throw e2;
-      }
-
-      this.toast.set('נשלח!');
-      this.compose.body = '';
-      this.compose.subject = '';
+  async send() {
+    const preview = this.preview();
+    if (!preview?.recipients.length || !this.confirmSend || this.submitted) return;
+    await this.run(async () => {
+      const result = await this.api<{ id: string }>('send', { previewId: preview.id });
+      this.submitted = true;
+      this.invalidate();
+      this.history.set([]);
+      this.historyCursor = null;
       this.tab.set('sent');
-      await this.loadSent();
-    } catch (e: any) {
-      this.toast.set(`שגיאה בשליחה: ${e?.message || e}`);
-    } finally {
-      this.sending.set(false);
-      setTimeout(() => this.toast.set(null), 4000);
-    }
+      this.detail.set(await this.api<Detail>('detail', { id: result.id }));
+    });
   }
 
-  async loadSent() {
-    this.loadingSent.set(true);
+  newMessage() {
+    if (this.submitted) {
+      this.subject = '';
+      this.body = '';
+      this.rules = [this.newRule()];
+      this.submitted = false;
+    }
+    this.error.set('');
+    this.tab.set('compose');
+  }
+
+  async loadHistory(append = false) {
+    this.tab.set('sent');
+    this.detail.set(null);
+    if (!append) {
+      this.history.set([]);
+      this.historyCursor = null;
+    }
+    await this.run(async () => {
+      const result = await this.api<{ items: HistoryItem[]; nextCursor: string | null }>(
+        'history', { cursor: this.historyCursor },
+      );
+      this.history.update(items => [...items, ...result.items]);
+      this.historyCursor = result.nextCursor;
+    });
+  }
+
+  async openMessage(id: string) {
+    await this.run(async () => this.detail.set(await this.api<Detail>('detail', { id })));
+  }
+
+  status(value?: string): string {
+    const labels: Record<string, string> = {
+      pending: 'ממתין', sent: 'נשלח', published: 'פורסם', failed: 'נכשל',
+      missing_email: 'אין כתובת מייל', skipped: 'דולג', unknown: 'טרם אומת',
+    };
+    return value ? labels[value] ?? value : '—';
+  }
+
+  private async api<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
+    const user = getAuth().currentUser;
+    if (!user) throw new Error('יש להתחבר מחדש.');
+    const farm = getCurrentFarmMetaSync();
+    const tenantId = farm?.id;
+    if (!tenantId) throw new Error('יש לבחור חווה פעילה.');
+    const functions = getFunctions(getAuth().app, 'us-central1');
+    const call = httpsCallable<Record<string, unknown>, T>(functions, 'parentMessaging');
+    return (await call({ ...payload, action, tenantId: String(tenantId) })).data;
+  }
+
+  private async run(work: () => Promise<void>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
     try {
-      const { data, error } = await db()
-        .from('messages')
-        .select('id, subject, status, sent_at, scheduled_at, channel_inapp, channel_email, channel_sms')
-        .order('sent_at', { ascending: false });
-      if (error) throw error;
-      this.sent.set((data ?? []) as SentMsg[]);
+      await work();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'אירעה שגיאה. נסי שוב.');
     } finally {
-      this.loadingSent.set(false);
+      this.busy.set(false);
     }
   }
 }

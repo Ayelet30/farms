@@ -16,7 +16,7 @@
   "include": [
     "**/*.ts",
     "**/*.d.ts"
-, "../functions/src/whatsapp.service.ts"  ],
+, "../functions/src/whatsapp.service.ts", "../functions/src/resolve-recipients.ts", "../functions/src/parent-messaging-multitenant.ts", "../functions/src/parent-messaging-audience.ts"  ],
   "exclude": [
     "dist",
     "out-tsc",

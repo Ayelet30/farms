@@ -96,8 +96,6 @@ export class ParentMessagesComponent implements OnInit {
   newBody = '';    // <-- לא signal
   creating = signal(false);
   toast = signal<string | null>(null);
-  selectedFile: File | null = null;
-  selectedKidId: string = ''; // ישמור את ה-ID של הילד שנבחר
   kids = signal<any[]>([]);
   currentSchema: string = 'public'; // ברירת מחדל, שתתעדכן מיד בטעינה
 
@@ -282,6 +280,14 @@ export class ParentMessagesComponent implements OnInit {
     }
   }
 
+  subjectLabel(subject?: string | null): string {
+    if (subject === 'billing') return 'חיוב ותשלומים';
+    if (subject === 'schedule') return 'שינוי לוח זמנים';
+    if (subject === 'general') return 'בקשה כללית';
+    if (subject === 'files') return 'שליחת קבצים';
+    return subject || 'פנייה כללית';
+  }
+
   async openConversation(c: Conversation) {
     this.activeConv.set(c);
     const dbc = await dbTenant(); // <--- מעבר ללקוח החווה
@@ -297,169 +303,72 @@ export class ParentMessagesComponent implements OnInit {
     this.messages.set((data ?? []) as ConversationMessage[]);
   }
 
-// --- פונקציה 1: יצירת שיחה חדשה לגמרי ---
+  private contactRequest?: { id: string; key: string };
+
   async createConversation() {
-    this.toast.set(null); // איפוס הודעות קודמות
-
-    // וולידציה לשיחה חדשה
-    if (!this.newSubject) {
-      this.showToast('יש לבחור נושא לפני השליחה');
-      return;
-    }
-    if (!this.newBody.trim()) {
-      this.showToast('לא ניתן לשלוח הודעה ריקה');
-      return;
-    }
-    if (this.newSubject === 'files') {
-      if (!this.selectedKidId) {
-        this.showToast('יש לבחור ילד עבור שליחת קבצים');
-        return;
-      }
-      if (!this.selectedFile) {
-        this.showToast('יש לבחור קובץ לשליחה');
-        return;
-      }
-    }
-
-    this.creating.set(true);
-
-    try {
-      const uid = this.myUid();
-      const dbc = await dbTenant();
-
-      // 1. יצירת שיחה חדשה בטבלה
-      const { data: conv, error: e1 } = await dbc 
-        .from('conversations')
-        .insert({
-          subject: this.newSubject,
-          status: 'sent', // סטטוס התחלתי (וי אפור)
-          parent_id: uid,
-          student_id: this.selectedKidId || null
-        })
-        .select().single();
-
-      if (e1) throw e1;
-
-      // 2. יצירת ההודעה הראשונה המשוייכת לשיחה
-      const { error: e2 } = await dbc 
-        .from('conversation_messages')
-        .insert({
-          conversation_id: conv.id,
-          body: this.newBody.trim(),
-          sender_role: 'parent',
-          sender_uid: uid,
-          attachments: this.selectedFile ? [this.selectedFile.name] : null
-        });
-
-      if (e2) throw e2;
-      if (e2) throw e2;
-
-      // 3. ניקוי שדות ורענון ממשק
-      this.newBody = '';
-      this.newSubject = '';
-      this.selectedFile = null;
-      
-      // טעינת רשימת השיחות מחדש מסופבייס
-      await this.loadThreads(); 
-      
-      // מציאת השיחה שזה עתה יצרנו ופתיחה שלה בצד
-      const justCreated = this.threads().find(t => t.id === conv.id);
-      if (justCreated) {
-        await this.openConversation(justCreated);
-      }
-      
-      this.tab.set('threads'); // העברת המשתמש ללשונית ההודעות הפתוחות
-      this.showToast('הודעתך נשלחה בהצלחה');
-
-    } catch (error) {
-      console.error("Error creating conversation:", error);
-      this.showToast('אופס, משהו השתבש בשליחה. נסו שוב.');
-    } finally {
-      this.creating.set(false);
-    }
+    await this.submitContact(null, this.newSubject, this.newBody);
   }
 
-  // --- פונקציה 2: שליחת תגובה בתוך שיחה קיימת ---
   async sendReply() {
-    this.toast.set(null);
+    const conversation = this.activeConv();
+    if (!conversation || conversation.status === 'completed') return;
+    await this.submitContact(conversation.id, null, this.replyText);
+  }
 
-    if (!this.activeConv()) {
-      this.showToast('לא נבחרה שיחה פעילה להגבת תגובה');
+  private async submitContact(conversationId: string | null, subject: string | null, content: string) {
+    if (this.creating()) return;
+    const body = content.trim();
+    if (!body || !conversationId && !subject) {
+      this.showToast('יש לבחור נושא ולכתוב הודעה.');
       return;
     }
-    if (!this.replyText.trim()) {
-      this.showToast('לא ניתן לשלוח הודעה ריקה');
-      return;
-    }
 
+    const key = JSON.stringify([conversationId, subject, body]);
+    if (this.contactRequest?.key !== key) {
+      this.contactRequest = { key, id: crypto.randomUUID() };
+    }
+    const requestId = this.contactRequest.id;
     this.creating.set(true);
 
     try {
-      const uid = this.myUid();
-      const conversationId = this.activeConv()!.id;
-      const dbc = await dbTenant(); // <--- מעבר ללקוח החווה
+      const dbc = await dbTenant();
+      const { data: id, error } = await dbc.rpc('send_parent_contact', {
+        p_request_id: requestId,
+        p_conversation_id: conversationId,
+        p_subject: subject,
+        p_body: body,
+      });
+      if (error) {
+        if (error.message.includes('parent_contact_closed')) {
+          this.showToast('הפנייה כבר נסגרה. אפשר לפתוח פנייה חדשה.');
+          return;
+        }
+        throw error;
+      }
 
-      // 1. יצירת הודעה חדשה בטבלת ההודעות של החווה
-      const { data: msgData, error: e2 } = await dbc
-        .from('conversation_messages')
-        .insert({
-          conversation_id: conversationId,
-          body: this.replyText.trim(), // עבודה מול עמודת body באותיות קטנות
-          sender_role: 'parent',
-          sender_uid: uid,
-          attachments: this.selectedFile ? [this.selectedFile.name] : null
-        })
-        .select('id, conversation_id, body_md:body, sender_role, sender_uid, created_at')
-        .single();
-
-      if (e2) throw e2;
-
-      // 2. עדכון סטטוס השיחה ל-open
-      await dbc
-        .from('conversations')
-        .update({ 
-          status: 'open',
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', conversationId);
-
-      this.messages.update(arr => [...arr, msgData as ConversationMessage]);
-      this.replyText = ''; 
-      this.selectedFile = null;
-      
-      await this.loadThreads();
-      this.showToast('התגובה נשלחה בהצלחה');
-
+      this.contactRequest = undefined;
+      if (conversationId) {
+        this.replyText = '';
+      } else {
+        this.newBody = '';
+        this.newSubject = '';
+      }
+      this.tab.set('threads');
+      this.showToast('ההודעה התקבלה במרכז הפניות.');
+      try {
+        await this.loadThreads();
+        const thread = this.threads().find(item => item.id === id);
+        if (thread) await this.openConversation(thread);
+      } catch (error) {
+        console.error('Failed to refresh parent threads', error);
+        this.showToast('ההודעה נשמרה. אפשר לפתוח מחדש את לשונית השיחות לרענון.');
+      }
     } catch (error) {
-      console.error("Error sending reply:", error);
-      this.showToast('אופס, משהו השתבש בשליחת התגובה. נסו שוב.');
+      console.error('Failed to send parent contact', error);
+      this.showToast('לא הצלחנו לאמת את השליחה. אפשר לנסות שוב.');
     } finally {
       this.creating.set(false);
     }
-  }
-
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    // בדיקת גודל קובץ - מקסימום 5MB לפי האפיון
-    const maxSizeInBytes = 2 * 1024 * 1024;
-    if (file.size > maxSizeInBytes) {
-      this.showToast('הקובץ גדול מדי. הגודל המקסימלי המותר הוא 5MB');
-      event.target.value = ''; // איפוס הבחירה
-      return;
-    }
-
-    // בדיקת סוג קובץ - JPG, PNG, PDF בלבד
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
-    if (!allowedTypes.includes(file.type)) {
-      this.showToast('סוג קובץ לא נתמך. ניתן להעלות PDF, PNG או JPG בלבד');
-      event.target.value = '';
-      return;
-    }
-
-    this.selectedFile = file;
-    this.showToast(`קובץ נבחר: ${file.name}`);
   }
 
   adjustHeight(event: any) {
@@ -468,37 +377,19 @@ export class ParentMessagesComponent implements OnInit {
     element.style.height = element.scrollHeight + 'px';
   }
 
-  removeFile() {
-    this.selectedFile = null;
-    // איפוס ה-input של הקובץ ב-HTML כדי שאפשר יהיה לבחור את אותו קובץ שוב
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
-    if (fileInput) fileInput.value = '';
-  }
-
-
   async loadAnnouncements() {
     this.loadingAnn.set(true);
+    this.announcements.set([]);
     try {
-      const uid = this.myUid();
-
-      // IDs של הודעות שקיבלתי
-      const { data: recs, error: e1 } = await db()
-        .from('message_recipients')
-        .select('message_id')
-        .eq('recipient_parent_uid', uid);
-      if (e1) throw e1;
-
-      const ids = Array.from(new Set((recs ?? []).map((r: any) => r.message_id))) as string[];
-      if (!ids.length) { this.announcements.set([]); return; }
-
-      const { data: msgs, error } = await db()
-        .from('messages')
-        .select('id, subject, body_md, sent_at, channel_inapp, channel_email, channel_sms')
-        .in('id', ids)
-        .order('sent_at', { ascending: false });
+      const { data, error } = await db().rpc('list_my_parent_announcements');
       if (error) throw error;
-
-      this.announcements.set((msgs ?? []) as Announcement[]);
+      const rows = (data ?? []) as Array<Pick<Announcement, 'id' | 'subject' | 'body_md' | 'sent_at'>>;
+      this.announcements.set(rows.map(row => ({
+        ...row, channel_inapp: true, channel_email: true, channel_sms: false,
+      })));
+    } catch (error) {
+      console.error('Failed to load parent announcements', error);
+      this.showToast('לא הצלחנו לטעון את הודעות החווה.');
     } finally {
       this.loadingAnn.set(false);
     }
