@@ -3,8 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
 import {
   dbTenant,
-  ensureTenantContextReady
+  ensureTenantContextReady,
+  requireTenant
 } from './legacy-compat';
+import { getAuth } from 'firebase/auth';
+
 
 export interface MatchingWarning {
   date: string;
@@ -87,6 +90,20 @@ export interface SavedRequestMatchingRun {
   request_id: string;
   completed_at: string;
   candidates: WeeklyMatchingCandidate[];
+}
+
+export type ParentOfferEmailStatus =
+  | 'not_requested'
+  | 'pending'
+  | 'sending'
+  | 'sent'
+  | 'skipped'
+  | 'failed';
+
+export interface ParentOfferCreationResult {
+  offerId: string;
+  emailStatus: ParentOfferEmailStatus | 'unknown';
+  emailReason: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -236,9 +253,116 @@ export class MatchingService {
     return data as SavedRequestMatchingRun;
   }
 
+  private async notifyParentOffer(
+    offerId: string,
+    tenantId: string
+  ): Promise<ParentOfferCreationResult> {
+
+    try {
+      const user = getAuth().currentUser;
+
+      if (!user) {
+        throw new Error('המשתמש לא מחובר');
+      }
+
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        'https://us-central1-bereshit-ac5d8.cloudfunctions.net/notifyParentOffer',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            tenantId,
+            offerId
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || result?.ok !== true) {
+        throw new Error(
+          result?.error || `HTTP ${response.status}`
+        );
+      }
+
+      const validStatuses: ParentOfferEmailStatus[] = [
+        'not_requested',
+        'pending',
+        'sending',
+        'sent',
+        'skipped',
+        'failed'
+      ];
+
+      if (!validStatuses.includes(result.emailStatus)) {
+        throw new Error('Invalid email delivery status');
+      }
+
+      return {
+        offerId,
+        emailStatus: result.emailStatus,
+        emailReason: result.reason ?? null
+      };
+
+    } catch (error) {
+      console.error('Parent offer email request failed:', error);
+
+      return {
+        offerId,
+        emailStatus: 'unknown',
+        emailReason: 'notification_request_failed'
+      };
+    }
+  }
+
+  parentOfferEmailMessage(
+    result: ParentOfferCreationResult
+  ): string {
+
+    switch (result.emailStatus) {
+
+      case 'sent':
+        return 'נשלח מייל להורה בהצלחה.';
+
+      case 'skipped':
+        switch (result.emailReason) {
+
+          case 'notify_email_disabled':
+            return 'לא נשלח מייל מכיוון שהתראות המייל של ההורה כבויות.';
+
+          case 'missing_parent_email':
+            return 'לא נשלח מייל מכיוון שלא קיימת כתובת מייל להורה.';
+
+          case 'parent_inactive':
+            return 'לא נשלח מייל מכיוון שההורה אינו פעיל.';
+
+          case 'offer_no_longer_active':
+            return 'לא נשלח מייל מכיוון שההצעה אינה פעילה עוד.';
+
+          default:
+            return 'לא נשלח מייל להורה.';
+        }
+
+      case 'failed':
+        return 'שליחת המייל להורה נכשלה. ההצעה נשמרה במערכת.';
+
+      case 'pending':
+      case 'sending':
+        return 'שליחת המייל טרם הסתיימה. ניתן לבדוק את הסטטוס בניהול הצעות.';
+
+      default:
+        return 'לא ניתן לאמת את שליחת המייל. ניתן לבדוק את הסטטוס בניהול הצעות.';
+    }
+  }
+
   async createParentOffer(
     candidate: WeeklyMatchingCandidate
-  ): Promise<string> {
+  ): Promise<ParentOfferCreationResult> {
     if (
       candidate.request_source !== 'internal' ||
       !candidate.is_viable_candidate ||
@@ -248,6 +372,8 @@ export class MatchingService {
     }
 
     await ensureTenantContextReady();
+
+    const tenantId = requireTenant().id;
 
     const { data, error } = await dbTenant().rpc(
       'parent_offer_create',
@@ -267,7 +393,7 @@ export class MatchingService {
       throw new Error('השרת לא החזיר מזהה להצעה שנוצרה.');
     }
 
-    return data as string;
+    return this.notifyParentOffer(data as string, tenantId);
   }
 
   async loadRequestParentOffers(
@@ -317,7 +443,9 @@ export class MatchingService {
     return offers;
   }
 
-  async replacePendingParentOffer(candidate: WeeklyMatchingCandidate): Promise<string> {
+  async replacePendingParentOffer(
+    candidate: WeeklyMatchingCandidate
+  ): Promise<ParentOfferCreationResult> {
     if (
       candidate.request_source !== 'internal' ||
       !candidate.is_viable_candidate ||
@@ -327,6 +455,7 @@ export class MatchingService {
     }
 
     await ensureTenantContextReady();
+    const tenantId = requireTenant().id;
 
     const { data, error } = await dbTenant().rpc('parent_offer_replace_pending', {
       p_entry_id: candidate.request_id,
@@ -340,7 +469,7 @@ export class MatchingService {
 
     if (error) throw error;
     if (!data) throw new Error('השרת לא החזיר מזהה להצעה החדשה.');
-    return data as string;
+    return this.notifyParentOffer(data as string, tenantId);
   }
 
   async loadBlockingParentOffers(): Promise<

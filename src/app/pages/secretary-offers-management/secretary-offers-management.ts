@@ -10,8 +10,11 @@ import {
   effect,
   untracked
 } from '@angular/core';
-import { MatchingService } from '../../services/matching.service';
-import { BookingButtonContentComponent } from '../../waitlist/components/booking-button-content/booking-button-content.component';
+import {
+  MatchingService,
+  ParentOfferEmailStatus
+} from '../../services/matching.service';
+import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 import {
   dbTenant,
   ensureTenantContextReady
@@ -55,6 +58,9 @@ interface OfferRecord {
   unavailable_slot_note: string | null;
   closure_note: string | null;
   cancellation_reason: string | null;
+  email_status: ParentOfferEmailStatus;
+email_sent_at: string | null;
+email_failure_reason: string | null;
 }
 
 interface OfferRow extends OfferRecord {
@@ -67,7 +73,12 @@ interface OfferRow extends OfferRecord {
 @Component({
   selector: 'app-secretary-offers-management',
   standalone: true,
-  imports: [CommonModule,  A11yModule, LoadingPanelComponent,BookingButtonContentComponent],
+  imports: [
+  CommonModule,
+  A11yModule,
+  LoadingPanelComponent,
+  ButtonLoadingContentComponent
+],
   templateUrl: './secretary-offers-management.html',
   styleUrl: './secretary-offers-management.scss'
 })
@@ -447,17 +458,40 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   statusClass(offer: OfferRecord): string {
-    switch (this.categoryOf(offer)) {
-      case 'accepted':
-        return 'status-accepted';
-      case 'pending':
-        return 'status-pending';
-      case 'declined':
-        return 'status-declined';
-      default:
-        return 'status-history';
-    }
+  switch (offer.status) {
+    case 'pending':
+      return this.categoryOf(offer) === 'history'
+        ? 'status-expired'
+        : 'status-pending';
+
+    case 'expired':
+      return 'status-expired';
+
+    case 'declined':
+      return 'status-declined';
+
+    case 'cancelled':
+      return 'status-cancelled';
+
+    case 'accepted':
+      switch (offer.processing_status) {
+        case 'booked':
+          return 'status-booked';
+
+        case 'unavailable':
+          return 'status-unavailable';
+
+        case 'closed':
+          return 'status-closed';
+
+        default:
+          return 'status-accepted';
+      }
+
+    default:
+      return 'status-history';
   }
+}
 
   lessonDate(date: string): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -489,6 +523,60 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     return offer.id;
   }
 
+  emailStatusLabel(offer: OfferRecord): string {
+
+  switch (offer.email_status) {
+
+    case 'sent':
+      return 'מייל נשלח';
+
+    case 'pending':
+      return 'ממתין לשליחת מייל';
+
+    case 'sending':
+      return 'מייל בשליחה';
+
+    case 'failed':
+      return 'שליחת מייל נכשלה';
+
+    case 'skipped':
+      switch (offer.email_failure_reason) {
+
+        case 'notify_email_disabled':
+          return 'התראות מייל כבויות';
+
+        case 'missing_parent_email':
+          return 'חסרה כתובת מייל';
+
+        case 'parent_inactive':
+          return 'הורה לא פעיל';
+
+        default:
+          return 'לא נשלח מייל';
+      }
+
+    default:
+      return '';
+  }
+}
+
+emailStatusClass(offer: OfferRecord): string {
+
+  switch (offer.email_status) {
+
+    case 'sent':
+      return 'email-sent';
+
+    case 'skipped':
+      return 'email-skipped';
+
+    case 'failed':
+      return 'email-failed';
+
+    default:
+      return 'email-waiting';
+  }
+}
   async loadOffers(): Promise<void> {
     if (this.loading()) {
       this.reloadRequested = true;
@@ -506,8 +594,8 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
       const { data, error } = await db
         .from('parent_lesson_offers')
         .select(
-          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason'
-        )
+  'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason, email_status, email_sent_at, email_failure_reason'
+)
         .order('sent_at', { ascending: false });
 
       if (error) throw error;

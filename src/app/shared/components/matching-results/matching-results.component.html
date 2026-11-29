@@ -207,13 +207,13 @@
     parentOffersLoadFailed() ||
     runId() === null ||
     loading() ||
-    searching()
-  " (click)="createParentOffer(candidate)">
-                  {{
-                  creatingOfferCandidateId() === candidate.request_id
-                  ? 'שולחים הצעה…'
-                  : 'שליחת הצעה'
-                  }}
+    searching()" [attr.aria-label]="creatingOfferCandidateId() === candidate.request_id
+  ? 'שולחים הצעה'
+  : 'שליחת הצעה'" [attr.aria-busy]="creatingOfferCandidateId() === candidate.request_id"
+                  (click)="createParentOffer(candidate)">
+                  <app-button-loading-content label="שליחת הצעה"
+                    [busy]="creatingOfferCandidateId() === candidate.request_id">
+                  </app-button-loading-content>
                 </button>
 
                 <span *ngIf="
@@ -245,8 +245,9 @@
     : 'שיבוץ'" [attr.aria-busy]="bookingCheckingCandidateId() === candidate.request_id"
                   (click)="openMatchingBooking(candidate)">
 
-                  <app-booking-button-content [busy]="bookingCheckingCandidateId() === candidate.request_id">
-                  </app-booking-button-content>
+                  <app-button-loading-content label="שיבוץ"
+                    [busy]="bookingCheckingCandidateId() === candidate.request_id">
+                  </app-button-loading-content>
 
                 </button>
               </div>

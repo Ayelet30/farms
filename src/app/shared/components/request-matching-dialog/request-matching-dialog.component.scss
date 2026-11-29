@@ -85,8 +85,12 @@
 }
 
 .matching-search {
-  border-color: #687c34;
-  background: #687c34;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-color: #879c46;
+  background: #879c46;
   color: #fff;
   font-weight: 700;
 
@@ -166,39 +170,6 @@
   }
 }
 
-.matching-loading {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid #d5dcc1;
-  border-radius: 16px;
-  background: #f0f5e5;
-  text-align: center;
-
-  p {
-    margin: 0;
-    color: #5d694e;
-  }
-}
-
-.matching-hourglass {
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border: 1px solid #d5dcc1;
-  border-radius: 12px;
-  background: #fffdf8;
-  font-size: 24px;
-}
-
-.matching-progress {
-  inline-size: min(240px, 100%);
-  block-size: 5px;
-  border-radius: 999px;
-  background: #dbe6c5;
-}
 
 .matching-count,
 .matching-empty,
@@ -309,10 +280,10 @@
   }
 
   p:not(.matching-declined-notice) {
-  margin: 0;
-  color: #74805c;
-  font-size: 13px;
-}
+    margin: 0;
+    color: #74805c;
+    font-size: 13px;
+  }
 }
 
 .matching-existing {
@@ -379,6 +350,7 @@
     margin: 5px 0 0;
   }
 }
+
 .matching-booking-row {
   display: flex;
   align-items: center;
@@ -393,6 +365,24 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
+  box-sizing: border-box;
+  width: 120px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #cfd7b9;
+  border-radius: 10px;
+  background: #f4f5e9;
+  color: #40552b;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #eaf0dc;
+  }
 }
 
 .matching-booking-btn:disabled {
@@ -416,6 +406,7 @@
   font-weight: 700;
   line-height: 1.2;
 }
+
 .matching-detail:has(.matching-declined-notice) {
   row-gap: 4px;
 
@@ -440,15 +431,4 @@
   justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
-
-  .matching-booking-btn {
-    width: 172px;
-    min-height: 38px;
-    white-space: nowrap;
-  }
-
-  .matching-booking-assign {
-    width: auto;
-    padding-inline: 18px;
-  }
 }

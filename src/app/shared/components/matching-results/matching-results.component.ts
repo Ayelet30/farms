@@ -33,7 +33,8 @@ import {
   getSupabaseClient,
   requireTenant
 } from '../../../services/supabaseClient.service';
-import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component'; import { BookingButtonContentComponent } from '../../../waitlist/components/booking-button-content/booking-button-content.component';
+import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component';
+import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 
 import type { RealtimeChannel } from '@supabase/supabase-js';
 interface MatchingSlot {
@@ -52,7 +53,11 @@ interface MatchingSlot {
 @Component({
   selector: 'app-matching-results',
   standalone: true,
-  imports: [CommonModule, LoadingPanelComponent, BookingButtonContentComponent],
+  imports: [
+    CommonModule,
+    LoadingPanelComponent,
+    ButtonLoadingContentComponent
+  ],
   templateUrl: './matching-results.component.html',
   styleUrls: ['./matching-results.component.scss']
 })
@@ -465,13 +470,13 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
       // אישור לפני יצירת רשומה במסד הנתונים
       const confirmed = await this.ui.confirm({
-        title: 'יצירת הצעה להורה – בדיקה',
+        title: 'יצירת הצעה להורה',
         message:
           `האם ליצור הצעה עבור ${this.childName(candidate)}?\n\n` +
           `תאריך: ${this.dateLabel(candidate.series_start_date)}\n` +
           `שעה: \u2066${this.shortTime(candidate.start_time)}–${this.shortTime(candidate.end_time)}\u2069\n` +
           `מדריך/ה: ${this.instructorName(candidate.instructor_id)}\n\n` +
-          'ההצעה תישמר במסד הנתונים, אך עדיין לא יישלח מייל להורה.',
+          'ההצעה תוצג להורה במערכת ותישלח גם התראה במייל בהתאם להגדרות ההתראות שלו.',
         okText: 'יצירת הצעה',
         cancelText: 'ביטול',
         showCancel: true
@@ -491,16 +496,14 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         return;
       }
 
-      const offerId = await this.matchingService.createParentOffer(candidate);
+      const result =
+        await this.matchingService.createParentOffer(candidate);
 
-      console.log('Parent offer created:', offerId);
-
-      // לאחר יצירת ההצעה מרעננות את הסטטוסים מהשרת
       await this.refreshParentOfferStatuses();
 
       await this.ui.alert(
-        'ההצעה נוצרה ונשמרה בהצלחה.\n' +
-        'טרם נשלח מייל להורה.',
+        'ההצעה נוצרה ונשמרה בהצלחה.\n\n' +
+        this.matchingService.parentOfferEmailMessage(result),
         'הצעה נוצרה'
       );
 

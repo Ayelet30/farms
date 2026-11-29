@@ -491,19 +491,18 @@ summary:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.matching-child-actions .matching-booking-btn {
-  min-height: 30px;
-  padding: 5px 10px;
-  font-size: 12px;
-}
+
 
 .matching-booking-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
+  box-sizing: border-box;
+  width: 120px;
   min-height: 36px;
   padding: 7px 10px;
   border: 1px solid #cfd7b9;

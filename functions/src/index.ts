@@ -50,6 +50,7 @@ export { notifySeriesApproved } from './notifySeriesApproved';
 export { notifySeriesRejected } from './notifySeriesRejected';
 export { rejectRemoveChildAndNotify } from './rejectRemoveChildAndNotify';
 export { notifyUser } from './notifyUser';
+export { notifyParentOffer } from './notifyParentOffer';
 export { approveMakeupLessonAndNotify } from './approveMakeupLessonAndNotify';
 export { rejectMakeupLessonAndNotify } from './rejectMakeupLessonAndNotify';
 export { approveFillInAndNotify } from './approveFillInAndNotify';

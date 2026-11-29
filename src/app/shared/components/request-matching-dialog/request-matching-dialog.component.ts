@@ -10,7 +10,8 @@ import { UiDialogService } from '../../../services/ui-dialog.service';
 import { ensureTenantContextReady, getSupabaseClient } from '../../../services/legacy-compat';
 import { SupabaseTenantService } from '../../../services/supabase-tenant.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { BookingButtonContentComponent } from '../../../waitlist/components/booking-button-content/booking-button-content.component';
+import { ButtonLoadingContentComponent } from '../../../waitlist/components/button-loading-content/button-loading-content.component';
+import { LoadingPanelComponent } from '../../../waitlist/components/loading-panel/loading-panel.component';
 
 export interface RequestMatchingDialogData {
     requestId: string;
@@ -21,7 +22,11 @@ export interface RequestMatchingDialogData {
 @Component({
     selector: 'app-request-matching-dialog',
     standalone: true,
-    imports: [CommonModule,BookingButtonContentComponent],
+    imports: [
+        CommonModule,
+        ButtonLoadingContentComponent,
+        LoadingPanelComponent
+    ],
     templateUrl: './request-matching-dialog.component.html',
     styleUrls: ['./request-matching-dialog.component.scss']
 
@@ -118,7 +123,7 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                     `תאריך: ${candidate.series_start_date}\n` +
                     `שעה: \u2066${candidate.start_time.slice(0, 5)}–${candidate.end_time.slice(0, 5)}\u2069\n` +
                     `מדריך/ה: ${this.instructorName(candidate.instructor_id)}\n\n` +
-                    'ההצעה תישמר במערכת, אך עדיין לא יישלח מייל.',
+                    'ההצעה תוצג להורה במערכת ותישלח גם התראה במייל בהתאם להגדרות ההתראות שלו.',
                 okText: replace ? 'החלפת הצעה' : 'יצירת הצעה',
                 cancelText: 'ביטול',
                 showCancel: true
@@ -129,14 +134,20 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                 throw new Error('מועד תחילת הסדרה כבר עבר.');
             }
 
-            if (replace) {
-                await this.matchingService.replacePendingParentOffer(candidate);
-            } else {
-                await this.matchingService.createParentOffer(candidate);
-            }
+            const result = replace
+                ? await this.matchingService.replacePendingParentOffer(candidate)
+                : await this.matchingService.createParentOffer(candidate);
+
             await this.refreshOffers();
+
             await this.ui.alert(
-                replace ? 'ההצעה הקודמת בוטלה וההצעה החדשה נשמרה.' : 'ההצעה נשמרה בהצלחה.',
+                (
+                    replace
+                        ? 'ההצעה הקודמת בוטלה וההצעה החדשה נשמרה.'
+                        : 'ההצעה נשמרה בהצלחה.'
+                ) +
+                '\n\n' +
+                this.matchingService.parentOfferEmailMessage(result),
                 'הצעה להורה'
             );
         } catch (error: unknown) {
@@ -157,12 +168,12 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
     readonly error = signal<string | null>(null);
 
     async ngOnInit(): Promise<void> {
-    await this.loadRun(false);
+        await this.loadRun(false);
 
-    if (!this.destroyed) {
-        await this.listenToParentOffers();
+        if (!this.destroyed) {
+            await this.listenToParentOffers();
+        }
     }
-}
 
     private async listenToParentOffers(): Promise<void> {
         try {

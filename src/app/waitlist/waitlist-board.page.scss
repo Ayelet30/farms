@@ -1332,6 +1332,9 @@
   box-sizing: border-box;
   overflow: hidden;
 }
+.wl-child-picker-content {
+  background: #ffffff;
+}
 
 /* חיפוש שנשאר קבוע למעלה */
 .wl-picker-search {
@@ -1624,6 +1627,46 @@
     gap: 10px;
   }
 
+  .waiting-notes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .waiting-notes-label {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #6d704a;
+  }
+
+  .waiting-notes-optional {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: #7a856e;
+  }
+
+  .waiting-notes-textarea {
+    width: 100%;
+    min-height: 90px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #cdd4bc;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #30402b;
+    font: inherit;
+    outline: none;
+    resize: vertical;
+
+    &:focus {
+      border-color: #879c46;
+    }
+
+    &::placeholder {
+      color: #a2a590;
+    }
+  }
+
   /* הודעות תקינות מתחת לשדה סיבת הסגירה */
   .wl-picker-error {
     padding: 0;
@@ -1660,7 +1703,7 @@
   inline-size: 100%;
   gap: clamp(4px, 0.65vw, 9px);
 
-  > .wl-icon-action {
+  >.wl-icon-action {
     display: grid;
     place-items: center;
     inline-size: 100%;
@@ -1688,7 +1731,7 @@
   }
 }
 
-.wl-picker-modal{
+.wl-picker-modal {
   width: min(760px, 100%);
   height: auto;
   max-height: 100%;
@@ -1706,12 +1749,3 @@
   justify-content: center;
 }
 
-.wl-sync-spinning {
-  animation: wl-sync-spin 0.9s linear infinite;
-}
-
-@keyframes wl-sync-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
