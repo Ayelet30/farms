@@ -541,19 +541,6 @@ summary:focus-visible {
   align-items: start;
 }
 
-.matching-slot-tags {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.slot-kind.matching-partial-tag,
-.matching-slot-kind.matching-partial-tag {
-  background: #e4ebf2;
-  color: #526c85;
-}
-
 .matching-participant-list small {
   white-space: nowrap;
 }

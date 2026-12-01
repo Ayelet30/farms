@@ -88,11 +88,6 @@
                       : "סדרה חדשה"
                   }}
                 </span>
-
-                <span *ngIf="hasPartialOverlap(selected)"
-  class="matching-slot-kind matching-partial-tag">
-  חפיפה חלקית
-</span>
               </span>
 
               <h3>
@@ -122,47 +117,32 @@
             </div>
           </div>
 
-          <div
-            *ngIf="
-              selected.initial_slot_kind === 'existing_group' ||
-              selected.group_participants.length > 0
-            "
-            class="matching-existing"
-          >
-            <strong>
-              {{
-                selected.initial_slot_kind === "existing_group"
-                  ? "משתתפים קיימים בקבוצה"
-                  : "משתתפים בשיעורים חופפים"
-              }}
-            </strong>
+          <div *ngIf="selected.initial_slot_kind === 'existing_group'"
+     class="matching-existing">
 
-            <p *ngIf="selected.group_participants.length === 0">
-              לא נמצאו פרטי משתתפים להצגה.
-            </p>
+  <strong>משתתפים קיימים בקבוצה</strong>
 
-            <div
-              *ngIf="selected.group_participants.length > 0"
-              class="matching-participant-list"
-            >
-              <span *ngFor="let child of selected.group_participants">
-                {{ child.first_name }} {{ child.last_name }}
+  <p *ngIf="selected.group_participants.length === 0">
+    לא נמצאו פרטי משתתפים להצגה.
+  </p>
 
-                <small *ngIf="child.age !== null">· גיל {{ child.age }}</small>
+  <div *ngIf="selected.group_participants.length > 0"
+       class="matching-participant-list">
 
-                <small *ngIf="child.gender">· {{ child.gender }}</small>
+    <span *ngFor="let child of selected.group_participants">
+      {{ child.first_name }} {{ child.last_name }}
 
-                <small *ngIf="child.start_time && child.end_time">
-                  ·
-                  <bdi dir="ltr"
-                    >{{ child.start_time.slice(0, 5) }}–{{
-                      child.end_time.slice(0, 5)
-                    }}</bdi
-                  >
-                </small>
-              </span>
-            </div>
-          </div>
+      <small *ngIf="child.age !== null">
+        · גיל {{ child.age }}
+      </small>
+
+      <small *ngIf="child.gender">
+        · {{ child.gender }}
+      </small>
+    </span>
+
+  </div>
+</div>
 
           <div class="matching-booking-row">
             <p class="matching-week-summary">
@@ -325,11 +305,6 @@
                     : "סדרה חדשה"
                 }}
               </span>
-
-              <span *ngIf="hasPartialOverlap(candidate)"
-  class="matching-slot-kind matching-partial-tag">
-  חפיפה חלקית
-</span>
             </span>
 
             <span class="matching-card-date">

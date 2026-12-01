@@ -24,6 +24,8 @@ export { syncExternalWaitlist } from './syncExternalWaitlist';
 
 export * from "./dailyBilling.js";
 
+export * from "./automaticMatching.js";
+
 export * from "./publicSignup.js";
 
 

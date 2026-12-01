@@ -48,7 +48,6 @@
           <option value="all">כל סוגי המשבצות</option>
           <option value="new_slot">סדרה חדשה</option>
           <option value="existing_group">קבוצה קיימת</option>
-          <option value="partial_overlap">חפיפה חלקית</option>
         </select>
       </label>
 
@@ -137,11 +136,6 @@
                     : "סדרה חדשה"
                 }}
               </span>
-
-              <span *ngIf="hasPartialOverlap(slot)"
-  class="slot-kind matching-partial-tag">
-  חפיפה חלקית
-</span>
             </span>
             <span class="slot-card-date">
               החל מ־{{ dateLabel(slot.firstDate) }}
@@ -201,11 +195,6 @@
                     : "סדרה חדשה"
                 }}
               </span>
-
-              <span *ngIf="hasPartialOverlap(slot)"
-  class="slot-kind matching-partial-tag">
-  חפיפה חלקית
-</span>
             </span>
             <h3>
               יום {{ dayName(slot.dayOfWeek) }} ·
@@ -234,46 +223,32 @@
           </div>
         </div>
 
-        <div
-          class="matching-existing"
-          *ngIf="
-            slot.slotKind === 'existing_group' || slot.participants.length > 0
-          "
-        >
-          <strong>
-            {{
-              slot.slotKind === "existing_group"
-                ? "משתתפים קיימים בקבוצה"
-                : "משתתפים בשיעורים חופפים"
-            }}
-          </strong>
+        <div class="matching-existing"
+     *ngIf="slot.slotKind === 'existing_group'">
 
-          <p *ngIf="slot.participants.length === 0">
-            לא נמצאו פרטי משתתפים להצגה.
-          </p>
+  <strong>משתתפים קיימים בקבוצה</strong>
 
-          <div
-            *ngIf="slot.participants.length > 0"
-            class="matching-participant-list"
-          >
-            <span *ngFor="let child of slot.participants">
-              {{ child.first_name }} {{ child.last_name }}
+  <p *ngIf="slot.participants.length === 0">
+    לא נמצאו פרטי משתתפים להצגה.
+  </p>
 
-              <small *ngIf="child.age !== null">· גיל {{ child.age }}</small>
+  <div *ngIf="slot.participants.length > 0"
+       class="matching-participant-list">
 
-              <small *ngIf="child.gender">· {{ child.gender }}</small>
+    <span *ngFor="let child of slot.participants">
+      {{ child.first_name }} {{ child.last_name }}
 
-              <small *ngIf="child.start_time && child.end_time">
-                ·
-                <bdi dir="ltr"
-                  >{{ shortTime(child.start_time) }}–{{
-                    shortTime(child.end_time)
-                  }}</bdi
-                >
-              </small>
-            </span>
-          </div>
-        </div>
+      <small *ngIf="child.age !== null">
+        · גיל {{ child.age }}
+      </small>
+
+      <small *ngIf="child.gender">
+        · {{ child.gender }}
+      </small>
+    </span>
+
+  </div>
+</div>
 
         <div class="matching-children-title">ילדים שניתן לשייך למשבצת</div>
         <div class="matching-child-list">

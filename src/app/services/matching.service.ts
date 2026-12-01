@@ -30,10 +30,6 @@ export interface MatchingParticipant {
   gender: string | null;
   birth_date: string | null;
   age: number | null;
-  start_time?: string;
-  end_time?: string;
-  is_partial_overlap?: boolean;
-  overlap_dates?: string[];
 }
 
 export type ParentOfferBlockingStatus = 'pending' | 'accepted';

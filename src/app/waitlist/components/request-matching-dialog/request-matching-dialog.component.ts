@@ -59,12 +59,6 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
             ?? null;
     };
 
-    hasPartialOverlap(candidate: WeeklyMatchingCandidate): boolean {
-        return (candidate.group_participants ?? []).some(
-            child => child.is_partial_overlap === true
-        );
-    }
-
     wasDeclined(candidate: WeeklyMatchingCandidate): boolean {
         return this.parentOffers().some(offer =>
             offer.status === 'declined' &&

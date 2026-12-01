@@ -293,8 +293,12 @@
   font: inherit;
   font-size: 13px;
   font-weight: 900;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
-    transform 0.08s ease, box-shadow 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease,
+    box-shadow 0.15s ease;
   text-decoration: none;
 
   &:active {
@@ -405,6 +409,10 @@
   &.cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  &.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* field cards */
@@ -490,7 +498,10 @@
   font: inherit;
   font-size: 13px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
 
   &::placeholder {
     color: #97a083;
@@ -574,6 +585,10 @@ input[type="time"],
     box-shadow: 0 2px 6px rgba(34, 47, 27, 0.14);
     transition: 0.18s ease;
   }
+}
+.switch input:disabled + .switch-ui {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .switch input:checked + .switch-ui {
@@ -838,7 +853,10 @@ input[type="time"],
 }
 
 .cols-plans {
-  grid-template-columns: minmax(150px, 1.1fr) minmax(150px, 1fr) 120px 140px 130px 150px;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(
+      150px,
+      1fr
+    ) 120px 140px 130px 150px;
 }
 
 .cell-main {
@@ -1071,7 +1089,10 @@ input[type="time"],
 /* responsive */
 @media (max-width: 1280px) {
   .cols-plans {
-    grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) 120px 130px 120px 140px;
+    grid-template-columns: minmax(140px, 1fr) minmax(
+        140px,
+        1fr
+      ) 120px 130px 120px 140px;
   }
 
   .hours-head,
@@ -1115,10 +1136,11 @@ input[type="time"],
     justify-content: flex-start;
   }
 
-  .form-grid.cols-2,
-  .form-grid.cols-3 {
-    grid-template-columns: 1fr;
-  }
+.form-grid.cols-2,
+.form-grid.cols-3,
+.form-grid.cols-4 {
+  grid-template-columns: 1fr;
+}
 
   .hours-board {
     border-radius: 16px;
@@ -1160,9 +1182,9 @@ input[type="time"],
     grid-template-columns: 1fr !important;
   }
 }
-  .actions-inline {
-    justify-content: flex-start;
-  }
+.actions-inline {
+  justify-content: flex-start;
+}
 
 .global-flash.error {
   background: #fdeaea;
@@ -1170,7 +1192,7 @@ input[type="time"],
 }
 .field input,
 .field select {
-  height: 44px;        // 👈 אותו גובה כמו השדות הסטנדרטיים
+  height: 44px; // 👈 אותו גובה כמו השדות הסטנדרטיים
   padding: 0 12px;
   box-sizing: border-box;
 }
@@ -1234,33 +1256,34 @@ input[type="time"],
 @keyframes bulk-spin {
   to {
     transform: rotate(360deg);
-  }}
-  .special-day-card {
-    flex-direction: column;
-    align-items: stretch;
   }
+}
+.special-day-card {
+  flex-direction: column;
+  align-items: stretch;
+}
 
-  .sticky-actions {
-    bottom: 10px;
-  }
+.sticky-actions {
+  bottom: 10px;
+}
 
-  .modal-card {
-    padding: 14px;
-    border-radius: 18px;
-  }
+.modal-card {
+  padding: 14px;
+  border-radius: 18px;
+}
 
-  .split-inline {
-    flex-direction: column;
-  }
+.split-inline {
+  flex-direction: column;
+}
 
-  .day-select {
-    width: 100%;
-    flex: 1 1 auto;
-  }
+.day-select {
+  width: 100%;
+  flex: 1 1 auto;
+}
 
-  .short-input {
-    max-width: 100%;
-  }
+.short-input {
+  max-width: 100%;
+}
 .cols-special-charges {
   display: grid;
   grid-template-columns: 1.5fr 0.8fr 1fr 0.6fr 0.6fr 1fr 0.6fr 0.6fr 1fr;
@@ -1526,3 +1549,4 @@ input[type="time"],
     height: 38px;
   }
 }
+

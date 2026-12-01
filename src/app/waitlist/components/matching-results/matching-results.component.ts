@@ -261,11 +261,9 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
     return this.slots().filter(slot => {
       if (day !== 'all' && slot.dayOfWeek !== Number(day)) return false;
-      if (kind === 'partial_overlap') {
-        if (!this.hasPartialOverlap(slot)) return false;
-      } else if (kind !== 'all' && slot.slotKind !== kind) {
-        return false;
-      }
+      if (kind !== 'all' && slot.slotKind !== kind) {
+  return false;
+}
 
       if (searchingByChild && !slot.candidates.some(candidate => this.matchesChildSearch(candidate))) {
         return false;
@@ -814,12 +812,6 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
   priorityName(priority: number): string {
     return priority === 2 ? 'גבוהה' : priority === 1 ? 'בינונית' : 'נמוכה';
-  }
-
-  hasPartialOverlap(slot: MatchingSlot): boolean {
-    return slot.participants.some(
-      child => child.is_partial_overlap === true
-    );
   }
 
   slotWarningCount(slot: MatchingSlot): number {
