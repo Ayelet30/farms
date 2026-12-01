@@ -28,7 +28,6 @@
   color: #74805c;
 }
 
-
 .matching-state {
   padding: 10px 20px;
   border: 1px solid #d9e4b9;
@@ -78,7 +77,10 @@
 
 .matching-filter-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) repeat(2, minmax(0, 0.85fr)) auto;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) repeat(
+      2,
+      minmax(0, 0.85fr)
+    ) auto;
   align-items: end;
   gap: 14px;
 }
@@ -89,7 +91,7 @@
   gap: 8px;
   min-width: 0;
 
-  >span {
+  > span {
     color: #6d704a;
     font-size: 0.92rem;
     font-weight: 700;
@@ -135,7 +137,7 @@
   }
 }
 
-.matching-filter-field input[type='search']::-webkit-search-cancel-button {
+.matching-filter-field input[type="search"]::-webkit-search-cancel-button {
   filter: grayscale(1) sepia(1) hue-rotate(35deg) saturate(3) brightness(0.65);
   cursor: pointer;
 }
@@ -213,14 +215,18 @@
   text-align: right;
   font: inherit;
   cursor: pointer;
-  transition: border-color .16s, background .16s, box-shadow .16s, transform .16s;
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
 
   &:hover {
     border-color: #a47634;
     box-shadow: 0 3px 12px rgb(78 99 37 / 8%);
     transform: translateY(-1px);
   }
-} 
+}
 
 .slot-card-top,
 .slot-card-bottom {
@@ -394,7 +400,7 @@
   font-size: 14px;
 }
 
-.matching-child-name>span,
+.matching-child-name > span,
 .matching-week-summary {
   color: #7a856e;
   font-size: 12px;
@@ -404,7 +410,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-
 }
 
 .matching-warning-details {
@@ -494,8 +499,6 @@ summary:focus-visible {
   flex-wrap: wrap;
 }
 
-
-
 .matching-booking-btn {
   display: inline-flex;
   align-items: center;
@@ -526,8 +529,6 @@ summary:focus-visible {
   opacity: 0.8;
 }
 
-
-
 .matching-child-name .matching-declined-notice {
   color: #b42318;
   font-size: 13px;
@@ -538,4 +539,21 @@ summary:focus-visible {
 .matching-child-head:has(.matching-declined-notice) + .matching-child-footer {
   margin-top: 5px;
   align-items: start;
+}
+
+.matching-slot-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.slot-kind.matching-partial-tag,
+.matching-slot-kind.matching-partial-tag {
+  background: #e4ebf2;
+  color: #526c85;
+}
+
+.matching-participant-list small {
+  white-space: nowrap;
 }

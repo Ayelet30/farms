@@ -3,20 +3,30 @@
     <div class="matching-filter-grid">
       <label class="matching-filter-field">
         <span>חיפוש משבצת</span>
-        <input type="search" placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה" [value]="searchText()"
-          (input)="searchText.set($any($event.target).value)" />
+        <input
+          type="search"
+          placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה"
+          [value]="searchText()"
+          (input)="searchText.set($any($event.target).value)"
+        />
       </label>
       <label class="matching-filter-field">
         <span>חיפוש ילד/ה</span>
-        <input type="search" placeholder="חיפוש לפי שם הילד/ה" [value]="childSearchText()"
-          (input)="childSearchText.set($any($event.target).value)" />
+        <input
+          type="search"
+          placeholder="חיפוש לפי שם הילד/ה"
+          [value]="childSearchText()"
+          (input)="childSearchText.set($any($event.target).value)"
+        />
       </label>
-
 
       <label class="matching-filter-field">
         <span>יום בשבוע</span>
-        <select [class.is-unfiltered]="selectedDay() === 'all'" [value]="selectedDay()"
-          (change)="selectedDay.set($any($event.target).value)">
+        <select
+          [class.is-unfiltered]="selectedDay() === 'all'"
+          [value]="selectedDay()"
+          (change)="selectedDay.set($any($event.target).value)"
+        >
           <option value="all">כל הימים</option>
           <option value="0">יום ראשון</option>
           <option value="1">יום שני</option>
@@ -30,11 +40,15 @@
 
       <label class="matching-filter-field">
         <span>סוג משבצת</span>
-        <select [class.is-unfiltered]="selectedKind() === 'all'" [value]="selectedKind()"
-          (change)="selectedKind.set($any($event.target).value)">
+        <select
+          [class.is-unfiltered]="selectedKind() === 'all'"
+          [value]="selectedKind()"
+          (change)="selectedKind.set($any($event.target).value)"
+        >
           <option value="all">כל סוגי המשבצות</option>
           <option value="new_slot">סדרה חדשה</option>
           <option value="existing_group">קבוצה קיימת</option>
+          <option value="partial_overlap">חפיפה חלקית</option>
         </select>
       </label>
 
@@ -43,31 +57,47 @@
       </button>
     </div>
 
-    <p *ngIf="hasFilters() && !loading() && searched()" class="matching-filter-count" role="status">
+    <p
+      *ngIf="hasFilters() && !loading() && searched()"
+      class="matching-filter-count"
+      role="status"
+    >
       נמצאו {{ filteredSlots().length }} משבצות התואמות לחיפוש שלך
     </p>
   </section>
 
-  <div *ngIf="!loading() && searched() && isRunStale()" class="matching-state matching-stale-warning" role="alert">
-
+  <div
+    *ngIf="!loading() && searched() && isRunStale()"
+    class="matching-state matching-stale-warning"
+    role="alert"
+  >
     <strong>שימי לב, התוצאות אינן מעודכנות</strong>
 
     <p>
-      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון.
-      הנתונים המוצגים עשויים שלא לשקף את מצב המערכת הנוכחי.
-      ניתן להמשיך לשיבוץ, בהתאם לתוצאות בדיקות ההתאמה שיתבצעו בעת השיבוץ.
-      לא ניתן לשלוח הצעות להורים.
+      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון. הנתונים המוצגים עשויים שלא
+      לשקף את מצב המערכת הנוכחי. ניתן להמשיך לשיבוץ, בהתאם לתוצאות בדיקות ההתאמה
+      שיתבצעו בעת השיבוץ. לא ניתן לשלוח הצעות להורים.
     </p>
   </div>
 
-  <app-loading-panel *ngIf="showLoadingPanel()" [message]="searching()
-    ? 'המערכת מחפשת התאמות…'
-    : 'טוענים את תוצאות ההרצה האחרונה…'" [description]="searching()
-    ? 'בודקים זמינות ילדים, מדריכים, סוגי רכיבה וסדרות שבועיות.'
-    : ''">
+  <app-loading-panel
+    *ngIf="showLoadingPanel()"
+    [message]="
+      searching() ? 'המערכת מחפשת התאמות…' : 'טוענים את תוצאות ההרצה האחרונה…'
+    "
+    [description]="
+      searching()
+        ? 'בודקים זמינות ילדים, מדריכים, סוגי רכיבה וסדרות שבועיות.'
+        : ''
+    "
+  >
   </app-loading-panel>
 
-  <div *ngIf="!loading() && error()" class="matching-state matching-error" role="alert">
+  <div
+    *ngIf="!loading() && error()"
+    class="matching-state matching-error"
+    role="alert"
+  >
     <strong>החיפוש לא הושלם</strong>
     <p>{{ error() }}</p>
   </div>
@@ -82,15 +112,36 @@
     </div>
 
     <ng-container *ngIf="!selectedSlot(); else slotDetails">
-
-
       <div class="matching-grid" *ngIf="filteredSlots().length > 0">
-        <button *ngFor="let slot of filteredSlots(); trackBy: trackSlot" type="button" class="matching-slot-card"
-          [attr.aria-label]="'הצגת ' + slot.candidates.length + ' ילדים מתאימים ביום ' + dayName(slot.dayOfWeek)"
-          (click)="toggleSlot(slot.key)">
+        <button
+          *ngFor="let slot of filteredSlots(); trackBy: trackSlot"
+          type="button"
+          class="matching-slot-card"
+          [attr.aria-label]="
+            'הצגת ' +
+            slot.candidates.length +
+            ' ילדים מתאימים ביום ' +
+            dayName(slot.dayOfWeek)
+          "
+          (click)="toggleSlot(slot.key)"
+        >
           <div class="slot-card-top">
-            <span class="slot-kind" [class.is-existing]="slot.slotKind === 'existing_group'">
-              {{ slot.slotKind === 'existing_group' ? 'קבוצה קיימת' : 'סדרה חדשה' }}
+            <span class="matching-slot-tags">
+              <span
+                class="slot-kind"
+                [class.is-existing]="slot.slotKind === 'existing_group'"
+              >
+                {{
+                  slot.slotKind === "existing_group"
+                    ? "קבוצה קיימת"
+                    : "סדרה חדשה"
+                }}
+              </span>
+
+              <span *ngIf="hasPartialOverlap(slot)"
+  class="slot-kind matching-partial-tag">
+  חפיפה חלקית
+</span>
             </span>
             <span class="slot-card-date">
               החל מ־{{ dateLabel(slot.firstDate) }}
@@ -98,7 +149,11 @@
           </div>
           <strong class="slot-card-time">
             יום {{ dayName(slot.dayOfWeek) }} ·
-            <bdi dir="ltr">{{ shortTime(slot.startTime) }}–{{ shortTime(slot.endTime) }}</bdi>
+            <bdi dir="ltr"
+              >{{ shortTime(slot.startTime) }}–{{
+                shortTime(slot.endTime)
+              }}</bdi
+            >
           </strong>
           <div class="slot-card-meta">
             <span>
@@ -107,12 +162,17 @@
               {{ slot.ridingType }}
             </span>
 
-            <span *ngIf="isExpired(slot.firstDate, slot.startTime)" class="matching-expired">
+            <span
+              *ngIf="isExpired(slot.firstDate, slot.startTime)"
+              class="matching-expired"
+            >
               פג תוקף
             </span>
           </div>
           <div class="slot-card-bottom">
-            <span class="slot-child-count">{{ slot.candidates.length }} ילדים מתאימים</span>
+            <span class="slot-child-count"
+              >{{ slot.candidates.length }} ילדים מתאימים</span
+            >
             <span class="slot-warning-count" *ngIf="slotWarningCount(slot) > 0">
               {{ slotWarningCount(slot) }} עם אזהרה
             </span>
@@ -130,18 +190,41 @@
 
         <div class="matching-detail-heading">
           <div>
-            <span class="slot-kind" [class.is-existing]="slot.slotKind === 'existing_group'">
-              {{ slot.slotKind === 'existing_group' ? 'קבוצה קיימת' : 'סדרה חדשה' }}
+            <span class="matching-slot-tags">
+              <span
+                class="slot-kind"
+                [class.is-existing]="slot.slotKind === 'existing_group'"
+              >
+                {{
+                  slot.slotKind === "existing_group"
+                    ? "קבוצה קיימת"
+                    : "סדרה חדשה"
+                }}
+              </span>
+
+              <span *ngIf="hasPartialOverlap(slot)"
+  class="slot-kind matching-partial-tag">
+  חפיפה חלקית
+</span>
             </span>
             <h3>
               יום {{ dayName(slot.dayOfWeek) }} ·
-              <bdi dir="ltr">{{ shortTime(slot.startTime) }}–{{ shortTime(slot.endTime) }}</bdi>
+              <bdi dir="ltr"
+                >{{ shortTime(slot.startTime) }}–{{
+                  shortTime(slot.endTime)
+                }}</bdi
+              >
             </h3>
-            <p>{{ instructorName(slot.instructorId) }} · {{ slot.ridingType }} · תאריך התחלה {{
-              dateLabel(slot.firstDate) }}</p>
+            <p>
+              {{ instructorName(slot.instructorId) }} · {{ slot.ridingType }} ·
+              תאריך התחלה {{ dateLabel(slot.firstDate) }}
+            </p>
           </div>
           <div class="matching-detail-status">
-            <span *ngIf="isExpired(slot.firstDate, slot.startTime)" class="matching-expired">
+            <span
+              *ngIf="isExpired(slot.firstDate, slot.startTime)"
+              class="matching-expired"
+            >
               פג תוקף
             </span>
 
@@ -151,36 +234,79 @@
           </div>
         </div>
 
-        <div class="matching-existing" *ngIf="slot.slotKind === 'existing_group'">
-          <strong>משתתפים קיימים בקבוצה</strong>
-          <p *ngIf="slot.participants.length === 0">לא נמצאו פרטי משתתפים להצגה.</p>
-          <div *ngIf="slot.participants.length > 0" class="matching-participant-list">
+        <div
+          class="matching-existing"
+          *ngIf="
+            slot.slotKind === 'existing_group' || slot.participants.length > 0
+          "
+        >
+          <strong>
+            {{
+              slot.slotKind === "existing_group"
+                ? "משתתפים קיימים בקבוצה"
+                : "משתתפים בשיעורים חופפים"
+            }}
+          </strong>
+
+          <p *ngIf="slot.participants.length === 0">
+            לא נמצאו פרטי משתתפים להצגה.
+          </p>
+
+          <div
+            *ngIf="slot.participants.length > 0"
+            class="matching-participant-list"
+          >
             <span *ngFor="let child of slot.participants">
               {{ child.first_name }} {{ child.last_name }}
+
               <small *ngIf="child.age !== null">· גיל {{ child.age }}</small>
+
               <small *ngIf="child.gender">· {{ child.gender }}</small>
+
+              <small *ngIf="child.start_time && child.end_time">
+                ·
+                <bdi dir="ltr"
+                  >{{ shortTime(child.start_time) }}–{{
+                    shortTime(child.end_time)
+                  }}</bdi
+                >
+              </small>
             </span>
           </div>
         </div>
 
         <div class="matching-children-title">ילדים שניתן לשייך למשבצת</div>
         <div class="matching-child-list">
-          <article class="matching-child" *ngFor="let candidate of slot.candidates; trackBy: trackCandidate"
-            [class.is-child-search-match]="matchesChildSearch(candidate)">
+          <article
+            class="matching-child"
+            *ngFor="let candidate of slot.candidates; trackBy: trackCandidate"
+            [class.is-child-search-match]="matchesChildSearch(candidate)"
+          >
             <div class="matching-child-head">
               <div class="matching-child-name">
                 <strong>{{ childName(candidate) }}</strong>
                 <span>
-                  {{ candidate.request_source === 'external' ? 'בקשה חיצונית' : 'בקשה פנימית' }}
-                  · עדיפות {{ priorityName(candidate.priority) }}
-                  · מקום {{ queuePosition(candidate) ?? '—' }}
+                  {{
+                    candidate.request_source === "external"
+                      ? "בקשה חיצונית"
+                      : "בקשה פנימית"
+                  }}
+                  · עדיפות {{ priorityName(candidate.priority) }} · מקום
+                  {{ queuePosition(candidate) ?? "—" }}
                 </span>
 
-                <span *ngIf="wasDeclined(candidate) && !isExpired(candidate.series_start_date, candidate.start_time)"
-                  class="matching-declined-notice">
+                <span
+                  *ngIf="
+                    wasDeclined(candidate) &&
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    )
+                  "
+                  class="matching-declined-notice"
+                >
                   נדחה בעבר – ניתן לשלוח שוב
                 </span>
-
               </div>
             </div>
 
@@ -194,77 +320,133 @@
               </div>
 
               <div class="matching-child-actions">
-                <button *ngIf="
-    candidate.request_source === 'internal' &&
-    !parentOfferStatuses()[candidate.request_id] &&
-    !isExpired(candidate.series_start_date, candidate.start_time) &&
-    !isRunStale()
-  " type="button" class="matching-booking-btn" [disabled]="
-    creatingOfferCandidateId() !== null ||
-    bookingCandidateId() !== null ||
-    checkingFreshness() ||
-    loadingParentOffers() ||
-    parentOffersLoadFailed() ||
-    runId() === null ||
-    loading() ||
-    searching()" [attr.aria-label]="creatingOfferCandidateId() === candidate.request_id
-  ? 'שולחים הצעה'
-  : 'שליחת הצעה'" [attr.aria-busy]="creatingOfferCandidateId() === candidate.request_id"
-                  (click)="createParentOffer(candidate)">
-                  <app-button-loading-content label="שליחת הצעה"
-                    [busy]="creatingOfferCandidateId() === candidate.request_id">
+                <button
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    !parentOfferStatuses()[candidate.request_id] &&
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    ) &&
+                    !isRunStale()
+                  "
+                  type="button"
+                  class="matching-booking-btn"
+                  [disabled]="
+                    creatingOfferCandidateId() !== null ||
+                    bookingCandidateId() !== null ||
+                    checkingFreshness() ||
+                    loadingParentOffers() ||
+                    parentOffersLoadFailed() ||
+                    runId() === null ||
+                    loading() ||
+                    searching()
+                  "
+                  [attr.aria-label]="
+                    creatingOfferCandidateId() === candidate.request_id
+                      ? 'שולחים הצעה'
+                      : 'שליחת הצעה'
+                  "
+                  [attr.aria-busy]="
+                    creatingOfferCandidateId() === candidate.request_id
+                  "
+                  (click)="createParentOffer(candidate)"
+                >
+                  <app-button-loading-content
+                    label="שליחת הצעה"
+                    [busy]="creatingOfferCandidateId() === candidate.request_id"
+                  >
                   </app-button-loading-content>
                 </button>
 
-                <span *ngIf="
-    candidate.request_source === 'internal' &&
-    parentOfferStatuses()[candidate.request_id] === 'pending'
-  " class="slot-kind is-existing">
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOfferStatuses()[candidate.request_id] === 'pending'
+                  "
+                  class="slot-kind is-existing"
+                >
                   ממתין לתשובת ההורה
                 </span>
 
-                <span *ngIf="
-    candidate.request_source === 'internal' &&
-    parentOfferStatuses()[candidate.request_id] === 'accepted'
-  " class="slot-kind">
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOfferStatuses()[candidate.request_id] === 'accepted'
+                  "
+                  class="slot-kind"
+                >
                   ההורה אישר – ממתין לטיפול
                 </span>
 
-                <span *ngIf="
-    candidate.request_source === 'internal' &&
-    parentOffersLoadFailed()
-  " class="matching-expired">
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOffersLoadFailed()
+                  "
+                  class="matching-expired"
+                >
                   לא ניתן לטעון סטטוס הצעה
                 </span>
 
-                <button *ngIf="!isExpired(candidate.series_start_date, candidate.start_time)" type="button"
+                <button
+                  *ngIf="
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    )
+                  "
+                  type="button"
                   class="matching-booking-btn"
-                  [disabled]="bookingCandidateId() !== null || runId() === null || loading() || searching()"
-                  [attr.aria-label]="bookingCheckingCandidateId() === candidate.request_id
-    ? 'בודקים התאמה'
-    : 'שיבוץ'" [attr.aria-busy]="bookingCheckingCandidateId() === candidate.request_id"
-                  (click)="openMatchingBooking(candidate)">
-
-                  <app-button-loading-content label="שיבוץ"
-                    [busy]="bookingCheckingCandidateId() === candidate.request_id">
+                  [disabled]="
+                    bookingCandidateId() !== null ||
+                    runId() === null ||
+                    loading() ||
+                    searching()
+                  "
+                  [attr.aria-label]="
+                    bookingCheckingCandidateId() === candidate.request_id
+                      ? 'בודקים התאמה'
+                      : 'שיבוץ'
+                  "
+                  [attr.aria-busy]="
+                    bookingCheckingCandidateId() === candidate.request_id
+                  "
+                  (click)="openMatchingBooking(candidate)"
+                >
+                  <app-button-loading-content
+                    label="שיבוץ"
+                    [busy]="
+                      bookingCheckingCandidateId() === candidate.request_id
+                    "
+                  >
                   </app-button-loading-content>
-
                 </button>
               </div>
             </div>
 
-            <details class="matching-warning-details" *ngIf="candidate.warnings.length > 0">
-              <summary>הצגת פירוט מועדים ואזהרות ({{ candidate.warnings.length }})</summary>
-              <div class="matching-warning-item" *ngFor="let warning of candidate.warnings"
-                [class.is-skipped]="warning.severity === 'skipped'">
+            <details
+              class="matching-warning-details"
+              *ngIf="candidate.warnings.length > 0"
+            >
+              <summary>
+                הצגת פירוט מועדים ואזהרות ({{ candidate.warnings.length }})
+              </summary>
+              <div
+                class="matching-warning-item"
+                *ngFor="let warning of candidate.warnings"
+                [class.is-skipped]="warning.severity === 'skipped'"
+              >
                 <strong>
                   {{ dateLabel(warning.date) }} ·
-                  {{ warning.severity === 'skipped' ? 'דילוג' : 'אזהרה' }}
+                  {{ warning.severity === "skipped" ? "דילוג" : "אזהרה" }}
                 </strong>
                 <p>{{ warning.message || warning.reason }}</p>
                 <p *ngFor="let lesson of warning.conflicting_lessons ?? []">
-                  שיעור מתנגש: {{ lesson.lesson_type }}
-                  · {{ shortTime(lesson.start_time) }}–{{ shortTime(lesson.end_time) }}
+                  שיעור מתנגש: {{ lesson.lesson_type }} ·
+                  {{ shortTime(lesson.start_time) }}–{{
+                    shortTime(lesson.end_time)
+                  }}
                 </p>
               </div>
             </details>
