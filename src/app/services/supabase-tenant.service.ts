@@ -286,13 +286,32 @@ export class SupabaseTenantService {
     if (wantedTenantId) q = q.eq('tenant_id', wantedTenantId);
     if (wantedRole) q = q.eq('role_in_tenant', wantedRole as any);
 
-    let tu: any | null = null;
     const firstTry = await q.maybeSingle();
-    if (!firstTry.error) { tu = firstTry.data ?? null; }
-    else {
-      const { data: list } = await q.limit(1);
-      tu = (list && list[0]) || null;
-    }
+    let tu: any | null = null;
+
+if (wantedRole) {
+  const { data, error } = await q.maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    return {
+      targetTable: null,
+      role: null,
+      role_in_tenant: null,
+      roleId: null,
+      farmId: null,
+      farmName: null,
+    };
+  }
+  tu = data;
+} else {
+  const firstTry = await q.maybeSingle();
+  if (!firstTry.error) {
+    tu = firstTry.data ?? null;
+  } else {
+    const { data: list } = await q.limit(1);
+    tu = list?.[0] ?? null;
+  }
+}
 
     const farmId = tu?.tenant_id ?? wantedTenantId ?? null;
     const roleId = tu?.role_id ?? null;
@@ -345,12 +364,16 @@ export class SupabaseTenantService {
     const fbUser = getAuth().currentUser;
     if (!fbUser) throw new Error('No Firebase user is logged in.');
 
+    const roleInTenant = this.currentRoleInTenant;
     const ttl = options?.cacheMs ?? 60_000;
-    const cacheKey = `${tenant.schema}|${fbUser.uid}|${select}`;
+   const cacheKey = `${tenant.id}|${tenant.schema}|${fbUser.uid}|${roleInTenant ?? ''}|${select}`;
     if (this.userCache && this.userCache.key === cacheKey && this.userCache.expires > Date.now()) return this.userCache.data;
 
-    const { targetTable, role, role_in_tenant, roleId, farmId, farmName } =
-      await this.resolveRoleAndFarm(fbUser.uid, { tenantId: tenant.id });
+  const { targetTable, role, role_in_tenant, roleId, farmId, farmName } =
+  await this.resolveRoleAndFarm(fbUser.uid, {
+    tenantId: tenant.id,
+    roleInTenant,
+  });
 
     if (!targetTable) return null;
 

@@ -79,6 +79,34 @@ export class SecretaryMessagesComponent {
       }));
     });
   }
+  readonly retryFeedback = signal('');
+
+unverifiedCount(message: Detail): number {
+  return message.recipients.filter(row => row.emailStatus === 'unknown').length;
+}
+
+async retryUnverified(message: Detail): Promise<void> {
+  const count = this.unverifiedCount(message);
+  if (!count || this.busy()) return;
+
+  const approved = window.confirm(
+    `לנסות שוב לשלוח מייל ל־${count} נמענים שהשליחה אליהם לא אומתה? ` +
+    'אם מייל כבר יצא לפני שהסטטוס נשמר, הנמען עשוי לקבל אותו שוב.',
+  );
+  if (!approved) return;
+
+  this.retryFeedback.set('');
+  await this.run(async () => {
+    const { queued } = await this.api<{ queued: number }>(
+      'retryUnverified',
+      { id: message.id },
+    );
+    this.retryFeedback.set(
+      queued ? `${queued} מיילים הועברו לתור השליחה.` : 'אין כרגע מיילים זמינים לניסיון חוזר.',
+    );
+    this.detail.set(await this.api<Detail>('detail', { id: message.id }));
+  });
+}
 
   async send() {
     const preview = this.preview();
@@ -140,6 +168,7 @@ formatMessageParts(body: string): string[] {
   }
 
   async openMessage(id: string) {
+    this.retryFeedback.set('');
     await this.run(async () => this.detail.set(await this.api<Detail>('detail', { id })));
   }
 

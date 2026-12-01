@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import * as admin from 'firebase-admin';
-import { getFirestore, FieldPath } from 'firebase-admin/firestore';
+import { getFirestore, FieldPath, type DocumentReference} from 'firebase-admin/firestore';
 import { defineString } from 'firebase-functions/params';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { createClient } from '@supabase/supabase-js';
 import {
   sendEmailCore, SUPABASE_URL_S, SUPABASE_KEY_S,
@@ -123,6 +123,47 @@ export const parentMessaging = onCall(
           } satisfies Snapshot);
           return { id: ref.id, recipients };
         }
+        case 'retryUnverified': {
+  const jobRef = jobs.doc(messageId(data.id));
+  const job = await jobRef.get();
+
+  if (!job.exists) {
+    throw new HttpsError('not-found', 'ההודעה לא נמצאה.');
+  }
+  if (job.get('phase') !== 'published') {
+    throw new HttpsError('failed-precondition', 'ההודעה עדיין לא פורסמה.');
+  }
+
+  const candidates = await jobRef.collection('deliveries')
+    .where('status', '==', 'unknown')
+    .get();
+
+  // נותנים לניסיון פעיל זמן להסתיים לפני החזרתו לתור.
+  const cutoff = Date.now() - 5 * 60_000;
+  let queued = 0;
+
+  for (let offset = 0; offset < candidates.docs.length; offset += 400) {
+    const chunk = candidates.docs.slice(offset, offset + 400);
+
+    queued += await firestore.runTransaction(async transaction => {
+      const current = await transaction.getAll(...chunk.map(doc => doc.ref));
+      let count = 0;
+      for (const doc of current) {
+        if (
+          doc.get('status') !== 'unknown' ||
+          !doc.updateTime ||
+          doc.updateTime.toMillis() > cutoff
+        ) continue;
+
+        transaction.update(doc.ref, { status: 'pending' });
+        count++;
+      }
+      return count;
+    });
+  }
+
+  return { queued };
+}
         case 'send': {
           const id = messageId(data.previewId);
           const schema = await farmSchema(db, tenantId);
@@ -254,43 +295,92 @@ export const publishParentMessage = onDocumentCreated(
   },
 );
 
-export const deliverParentMessageEmail = onDocumentCreated(
-  { region, document: 'parentMessagingTenants/{tenantKey}/jobs/{jobId}/deliveries/{deliveryId}',
-    secrets: [...databaseSecrets, ...mailSecrets], retry: true },
-  async event => {
-    const ref = event.data?.ref;
-    if (!ref) return;
-    const jobRef = ref.parent.parent;
-    if (!jobRef) return;
-    const jobSnapshot = await jobRef.get();
-    const tenantId = jobSnapshot.get('tenantId');
-    if (typeof tenantId !== 'string' || tenantKey(tenantId) !== event.params.tenantKey) return;
-    const schema = await farmSchema(database(), tenantId);
-    if (schema !== jobSnapshot.get('schema')) {
-      await ref.update({ status: 'skipped' });
-      return;
+const deliveryOptions = {
+  region,
+  document: 'parentMessagingTenants/{tenantKey}/jobs/{jobId}/deliveries/{deliveryId}',
+  secrets: [...databaseSecrets, ...mailSecrets],
+  retry: true,
+  memory: '512MiB' as const,
+  concurrency: 1,
+  maxInstances: 2,
+};
+
+async function deliverParentEmail(
+  ref: DocumentReference,
+  expectedTenantKey: string,
+): Promise<void> {
+  const jobRef = ref.parent.parent;
+  if (!jobRef) return;
+
+  const jobSnapshot = await jobRef.get();
+  const tenantId = jobSnapshot.get('tenantId');
+  if (typeof tenantId !== 'string' || tenantKey(tenantId) !== expectedTenantKey) return;
+
+  const schema = await farmSchema(database(), tenantId);
+  const claimed = await firestore.runTransaction(async transaction => {
+    const [delivery, job] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(jobRef),
+    ]);
+
+    if (delivery.get('status') !== 'pending' || job.get('phase') !== 'published') {
+      return null;
     }
-    const claimed = await firestore.runTransaction(async transaction => {
-      const [delivery, job] = await Promise.all([transaction.get(ref), transaction.get(jobRef)]);
-      if (delivery.get('status') !== 'pending' || job.get('phase') !== 'published') return null;
-      // If the process stops after handing off to Gmail, the attempt must not be repeated automatically.
-      transaction.update(ref, { status: 'unknown' });
-      return {
-        emails: delivery.get('emails') as string[],
-        subject: job.get('subject') as string,
-        body: job.get('body') as string,
-      };
+
+    if (schema !== job.get('schema')) {
+      transaction.update(ref, { status: 'skipped' });
+      return null;
+    }
+
+    transaction.update(ref, { status: 'unknown' });
+    return {
+      emails: delivery.get('emails') as string[],
+      subject: job.get('subject') as string,
+      body: job.get('body') as string,
+    };
+  });
+
+  if (!claimed) return;
+
+  try {
+    await sendEmailCore({
+      tenantSchema: schema,
+      to: claimed.emails,
+      subject: claimed.subject,
+      text: claimed.body,
+      html: htmlBody(claimed.body),
+      fromName: 'חוות בראשית',
     });
-    if (!claimed) return;
-    try {
-      await sendEmailCore({
-        tenantSchema: schema, to: claimed.emails, subject: claimed.subject,
-        text: claimed.body, html: htmlBody(claimed.body), fromName: 'חוות בראשית',
-      });
-    } catch {
-      console.error('Parent mail delivery could not be verified', event.params);
-      return;
+  } catch {
+    console.error('Parent mail delivery could not be verified', {
+      jobId: jobRef.id,
+      deliveryId: ref.id,
+    });
+    return;
+  }
+
+  await ref.update({ status: 'sent' });
+}
+
+export const deliverParentMessageEmail = onDocumentCreated(
+  deliveryOptions,
+  async event => {
+    if (event.data) {
+      await deliverParentEmail(event.data.ref, event.params.tenantKey);
     }
-    await ref.update({ status: 'sent' });
+  },
+);
+
+export const retryParentMessageEmail = onDocumentUpdated(
+  deliveryOptions,
+  async event => {
+    const change = event.data;
+    if (
+      !change ||
+      change.before.get('status') !== 'unknown' ||
+      change.after.get('status') !== 'pending'
+    ) return;
+
+    await deliverParentEmail(change.after.ref, event.params.tenantKey);
   },
 );
