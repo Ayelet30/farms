@@ -363,7 +363,8 @@ export async function getCurrentUserDetails(
   if (!fbUser) throw new Error('No Firebase user is logged in.');
 
   const ttl = options?.cacheMs ?? 60_000;
-  const cacheKey = `${tenant.schema}|${fbUser.uid}|${select}`;
+  const activeRole = currentRoleInTenant;
+  const cacheKey = `${tenant.schema}|${fbUser.uid}|${activeRole ?? ''}|${select}`;
   if (userCache && userCache.key === cacheKey && userCache.expires > Date.now()) return userCache.data;
 
   const dbcTenant = db();         // סכימת הטננט הנוכחית
@@ -371,7 +372,10 @@ export async function getCurrentUserDetails(
 
   // ננעלים לטננט הנבחר כדי לא להתבלבל בין חוות שונות
   const { targetTable, role, role_in_tenant, roleId, farmId, farmName } =
-    await resolveRoleAndFarm(dbcTenant, dbcPublic, fbUser.uid, { tenantId: tenant.id });
+    await resolveRoleAndFarm(dbcTenant, dbcPublic, fbUser.uid, {
+      tenantId: tenant.id,
+      roleInTenant: activeRole,
+    });
 
 
   if (!targetTable) return null;
