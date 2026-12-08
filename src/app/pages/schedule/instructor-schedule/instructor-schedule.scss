@@ -209,7 +209,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 56px 16px 20px;
+  padding: 150px 16px 20px;
 }
 
 .schedule-modal {
@@ -343,4 +343,99 @@
 .modal-actions .confirm {
   background: #748c40;
   color: #fff;
+}
+
+.slot-attendance-modal {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: #fffdf7;
+  border: 1px solid #dce2ce;
+}
+
+.slot-attendance-row {
+  display: grid;
+  gap: 0.65rem;
+  margin-block: 0.75rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #dce2ce;
+  border-radius: 14px;
+}
+
+.slot-attendance-heading,
+.slot-attendance-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.slot-attendance-heading {
+  justify-content: space-between;
+  color: #34402c;
+}
+
+.slot-attendance-row button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #d0d8be;
+  border-radius: 9px;
+  background: #f7f8f0;
+  color: #34402c;
+  font: inherit;
+  cursor: pointer;
+}
+
+.slot-attendance-actions [aria-pressed='true']:first-child {
+  border-color: #8db296;
+  background: #e4f2e7;
+  color: #255631;
+}
+
+.slot-attendance-actions [aria-pressed='true']:nth-child(2) {
+  border-color: #dca1a1;
+  background: #fbe8e8;
+  color: #8b3434;
+}
+
+.slot-attendance-row button.confirm:not(:disabled) {
+  border-color: #46623a;
+  background: #46623a;
+  color: #fff;
+}
+
+.slot-attendance-row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.slot-report-field {
+  display: grid;
+  gap: 0.3rem;
+  color: #45513c;
+  font-size: 0.92rem;
+}
+
+.slot-report-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cfd8be;
+  border-radius: 9px;
+  background: #fbfcf6;
+  color: #263221;
+  font: inherit;
+  resize: vertical;
+}
+
+.slot-report-field textarea:focus-visible,
+.slot-attendance-row button:focus-visible {
+  outline: 2px solid #65884f;
+  outline-offset: 2px;
+}
+
+.slot-attendance-row [role='alert'] {
+  color: #983434;
 }

@@ -7,6 +7,7 @@ import {
   inject,
   HostListener,
 } from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,7 +22,12 @@ import { Lesson } from '../../../models/lesson-schedule.model';
 import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import { dbPublic, dbTenant, ensureTenantContextReady } from '../../../services/legacy-compat';
+import {
+  dbPublic,
+  dbTenant,
+  ensureTenantContextReady,
+  getCurrentUserDetails,
+} from '../../../services/legacy-compat';
 
 
 /* ------------ TYPES ------------ */
@@ -89,6 +95,22 @@ type InstructorBreakOccurrence = {
   is_overridden: boolean;
 };
 
+type SlotAttendanceStatus = 'present' | 'absent' | null;
+
+interface SlotAttendanceRow {
+  item: ScheduleItem;
+  lessonId: string;
+  childId: string;
+  occurDate: string;
+  childName: string;
+  savedStatus: SlotAttendanceStatus;
+  status: SlotAttendanceStatus;
+  report: string;
+  reportId: string | null;
+  saving: boolean;
+  error: string;
+  saved: boolean;
+}
 
 /* ------------ COMPONENT ------------ */
 @Component({
@@ -138,6 +160,319 @@ export class InstructorScheduleComponent implements OnInit {
     endTime: string;
     color: string;
   }> = [];
+
+  slotRows: SlotAttendanceRow[] = [];
+slotLoading = false;
+slotLoadError = '';
+slotStart: Date | null = null;
+
+private slotLoadVersion = 0;
+
+get slotSaving(): boolean {
+  return this.slotRows.some(row => row.saving);
+}
+
+trackSlotRow(_index: number, row: SlotAttendanceRow): string {
+  return row.item.id;
+}
+
+private slotIsCancelled(status: unknown): boolean {
+  return /cancel|בוטל|מבוטל/i.test(String(status ?? ''));
+}
+
+private getSlotRows(arg: EventClickArg): SlotAttendanceRow[] {
+  const start = arg.event.start?.getTime();
+  const props = arg.event.extendedProps;
+  const meta = props['meta'] ?? props;
+  const instructorId = meta.new_instructor_id || meta.instructor_id;
+
+  if (
+    start == null ||
+    !instructorId ||
+    !meta.child_id ||
+    this.slotIsCancelled(meta.status ?? props['status'])
+  ) {
+    return [];
+  }
+
+  const rows = new Map<string, SlotAttendanceRow>();
+
+ for (const item of this.items) {
+  const participant = item.meta;
+  if (!participant) continue;
+
+  const lessonId = String(participant['lesson_id'] ?? '').trim();
+  const childId = String(participant['child_id'] ?? '').trim();
+  const occurDate = String(participant['occur_date'] ?? '').slice(0, 10);
+  const assignedInstructor =
+    participant['new_instructor_id'] || participant['instructor_id'];
+
+  if (
+    !lessonId ||
+    !childId ||
+    !occurDate ||
+    assignedInstructor !== instructorId ||
+    new Date(item.start).getTime() !== start ||
+    this.slotIsCancelled(participant['status'] ?? item.status)
+  ) {
+    continue;
+  }
+
+  const key = `${lessonId}|${childId}|${occurDate}`;
+
+  rows.set(key, {
+    item,
+    lessonId,
+    childId,
+    occurDate,
+    childName: String(participant['child_name'] || item.title),
+    savedStatus: null,
+    status: null,
+    report: '',
+    reportId: null,
+    saving: false,
+    error: '',
+    saved: false,
+  });
+}
+
+  return [...rows.values()];
+}
+
+private async openSlotAttendance(
+  rows: SlotAttendanceRow[],
+  start: Date | null,
+): Promise<void> {
+  const version = ++this.slotLoadVersion;
+
+  this.onCloseNote();
+  this.slotStart = start;
+  this.slotRows = rows;
+  this.slotLoading = true;
+  this.slotLoadError = '';
+
+  try {
+    const { data, error } = await dbTenant()
+      .from('lesson_attendance')
+      .select('lesson_id, child_id, occur_date, attendance_status')
+      .in('lesson_id', [...new Set(rows.map(row => row.lessonId))])
+      .in('child_id', [...new Set(rows.map(row => row.childId))])
+      .in('occur_date', [...new Set(rows.map(row => row.occurDate))]);
+
+    if (error) throw error;
+    if (version !== this.slotLoadVersion) return;
+
+    const attendance = new Map(
+      (data ?? []).map((record: { lesson_id: any; child_id: any; occur_date: any; attendance_status: any; }) => [
+        `${record.lesson_id}|${record.child_id}|${record.occur_date}`,
+        String(record.attendance_status ?? '').trim().toLowerCase(),
+      ]),
+    );
+
+    for (const row of rows) {
+      const raw = attendance.get(
+        `${row.lessonId}|${row.childId}|${row.occurDate}`,
+      );
+
+      if (raw === 'present' || raw === 'הגיע') {
+        row.status = 'present';
+      } else if (raw === 'absent' || raw === 'לא הגיע') {
+        row.status = 'absent';
+      }
+
+      row.savedStatus = row.status;
+    }
+  } catch {
+    if (version === this.slotLoadVersion) {
+      this.slotLoadError = 'טעינת הנוכחות נכשלה. אפשר לנסות שוב.';
+    }
+  } finally {
+    if (version === this.slotLoadVersion) {
+      this.slotLoading = false;
+    }
+  }
+}
+
+retrySlotAttendance(): void {
+  void this.openSlotAttendance(this.slotRows, this.slotStart);
+}
+
+closeSlotAttendance(): boolean {
+  if (this.slotSaving) return false;
+
+  const hasUnsavedChanges = this.slotRows.some(
+    row => row.status !== row.savedStatus || !!row.report.trim(),
+  );
+
+  if (
+    hasUnsavedChanges &&
+    !window.confirm('יש שינויים שלא נשמרו. לסגור את החלון?')
+  ) {
+    return false;
+  }
+
+  ++this.slotLoadVersion;
+  this.slotRows = [];
+  this.slotStart = null;
+  this.slotLoading = false;
+  this.slotLoadError = '';
+  return true;
+}
+
+canEditSlotAttendance(row: SlotAttendanceRow): boolean {
+  if (this.currentUserRole !== 'instructor') return false;
+
+  const start = new Date(row.item.start);
+  const now = new Date();
+
+  if (!Number.isFinite(start.getTime())) return false;
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const lessonDay = new Date(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate(),
+  );
+
+  return (
+    lessonDay.getTime() <= today.getTime() &&
+    start.getTime() - now.getTime() <= 60 * 60 * 1000
+  );
+}
+
+chooseSlotStatus(row: SlotAttendanceRow, status: 'present' | 'absent'): void {
+  if (row.saving || !this.canEditSlotAttendance(row)) return;
+
+  row.status = status;
+  row.saved = false;
+  row.error = '';
+}
+
+async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
+  if (
+    this.slotLoading ||
+    this.slotLoadError ||
+    row.saving ||
+    !row.status ||
+    !this.canEditSlotAttendance(row)
+  ) {
+    return;
+  }
+
+  const status = row.status;
+  const report = row.report.trim();
+  const attendanceChanged = status !== row.savedStatus;
+
+  row.error = '';
+  row.saved = false;
+
+  if (status === 'present' && attendanceChanged && !report) {
+    row.error = 'יש להוסיף דיווח לפני שמירת הגעה.';
+    return;
+  }
+
+  if (!attendanceChanged && !report) return;
+
+  row.saving = true;
+
+  try {
+    const dbc = dbTenant();
+
+    if (attendanceChanged) {
+      const user = await getCurrentUserDetails('uid, role');
+      if (!user?.uid) throw new Error('Missing authenticated user');
+
+      const { error } = await dbc.from('lesson_attendance').upsert(
+        {
+          lesson_id: row.lessonId,
+          child_id: row.childId,
+          occur_date: row.occurDate,
+          attendance_status: status,
+          marked_by_uid: null,
+          marked_by_id: user.uid,
+          marked_by_role: user.role ?? null,
+          marked_at: new Date().toISOString(),
+        },
+        { onConflict: 'lesson_id,child_id,occur_date' },
+      );
+
+      if (error) throw error;
+
+      row.savedStatus = status;
+      this.updateSlotAttendanceInCalendar(row, status);
+    }
+
+    if (report) {
+      // אותו מזהה משמש גם בניסיון חוזר אחרי תקלה בתקשורת.
+      row.reportId ??= crypto.randomUUID();
+
+      const { error } = await dbc.from('lesson_notes_simple').upsert(
+        {
+          id: row.reportId,
+          lesson_id: row.lessonId,
+          child_id: row.childId,
+          occur_date: row.occurDate,
+          note: report,
+          category: 'general',
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      );
+
+      if (error) throw error;
+
+      row.report = '';
+      row.reportId = null;
+    }
+
+    row.saved = true;
+  } catch {
+    row.error = attendanceChanged && row.savedStatus === status
+      ? 'הנוכחות נשמרה, אך הדיווח עדיין לא נשמר. לחצי שוב על שמירה.'
+      : 'השמירה נכשלה. אפשר לנסות שוב.';
+  } finally {
+    row.saving = false;
+  }
+}
+
+private updateSlotAttendanceInCalendar(
+  row: SlotAttendanceRow,
+  status: 'present' | 'absent',
+): void {
+  this.items = this.items.map(item =>
+    item.id === row.item.id
+      ? { ...item, meta: { ...item.meta, attendance_status: status } }
+      : item,
+  );
+
+  this.lessons = this.lessons.map(lesson =>
+    String(lesson.lesson_id) === row.lessonId &&
+    String(lesson.child_id) === row.childId &&
+    String(lesson.occur_date).slice(0, 10) === row.occurDate
+      ? { ...lesson, attendance_status: status }
+      : lesson,
+  );
+}
+
+openSlotChildDetails(row: SlotAttendanceRow): void {
+  const child = this.children.find(candidate => candidate.child_uuid === row.childId);
+  if (!child || !this.closeSlotAttendance()) return;
+
+  this.selectedChild = child;
+  this.attendanceStatus = row.savedStatus;
+  this.selectedOccurrence = {
+    ...row.item.meta,
+    lesson_id: row.lessonId,
+    child_id: row.childId,
+    occur_date: row.occurDate,
+    start: new Date(row.item.start),
+    end: new Date(row.item.end),
+    start_datetime: row.item.start,
+    end_datetime: row.item.end,
+    attendance_status: row.savedStatus,
+    isCancelled: false,
+  };
+}
+
   farmAvailabilityError: string | null = null;
 
   /** ילד שנבחר – לכרטיסיית ההערות */
@@ -408,7 +743,47 @@ export class InstructorScheduleComponent implements OnInit {
       .lte('occur_date', endYmd);
     if (error) throw error;
 
-    this.lessons = data ?? [];
+    const lessons = data ?? [];
+this.lessons = lessons;
+
+if (!lessons.length) return;
+
+const { data: attendance, error: attendanceError } = await dbc
+  .from('lesson_attendance')
+  .select('lesson_id, child_id, occur_date, attendance_status')
+  .in('lesson_id', [...new Set(lessons.map((lesson: { lesson_id: any; }) => lesson.lesson_id))])
+  .gte('occur_date', startYmd)
+  .lte('occur_date', endYmd);
+
+if (attendanceError) {
+  console.error('[SCHEDULE] attendance load failed', attendanceError);
+  return;
+}
+
+// אם כבר נטען טווח אחר, אין לעדכן אותו בתוצאות של הטווח הקודם.
+if (this.lessons !== lessons) return;
+
+const attendanceByLesson = new Map(
+  (attendance ?? []).map((row: { attendance_status: any; lesson_id: any; child_id: any; occur_date: any; }) => {
+    const raw = String(row.attendance_status ?? '').trim().toLowerCase();
+    const status =
+      raw === 'present' || raw === 'הגיע' ? 'present' :
+      raw === 'absent' || raw === 'לא הגיע' ? 'absent' :
+      null;
+
+    return [
+      `${row.lesson_id}|${row.child_id}|${String(row.occur_date).slice(0, 10)}`,
+      status,
+    ] as const;
+  }),
+);
+
+this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date: any; }) => ({
+  ...lesson,
+  attendance_status: attendanceByLesson.get(
+    `${lesson.lesson_id}|${lesson.child_id}|${String(lesson.occur_date).slice(0, 10)}`,
+  ) ?? null,
+}));
   }
 
   /**
@@ -1097,6 +1472,13 @@ export class InstructorScheduleComponent implements OnInit {
       this.cdr.detectChanges();
       return;
     }
+
+    const slotRows = this.getSlotRows(arg);
+
+if (slotRows.length > 1) {
+  void this.openSlotAttendance(slotRows, arg.event.start);
+  return;
+}
 
     // ✅ 2) לחיצה על שיעור רגיל → לפתוח כרטסת ילד (כמו בקוד המקורי)
     const extProps: any = evAny?.extendedProps || {};

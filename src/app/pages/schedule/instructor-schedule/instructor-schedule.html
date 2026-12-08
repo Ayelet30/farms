@@ -44,6 +44,111 @@
   (attendanceChange)="onAttendanceChangedFromNote($event)" (close)="onCloseNote()">
 </app-note>
 
+<div
+  class="modal-backdrop"
+  *ngIf="slotRows.length"
+  (click)="closeSlotAttendance()"
+>
+  <section
+    class="modal schedule-modal slot-attendance-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="slot-attendance-title"
+    dir="rtl"
+    (click)="$event.stopPropagation()"
+    (keydown.escape)="$event.stopPropagation(); closeSlotAttendance()"
+  >
+    <button
+      type="button"
+      class="modal-close"
+      aria-label="סגירה"
+      [disabled]="slotSaving"
+      (click)="closeSlotAttendance()"
+    >×</button>
+
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="slot-attendance-title">נוכחות ודיווח לשיעור</h3>
+        <p>{{ slotStart | date:'dd/MM/yyyy HH:mm' }} · {{ slotRows.length }} ילדים</p>
+      </div>
+
+      <p *ngIf="slotLoading" role="status">טוען נוכחות…</p>
+
+      <div *ngIf="slotLoadError" role="alert">
+        <p>{{ slotLoadError }}</p>
+        <button type="button" (click)="retrySlotAttendance()">נסי שוב</button>
+      </div>
+
+      <ng-container *ngIf="!slotLoading && !slotLoadError">
+        <article
+          class="slot-attendance-row"
+          *ngFor="let row of slotRows; trackBy: trackSlotRow"
+        >
+          <div class="slot-attendance-heading">
+            <strong>{{ row.childName }}</strong>
+            <button
+              type="button"
+              [disabled]="slotSaving"
+              (click)="openSlotChildDetails(row)"
+            >כרטיס ילד</button>
+          </div>
+
+          <div
+            class="slot-attendance-actions"
+            role="group"
+            [attr.aria-label]="'נוכחות של ' + row.childName"
+          >
+            <button
+              type="button"
+              [attr.aria-pressed]="row.status === 'present'"
+              [disabled]="row.saving || !canEditSlotAttendance(row)"
+              (click)="chooseSlotStatus(row, 'present')"
+            >הגיע</button>
+
+            <button
+              type="button"
+              [attr.aria-pressed]="row.status === 'absent'"
+              [disabled]="row.saving || !canEditSlotAttendance(row)"
+              (click)="chooseSlotStatus(row, 'absent')"
+            >לא הגיע</button>
+          </div>
+
+          <label class="slot-report-field">
+  {{ row.status === 'absent' ? 'הערה על ההיעדרות' : 'דיווח על השיעור' }}
+
+  <textarea
+    rows="2"
+    [(ngModel)]="row.report"
+    [placeholder]="row.status === 'absent'
+      ? 'אפשר להוסיף הערה על ההיעדרות'
+      : 'מה תרגלתם ואיך הילד השתתף?'"
+    [disabled]="row.saving || !canEditSlotAttendance(row)"
+    (ngModelChange)="row.saved = false; row.error = ''"
+  ></textarea>
+</label>
+
+          <div class="slot-attendance-actions">
+            <button
+              type="button"
+              class="confirm"
+              [disabled]="
+                row.saving ||
+                !row.status ||
+                !canEditSlotAttendance(row) ||
+                (row.status === row.savedStatus && !row.report.trim())
+              "
+              (click)="saveSlotRow(row)"
+            >{{ row.saving ? 'שומר…' : 'שמירה' }}</button>
+
+            <span *ngIf="row.saved" role="status">נשמר</span>
+            <span *ngIf="row.error" role="alert">{{ row.error }}</span>
+          </div>
+        </article>
+      </ng-container>
+    </div>
+  </section>
+</div>
+
 <div class="modal-backdrop" *ngIf="rangeModal.open" (click)="closeRangeModal()">
   <div class="modal schedule-modal" (click)="$event.stopPropagation()">
     <button type="button" class="modal-close" (click)="closeRangeModal()">×</button>
