@@ -59,8 +59,8 @@ interface OfferRecord {
   closure_note: string | null;
   cancellation_reason: string | null;
   email_status: ParentOfferEmailStatus;
-email_sent_at: string | null;
-email_failure_reason: string | null;
+  email_sent_at: string | null;
+  email_failure_reason: string | null;
 }
 
 interface OfferRow extends OfferRecord {
@@ -74,11 +74,11 @@ interface OfferRow extends OfferRecord {
   selector: 'app-secretary-offers-management',
   standalone: true,
   imports: [
-  CommonModule,
-  A11yModule,
-  LoadingPanelComponent,
-  ButtonLoadingContentComponent
-],
+    CommonModule,
+    A11yModule,
+    LoadingPanelComponent,
+    ButtonLoadingContentComponent
+  ],
   templateUrl: './secretary-offers-management.html',
   styleUrl: './secretary-offers-management.scss'
 })
@@ -135,10 +135,10 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
 
   readonly offers = signal<OfferRow[]>([]);
   readonly closingOffer = computed(() =>
-  this.offers().find(
-    offer => offer.id === this.closingOfferId()
-  ) ?? null
-);
+    this.offers().find(
+      offer => offer.id === this.closingOfferId()
+    ) ?? null
+  );
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
@@ -326,10 +326,10 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   requestCancelClosingOffer(): void {
-  if (this.processingOfferId() !== null) return;
+    if (this.processingOfferId() !== null) return;
 
-  this.cancelClosingOffer();
-}
+    this.cancelClosingOffer();
+  }
   cancelClosingOffer(): void {
     this.closingOfferId.set(null);
     this.closureNote.set('');
@@ -458,40 +458,40 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   statusClass(offer: OfferRecord): string {
-  switch (offer.status) {
-    case 'pending':
-      return this.categoryOf(offer) === 'history'
-        ? 'status-expired'
-        : 'status-pending';
+    switch (offer.status) {
+      case 'pending':
+        return this.categoryOf(offer) === 'history'
+          ? 'status-expired'
+          : 'status-pending';
 
-    case 'expired':
-      return 'status-expired';
+      case 'expired':
+        return 'status-expired';
 
-    case 'declined':
-      return 'status-declined';
+      case 'declined':
+        return 'status-declined';
 
-    case 'cancelled':
-      return 'status-cancelled';
+      case 'cancelled':
+        return 'status-cancelled';
 
-    case 'accepted':
-      switch (offer.processing_status) {
-        case 'booked':
-          return 'status-booked';
+      case 'accepted':
+        switch (offer.processing_status) {
+          case 'booked':
+            return 'status-booked';
 
-        case 'unavailable':
-          return 'status-unavailable';
+          case 'unavailable':
+            return 'status-unavailable';
 
-        case 'closed':
-          return 'status-closed';
+          case 'closed':
+            return 'status-closed';
 
-        default:
-          return 'status-accepted';
-      }
+          default:
+            return 'status-accepted';
+        }
 
-    default:
-      return 'status-history';
+      default:
+        return 'status-history';
+    }
   }
-}
 
   lessonDate(date: string): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -525,58 +525,60 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
 
   emailStatusLabel(offer: OfferRecord): string {
 
-  switch (offer.email_status) {
+    switch (offer.email_status) {
 
-    case 'sent':
-      return 'מייל נשלח';
+      case 'sent':
+        return 'מייל נשלח';
 
-    case 'pending':
-      return 'ממתין לשליחת מייל';
+      case 'pending':
+        return 'ממתין לשליחת מייל';
 
-    case 'sending':
-      return 'מייל בשליחה';
+      case 'sending':
+        return 'מייל בשליחה';
 
-    case 'failed':
-      return 'שליחת מייל נכשלה';
+      case 'failed':
+        return 'שליחת מייל נכשלה';
 
-    case 'skipped':
-      switch (offer.email_failure_reason) {
+      case 'skipped':
+        switch (offer.email_failure_reason) {
 
-        case 'notify_email_disabled':
-          return 'התראות מייל כבויות';
+          case 'notify_email_disabled':
+            return 'התראות מייל כבויות';
 
-        case 'missing_parent_email':
-          return 'חסרה כתובת מייל';
+          case 'missing_parent_email':
+            return 'חסרה כתובת מייל';
 
-        case 'parent_inactive':
-          return 'הורה לא פעיל';
+          case 'parent_inactive':
+            return 'הורה לא פעיל';
 
-        default:
-          return 'לא נשלח מייל';
-      }
+          default:
+            return 'לא נשלח מייל';
+        }
 
-    default:
-      return '';
+      default:
+        return '';
+    }
   }
-}
 
-emailStatusClass(offer: OfferRecord): string {
+  emailStatusClass(offer: OfferRecord): string {
 
-  switch (offer.email_status) {
+    switch (offer.email_status) {
 
-    case 'sent':
-      return 'email-sent';
+      case 'sent':
+        return 'email-sent';
 
-    case 'skipped':
-      return 'email-skipped';
+      case 'skipped':
+        return offer.email_failure_reason === 'missing_parent_email'
+          ? 'email-missing'
+          : 'email-skipped';
 
-    case 'failed':
-      return 'email-failed';
+      case 'failed':
+        return 'email-failed';
 
-    default:
-      return 'email-waiting';
+      default:
+        return 'email-waiting';
+    }
   }
-}
   async loadOffers(): Promise<void> {
     if (this.loading()) {
       this.reloadRequested = true;
@@ -594,8 +596,8 @@ emailStatusClass(offer: OfferRecord): string {
       const { data, error } = await db
         .from('parent_lesson_offers')
         .select(
-  'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason, email_status, email_sent_at, email_failure_reason'
-)
+          'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason, email_status, email_sent_at, email_failure_reason'
+        )
         .order('sent_at', { ascending: false });
 
       if (error) throw error;

@@ -66,16 +66,17 @@
   </section>
 
   <div
-    *ngIf="!loading() && searched() && isRunStale()"
+    *ngIf="!loading() && searched() && isRunStale() && !checkingFreshness()"
     class="matching-state matching-stale-warning"
     role="alert"
   >
     <strong>שימי לב, התוצאות אינן מעודכנות</strong>
 
     <p>
-      בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון. הנתונים המוצגים עשויים שלא
-      לשקף את מצב המערכת הנוכחי. ניתן להמשיך לשיבוץ, בהתאם לתוצאות בדיקות ההתאמה
-      שיתבצעו בעת השיבוץ. לא ניתן לשלוח הצעות להורים.
+      {{ staleWarningMessage() }}
+      הנתונים המוצגים עשויים שלא לשקף את מצב המערכת הנוכחי. ניתן להמשיך לשיבוץ,
+      בהתאם לתוצאות בדיקות ההתאמה שיתבצעו בעת השיבוץ. לא ניתן לשלוח הצעות
+      להורים.
     </p>
   </div>
 
@@ -223,32 +224,29 @@
           </div>
         </div>
 
-        <div class="matching-existing"
-     *ngIf="slot.slotKind === 'existing_group'">
+        <div
+          class="matching-existing"
+          *ngIf="slot.slotKind === 'existing_group'"
+        >
+          <strong>משתתפים קיימים בקבוצה</strong>
 
-  <strong>משתתפים קיימים בקבוצה</strong>
+          <p *ngIf="slot.participants.length === 0">
+            לא נמצאו פרטי משתתפים להצגה.
+          </p>
 
-  <p *ngIf="slot.participants.length === 0">
-    לא נמצאו פרטי משתתפים להצגה.
-  </p>
+          <div
+            *ngIf="slot.participants.length > 0"
+            class="matching-participant-list"
+          >
+            <span *ngFor="let child of slot.participants">
+              {{ child.first_name }} {{ child.last_name }}
 
-  <div *ngIf="slot.participants.length > 0"
-       class="matching-participant-list">
+              <small *ngIf="child.age !== null"> · גיל {{ child.age }} </small>
 
-    <span *ngFor="let child of slot.participants">
-      {{ child.first_name }} {{ child.last_name }}
-
-      <small *ngIf="child.age !== null">
-        · גיל {{ child.age }}
-      </small>
-
-      <small *ngIf="child.gender">
-        · {{ child.gender }}
-      </small>
-    </span>
-
-  </div>
-</div>
+              <small *ngIf="child.gender"> · {{ child.gender }} </small>
+            </span>
+          </div>
+        </div>
 
         <div class="matching-children-title">ילדים שניתן לשייך למשבצת</div>
         <div class="matching-child-list">

@@ -86,6 +86,14 @@ export interface SavedMatchingRun {
   completed_at: string;
   candidates: WeeklyMatchingCandidate[];
 }
+export interface MatchingRunFreshness {
+  run_id: string;
+  is_stale: boolean;
+  schedule_changed: boolean;
+  waitlist_changed: boolean;
+  availability_changed: boolean;
+  other_changed: boolean;
+}
 export interface SavedRequestMatchingRun {
   request_id: string;
   completed_at: string;
@@ -195,7 +203,9 @@ export class MatchingService {
     return data as SavedMatchingRun | null;
   }
 
-  async isRunStale(runId: string): Promise<boolean> {
+  async getRunFreshness(
+    runId: string
+  ): Promise<MatchingRunFreshness> {
     await ensureTenantContextReady();
 
     const { data, error } = await dbTenant().rpc(
@@ -205,11 +215,25 @@ export class MatchingService {
 
     if (error) throw error;
 
-    if (typeof data?.is_stale !== 'boolean') {
-      throw new Error('לא התקבל סטטוס עדכניות תקין מהשרת.');
+    if (
+      data?.run_id !== runId ||
+      typeof data?.is_stale !== 'boolean' ||
+      typeof data?.schedule_changed !== 'boolean' ||
+      typeof data?.waitlist_changed !== 'boolean' ||
+      typeof data?.availability_changed !== 'boolean' ||
+      typeof data?.other_changed !== 'boolean'
+    ) {
+      throw new Error(
+        'לא התקבל סטטוס עדכניות תקין מהשרת.'
+      );
     }
 
-    return data.is_stale;
+    return data as MatchingRunFreshness;
+  }
+
+  async isRunStale(runId: string): Promise<boolean> {
+    const freshness = await this.getRunFreshness(runId);
+    return freshness.is_stale;
   }
 
   async searchAndSaveRun(): Promise<SavedMatchingRun> {

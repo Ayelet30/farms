@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { dbTenant, ensureTenantContextReady, getSupabaseClient } from '../services/legacy-compat';
+import {
+  dbTenant,
+  ensureTenantContextReady,
+  getSupabaseClient,
+  requireTenant
+} from '../services/legacy-compat';
 import { WaitingListDialog } from './components/waiting-list-dialog/waiting-list-dialog';
 import { inject } from '@angular/core';
 import { UiDialogService } from '../services/ui-dialog.service';
@@ -23,7 +28,6 @@ import { ButtonLoadingContentComponent } from './components/button-loading-conte
 import { WaitlistEntry } from '../Types/waitlist.types';
 import { WaitlistService, ExternalWaitlistRequest } from '../services/waitlist.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { SupabaseTenantService } from '../services/supabase-tenant.service';
 import { ExternalWaitlistEditComponent } from './components/external-waitlist-edit/external-waitlist-edit.component';
 import { MatchingResultsComponent } from './components/matching-results/matching-results.component';
 import { RequestMatchingDialogData } from './components/request-matching-dialog/request-matching-dialog.component';
@@ -244,6 +248,10 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   matchingSearchVersion = signal(0);
+  readonly matchingFreshnessVersion = signal(0);
+  readonly matchingRunEvent = signal<{
+    runId: string | null;
+  } | null>(null);
 
   openMatchingTab(): void {
     this.changeTab('matching');
@@ -1001,6 +1009,8 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
   private waitlistRealtimeClient:
     ReturnType<typeof getSupabaseClient> | null = null;
   private realtimeRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private matchingFreshnessTimer:
+    ReturnType<typeof setTimeout> | null = null;
 
   // רענון בקשות חיצוניות בעקבות אירועי Realtime
   private externalRealtimeRefreshTimer:
@@ -1019,7 +1029,7 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
     if (this.realtimeDestroyed || this.waitlistChannel) return;
 
     // הסכמה של החווה הנוכחית
-    const tenant = this.tenantService.requireTenant();
+    const tenant = requireTenant();
     const tenantSchema = tenant.schema;
 
     const sb = getSupabaseClient();
@@ -1046,6 +1056,7 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
         (payload) => {
           console.log(
             'WAITLIST REALTIME EVENT:',
+            tenantSchema,
             payload.eventType
           );
 
@@ -1068,6 +1079,32 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
           this.scheduleExternalRealtimeRefresh();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: tenantSchema,
+          table: 'matching_data_revision'
+        },
+        () => {
+          this.scheduleMatchingFreshnessRefresh();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: tenantSchema,
+          table: 'matching_runs'
+        },
+        (payload) => {
+          if (this.realtimeDestroyed) return;
+
+          this.matchingRunEvent.set({
+            runId: payload.new['id'] ?? null
+          });
+        }
+      )
       .subscribe((status, err) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.error('Waitlist Realtime error:', status, err);
@@ -1075,8 +1112,34 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
 
         if (status === 'SUBSCRIBED') {
           console.log('Waitlist Realtime connected');
+
+          if (!this.realtimeDestroyed) {
+            this.matchingFreshnessVersion.update(version => version + 1);
+
+            this.matchingRunEvent.set({
+              runId: null
+            });
+          }
         }
       });
+  }
+
+  private scheduleMatchingFreshnessRefresh(): void {
+    if (this.realtimeDestroyed) return;
+
+    if (this.matchingFreshnessTimer) {
+      clearTimeout(this.matchingFreshnessTimer);
+    }
+
+    this.matchingFreshnessTimer = setTimeout(() => {
+      this.matchingFreshnessTimer = null;
+
+      if (this.realtimeDestroyed) return;
+
+      this.matchingFreshnessVersion.update(
+        version => version + 1
+      );
+    }, 350);
   }
 
   private scheduleRealtimeRefresh(): void {
@@ -1185,6 +1248,10 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.realtimeDestroyed = true;
+    if (this.matchingFreshnessTimer) {
+      clearTimeout(this.matchingFreshnessTimer);
+      this.matchingFreshnessTimer = null;
+    }
 
     if (this.realtimeRefreshTimer) {
       clearTimeout(this.realtimeRefreshTimer);
@@ -1209,8 +1276,7 @@ export class WaitlistBoardPage implements OnInit, OnDestroy {
 
 
   constructor(
-    private wl: WaitlistService,
-    private tenantService: SupabaseTenantService
+    private wl: WaitlistService
   ) { }
 
   async loadFilterData(): Promise<void> {

@@ -22,21 +22,16 @@ import {
   ParentOfferBlockingStatus,
   RequestParentOffer,
   BlockingParentOffer,
+  MatchingRunFreshness,
+  SavedMatchingRun,
 } from '../../../services/matching.service';
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistEntry } from '../../../Types/waitlist.types';
 import { QuickAppointmentComponent } from '../../../pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component';
-import {
-  ensureTenantContextReady,
-  getCurrentFarmMetaSync,
-  getSupabaseClient,
-  requireTenant
-} from '../../../services/supabaseClient.service';
 import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 
-import type { RealtimeChannel } from '@supabase/supabase-js';
 interface MatchingSlot {
   key: string;
   dayOfWeek: number;
@@ -63,6 +58,10 @@ interface MatchingSlot {
 })
 export class MatchingResultsComponent implements OnChanges, OnDestroy {
   @Input() searchVersion = 0;
+  @Input() freshnessVersion = 0;
+  @Input() runEvent: {
+    runId: string | null;
+  } | null = null;
   @Input() active = false;
   @Input() internalEntries: WaitlistEntry[] = [];
   @Input() externalEntries: ExternalWaitlistRequest[] = [];
@@ -74,11 +73,6 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private readonly matchingService = inject(MatchingService);
   private readonly ui = inject(UiDialogService);
   private readonly matchingBooking = inject(MatchingBookingService);
-  private freshnessChannel: RealtimeChannel | null = null;
-  private freshnessClient:
-    ReturnType<typeof getSupabaseClient> | null = null;
-
-  private freshnessListening = false;
   private destroyed = false;
   private readonly offersManagementService =
     inject(ParentOffersManagementService);
@@ -157,6 +151,11 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   private searchPending = false;
   private hasLoadedRun = false;
 
+  private syncingLatestRun = false;
+
+  private pendingRunSyncId:
+    string | null | undefined = undefined;
+
   readonly loading = signal(false);
   readonly searched = signal(false);
   readonly error = signal<string | null>(null);
@@ -174,8 +173,49 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   readonly runId = signal<string | null>(null);
   readonly isRunStale = signal(false);
   readonly checkingFreshness = signal(false);
+  private readonly runFreshness =
+    signal<MatchingRunFreshness | null>(null);
+
+  readonly staleWarningMessage = computed(() => {
+    const freshness = this.runFreshness();
+
+    if (!freshness) {
+      return 'לא ניתן לוודא שתוצאות ההתאמות מעודכנות.';
+    }
+
+    const changes: string[] = [];
+
+    if (freshness.schedule_changed) {
+      changes.push('בלו״ז');
+    }
+
+    if (freshness.waitlist_changed) {
+      changes.push('ברשימת ההמתנה');
+    }
+
+    if (freshness.availability_changed) {
+      changes.push('בזמינות המדריכים ובימי הפעילות של החווה');
+    }
+
+    if (freshness.other_changed) {
+      changes.push('בנתוני המערכת המשפיעים על ההתאמות');
+    }
+
+    if (changes.length === 0) {
+      return 'בוצעו שינויים במערכת מאז חיפוש ההתאמות האחרון.';
+    }
+
+    const description = new Intl.ListFormat('he', {
+      style: 'long',
+      type: 'conjunction'
+    }).format(changes);
+
+    return `בוצעו שינויים ${description} מאז חיפוש ההתאמות האחרון.`;
+  });
 
   private freshnessSequence = 0;
+  private realtimeFreshnessPending = false;
+  private realtimeFreshnessRunning = false;
 
   readonly slots = computed<MatchingSlot[]>(() => {
     const grouped = new Map<string, MatchingSlot>();
@@ -262,8 +302,8 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     return this.slots().filter(slot => {
       if (day !== 'all' && slot.dayOfWeek !== Number(day)) return false;
       if (kind !== 'all' && slot.slotKind !== kind) {
-  return false;
-}
+        return false;
+      }
 
       if (searchingByChild && !slot.candidates.some(candidate => this.matchesChildSearch(candidate))) {
         return false;
@@ -294,6 +334,33 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
   );
 
+  private async refreshFreshnessFromRealtime(): Promise<void> {
+    if (this.destroyed || !this.active) return;
+
+    this.realtimeFreshnessPending = true;
+
+    if (this.realtimeFreshnessRunning) return;
+
+    this.realtimeFreshnessRunning = true;
+
+    try {
+      do {
+        this.realtimeFreshnessPending = false;
+
+        if (this.destroyed || !this.active) return;
+
+        await this.checkRunFreshness();
+
+      } while (
+        this.realtimeFreshnessPending &&
+        !this.destroyed &&
+        this.active
+      );
+
+    } finally {
+      this.realtimeFreshnessRunning = false;
+    }
+  }
   async checkRunFreshness(): Promise<boolean> {
     const runId = this.runId();
 
@@ -305,23 +372,36 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     this.checkingFreshness.set(true);
 
     try {
-      const stale = await this.matchingService.isRunStale(runId);
+      const freshness =
+        await this.matchingService.getRunFreshness(runId);
 
-      if (sequence === this.freshnessSequence && this.runId() === runId) {
-        this.isRunStale.set(stale);
+      if (
+        sequence !== this.freshnessSequence ||
+        this.runId() !== runId ||
+        this.destroyed
+      ) {
+        return true;
       }
 
-      return stale;
+      this.runFreshness.set(freshness);
+      this.isRunStale.set(freshness.is_stale);
+
+      return freshness.is_stale;
+
     } catch (error) {
       console.error('Matching freshness check failed:', error);
 
-      // כשאי אפשר לוודא שהתוצאות מעודכנות,
-      // לא נאפשר שיבוץ על בסיסן.
-      if (sequence === this.freshnessSequence) {
+      if (
+        sequence === this.freshnessSequence &&
+        this.runId() === runId &&
+        !this.destroyed
+      ) {
+        this.runFreshness.set(null);
         this.isRunStale.set(true);
       }
 
       return true;
+
     } finally {
       if (sequence === this.freshnessSequence) {
         this.checkingFreshness.set(false);
@@ -329,76 +409,6 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     }
   }
 
-  private async listenToMatchingFreshness(): Promise<void> {
-    if (this.freshnessListening || this.destroyed) return;
-
-    this.freshnessListening = true;
-
-    try {
-      await ensureTenantContextReady();
-
-      if (this.destroyed) return;
-
-      const farm = getCurrentFarmMetaSync();
-      const schema = farm?.schema_name;
-
-      if (!schema) {
-        throw new Error('Matching freshness: farm schema not found');
-      }
-
-      const client = getSupabaseClient();
-      const tenant = requireTenant();
-
-      if (tenant.accessToken) {
-        await client.realtime.setAuth(tenant.accessToken);
-      }
-      if (this.destroyed) return;
-      this.freshnessClient = client;
-
-      this.freshnessChannel = client
-        .channel(`matching-freshness-${schema}`)
-        .on('postgres_changes', {
-          event: 'UPDATE',
-          schema,
-          table: 'matching_data_revision'
-        }, () => {
-
-          console.log('MATCHING REVISION CHANGED');
-
-          if (!this.destroyed && this.active) {
-            void this.checkRunFreshness();
-          }
-        })
-        .subscribe((status, error) => {
-
-          console.log('MATCHING REALTIME STATUS:', status, error);
-
-          if (this.destroyed) return;
-
-          if (status === 'SUBSCRIBED' && this.active) {
-            void this.checkRunFreshness();
-          }
-
-          if (
-            status === 'CHANNEL_ERROR' ||
-            status === 'TIMED_OUT'
-          ) {
-            console.error(
-              'Matching freshness realtime error:',
-              error
-            );
-          }
-        });
-
-    } catch (error) {
-      this.freshnessListening = false;
-
-      console.error(
-        'Could not listen to matching freshness:',
-        error
-      );
-    }
-  }
   async refreshParentOfferStatuses(): Promise<void> {
     const sequence = ++this.parentOffersLoadSequence;
 
@@ -596,22 +606,14 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.searchPending = false;
+    this.pendingRunSyncId = undefined;
+    this.realtimeFreshnessPending = false;
 
     this.searchSequence++;
     this.freshnessSequence++;
     this.parentOffersLoadSequence++;
 
     this.bookingSubscription?.unsubscribe();
-
-    if (this.freshnessChannel && this.freshnessClient) {
-      void this.freshnessClient.removeChannel(
-        this.freshnessChannel
-      );
-    }
-
-    this.freshnessChannel = null;
-    this.freshnessClient = null;
-    this.freshnessListening = false;
   }
 
   toggleSlot(slotKey: string): void {
@@ -663,23 +665,135 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       return;
     }
 
-    if (changes['active']?.firstChange ||
-      (changes['active'] && this.active)) {
+    if (
+      changes['freshnessVersion'] &&
+      this.active &&
+      this.runId() !== null &&
+      !this.destroyed
+    ) {
+      void this.refreshFreshnessFromRealtime();
+    }
 
-      void this.listenToMatchingFreshness();
-
+    if (
+      changes['active']?.firstChange ||
+      (changes['active'] && this.active)
+    ) {
       void this.offersManagementService.refreshTenant()
         .catch(error => {
-          console.error('Failed starting offers realtime:', error);
+          console.error(
+            'Failed starting offers realtime:',
+            error
+          );
         });
 
-      if (!this.loading()) {
-        if (!this.hasLoadedRun) {
-          void this.loadRun(false);
-        } else {
+      if (
+        !this.hasLoadedRun &&
+        !this.loading() &&
+        !this.syncingLatestRun
+      ) {
+        void this.loadRun(false);
+      } else if (this.active) {
+        // בחזרה ללשונית בודקות אם קיימת הרצה חדשה.
+        this.requestLatestRunSync(null);
+      }
+
+    } else if (
+      changes['runEvent'] &&
+      this.runEvent !== null
+    ) {
+      this.requestLatestRunSync(this.runEvent.runId);
+    }
+  }
+  private requestLatestRunSync(
+    runId: string | null
+  ): void {
+    if (this.destroyed) return;
+
+    if (this.pendingRunSyncId === undefined) {
+      this.pendingRunSyncId = runId;
+    } else if (this.pendingRunSyncId !== runId) {
+      // התקבלו מספר אירועים שונים.
+      // נבדוק מהי ההרצה האחרונה במסד הנתונים.
+      this.pendingRunSyncId = null;
+    }
+
+    void this.syncLatestRun();
+  }
+
+  private async syncLatestRun(): Promise<void> {
+    if (
+      this.destroyed ||
+      !this.active ||
+      this.loading() ||
+      this.searchPending ||
+      this.syncingLatestRun ||
+      this.pendingRunSyncId === undefined
+    ) {
+      return;
+    }
+
+    const requestedRunId = this.pendingRunSyncId;
+
+    this.pendingRunSyncId = undefined;
+
+    // ההרצה כבר מוצגת – אין צורך לטעון אותה שוב.
+    if (
+      requestedRunId !== null &&
+      requestedRunId === this.runId()
+    ) {
+      return;
+    }
+
+    this.syncingLatestRun = true;
+
+    const sequence = this.searchSequence;
+
+    try {
+      const latestRun =
+        await this.matchingService.loadLatestRun();
+
+      if (this.destroyed) return;
+
+      // בזמן הבדיקה התחילה טעינה אחרת או שהלשונית נסגרה.
+      if (
+        sequence !== this.searchSequence ||
+        this.loading() ||
+        !this.active
+      ) {
+        this.requestLatestRunSync(null);
+        return;
+      }
+
+      // אין הרצה חדשה.
+      if (
+        this.hasLoadedRun &&
+        (latestRun?.id ?? null) === this.runId()
+      ) {
+        if (requestedRunId === null) {
           void this.checkRunFreshness();
           void this.refreshParentOfferStatuses();
         }
+
+        return;
+      }
+
+      // נמצאה הרצה חדשה – מעדכנות את התוצאות הקיימות.
+      await this.loadRun(false, latestRun);
+
+    } catch (error) {
+      if (!this.destroyed) {
+        console.error(
+          'Failed syncing latest matching run:',
+          error
+        );
+      }
+
+    } finally {
+      this.syncingLatestRun = false;
+
+      // טיפול באירועים שהתקבלו במהלך הסנכרון.
+      if (!this.destroyed) {
+        void this.syncLatestRun();
       }
     }
   }
@@ -697,7 +811,10 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
     } while (this.searchPending);
   }
 
-  private async loadRun(runNewSearch: boolean): Promise<void> {
+  private async loadRun(
+    runNewSearch: boolean,
+    preloadedRun?: SavedMatchingRun | null
+  ): Promise<void> {
     const sequence = ++this.searchSequence;
 
     this.loading.set(true);
@@ -718,7 +835,9 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       await this.matchingService.loadFarmTimezone();
       const run = runNewSearch
         ? await this.matchingService.searchAndSaveRun()
-        : await this.matchingService.loadLatestRun();
+        : preloadedRun !== undefined
+          ? preloadedRun
+          : await this.matchingService.loadLatestRun();
 
       if (sequence !== this.searchSequence) return;
 
@@ -732,6 +851,7 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       this.hasLoadedRun = true;
 
       this.runId.set(run?.id ?? null);
+      this.runFreshness.set(null);
       this.isRunStale.set(run !== null);
       void this.checkRunFreshness();
 
@@ -756,6 +876,8 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         this.showLoadingPanel.set(false);
         this.loading.set(false);
         this.searching.set(false);
+
+        void this.syncLatestRun();
       }
     }
   }
