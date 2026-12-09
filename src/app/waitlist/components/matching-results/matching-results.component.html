@@ -2,15 +2,6 @@
   <section class="matching-filters" *ngIf="!selectedSlot() || loading()">
     <div class="matching-filter-grid">
       <label class="matching-filter-field">
-        <span>חיפוש משבצת</span>
-        <input
-          type="search"
-          placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה"
-          [value]="searchText()"
-          (input)="searchText.set($any($event.target).value)"
-        />
-      </label>
-      <label class="matching-filter-field">
         <span>חיפוש ילד/ה</span>
         <input
           type="search"
@@ -19,7 +10,15 @@
           (input)="childSearchText.set($any($event.target).value)"
         />
       </label>
-
+      <label class="matching-filter-field">
+        <span>חיפוש משבצת</span>
+        <input
+          type="search"
+          placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה"
+          [value]="searchText()"
+          (input)="searchText.set($any($event.target).value)"
+        />
+      </label>
       <label class="matching-filter-field">
         <span>יום בשבוע</span>
         <select

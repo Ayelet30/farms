@@ -144,8 +144,7 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
 
   private parentOffersLoadSequence = 0;
-
-
+  private parentOffersRefreshPending = false;
 
   private searchSequence = 0;
   private searchPending = false;
@@ -410,6 +409,13 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
   }
 
   async refreshParentOfferStatuses(): Promise<void> {
+    if (this.destroyed) return;
+
+    if (this.creatingOfferCandidateId() !== null) {
+      this.parentOffersRefreshPending = true;
+      return;
+    }
+
     const sequence = ++this.parentOffersLoadSequence;
 
     this.loadingParentOffers.set(true);
@@ -511,7 +517,9 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
       const result =
         await this.matchingService.createParentOffer(candidate);
 
-      await this.refreshParentOfferStatuses();
+      if (this.destroyed) return;
+
+      this.parentOffersRefreshPending = true;
 
       await this.ui.alert(
         'ההצעה נוצרה ונשמרה בהצלחה.\n\n' +
@@ -529,6 +537,11 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
 
     } finally {
       this.creatingOfferCandidateId.set(null);
+
+      if (this.parentOffersRefreshPending && !this.destroyed) {
+        this.parentOffersRefreshPending = false;
+        await this.refreshParentOfferStatuses();
+      }
     }
   }
 

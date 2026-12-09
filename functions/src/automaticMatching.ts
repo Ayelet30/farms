@@ -73,6 +73,39 @@ export const runAutomaticMatching = onSchedule(
 
                 const supa = root.schema(schema);
 
+                // עדכון הצעות שפג תוקפן
+                try {
+                    const {
+                        data: expiredCount,
+                        error: expirationError
+                    } = await supa.rpc(
+                        'parent_offers_expire_pending'
+                    );
+
+                    if (expirationError) {
+                        if (expirationError.code === 'PGRST202') {
+                            logger.debug(
+                                'Parent offer expiration not installed',
+                                { schema }
+                            );
+                        } else {
+                            throw expirationError;
+                        }
+                    } else if ((expiredCount ?? 0) > 0) {
+                        logger.info('Parent offers expired', {
+                            schema,
+                            expiredCount
+                        });
+                    }
+
+                } catch (error: any) {
+                    logger.error('Parent offer expiration failed', {
+                        schema,
+                        message: error?.message ?? String(error),
+                        code: error?.code
+                    });
+                }
+
                 // 3. בדיקה וביצוע הרצה במידת הצורך
                 const { data, error } = await supa.rpc(
                     'matching_run_automatic_if_due'

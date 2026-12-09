@@ -23,6 +23,7 @@ export class ParentOffersManagementService {
   private currentSchema: string | null = null;
 
   private subscriptionGeneration = 0;
+  private countRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   async refreshTenant(): Promise<void> {
     await ensureTenantContextReady();
@@ -80,6 +81,29 @@ export class ParentOffersManagementService {
     this.pendingTreatmentCount.set(count ?? 0);
   }
 
+  private scheduleCountRefresh(): void {
+    if (this.countRefreshTimer !== null) {
+      clearTimeout(this.countRefreshTimer);
+    }
+
+    const generation = this.subscriptionGeneration;
+    const schema = this.currentSchema;
+
+    this.countRefreshTimer = setTimeout(() => {
+      this.countRefreshTimer = null;
+
+      if (
+        generation !== this.subscriptionGeneration ||
+        schema !== this.currentSchema ||
+        !schema
+      ) {
+        return;
+      }
+
+      void this.reloadCount();
+    }, 350);
+  }
+
   private async listenRealtime(
     schema: string
   ): Promise<void> {
@@ -105,7 +129,7 @@ export class ParentOffersManagementService {
           }
 
           this.changesVersion.update(version => version + 1);
-          void this.reloadCount();
+          this.scheduleCountRefresh();
         }
       )
       .subscribe(status => {
@@ -123,7 +147,7 @@ export class ParentOffersManagementService {
         }
 
         if (status === 'CHANNEL_ERROR' ||
-            status === 'TIMED_OUT') {
+          status === 'TIMED_OUT') {
           console.error(
             'Parent offers realtime connection:',
             status
@@ -134,6 +158,11 @@ export class ParentOffersManagementService {
 
   private async stopListening(): Promise<void> {
     this.subscriptionGeneration++;
+
+    if (this.countRefreshTimer !== null) {
+      clearTimeout(this.countRefreshTimer);
+      this.countRefreshTimer = null;
+    }
 
     const oldChannel = this.channel;
 

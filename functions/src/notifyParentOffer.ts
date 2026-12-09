@@ -644,18 +644,6 @@ export async function sendPendingAutomaticParentOfferEmails(
     summary.staleSending = staleCount ?? 0;
     summary.failed += summary.staleSending;
 
-    // Close pending emails whose offer is no longer eligible.
-    const { error: inactiveError, count: inactiveCount } = await db
-        .from('parent_lesson_offers')
-        .update({
-            email_status: 'skipped',
-            email_failure_reason: 'offer_no_longer_active',
-        }, { count: 'exact' })
-        .eq('send_mode', 'automatic')
-        .eq('email_status', 'pending')
-        .neq('status', 'pending');
-    if (inactiveError) throw inactiveError;
-
     const { error: expiredError, count: expiredCount } = await db
         .from('parent_lesson_offers')
         .update({
@@ -666,7 +654,7 @@ export async function sendPendingAutomaticParentOfferEmails(
         .eq('email_status', 'pending')
         .lte('expires_at', new Date().toISOString());
     if (expiredError) throw expiredError;
-    summary.inactiveSkipped = (inactiveCount ?? 0) + (expiredCount ?? 0);
+    summary.inactiveSkipped = expiredCount ?? 0;
     summary.skipped += summary.inactiveSkipped;
     let cursor: string | undefined;
     let farm: { schema_name: string; name: string | null } | undefined;

@@ -137,7 +137,7 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                 ? await this.matchingService.replacePendingParentOffer(candidate)
                 : await this.matchingService.createParentOffer(candidate);
 
-            await this.refreshOffers();
+            if (this.destroyed) return;
 
             await this.ui.alert(
                 (
@@ -149,6 +149,10 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                 this.matchingService.parentOfferEmailMessage(result),
                 'הצעה להורה'
             );
+
+            if (!this.destroyed) {
+                await this.refreshOffers();
+            }
         } catch (error: unknown) {
             await this.ui.alert(
                 error instanceof Error ? error.message : 'לא ניתן ליצור את ההצעה.',

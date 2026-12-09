@@ -165,63 +165,19 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   });
 
   readonly visibleOffers = computed(() => {
-    const category = this.activeFilter();
-    const childQuery = this.childSearch().trim().toLocaleLowerCase();
-    const day = this.selectedDay();
-    const instructor = this.selectedInstructorId();
+  const category = this.activeFilter();
+  const childQuery = this.childSearch().trim().toLocaleLowerCase();
+  const day = this.selectedDay();
+  const instructor = this.selectedInstructorId();
 
-    return this.offers()
-      .filter(offer =>
-        (category === 'all' || this.categoryOf(offer) === category) &&
-        (!childQuery || offer.childName.toLocaleLowerCase().includes(childQuery)) &&
-        (instructor === 'all' || offer.instructor_id === instructor) &&
-        (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
-      )
-      .sort((a, b) => {
-        const aCategory = this.categoryOf(a);
-        const bCategory = this.categoryOf(b);
-
-        // בכל ההצעות - הפעילות האחרונה ראשונה
-        if (category === 'all') {
-          const aDate = this.lastOfferActivity(a);
-          const bDate = this.lastOfferActivity(b);
-
-          return bDate - aDate;
-        }
-
-        // בקטגוריות ספציפיות - סדר טיפול כרונולוגי
-        const aDate = aCategory === 'pending'
-          ? a.sent_at
-          : a.responded_at ?? a.sent_at;
-
-        const bDate = bCategory === 'pending'
-          ? b.sent_at
-          : b.responded_at ?? b.sent_at;
-
-        return new Date(aDate).getTime() -
-          new Date(bDate).getTime();
-      });
-  });
-
-  private lastOfferActivity(offer: OfferRecord): number {
-    const lastUpdate = new Date(
-      offer.updated_at ??
-      offer.responded_at ??
-      offer.sent_at
-    ).getTime();
-
-    if (
-      offer.status === 'pending' &&
-      this.categoryOf(offer) === 'history'
-    ) {
-      return Math.max(
-        lastUpdate,
-        new Date(offer.expires_at).getTime()
-      );
-    }
-
-    return lastUpdate;
-  }
+  return this.offers()
+    .filter(offer =>
+      (category === 'all' || this.categoryOf(offer) === category) &&
+      (!childQuery || offer.childName.toLocaleLowerCase().includes(childQuery)) &&
+      (instructor === 'all' || offer.instructor_id === instructor) &&
+      (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
+    );
+});
 
   dayOfWeek(date: string): number {
     const [year, month, day] = date.split('-').map(Number);
@@ -458,40 +414,36 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   statusClass(offer: OfferRecord): string {
-    switch (offer.status) {
-      case 'pending':
-        return this.categoryOf(offer) === 'history'
-          ? 'status-expired'
-          : 'status-pending';
+  switch (offer.status) {
+    case 'pending':
+      return this.categoryOf(offer) === 'history'
+        ? 'status-inactive'
+        : 'status-pending';
 
-      case 'expired':
-        return 'status-expired';
+    case 'expired':
+    case 'cancelled':
+      return 'status-inactive';
 
-      case 'declined':
-        return 'status-declined';
+    case 'declined':
+      return 'status-declined';
 
-      case 'cancelled':
-        return 'status-cancelled';
+    case 'accepted':
+      switch (offer.processing_status) {
+        case 'booked':
+          return 'status-booked';
 
-      case 'accepted':
-        switch (offer.processing_status) {
-          case 'booked':
-            return 'status-booked';
+        case 'unavailable':
+        case 'closed':
+          return 'status-inactive';
 
-          case 'unavailable':
-            return 'status-unavailable';
+        default:
+          return 'status-accepted';
+      }
 
-          case 'closed':
-            return 'status-closed';
-
-          default:
-            return 'status-accepted';
-        }
-
-      default:
-        return 'status-history';
-    }
+    default:
+      return 'status-inactive';
   }
+}
 
   lessonDate(date: string): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -551,6 +503,15 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
           case 'parent_inactive':
             return 'הורה לא פעיל';
 
+          case 'offer_no_longer_active':
+            return 'הצעה לא פעילה';
+
+          case 'automatic_email_disabled':
+            return 'דיוור אוטומטי כבוי';
+
+          case 'offer_matching_no_longer_valid':
+            return 'התאמה לא תקפה';
+
           default:
             return 'לא נשלח מייל';
         }
@@ -561,24 +522,22 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   emailStatusClass(offer: OfferRecord): string {
+  switch (offer.email_status) {
+    case 'sent':
+      return 'email-sent';
 
-    switch (offer.email_status) {
+    case 'skipped':
+      return offer.email_failure_reason === 'notify_email_disabled'
+        ? 'email-skipped'
+        : 'email-neutral';
 
-      case 'sent':
-        return 'email-sent';
+    case 'failed':
+      return 'email-failed';
 
-      case 'skipped':
-        return offer.email_failure_reason === 'missing_parent_email'
-          ? 'email-missing'
-          : 'email-skipped';
-
-      case 'failed':
-        return 'email-failed';
-
-      default:
-        return 'email-waiting';
-    }
+    default:
+      return 'email-waiting';
   }
+}
   async loadOffers(): Promise<void> {
     if (this.loading()) {
       this.reloadRequested = true;
@@ -598,7 +557,7 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
         .select(
           'id, waitlist_entry_id, series_start_date, start_time, end_time, instructor_id, riding_type_id, slot_kind, status, processing_status, sent_at, expires_at, responded_at, updated_at, unavailable_date_note, unavailable_slot_note, closure_note, cancellation_reason, email_status, email_sent_at, email_failure_reason'
         )
-        .order('sent_at', { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
