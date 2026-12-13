@@ -5,12 +5,99 @@
     <div class="qa-header">
       <h3>זימון מהיר</h3>
       <div class="qa-subtitle">
-        {{ date | date:'dd/MM/yy' }} | {{ displayEndTime }}–{{ startTime }} | {{ instructorName || instructorId }}
+        {{ date | date: "dd/MM/yy" }} | {{ displayEndTime }}–{{ startTime }} |
+        {{ instructorName || instructorId }}
       </div>
 
-      <div class="qa-loading" *ngIf="loadingSlotInfo">
-        טוען פרטי סלוט...
-      </div>
+      <ng-container *ngIf="matchingPrefill?.requiresStartDateChange">
+        <div class="qa-warnings">
+          <div class="qa-warning-item">
+            <div class="qa-warning-icon">⚠</div>
+
+            <div class="qa-warning-content">
+              <div class="qa-warning-title">קיימת סדרת שיעורים פעילה</div>
+
+              <div class="qa-warning-extra">
+                הסדרה הקיימת מסתיימת בתאריך
+                {{
+                  matchingPrefill?.existingSeriesEndDate | date: "dd.MM.yyyy"
+                }}.
+              </div>
+
+              <div class="qa-warning-extra">
+                ניתן להתחיל סדרה חדשה החל מתאריך
+                {{ earliestMatchingStartDate | date: "dd.MM.yyyy" }}, בכפוף
+                לבדיקת התאמה.
+              </div>
+              <div class="qa-warning-extra">
+                יש לבחור תאריך באותו יום בשבוע.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="qa-field qa-matching-date-field">
+
+    <label>תאריך התחלת הסדרה</label>
+
+    <div class="qa-matching-date-row">
+
+        <input
+            type="date"
+            [ngModel]="matchingStartDate"
+            [min]="earliestMatchingStartDate"
+            (ngModelChange)="onMatchingStartDateChange($event)"
+            [disabled]="
+                loading ||
+                loadingSlotInfo ||
+                validatingMatchingStartDate
+            "
+        />
+
+        <div
+            class="qa-matching-date-status"
+            aria-live="polite">
+
+            <div
+                class="qa-matching-validation"
+                *ngIf="validatingMatchingStartDate">
+
+                <span class="qa-matching-spinner"></span>
+
+                <span>בודק התאמה לאורך הסדרה...</span>
+
+            </div>
+
+            <small
+                class="qa-error"
+                *ngIf="
+                    matchingStartDateError &&
+                    !validatingMatchingStartDate
+                ">
+
+                {{ matchingStartDateError }}
+
+            </small>
+
+            <small
+                class="qa-success"
+                *ngIf="
+                    matchingStartDateValidated &&
+                    !validatingMatchingStartDate
+                ">
+
+                ✓ נמצאה התאמה בתאריך שנבחר.
+
+            </small>
+
+        </div>
+
+    </div>
+
+</div>
+      </ng-container>
+
+      <div class="qa-loading" *ngIf="loadingSlotInfo">טוען פרטי סלוט...</div>
       <div class="qa-blocked-state" *ngIf="isSlotUnavailable">
         <div class="qa-blocked-icon">⚠</div>
 
@@ -22,12 +109,19 @@
         </div>
       </div>
 
-      <ng-container *ngIf="slotInfo as s">
+      <ng-container
+        *ngIf="
+          !matchingPrefill?.requiresStartDateChange ||
+          matchingStartDateValidated
+            ? slotInfo
+            : null as s
+        "
+      >
         <div class="qa-info-card">
           <div class="qa-info-row">
             <div class="k">סוג שיעור מהזמינות</div>
             <div class="v">
-              {{ matchingPrefill?.ridingTypeName || s.riding_type_name || '—' }}
+              {{ matchingPrefill?.ridingTypeName || s.riding_type_name || "—" }}
               <ng-container *ngIf="s.lesson_type_mode">
                 • {{ s.lesson_type_mode }}
               </ng-container>
@@ -36,44 +130,56 @@
 
           <div class="qa-info-row">
             <div class="k">שיבוץ קיים</div>
-            <div class="v">{{ s.current_participants }} / {{ s.max_participants }}</div>
+            <div class="v">
+              {{ s.current_participants }} / {{ s.max_participants }}
+            </div>
           </div>
 
           <div class="qa-info-row">
             <div class="k">מקום פנוי</div>
-            <div class="v">{{ s.remaining_capacity > 0 ? 'כן' : 'לא' }}</div>
+            <div class="v">{{ s.remaining_capacity > 0 ? "כן" : "לא" }}</div>
           </div>
-          <div class="qa-warnings" *ngIf="!isSlotUnavailable && visibleQuickWarnings.length">
-            <div class="qa-warning-item" *ngFor="let warning of visibleQuickWarnings"
-              [ngClass]="'warning-' + warning.type">
-
-              <div class="qa-warning-icon">
-                ⚠
-              </div>
+          <div
+            class="qa-warnings"
+            *ngIf="!isSlotUnavailable && visibleQuickWarnings.length"
+          >
+            <div
+              class="qa-warning-item"
+              *ngFor="let warning of visibleQuickWarnings"
+              [ngClass]="'warning-' + warning.type"
+            >
+              <div class="qa-warning-icon">⚠</div>
 
               <div class="qa-warning-content">
-
                 <div class="qa-warning-title">
                   {{ warning.message }}
-                  <div class="qa-warning-extra" *ngIf="warning.type === 'break_time'">
-                    שעות ה{{ warning.riding_type_name || 'ההפסקה' }}: {{ warning.availability_end_time | slice:0:5 }}
+                  <div
+                    class="qa-warning-extra"
+                    *ngIf="warning.type === 'break_time'"
+                  >
+                    שעות ה{{ warning.riding_type_name || "ההפסקה" }}:
+                    {{ warning.availability_end_time | slice: 0 : 5 }}
                     -
-                    {{ warning.availability_start_time | slice:0:5 }}
-
+                    {{ warning.availability_start_time | slice: 0 : 5 }}
                   </div>
                 </div>
 
                 <!-- חריגה מחלון זמינות -->
-                <div class="qa-warning-extra" *ngIf="warning.type === 'outside_availability_window'">
+                <div
+                  class="qa-warning-extra"
+                  *ngIf="warning.type === 'outside_availability_window'"
+                >
                   זמינות המדריך:
-                  {{ warning.availability_end_time | slice:0:5 }}
+                  {{ warning.availability_end_time | slice: 0 : 5 }}
                   -
-                  {{ warning.availability_start_time | slice:0:5 }}
-
+                  {{ warning.availability_start_time | slice: 0 : 5 }}
                 </div>
 
                 <!-- קיבולת -->
-                <div class="qa-warning-extra" *ngIf="warning.type === 'capacity_reached'">
+                <div
+                  class="qa-warning-extra"
+                  *ngIf="warning.type === 'capacity_reached'"
+                >
                   שיבוץ קיים:
                   {{ warning.current_participants }}
                   /
@@ -81,26 +187,26 @@
                 </div>
 
                 <!-- אי זמינות מדריך -->
-                <div class="qa-warning-extra" *ngIf="warning.type === 'instructor_unavailable'">
+                <div
+                  class="qa-warning-extra"
+                  *ngIf="warning.type === 'instructor_unavailable'"
+                >
                   <div *ngFor="let item of warning.items">
                     <span>
                       סיבת אי־זמינות:
-                      {{ item.reason || item.category || 'לא צוינה סיבה' }}
+                      {{ item.reason || item.category || "לא צוינה סיבה" }}
                     </span>
 
                     <span *ngIf="item.from_ts && item.to_ts">
                       |
-                      {{ item.from_ts | date:'dd/MM/yy HH:mm' }}
+                      {{ item.from_ts | date: "dd/MM/yy HH:mm" }}
                       -
-                      {{ item.to_ts | date:'HH:mm' }}
+                      {{ item.to_ts | date: "HH:mm" }}
                     </span>
                   </div>
                 </div>
-
               </div>
-
             </div>
-
           </div>
         </div>
 
@@ -117,8 +223,8 @@
 
             <div class="mini-row" *ngFor="let c of s.existing_participants">
               <div class="cell">{{ c.first_name }} {{ c.last_name }}</div>
-              <div class="cell c">{{ c.gender || '—' }}</div>
-              <div class="cell c">{{ calcAge(c.birth_date) || '—' }}</div>
+              <div class="cell c">{{ c.gender || "—" }}</div>
+              <div class="cell c">{{ calcAge(c.birth_date) || "—" }}</div>
 
               <div class="cell notes-cell">
                 <span *ngIf="c.medical_notes">🩺 {{ c.medical_notes }}</span>
@@ -133,10 +239,19 @@
           <div class="qa-field qa-field-child-picker">
             <label>ילד/ה</label>
 
-            <input type="text" [readOnly]="!!matchingPrefill" [(ngModel)]="childSearchTerm"
-              (ngModelChange)="onChildSearchChange()" (focus)="childDropdownOpen = !matchingPrefill"
-              placeholder="בחר/י ילד/ה" autocomplete="off" />
-            <div class="eligibility-warning" *ngIf="instructorEligibilityWarning">
+            <input
+              type="text"
+              [readOnly]="!!matchingPrefill"
+              [(ngModel)]="childSearchTerm"
+              (ngModelChange)="onChildSearchChange()"
+              (focus)="childDropdownOpen = !matchingPrefill"
+              placeholder="בחר/י ילד/ה"
+              autocomplete="off"
+            />
+            <div
+              class="eligibility-warning"
+              *ngIf="instructorEligibilityWarning"
+            >
               <span class="eligibility-warning-icon">⚠</span>
 
               <div class="eligibility-warning-content">
@@ -145,8 +260,12 @@
               </div>
             </div>
             <div class="qa-child-dropdown" *ngIf="childDropdownOpen">
-              <button type="button" class="qa-child-option" *ngFor="let child of filteredChildren"
-                (click)="selectChild(child)">
+              <button
+                type="button"
+                class="qa-child-option"
+                *ngFor="let child of filteredChildren"
+                (click)="selectChild(child)"
+              >
                 {{ child.first_name }} {{ child.last_name }}
               </button>
 
@@ -158,7 +277,11 @@
 
           <div class="qa-field">
             <label>מסלול זימון</label>
-            <select [disabled]="!!matchingPrefill" [(ngModel)]="bookingMode" (ngModelChange)="onBookingModeChange()">
+            <select
+              [disabled]="!!matchingPrefill"
+              [(ngModel)]="bookingMode"
+              (ngModelChange)="onBookingModeChange()"
+            >
               <option value="single">שיעור בודד</option>
               <option value="series">סדרה</option>
               <option value="makeup">שיעור השלמה</option>
@@ -175,11 +298,19 @@
             </select>
           </div>
 
-          <div class="qa-field" *ngIf="bookingMode === 'series' && seriesMode === 'fixed'">
+          <div
+            class="qa-field"
+            *ngIf="bookingMode === 'series' && seriesMode === 'fixed'"
+          >
             <label>כמה מפגשים</label>
             <input type="number" min="1" max="50" [(ngModel)]="repeatWeeks" />
 
-            <small class="qa-error" *ngIf="repeatWeeks !== null && (repeatWeeks < 1 || repeatWeeks > 50)">
+            <small
+              class="qa-error"
+              *ngIf="
+                repeatWeeks !== null && (repeatWeeks < 1 || repeatWeeks > 50)
+              "
+            >
               ניתן ליצור סדרה של עד 50 מפגשים.
             </small>
           </div>
@@ -194,36 +325,61 @@
             </select>
           </div>
 
-          <div class="qa-field" *ngIf="bookingMode !== 'makeup' && bookingMode !== 'occupancy'">
+          <div
+            class="qa-field"
+            *ngIf="bookingMode !== 'makeup' && bookingMode !== 'occupancy'"
+          >
             <label>מסלול תשלום</label>
-            <select [(ngModel)]="selectedPaymentPlanId" (ngModelChange)="onPaymentPlanChange()">
+            <select
+              [(ngModel)]="selectedPaymentPlanId"
+              (ngModelChange)="onPaymentPlanChange()"
+            >
               <option [ngValue]="null">בחר/י מסלול</option>
-              <option *ngFor="let plan of availablePaymentPlans" [ngValue]="plan.id">
+              <option
+                *ngFor="let plan of availablePaymentPlans"
+                [ngValue]="plan.id"
+              >
                 {{ plan.name }}
               </option>
             </select>
 
-            <small *ngIf="selectedPaymentPlan?.require_docs_at_booking" class="qa-help-text">
-              למסלול זה ניתן לצרף מסמכים: {{ (selectedPaymentPlan!.required_docs ?? []).join(', ') || 'ע״פ הנחיות החווה'
+            <small
+              *ngIf="selectedPaymentPlan?.require_docs_at_booking"
+              class="qa-help-text"
+            >
+              למסלול זה ניתן לצרף מסמכים:
+              {{
+                (selectedPaymentPlan!.required_docs ?? []).join(", ") ||
+                  "ע״פ הנחיות החווה"
               }}
               יש להעלות קובץ אחד בלבד.
             </small>
           </div>
 
-          <div class="qa-field qa-field-full" *ngIf="bookingMode !== 'makeup'
-         && bookingMode !== 'occupancy'
-         && selectedPaymentPlan?.require_docs_at_booking">
+          <div
+            class="qa-field qa-field-full"
+            *ngIf="
+              bookingMode !== 'makeup' &&
+              bookingMode !== 'occupancy' &&
+              selectedPaymentPlan?.require_docs_at_booking
+            "
+          >
             <label>
-              העלאת הפניה / מסמך (אופציונלי) <ng-container *ngIf="selectedPaymentPlan?.required_docs!.length">
-                – {{ selectedPaymentPlan!.required_docs?.join(', ') }}
+              העלאת הפניה / מסמך (אופציונלי)
+              <ng-container *ngIf="selectedPaymentPlan?.required_docs!.length">
+                – {{ selectedPaymentPlan!.required_docs?.join(", ") }}
               </ng-container>
             </label>
 
-            <input type="file" accept=".pdf,image/*" (change)="onReferralFileSelected($event)" />
+            <input
+              type="file"
+              accept=".pdf,image/*"
+              (change)="onReferralFileSelected($event)"
+            />
 
             <small class="qa-help-text">
-              ניתן להעלות PDF או תמונה.
-              אם יש כמה מסמכים, יש לאחד אותם לקובץ אחד לפני ההעלאה.
+              ניתן להעלות PDF או תמונה. אם יש כמה מסמכים, יש לאחד אותם לקובץ אחד
+              לפני ההעלאה.
             </small>
 
             <small class="qa-error" *ngIf="referralUploadError">
@@ -235,21 +391,33 @@
             </small>
           </div>
 
-          <div class="qa-field"
-            *ngIf="bookingMode === 'single' || bookingMode === 'series' || bookingMode === 'special'">
+          <div
+            class="qa-field"
+            *ngIf="
+              bookingMode === 'single' ||
+              bookingMode === 'series' ||
+              bookingMode === 'special'
+            "
+          >
             <label>שעת התחלה</label>
 
             <div class="qa-readonly-time" dir="ltr">
-              {{ startTime | slice:0:5 }}
+              {{ startTime | slice: 0 : 5 }}
             </div>
           </div>
 
-          <div class="qa-field"
-            *ngIf="bookingMode === 'single' || bookingMode === 'series' || bookingMode === 'special'">
+          <div
+            class="qa-field"
+            *ngIf="
+              bookingMode === 'single' ||
+              bookingMode === 'series' ||
+              bookingMode === 'special'
+            "
+          >
             <label>שעת סיום</label>
 
             <div class="qa-readonly-time" dir="ltr">
-              {{ displayEndTime | slice:0:5 }}
+              {{ displayEndTime | slice: 0 : 5 }}
             </div>
           </div>
         </div>
@@ -273,14 +441,27 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let c of makeupCandidates" (click)="selectedMakeupCandidate = c" class="row-pick">
+            <tr
+              *ngFor="let c of makeupCandidates"
+              (click)="selectedMakeupCandidate = c"
+              class="row-pick"
+            >
               <td>{{ c.occur_date }}</td>
-              <td>{{ c.start_time | slice:0:5 }}–{{ c.end_time | slice:0:5 }}</td>
+              <td>
+                {{ c.start_time | slice: 0 : 5 }}–{{
+                  c.end_time | slice: 0 : 5
+                }}
+              </td>
               <td>{{ c.instructor_name }}</td>
               <td>שיעור השלמה</td>
               <td>
-                <input type="radio" name="makeupCandidate" [checked]="selectedMakeupCandidate === c"
-                  (click)="$event.stopPropagation()" (change)="selectedMakeupCandidate = c" />
+                <input
+                  type="radio"
+                  name="makeupCandidate"
+                  [checked]="selectedMakeupCandidate === c"
+                  (click)="$event.stopPropagation()"
+                  (change)="selectedMakeupCandidate = c"
+                />
               </td>
             </tr>
           </tbody>
@@ -305,14 +486,27 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let c of occupancyCandidates" (click)="selectedOccupancyCandidate = c" class="row-pick">
-              <td>{{ c.occur_date | date:'dd/MM/yy' }}</td>
-              <td>{{ c.end_time | slice:0:5 }}–{{ c.start_time | slice:0:5 }}</td>
+            <tr
+              *ngFor="let c of occupancyCandidates"
+              (click)="selectedOccupancyCandidate = c"
+              class="row-pick"
+            >
+              <td>{{ c.occur_date | date: "dd/MM/yy" }}</td>
+              <td>
+                {{ c.end_time | slice: 0 : 5 }}–{{
+                  c.start_time | slice: 0 : 5
+                }}
+              </td>
               <td>{{ c.instructor_name || c.instructor_id }}</td>
               <td>מילוי מקום</td>
               <td>
-                <input type="radio" name="occupancyCandidate" [checked]="selectedOccupancyCandidate === c"
-                  (click)="$event.stopPropagation()" (change)="selectedOccupancyCandidate = c" />
+                <input
+                  type="radio"
+                  name="occupancyCandidate"
+                  [checked]="selectedOccupancyCandidate === c"
+                  (click)="$event.stopPropagation()"
+                  (change)="selectedOccupancyCandidate = c"
+                />
               </td>
             </tr>
           </tbody>
@@ -320,14 +514,24 @@
       </div>
 
       <div class="qa-actions">
-        <button type="button" class="secondary" (click)="close.emit()" [disabled]="loading">
+        <button
+          type="button"
+          class="secondary"
+          (click)="close.emit()"
+          [disabled]="loading"
+        >
           ביטול
         </button>
 
-        <button type="button" class="primary" (click)="save()"
-          [disabled]="loading || saveCompleted || !canEditAppointment">
-          {{ loading ? 'שומר...' : 'שמור זימון' }}
+        <button
+          type="button"
+          class="primary"
+          (click)="save()"
+          [disabled]="loading || saveCompleted || !canEditAppointment"
+        >
+          {{ loading ? "שומר..." : "שמור זימון" }}
         </button>
       </div>
     </div>
   </div>
+</div>

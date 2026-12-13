@@ -18,203 +18,371 @@ import { dbTenant, ensureTenantContextReady } from './legacy-compat';
 type MatchingBookingCandidate = Pick<WeeklyMatchingCandidate,
     'request_id' | 'series_start_date' | 'start_time' | 'end_time' |
     'instructor_id' | 'riding_type_id' | 'riding_type' | 'initial_slot_kind'>;
+type ExistingSeriesCheckResult = {
+    ok: boolean;
+    reason: string | null;
+    message: string | null;
+    existing_series_end_date: string | null;
+    min_start_date: string | null;
+    can_change_start_date: boolean;
+};
 export type ParentOfferBookingResult =
-    'saved' | 'unavailable' | 'cancelled';
+    'saved' | 'unavailable' | 'cancelled' | 'closed';
 @Injectable({ providedIn: 'root' })
 export class MatchingBookingService {
     private readonly overlay = inject(Overlay);
     private readonly ui = inject(UiDialogService);
 
     open(
-    candidate: WeeklyMatchingCandidate,
-    childId: string,
-    instructorName: string,
-    onBookingOpened?: () => void
-): Observable<boolean> {
-    return defer(() => {
-        const controller = new AbortController();
+        candidate: WeeklyMatchingCandidate,
+        childId: string,
+        instructorName: string,
+        onBookingOpened?: () => void
+    ): Observable<boolean> {
+        return defer(() => {
+            const controller = new AbortController();
 
-        return defer(() =>
-            this.prepareChildForBooking(
-                candidate,
-                childId,
-                controller.signal
-            )
-        ).pipe(
-            switchMap(ready => {
-                if (!ready || controller.signal.aborted) {
-                    return of(false);
+            return defer(async () => {
+                const seriesCheck =
+                    await this.checkExistingSeriesBeforeBooking(
+                        candidate.request_id,
+                        candidate.series_start_date,
+                        controller.signal
+                    );
+
+                if (!seriesCheck || controller.signal.aborted) {
+                    return null;
                 }
 
-                onBookingOpened?.();
-
-                return this.openQuickAppointment(
+                const ready = await this.prepareChildForBooking(
                     candidate,
                     childId,
-                    instructorName
+                    controller.signal,
+                    !seriesCheck.can_change_start_date
                 );
-            }),
-            finalize(() => controller.abort())
-        );
-    });
-}
+
+                if (!ready || controller.signal.aborted) {
+                    return null;
+                }
+
+                return seriesCheck;
+
+            }).pipe(
+                switchMap(seriesCheck => {
+                    if (!seriesCheck || controller.signal.aborted) {
+                        return of(false);
+                    }
+
+                    onBookingOpened?.();
+
+                    return this.openQuickAppointment(
+                        candidate,
+                        childId,
+                        instructorName,
+                        undefined,
+                        seriesCheck
+                    );
+                }),
+                finalize(() => controller.abort())
+            );
+        });
+    }
 
     openParentOffer(offer: {
-    offerId: string;
-    requestId: string;
-    childId: string;
-    date: string;
-    startTime: string;
-    endTime: string;
-    instructorId: string;
-    instructorName: string;
-    ridingTypeId: string;
-    ridingTypeName: string;
-    slotKind: 'existing_group' | 'new_slot';
-}, onBookingOpened?: () => void): Observable<ParentOfferBookingResult> {
+        offerId: string;
+        requestId: string;
+        childId: string;
+        date: string;
+        startTime: string;
+        endTime: string;
+        instructorId: string;
+        instructorName: string;
+        ridingTypeId: string;
+        ridingTypeName: string;
+        slotKind: 'existing_group' | 'new_slot';
+    }, onBookingOpened?: () => void): Observable<ParentOfferBookingResult> {
 
-    return defer(() => {
-        const controller = new AbortController();
+        return defer(() => {
+            const controller = new AbortController();
 
-        return defer(async (): Promise<
-            string[] | 'unavailable' | null
-        > => {
+            return defer(async (): Promise<
+                {
+                    confirmedIds: string[];
+                    seriesCheck: ExistingSeriesCheckResult;
+                } | 'unavailable' | 'closed' | null
+            > => {
+                await ensureTenantContextReady();
+
+                const { data, error } = await dbTenant()
+                    .rpc('parent_offer_prepare_booking', {
+                        p_offer_id: offer.offerId
+                    });
+
+                if (controller.signal.aborted) return null;
+                if (error) throw error;
+
+                const result = data as {
+                    ok: boolean;
+                    message?: string;
+                    marked_unavailable?: boolean;
+                    earlier_approved_children?: Array<{
+                        request_id: string;
+                        child_name: string | null;
+                        priority: number;
+                        queue_position: number;
+                        reason: 'higher_priority' | 'earlier_position';
+                    }>;
+                    reason?: string | null;
+                    existing_series_end_date?: string | null;
+                    min_start_date?: string | null;
+                    requires_start_date_change?: boolean;
+                };
+
+                if (
+                    result?.reason === 'existing_open_ended_series'
+                ) {
+
+                    const confirmed = await this.ui.confirm({
+                        title: 'קיימת סדרת שיעורים פעילה',
+
+                        message:
+                            'לילד/ה קיימת סדרת שיעורים ללא תאריך סיום. ' +
+                            'לא ניתן לשבץ לסדרה נוספת ממסך זה. ' +
+                            'לצורך שיבוץ חריג ניתן להשתמש בזימון המהיר בלו״ז.',
+
+                        question: 'האם לסגור את ההצעה?',
+
+                        okText: 'אישור וסגירת הצעה',
+                        cancelText: 'ביטול',
+                        showCancel: true
+                    });
+
+                    if (!confirmed || controller.signal.aborted) {
+                        return null;
+                    }
+
+                    const { data: closedOffer, error: closeError } =
+                        await dbTenant().rpc(
+                            'parent_offer_close_open_ended',
+                            {
+                                p_offer_id: offer.offerId
+                            }
+                        );
+
+                    if (closeError || !closedOffer?.ok) {
+
+                        await this.ui.alert(
+                            closeError?.message ||
+                            'לא ניתן היה לסגור את ההצעה.',
+                            'סגירת הצעה נכשלה'
+                        );
+
+                        return null;
+                    }
+
+                    return 'closed';
+                }
+
+                if (!result?.ok) {
+                    await this.ui.alert(
+                        result?.marked_unavailable
+                            ? `${result.message || 'המשבצת אינה זמינה לשיבוץ.'}\nההצעה סומנה אוטומטית כלא זמינה, והסיבה נשמרה.`
+                            : result?.message || 'המשבצת אינה זמינה לשיבוץ.',
+                        'לא ניתן לשבץ'
+                    );
+
+                    return result?.marked_unavailable
+                        ? 'unavailable'
+                        : null;
+                }
+
+                const earlier =
+                    result.earlier_approved_children ?? [];
+
+                if (earlier.length) {
+                    const confirmed = await this.ui.confirm({
+                        title: 'יש בקשות שקודמות בתור',
+                        message: `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
+
+                        queuePrecedence: earlier.map(child => ({
+                            childName:
+                                child.child_name || 'ילד/ה ללא שם',
+                            priority: child.priority,
+                            queuePosition: child.queue_position,
+                            reason: child.reason
+                        })),
+
+                        question: 'האם להמשיך לשיבוץ למרות הקדימות בתור?',
+                        okText: 'המשך לשיבוץ',
+                        cancelText: 'ביטול',
+                        showCancel: true
+                    });
+
+                    if (!confirmed || controller.signal.aborted) {
+                        return null;
+                    }
+                }
+
+                return {
+                    confirmedIds: earlier.map(child => child.request_id),
+
+                    seriesCheck: {
+                        ok: result.requires_start_date_change !== true,
+
+                        reason: result.reason ?? null,
+
+                        message: result.message ?? null,
+
+                        existing_series_end_date:
+                            result.existing_series_end_date ?? null,
+
+                        min_start_date:
+                            result.min_start_date ?? null,
+
+                        can_change_start_date:
+                            result.requires_start_date_change === true
+                    }
+                };
+
+            }).pipe(
+                switchMap(preparation => {
+                    if (preparation === 'closed') {
+                        return of<ParentOfferBookingResult>('closed');
+                    }
+                    if (preparation === 'unavailable') {
+                        return of<ParentOfferBookingResult>(
+                            'unavailable'
+                        );
+                    }
+
+                    if (
+                        preparation === null ||
+                        controller.signal.aborted
+                    ) {
+                        return of<ParentOfferBookingResult>(
+                            'cancelled'
+                        );
+                    }
+
+                    const candidate = {
+                        request_id: offer.requestId,
+                        series_start_date: offer.date,
+                        start_time: offer.startTime,
+                        end_time: offer.endTime,
+                        instructor_id: offer.instructorId,
+                        riding_type_id: offer.ridingTypeId,
+                        riding_type: offer.ridingTypeName,
+                        initial_slot_kind: offer.slotKind
+                    };
+
+                    return defer(() =>
+                        this.prepareChildForBooking(
+                            candidate,
+                            offer.childId,
+                            controller.signal,
+                            false
+                        )
+                    ).pipe(
+                        switchMap(ready => {
+                            if (
+                                !ready ||
+                                controller.signal.aborted
+                            ) {
+                                return of<ParentOfferBookingResult>(
+                                    'cancelled'
+                                );
+                            }
+
+                            onBookingOpened?.();
+
+                            return this.openQuickAppointment(
+                                candidate,
+                                offer.childId,
+                                offer.instructorName,
+                                {
+                                    offerId: offer.offerId,
+                                    confirmedEarlierRequestIds:
+                                        preparation.confirmedIds
+                                },
+                                preparation.seriesCheck
+                            ).pipe(
+                                map(
+                                    (saved): ParentOfferBookingResult =>
+                                        saved ? 'saved' : 'cancelled'
+                                )
+                            );
+                        })
+                    );
+                }),
+
+                finalize(() => controller.abort())
+            );
+        });
+    }
+
+    private async checkExistingSeriesBeforeBooking(
+        requestId: string,
+        startDate: string,
+        signal: AbortSignal
+    ): Promise<ExistingSeriesCheckResult | null> {
+        try {
             await ensureTenantContextReady();
 
+            if (signal.aborted) return null;
+
             const { data, error } = await dbTenant()
-                .rpc('parent_offer_prepare_booking', {
-                    p_offer_id: offer.offerId
+                .rpc('matching_check_existing_series', {
+                    p_entry_id: requestId,
+                    p_series_start_date: startDate
                 });
 
-            if (controller.signal.aborted) return null;
+            if (signal.aborted) return null;
+
             if (error) throw error;
 
-            const result = data as {
-                ok: boolean;
-                message?: string;
-                marked_unavailable?: boolean;
-                earlier_approved_children?: Array<{
-                    request_id: string;
-                    child_name: string | null;
-                    priority: number;
-                    queue_position: number;
-                    reason: 'higher_priority' | 'earlier_position';
-                }>;
-            };
+            const result = data as ExistingSeriesCheckResult;
 
-            if (!result?.ok) {
+            if (!result || typeof result.ok !== 'boolean') {
+                throw new Error('Invalid existing series check result');
+            }
+
+            if (result.reason === 'existing_open_ended_series') {
                 await this.ui.alert(
-                    result?.marked_unavailable
-                        ? `${result.message || 'המשבצת אינה זמינה לשיבוץ.'}\nההצעה סומנה אוטומטית כלא זמינה, והסיבה נשמרה.`
-                        : result?.message || 'המשבצת אינה זמינה לשיבוץ.',
+                    result.message ||
+                    'לילד קיימת סדרת שיעורים ללא הגבלה.',
                     'לא ניתן לשבץ'
                 );
 
-                return result?.marked_unavailable
-                    ? 'unavailable'
-                    : null;
+                return null;
             }
 
-            const earlier =
-                result.earlier_approved_children ?? [];
-
-            if (earlier.length) {
-                const confirmed = await this.ui.confirm({
-                    title: 'יש בקשות שקודמות בתור',
-                    message: `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
-
-                    queuePrecedence: earlier.map(child => ({
-                        childName:
-                            child.child_name || 'ילד/ה ללא שם',
-                        priority: child.priority,
-                        queuePosition: child.queue_position,
-                        reason: child.reason
-                    })),
-
-                    question: 'האם להמשיך לשיבוץ למרות הקדימות בתור?',
-                    okText: 'המשך לשיבוץ',
-                    cancelText: 'ביטול',
-                    showCancel: true
-                });
-
-                if (!confirmed || controller.signal.aborted) {
-                    return null;
-                }
-            }
-
-            return earlier.map(child => child.request_id);
-
-        }).pipe(
-            switchMap(confirmedIds => {
-                if (confirmedIds === 'unavailable') {
-                    return of<ParentOfferBookingResult>(
-                        'unavailable'
-                    );
-                }
-
-                if (
-                    confirmedIds === null ||
-                    controller.signal.aborted
-                ) {
-                    return of<ParentOfferBookingResult>(
-                        'cancelled'
-                    );
-                }
-
-                const candidate = {
-                    request_id: offer.requestId,
-                    series_start_date: offer.date,
-                    start_time: offer.startTime,
-                    end_time: offer.endTime,
-                    instructor_id: offer.instructorId,
-                    riding_type_id: offer.ridingTypeId,
-                    riding_type: offer.ridingTypeName,
-                    initial_slot_kind: offer.slotKind
-                };
-
-                return defer(() =>
-                    this.prepareChildForBooking(
-                        candidate,
-                        offer.childId,
-                        controller.signal,
-                        false
-                    )
-                ).pipe(
-                    switchMap(ready => {
-                        if (
-                            !ready ||
-                            controller.signal.aborted
-                        ) {
-                            return of<ParentOfferBookingResult>(
-                                'cancelled'
-                            );
-                        }
-
-                        onBookingOpened?.();
-
-                        return this.openQuickAppointment(
-                            candidate,
-                            offer.childId,
-                            offer.instructorName,
-                            {
-                                offerId: offer.offerId,
-                                confirmedEarlierRequestIds:
-                                    confirmedIds
-                            }
-                        ).pipe(
-                            map(
-                                (saved): ParentOfferBookingResult =>
-                                    saved ? 'saved' : 'cancelled'
-                            )
-                        );
-                    })
+            if (
+                !result.ok &&
+                result.reason !== 'existing_regular_series'
+            ) {
+                throw new Error(
+                    result.message || 'Existing series check failed'
                 );
-            }),
+            }
 
-            finalize(() => controller.abort())
-        );
-    });
-}
+            return signal.aborted ? null : result;
+
+        } catch (error) {
+            console.error(
+                'Failed to check existing series:',
+                error
+            );
+
+            if (!signal.aborted) {
+                await this.ui.alert(
+                    'לא ניתן לבדוק כרגע את הסדרות הקיימות של הילד/ה. יש לנסות שוב.',
+                    'לא ניתן לפתוח שיבוץ'
+                );
+            }
+
+            return null;
+        }
+    }
     private async prepareChildForBooking(
         candidate: MatchingBookingCandidate,
         childId: string,
@@ -226,6 +394,7 @@ export class MatchingBookingService {
             if (signal.aborted) return false;
 
             const db = dbTenant();
+
             if (checkPriority) {
                 const canContinue = await this.confirmQueuePriority(db, candidate, signal);
                 if (!canContinue || signal.aborted) return false;
@@ -380,11 +549,116 @@ export class MatchingBookingService {
         });
     }
 
+    private async validateParentOfferStartDate(
+        offerId: string,
+        newDate: string,
+        signal: AbortSignal
+    ): Promise<{
+        ok: boolean;
+        message: string | null;
+        confirmedEarlierRequestIds: string[];
+    }> {
+
+        await ensureTenantContextReady();
+
+        const failed = (message: string) => ({
+            ok: false,
+            message,
+            confirmedEarlierRequestIds: []
+        });
+
+        if (signal.aborted) {
+            return failed('הבדיקה בוטלה.');
+        }
+
+        const { data, error } = await dbTenant().rpc(
+            'parent_offer_check_booking',
+            {
+                p_offer_id: offerId,
+                p_series_start_date: newDate
+            }
+        );
+
+        if (signal.aborted) {
+            return failed('הבדיקה בוטלה.');
+        }
+
+        if (error) throw error;
+
+        const result = data as {
+            ok: boolean;
+            message?: string;
+            earlier_approved_children?: Array<{
+                request_id: string;
+                child_name: string | null;
+                priority: number;
+                queue_position: number;
+                reason:
+                'higher_priority' |
+                'earlier_position';
+            }>;
+        };
+
+        if (!result?.ok) {
+            return failed(
+                result?.message ||
+                'לא נמצאה התאמה בתאריך שנבחר.'
+            );
+        }
+
+        const earlier =
+            result.earlier_approved_children ?? [];
+
+        if (earlier.length) {
+
+            const confirmed = await this.ui.confirm({
+                title: 'יש בקשות שקודמות בתור',
+
+                message:
+                    `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
+
+                queuePrecedence: earlier.map(child => ({
+                    childName:
+                        child.child_name ||
+                        'ילד/ה ללא שם',
+
+                    priority: child.priority,
+                    queuePosition: child.queue_position,
+                    reason: child.reason
+                })),
+
+                question:
+                    'האם להמשיך לשיבוץ למרות הקדימות בתור?',
+
+                okText: 'המשך לשיבוץ',
+                cancelText: 'ביטול',
+                showCancel: true
+            });
+
+            if (!confirmed || signal.aborted) {
+                return failed(
+                    'בדיקת הקדימות בתור לא אושרה.'
+                );
+            }
+        }
+
+        return {
+            ok: true,
+            message: null,
+            confirmedEarlierRequestIds:
+                earlier.map(child => child.request_id)
+        };
+    }
+
     private openQuickAppointment(
         candidate: MatchingBookingCandidate,
         childId: string,
         instructorName: string,
-        offerContext?: { offerId: string; confirmedEarlierRequestIds: string[] }
+        offerContext?: {
+            offerId: string;
+            confirmedEarlierRequestIds: string[];
+        },
+        seriesCheck?: ExistingSeriesCheckResult
     ): Observable<boolean> {
         return new Observable<boolean>(subscriber => {
             const overlayRef = this.overlay.create({
@@ -399,6 +673,9 @@ export class MatchingBookingService {
             });
 
             subscriber.add(() => overlayRef.dispose());
+            const validationController = new AbortController();
+
+            subscriber.add(() => validationController.abort());
 
             const componentRef = overlayRef.attach(
                 new ComponentPortal(QuickAppointmentComponent)
@@ -415,6 +692,34 @@ export class MatchingBookingService {
                 ridingTypeId: candidate.riding_type_id,
                 ridingTypeName: candidate.riding_type,
                 slotKind: candidate.initial_slot_kind,
+                originalStartDate: candidate.series_start_date,
+                existingSeriesEndDate:
+                    seriesCheck?.existing_series_end_date ?? null,
+                minStartDate:
+                    seriesCheck?.min_start_date ?? null,
+                requiresStartDateChange:
+                    seriesCheck?.can_change_start_date === true,
+
+                confirmPriorityForDate: offerContext
+                    ? undefined
+                    : (newDate: string) =>
+                        this.confirmQueuePriority(
+                            dbTenant(),
+                            {
+                                ...candidate,
+                                series_start_date: newDate
+                            },
+                            validationController.signal
+                        ),
+
+                validateOfferStartDate: offerContext
+                    ? (newDate: string) =>
+                        this.validateParentOfferStartDate(
+                            offerContext.offerId,
+                            newDate,
+                            validationController.signal
+                        )
+                    : undefined,
                 ...(offerContext ?? {})
             });
 

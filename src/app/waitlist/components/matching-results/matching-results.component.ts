@@ -486,6 +486,17 @@ export class MatchingResultsComponent implements OnChanges, OnDestroy {
         return;
       }
 
+      const preparedCandidate =
+    await this.matchingService.prepareManualParentOffer(
+        candidate
+    );
+
+if (!preparedCandidate || this.destroyed) {
+    return;
+}
+
+candidate = preparedCandidate;
+
       // אישור לפני יצירת רשומה במסד הנתונים
       const confirmed = await this.ui.confirm({
         title: 'יצירת הצעה להורה',

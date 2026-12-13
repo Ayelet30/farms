@@ -254,7 +254,8 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
         next: result => {
           if (
             result === 'saved' ||
-            result === 'unavailable'
+            result === 'unavailable' ||
+            result === 'closed'
           ) {
             this.bookingRefreshRequested = true;
           }

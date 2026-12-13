@@ -76,7 +76,8 @@ export async function sendParentOfferEmailInternal(
             send_mode,
             email_status,
             email_attempts,
-            email_failure_reason
+email_failure_reason,
+parent_warnings
         `)
         .eq('id', offerId)
         .maybeSingle();
@@ -302,8 +303,13 @@ export async function sendParentOfferEmailInternal(
                 offer.expires_at,
 
             timezone:
-                settingsResult.data?.timezone ||
-                'Asia/Jerusalem'
+    settingsResult.data?.timezone ||
+    'Asia/Jerusalem',
+
+warnings:
+    Array.isArray(offer.parent_warnings)
+        ? offer.parent_warnings
+        : []
         });
 
         // =====================================

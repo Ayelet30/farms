@@ -1,0 +1,160 @@
+:host {
+    display: block;
+}
+
+.offer-date-dialog {
+    padding: 24px;
+    background: #fafaf3;
+    color: var(--olive-800, #3d4f43);
+}
+
+h2 {
+    margin: 0 0 16px;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+/* אזהרה על סדרה קיימת */
+
+.warning {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border: 1px solid #e4d5a4;
+    border-radius: 10px;
+    background: #fff9e8;
+    color: #8a7339;
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.warning-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+
+    svg {
+        flex-shrink: 0;
+    }
+
+    strong {
+        font-weight: 700;
+    }
+}
+
+.warning p {
+    margin: 4px 0;
+}
+
+/* בחירת תאריך */
+
+.date-field {
+    margin-block: 16px;
+}
+
+.date-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.date-field input {
+    width: 200px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #cfd5bd;
+    border-radius: 8px;
+    background: #ffffff;
+    color: inherit;
+    font: inherit;
+
+    &:focus {
+        outline: none;
+        border-color: #819653;
+        box-shadow: 0 0 0 2px rgba(129, 150, 83, 0.12);
+    }
+}
+
+/* הודעת שגיאה */
+.waiting-validation-error {
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  margin: 10px 0 0;
+  text-align: right;
+}
+
+/* כפתורי פעולות */
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.main-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.main-actions button {
+    flex: 1 1 145px;
+    padding-inline: 10px;
+    font-size: 13px;
+}
+
+.actions button {
+    padding: 10px 16px;
+    border-radius: 20px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.primary {
+    background: #819653;
+    color: #ffffff;
+    border: 1px solid transparent;
+
+    &:hover {
+        background: #758949;
+    }
+}
+
+.secondary {
+    background: #ffffff;
+    color: var(--olive-800, #3d4f43);
+    border: 1px solid #cfd5bd;
+
+    &:hover {
+        background: #f1f3e8;
+    }
+}
+
+.cancel {
+    background: transparent;
+    color: var(--olive-800, #3d4f43);
+    border: 1px solid transparent;
+
+    &:hover {
+        background: #f1f3e8;
+    }
+}
+.primary:disabled {
+    background: #c4caa5;
+    color: #ffffff;
+    cursor: not-allowed;
+}
+
+.actions .cancel {
+    padding: 6px 24px;
+}

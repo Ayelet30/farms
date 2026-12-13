@@ -8,6 +8,10 @@ export type BuildParentOfferEmailArgs = {
     endTime: string;
     expiresAt: string;
     timezone: string;
+    warnings?: {
+        date: string;
+        reason: string;
+    }[];
 };
 
 export function buildParentOfferEmail(
@@ -54,14 +58,49 @@ export function buildParentOfferEmail(
                 border-bottom:1px solid #d5dcc1;
                 color:#30402b;
                 ">
-                ${
-                    label === 'שעות השיעור'
-                    ? `<span dir="ltr">${esc(value)}</span>`
-                    : esc(value)
-                }
+                ${label === 'שעות השיעור'
+            ? `<span dir="ltr">${esc(value)}</span>`
+            : esc(value)
+        }
             </td>
         </tr>
     `).join('');
+
+    const warnings = args.warnings ?? [];
+
+    const warningTitle =
+        'מידע חשוב בנוגע למועדי השיעורים';
+
+    const warningFooter =
+        'ניתן לברר את הפרטים מול מזכירות החווה. ' +
+        'מועדי השיעורים הסופיים ייקבעו בעת השיבוץ.';
+
+    const warningLines = warnings.map(warning =>
+        `ייתכן שלא יתקיים שיעור בתאריך ${formatDate(warning.date)
+        } עקב ${warning.reason}.`
+    );
+
+    const warningsHtml = warnings.length
+        ? `
+        <div style="
+            margin:16px 0;
+            padding:14px;
+            background:#fff9e8;
+            border:1px solid #e4d5a4;
+            border-radius:10px;
+            color:#8a7339;
+            font-size:14px;
+        ">
+            <strong>${esc(warningTitle)}</strong>
+
+            ${warningLines.map(line =>
+            `<p>${esc(line)}</p>`
+        ).join('')}
+
+            <p>${esc(warningFooter)}</p>
+        </div>
+    `
+        : '';
 
     const html = `
         <div dir="rtl" style="
@@ -109,6 +148,8 @@ export function buildParentOfferEmail(
                     ">
                     ${rowsHtml}
                 </table>
+
+                ${warningsHtml}
 
                 <p>
                     לצפייה בהצעה ולאישור או לדחייה,
@@ -170,6 +211,14 @@ export function buildParentOfferEmail(
             `${label}: ${value}`
         ),
         '',
+        ...(warnings.length
+            ? [
+                warningTitle,
+                ...warningLines,
+                warningFooter,
+                ''
+            ]
+            : []),
         'לצפייה בהצעה ולאישור או לדחייה:',
         'https://smart-farm.org',
         '',

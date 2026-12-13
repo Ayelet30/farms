@@ -17,6 +17,10 @@ export interface ParentLessonOffer {
   expires_at: string;
   status: 'pending';
   sent_at: string;
+  parent_warnings: {
+    date: string;
+    reason: string;
+}[];
 }
 
 export type ParentOfferResponse = 'accepted' | 'declined';
@@ -46,7 +50,8 @@ export class ParentOffersService {
         riding_type_id,
         expires_at,
         status,
-        sent_at
+sent_at,
+parent_warnings
       `)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())

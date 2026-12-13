@@ -112,6 +112,17 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
                 return;
             }
 
+            const preparedCandidate =
+                await this.matchingService.prepareManualParentOffer(
+                    candidate
+                );
+
+            if (!preparedCandidate || this.destroyed) {
+                return;
+            }
+
+            candidate = preparedCandidate;
+
             const replace = offer?.status === 'pending';
             const confirmed = await this.ui.confirm({
                 title: replace ? 'החלפת הצעה להורה' : 'יצירת הצעה להורה',
@@ -155,8 +166,12 @@ export class RequestMatchingDialogComponent implements OnInit, OnDestroy {
             }
         } catch (error: unknown) {
             await this.ui.alert(
-                error instanceof Error ? error.message : 'לא ניתן ליצור את ההצעה.',
-                'שגיאה ביצירת הצעה'
+                typeof error === 'object' &&
+                    error !== null &&
+                    'message' in error &&
+                    typeof error.message === 'string'
+                    ? error.message
+                    : 'לא ניתן ליצור את ההצעה.'
             );
         } finally {
             this.creatingOffer.set(false);

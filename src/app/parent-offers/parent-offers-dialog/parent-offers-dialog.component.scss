@@ -230,7 +230,6 @@
 /* התאמה למסכים קטנים */
 
 @media (max-width: 520px) {
-
   .offers-header,
   .offers-content,
   .offers-footer {
@@ -243,5 +242,32 @@
 
   .offers-header h2 {
     font-size: 18px;
+  }
+}
+
+.offer-schedule-warnings {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #e4d5a4;
+  border-radius: 10px;
+  background: #fff9e8;
+  color: #8a7339;
+  font-size: 0.85rem;
+  line-height: 1.6;
+
+  .offer-warning-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  .offer-warning-icon {
+    flex-shrink: 0;
+  }
+
+  p {
+    margin: 4px 0;
   }
 }
