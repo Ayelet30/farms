@@ -3109,6 +3109,44 @@ scheduled_deletion_at,deletion_note
     }
   }
 
+  downloadingSeriesReferral = false;
+
+  legacySeriesReferralUrl(series: SeriesDocRow): string | null {
+    const url = series.paymentDocsUrl;
+    return url && !series.paymentDocsHistory.some(doc => doc.url === url) ? url : null;
+  }
+
+  async downloadSeriesReferral(url: string, name: string): Promise<void> {
+    if (this.downloadingSeriesReferral) return;
+    this.downloadingSeriesReferral = true;
+
+    try {
+      const documentUrl = new URL(url, window.location.href);
+      if (!['https:', 'http:'].includes(documentUrl.protocol)) {
+        throw new Error('Invalid referral URL');
+      }
+
+      const response = await fetch(documentUrl);
+      if (!response.ok) throw new Error('Referral download failed');
+
+      const file = await response.blob();
+      if (!file.size || /^(text\/html|application\/xhtml\+xml)\b/i.test(file.type)) {
+        throw new Error('Invalid referral response');
+      }
+
+      const extension = documentUrl.pathname.match(/\.(pdf|png|jpe?g|webp)$/i)?.[0] ?? '';
+      const filename = /\.[^./\\]+$/.test(name) ? name : name + extension;
+      saveAs(file, filename);
+    } catch {
+      await this.ui.alert(
+        'לא ניתן להוריד את ההפניה כרגע. אם המסמך בבדיקת נטפרי, נסי שוב לאחר סיום הבדיקה.',
+        'הורדת הפניה'
+      );
+    } finally {
+      this.downloadingSeriesReferral = false;
+    }
+  }
+
   openSeriesDoc(url: string | null | undefined) {
     if (!url) {
       this.ui.alert('אין מסמך להצגה עבור סדרה זו.', 'הפניות');

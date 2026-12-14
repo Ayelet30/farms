@@ -234,6 +234,16 @@ async function identify(db: any, item: any) {
 
   let claimId = rows[0].claim_id;
 
+  if (claimId) {
+    const current = check(await db.from('lesson_claims')
+      .select('reporting_revision,clalit_claim_number').eq('id', claimId).single());
+    if (current.reporting_revision &&
+        current.reporting_revision !== lesson.reporting_revision &&
+        current.clalit_claim_number !== item.claimNumber) {
+      fail('מספר התביעה שייך לדיווח שקדם לתיקון ידני. נדרשת בדיקה.');
+    }
+  }
+
   // באוטומציה הישנה ייתכן שנשמר רק checkpoint,
   // ללא רשומה בטבלת lesson_claims.
   if (!claimId) {

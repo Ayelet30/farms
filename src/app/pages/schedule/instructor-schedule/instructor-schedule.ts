@@ -1155,7 +1155,30 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
   private setScheduleItems(): void {
 
     // 🔑 שיעורים תקינים (לא חופפים לחופשת חווה)
-    const validLessons = this.lessons.filter((l: any) => {
+ 
+    const lessonsForDisplay = this.lessons.map(lesson => {
+  const isMoved =
+    lesson['is_single_occurrence_move'] === true ||
+    String(lesson['occurrence_change_type'] ?? '').trim().toUpperCase() === 'MOVE';
+
+  if (!isMoved) return lesson;
+
+  const occurDate = String(lesson['occur_date'] ?? '').slice(0, 10);
+  const startTime = String(lesson['new_start_time'] ?? '').trim();
+  const endTime = String(lesson['new_end_time'] ?? '').trim();
+
+  if (!occurDate || !startTime || !endTime) return lesson;
+
+  return {
+    ...lesson,
+    start_time: startTime,
+    end_time: endTime,
+    start_datetime: this.ensureLocalIso(startTime, occurDate),
+    end_datetime: this.ensureLocalIso(endTime, occurDate),
+  };
+});
+
+const validLessons = lessonsForDisplay.filter((l: any) => {
       const baseDate = String(l.occur_date).slice(0, 10);
 
       const startISO = l.start_datetime
@@ -1182,7 +1205,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     // תצוגה חודשית – סיכום יומי
     if (this.currentView === 'dayGridMonth') {
       const grouped: Record<string, Lesson[]> = {};
-      for (const l of this.lessons) {
+     for (const l of lessonsForDisplay) {
         const day = (l as any).occur_date?.slice(0, 10);
         if (!day) continue;
 

@@ -604,6 +604,28 @@ if (maintenanceResult !== null) {
           }
           const { data: pdf, error: pdfError } = await tenantSupabase.storage
             .from(invoice.bucket).download(invoice.path);
+
+            const { data: invoiceRow, error: invoiceRowError } = await tenantSupabase
+  .from('payment_invoices')
+  .select('document_number')
+  .eq('child_id', lesson.child_id)
+  .eq('invoice_storage_bucket', invoice.bucket)
+  .eq('invoice_storage_path', invoice.path)
+  .eq('status', 'ready')
+  .maybeSingle();
+
+if (invoiceRowError) throw invoiceRowError;
+
+const invoiceNumber = invoiceRow?.document_number?.trim() ?? '';
+
+if (!/^[0-9]{1,14}$/.test(invoiceNumber)) {
+  res.status(400).json({
+    ok: false,
+    message: 'לא נמצא מספר חשבונית תקין עבור קובץ החשבונית של השיעור',
+  });
+  return;
+}
+
           if (pdfError || !pdf || pdf.size > 5_000_000 || pdf.size === 0) {
             res.status(400).json({ ok: false, message: 'Invoice PDF unavailable or too large' });
             return;
@@ -614,10 +636,12 @@ if (maintenanceResult !== null) {
             return;
           }
           res.status(200).json({
-            ok: true, mimeType: 'application/pdf',
-            filename: `invoice-${lesson.child_id}-${invoice.report_month}.pdf`,
-            dataBase64: bytes.toString('base64'),
-          });
+  ok: true,
+  mimeType: 'application/pdf',
+  filename: `invoice-${lesson.child_id}-${invoice.report_month}.pdf`,
+  dataBase64: bytes.toString('base64'),
+  invoiceNumber,
+});
           return;
         }
 
