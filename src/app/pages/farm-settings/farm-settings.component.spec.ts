@@ -81,7 +81,7 @@ function createSupabaseMock() {
   return { supabase, q };
 }
 
-describe('FarmSettingsComponent - Structured Notes', () => {
+describe('FarmSettingsComponent', () => {
   let ui: jasmine.SpyObj<UiDialogService>;
   let supa: ReturnType<typeof createSupabaseMock>;
 
@@ -104,6 +104,71 @@ describe('FarmSettingsComponent - Structured Notes', () => {
     resetDbForTests();
   });
 
+
+  it('filters topics by related words and supports an empty result', () => {
+    const cmp = TestBed.createComponent(FarmSettingsComponent).componentInstance;
+    cmp.search.set(' שעות משרד ');
+    expect(cmp.visibleGroups().flatMap(group => group.items.map(item => item.id))).toEqual(['hours']);
+    cmp.search.set('xyz');
+    expect(cmp.visibleGroups()).toEqual([]);
+    cmp.search.set('');
+    expect(cmp.visibleGroups().flatMap(group => group.items).length).toBe(13);
+  });
+
+  it('shows one topic at a time and preserves edits and validation across topics', async () => {
+    spyOn(FarmSettingsComponent.prototype, 'ngOnInit').and.resolveTo();
+    const fixture = TestBed.createComponent(FarmSettingsComponent);
+    const cmp = fixture.componentInstance;
+    const host: HTMLElement = fixture.nativeElement;
+    await cmp.loadSettings();
+    cmp.workingHours.set([{
+      day_of_week: 1, is_open: true, farm_start: '08:00', farm_end: '18:00',
+      is_offical_open: false, office_start: null, office_end: null,
+    }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const topicButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('.topic-group button'));
+    expect(topicButtons.length).toBe(13);
+    for (const width of [375, 1280]) {
+      host.style.width = width + 'px';
+      for (const button of topicButtons) {
+        button.click();
+        fixture.detectChanges();
+        const visible = host.querySelectorAll<HTMLElement>('.settings-card:not([hidden])');
+        expect(visible.length).toBe(1);
+        expect(visible[0].scrollWidth).withContext(cmp.activeTopic().id + ' at ' + width)
+          .toBeLessThanOrEqual(visible[0].clientWidth + 1);
+      }
+    }
+    const open = (title: string) => {
+      topicButtons.find(button => button.textContent?.includes(title))!.click();
+      fixture.detectChanges();
+    };
+    open('הגדרות שיעורים');
+    const price = host.querySelector<HTMLInputElement>('[name="default_lesson_price"]')!;
+    price.value = '-1';
+    price.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    open('חיובים והנחות');
+    expect(cmp.dirtyTopics().has('lessons')).toBeTrue();
+    expect(cmp.invalidTopic()?.id).toBe('lessons');
+    host.querySelector<HTMLButtonElement>('.sticky-actions .danger')!.click();
+    fixture.detectChanges();
+    expect(cmp.activeTopic().id).toBe('lessons');
+    expect(price.value).toBe('-1');
+  });
+
+  it('saves general settings without modifying special charges or clearing hour edits', async () => {
+    const cmp = TestBed.createComponent(FarmSettingsComponent).componentInstance;
+    await cmp.loadSettings();
+    cmp.dirtyTopics.set(new Set(['lessons', 'hours']));
+    cmp.specialCharges.set([{ ...cmp.newSpecialCharge(), id: 'example', item: 'ציוד', amount: 30 }]);
+    const updateCharge = spyOn(cmp, 'updateSpecialCharge');
+    await cmp.saveSettings();
+    expect(supa.q.upsert).toHaveBeenCalledTimes(1);
+    expect(updateCharge).not.toHaveBeenCalled();
+    expect([...cmp.dirtyTopics()]).toEqual(['hours']);
+  });
 
   it('loadListNotes: טוען הערות מהטבלה list_notes', async () => {
     // מסדרים שהשאילתה תחזיר רשימה

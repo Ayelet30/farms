@@ -253,6 +253,41 @@ type SettingsErrors = {
 
 };
 
+const settingsGroups = [
+  {
+    label: 'פעילות החווה',
+    items: [
+      { id: 'hours', title: 'שעות פעילות', icon: 'schedule', keywords: 'ימי עבודה חווה משרד פתיחה סגירה שבת' },
+      { id: 'days', title: 'ימים מיוחדים', icon: 'event', keywords: 'חגים חופשות יום חופש השבתה' },
+      { id: 'lessons', title: 'הגדרות שיעורים', icon: 'school', keywords: 'מחיר שיעור סדרה משך אורך קבוצות גודל זמינות זימון הורים הזמנה קביעה' },
+      { id: 'cancellations', title: 'ביטולים והשלמות', icon: 'event_busy', keywords: 'ביטול השלמה נוכחות איחור חיוב הורה מדריך' },
+      { id: 'riding', title: 'סוגי רכיבה', icon: 'category', keywords: 'שיעורים משתתפים מחיר משך' },
+      { id: 'services', title: 'שירותים לרוכבים עצמאיים', icon: 'pets', keywords: 'פנסיון חיסונים פרזול טיפולים' },
+    ],
+  },
+  {
+    label: 'כספים',
+    items: [
+      { id: 'billing', title: 'חיובים והנחות', icon: 'receipt_long', keywords: 'יום חיוב חודשי תשלום קנס קנסות פיגור ריבית' },
+      { id: 'charges', title: 'חיובים מיוחדים', icon: 'add_circle_outline', keywords: 'הרשמה ביטוח ציוד קסדה תאריך תדירות' },
+      { id: 'plans', title: 'מסלולי תשלום', icon: 'credit_card', keywords: 'מסלול סבסוד מסמכים היסטוריית מחיר' },
+      { id: 'funding', title: 'גורמי מימון', icon: 'account_balance', keywords: 'קופת חולים סבסוד' },
+    ],
+  },
+  {
+    label: 'תקשורת',
+    items: [
+      { id: 'reminders', title: 'תזכורות לשיעורים', icon: 'alarm', keywords: 'תזכורת שיעור שעות שקט התראות ערוץ דוא״ל מייל SMS וואטסאפ' },
+      { id: 'notifications', title: 'התראות מערכת', icon: 'notifications_none', keywords: 'הודעות הורים אישור הגעה ביטול השלמה חופשה' },
+      { id: 'notes', title: 'הערות מובנות', icon: 'notes', keywords: 'טקסטים הודעות קבועות' },
+    ],
+  },
+] as const;
+
+type SettingsTopic = typeof settingsGroups[number]['items'][number];
+type TopicId = SettingsTopic['id'];
+const topics = settingsGroups.flatMap<SettingsTopic>(group => group.items);
+
 @Component({
   selector: 'app-farm-settings',
   standalone: true,
@@ -261,6 +296,59 @@ type SettingsErrors = {
   styleUrls: ['./farm-settings.component.scss'],
 })
 export class FarmSettingsComponent implements OnInit {
+  readonly activeTopic = signal<SettingsTopic>(settingsGroups[0].items[0]);
+  readonly menuOpen = signal(false);
+  readonly search = signal('');
+  readonly visibleGroups = computed(() => {
+    const terms = this.search().trim().toLowerCase().split(/\s+/);
+    return settingsGroups.map(group => ({
+      label: group.label,
+      items: group.items.filter(item => {
+        const text = [group.label, item.title, item.keywords].join(' ').toLowerCase();
+        return terms.every(term => text.includes(term));
+      }),
+    })).filter(group => group.items.length);
+  });
+
+  // These topics share one farm_settings record. Hours and list items save independently.
+  readonly generalTopics: TopicId[] = ['lessons', 'cancellations', 'billing', 'reminders', 'notifications'];
+  readonly dirtyTopics = signal(new Set<TopicId>());
+  readonly changedSettings = computed(() => topics
+    .filter(item => this.generalTopics.includes(item.id) && this.dirtyTopics().has(item.id))
+    .map(item => item.title).join(', '));
+
+  selectTopic(topic: SettingsTopic, panel: HTMLElement): void {
+    this.activeTopic.set(topic);
+    this.menuOpen.set(false);
+    this.search.set('');
+    panel.focus({ preventScroll: true });
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+  }
+
+  markChanged(): void {
+    const id = this.activeTopic().id;
+    if (id !== 'hours' && !this.generalTopics.includes(id)) return;
+    this.dirtyTopics.update(previous => new Set(previous).add(id));
+    const current = this.settings();
+    if (current && id !== 'hours') this.validateSettingsFields(current);
+  }
+
+  private markSaved(topics: TopicId[]): void {
+    this.dirtyTopics.update(previous => new Set([...previous].filter(id => !topics.includes(id))));
+  }
+
+  readonly invalidTopic = computed(() => {
+    const field = Object.keys(this.settingsErrors())[0];
+    let id: TopicId;
+    if (this.workingHoursError()) id = 'hours';
+    else if (!field) return null;
+    else if (field === 'reminder_hours_before') id = 'reminders';
+    else if (field === 'notify_before_farm_closure_hours') id = 'notifications';
+    else if (/makeup|cancel/.test(field)) id = 'cancellations';
+    else id = 'lessons';
+    return topics.find(topic => topic.id === id);
+  });
+
   private readonly SETTINGS_SINGLETON_ID = '00000000-0000-0000-0000-000000000001';
   readonly specialChargeFrequencyOptions = [
     { value: 1, label: 'פעם בשנה' },
@@ -287,11 +375,9 @@ export class FarmSettingsComponent implements OnInit {
     mode?: string;
   }>({});
   newListNoteText = signal<string>('');
-  listNotesExpanded = signal(true);
   // ====== Rider Service Types ======
   riderServiceTypes = signal<RiderServiceType[]>([]);
   serviceCategories = signal<DbOption[]>([]);
-  riderServiceTypesExpanded = signal(true);
   showNewRiderServiceTypeForm = signal(false);
   editingRiderServiceTypeId = signal<UUID | null>(null);
 
@@ -382,7 +468,6 @@ export class FarmSettingsComponent implements OnInit {
 
   newRidingTypeIsActive = signal(true);
 
-  ridingTypesExpanded = signal(true);
 
   // שבת: ו׳ מ-16:00 ועד מוצ"ש 19:00
   private readonly SHABBAT_START = '16:00';
@@ -399,17 +484,6 @@ export class FarmSettingsComponent implements OnInit {
   }
 
 
-  toggleListNotesExpanded(): void {
-    const next = !this.listNotesExpanded();
-    this.listNotesExpanded.set(next);
-
-    if (!next) {
-      this.showNewListNoteForm.set(false);
-      this.editingListNoteId.set(null);
-      this.newListNoteText.set('');
-    }
-  }
-
   loading = signal(false);
   saving = signal(false);
   error = signal<string | null>(null);
@@ -419,8 +493,6 @@ export class FarmSettingsComponent implements OnInit {
   settingsErrors = signal<SettingsErrors>({});
 
 
-  // Accordion hours
-  workingHoursExpanded = signal(true);
   workingHoursError = signal<string | null>(null);
 
   // ====== Funding & Plans ======
@@ -536,10 +608,7 @@ export class FarmSettingsComponent implements OnInit {
     el?.blur();
   }
 
-  toggleWorkingHoursExpanded(): void {
-    this.clearFlash();
-    this.workingHoursExpanded.set(!this.workingHoursExpanded());
-  }
+  readonly dayNames = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
   trackByDay = (_: number, r: FarmWorkingHours) => r.day_of_week;
 
@@ -1023,11 +1092,11 @@ export class FarmSettingsComponent implements OnInit {
         return;
       }
 
-      this.flashSuccess('שעות לפי יום נשמרו בהצלחה.');
-      await this.ui.alert('שעות לפי יום נשמרו בהצלחה.', 'הצלחה');
+      this.markSaved(['hours']);
+      this.flashSuccess('שעות הפעילות נשמרו בהצלחה.');
 
       await this.loadWorkingHours();
-      this.onWorkingHoursChanged();
+      this.workingHoursError.set(this.validateAllWorkingHours());
 
       const s = this.settings();
       if (s) {
@@ -1435,7 +1504,7 @@ export class FarmSettingsComponent implements OnInit {
   // =============================
   // Farm Settings
   // =============================
-  private async loadSettings(): Promise<void> {
+  async loadSettings(): Promise<void> {
     const { data, error } = await this.supabase
       .from('farm_settings')
       .select('*')
@@ -1707,6 +1776,7 @@ export class FarmSettingsComponent implements OnInit {
 
 
   async saveSettings(): Promise<void> {
+    if (this.saving() || this.loading()) return;
 
     this.clearFlash();
     // ⛔ חסימה אם יש שגיאה בשעות פעילות לפי יום
@@ -1718,7 +1788,6 @@ export class FarmSettingsComponent implements OnInit {
     }
 
     this.settingsErrors.set({});
-    this.saving.set(false);
     const current = this.settings();
     if (!current) return;
     this.validateSettingsFields(current);
@@ -1786,17 +1855,8 @@ export class FarmSettingsComponent implements OnInit {
     };
 
     this.settings.set(s);
-    // 🔥 שמירת חיובים מיוחדים
-    try {
-      await this.saveSpecialCharges();
-    } catch (e) {
-      this.saving.set(false);
-      return; // אם יש שגיאה - לא ממשיכים להצלחה
-    }
+    this.markSaved(this.generalTopics);
     this.flashSuccess('ההגדרות נשמרו בהצלחה.');
-    await this.ui.alert('ההגדרות נשמרו בהצלחה.', 'הצלחה');
-
-
     this.saving.set(false);
   }
 
@@ -1974,11 +2034,6 @@ export class FarmSettingsComponent implements OnInit {
   // =============================
   // Riding Types
   // =============================
-
-  hasSettingsErrors = computed(() =>
-    Object.values(this.settingsErrors()).some(v => !!v)
-  );
-
 
   private async loadRidingTypes(): Promise<void> {
 
@@ -2523,25 +2578,6 @@ export class FarmSettingsComponent implements OnInit {
     }
   }
 
-  paymentPlansExpanded = signal(true);
-  fundingSourcesExpanded = signal(true);
-
-  togglePaymentPlansExpanded() {
-    this.clearFlash();
-    this.paymentPlansExpanded.update(v => !v);
-
-    if (!this.paymentPlansExpanded()) {
-      this.showNewPlanForm.set(false);
-    }
-
-    setTimeout(() => this.clearFocus());
-  }
-
-
-  toggleFundingSourcesExpanded() {
-    this.fundingSourcesExpanded.update(v => !v);
-    if (!this.fundingSourcesExpanded()) this.showNewFundingForm.set(false);
-  }
   async loadSpecialCharges(): Promise<void> {
     const { data, error } = await this.supabase
       .from('special_charges')
@@ -2963,36 +2999,6 @@ export class FarmSettingsComponent implements OnInit {
     this.selectExistingChargeTimesPerYear(c, value);
   }
 
-  async saveSpecialCharges(): Promise<void> {
-    const newCharge = this.newSpecialCharge();
-    if (this.showNewSpecialChargeForm() && !this.isNewSpecialChargeEmpty()) {
-      const err = this.validateSpecialCharge(this.newSpecialCharge());
-      if (err) {
-        await this.ui.alert(err, 'שגיאה');
-        throw new Error(err);
-      }
-
-      await this.createSpecialCharge();
-    }
-
-    for (const c of this.specialCharges()) {
-      const err = this.validateSpecialCharge(c);
-      if (err) {
-        await this.ui.alert(err, 'שגיאה');
-        throw new Error(err);
-      }
-
-      await this.updateSpecialCharge(c);
-    }
-  }
-  private isNewSpecialChargeEmpty(): boolean {
-    const c = this.newSpecialCharge();
-
-    return !c.item?.trim()
-      && c.amount == null
-      && !c.notes?.trim()
-      && !c.warning_note?.trim();
-  }
   startEditSpecialCharge(c: SpecialCharge): void {
     this.editingSpecialChargeId.set(c.id ?? null);
     this.specialChargeBeforeEdit.set({ ...c });

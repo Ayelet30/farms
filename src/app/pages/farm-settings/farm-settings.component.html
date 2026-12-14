@@ -1,129 +1,147 @@
 <!-- src/app/pages/farm-settings/farm-settings.component.html -->
 <div class="farm-settings-page" dir="rtl">
-  <!-- Flash -->
-  <div class="top-flash success" *ngIf="success()">{{ success() }}</div>
-  <div class="top-flash error" *ngIf="error()">{{ error() }}</div>
-
-  <!-- Hero -->
-  <section class="page-hero">
-    <div class="hero-main">
-      <div class="hero-kicker">ניהול חווה</div>
-      <h1>הגדרות חווה</h1>
-      <p class="hero-sub">
-        התאמת שעות פעילות, תשלומים, תזכורות, ימי חופש, מסלולי תשלום וערכי ברירת מחדל של המערכת.
-      </p>
+  <header class="settings-header">
+    <div class="header-icon"><mat-icon>tune</mat-icon></div>
+    <div>
+      <h1>הגדרות החווה</h1>
+      <p>שעות פעילות, שיעורים, תשלומים והודעות להורים</p>
     </div>
+    <svg class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
+      <circle cx="83" cy="29" r="20" fill="#ebc580"/>
+      <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" fill="#dae4cf"/>
+      <path d="M0 71Q140 32 260 80H0Z" fill="#bbcfae"/>
+      <g stroke="#52705a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M131 58V34L150 19L169 34V58Z" fill="#fffaf0"/>
+        <path d="M169 34H210V57H169Z" fill="#ecdfbd"/>
+        <path d="M150 19H191L213 35H169Z" fill="#87a188"/>
+        <path d="M126 38L150 18L173 38M143 58V41H157V58M143 41L157 56M157 41L143 56"/>
+        <path d="M180 43H186V49H180ZM194 43H200V49H194Z" fill="#fffaf0"/>
+        <path d="M33 53C12 55 32 8 37 8S62 55 41 53M224 53C211 53 224 22 228 22S246 53 232 53" fill="#87a188"/>
+        <path d="M37 35V64M228 41V63M58 50L112 56M58 57L112 63M62 46V62M85 49V65M108 51V68"/>
+        <path d="M2 79Q140 36 295 79" fill="#ecf1e5"/>
+        <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" stroke="#b4c9a9"/>
+      </g>
+    </svg>
+  </header>
 
-    <div class="hero-side">
-      <div class="hero-status">
-        <span class="status-pill" *ngIf="loading()">טוען נתונים…</span>
-        <span class="status-pill warn" *ngIf="saving()">שומר…</span>
-        <span class="status-pill success" *ngIf="success()">{{ success() }}</span>
+  <div class="top-flash success" role="status" *ngIf="success()">{{ success() }}</div>
+  <div class="top-flash error" role="alert" *ngIf="error()">{{ error() }}</div>
+  <div *ngIf="loading()" class="loading" role="status">טעינת הגדרות החווה…</div>
+
+  <div class="farm-settings-shell" [hidden]="loading()">
+    <nav class="topic-nav" aria-label="נושאי הגדרות" (keydown.escape)="menuOpen.set(false); search.set('')">
+      <button type="button" class="topic-picker" (click)="menuOpen.set(!menuOpen())"
+        [attr.aria-expanded]="menuOpen()" aria-controls="settings-topics">
+        <mat-icon>{{ activeTopic().icon }}</mat-icon>
+        {{ activeTopic().title }}
+        <mat-icon>{{ menuOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
+      <div id="settings-topics" [class.open]="menuOpen()">
+        <div class="topic-search">
+          <mat-icon>search</mat-icon>
+          <input type="search" aria-label="חיפוש בהגדרות" placeholder="חיפוש בהגדרות"
+            [value]="search()" (input)="search.set($any($event.target).value)"
+            (keydown.enter)="visibleGroups().length && selectTopic(visibleGroups()[0].items[0], panel)" />
+        </div>
+        @for (group of visibleGroups(); track group.label) {
+          <div class="topic-group">
+            <h2>{{ group.label }}</h2>
+            @for (topic of group.items; track topic.id) {
+              <button type="button" (click)="selectTopic(topic, panel)"
+                [attr.aria-current]="activeTopic().id === topic.id ? 'page' : null">
+                <mat-icon>{{ topic.icon }}</mat-icon>
+                {{ topic.title }}
+                <span *ngIf="dirtyTopics().has(topic.id)" class="dirty-dot" role="img"
+                  aria-label="שינויים שלא נשמרו" title="שינויים שלא נשמרו"></span>
+              </button>
+            }
+          </div>
+        } @empty {
+          <p role="status">לא נמצאו הגדרות מתאימות</p>
+          <button type="button" class="btn btn-ghost" (click)="search.set('')">ניקוי החיפוש</button>
+        }
       </div>
-    </div>
-  </section>
+    </nav>
 
-  <!-- Main content -->
-  <div class="farm-settings-shell">
-    <!-- SETTINGS FORM -->
-    <form *ngIf="settings() as s" class="settings-stack" (ngSubmit)="saveSettings()" autocomplete="off">
+    <div #panel class="settings-panel" tabindex="-1" role="region" [attr.aria-label]="activeTopic().title">
+      <div *ngIf="!settings() && !['plans', 'funding', 'notes'].includes(activeTopic().id)" class="empty-state">
+        לא ניתן להציג את ההגדרות כרגע.
+        <button type="button" class="btn btn-ghost" (click)="loadSettings()">ניסיון חוזר</button>
+      </div>
+    <form *ngIf="settings() as s" class="settings-stack" autocomplete="off"
+      (input)="markChanged()" (change)="markChanged()"
+      (ngSubmit)="generalTopics.includes(activeTopic().id) && !invalidTopic() && saveSettings()">
       <!-- שעות פעילות לפי יום -->
-      <section class="settings-card">
-        <div class="section-head section-head-split">
-          <button type="button" class="section-title-btn" (click)="toggleWorkingHoursExpanded()"
-            [attr.aria-expanded]="workingHoursExpanded()">
-            <span class="chev" [class.open]="workingHoursExpanded()">⌄</span>
-            <div class="section-title-wrap">
-              <h2>שעות פעילות לפי יום</h2>
-              <span class="section-subtitle">הגדרת שעות החווה והמשרד לכל יום בנפרד</span>
-            </div>
-          </button>
-
-          <div class="section-head-actions">
-            <div class="mini-stat">
-              <span class="mini-stat-label">אזור זמן</span>
-              <span class="mini-stat-value">{{ s.timezone || 'Asia/Jerusalem' }}</span>
-            </div>
-
-            <button type="button" class="btn btn-primary" (click)="saveWorkingHours()"
-              [disabled]="saving() || loading() || !!workingHoursError() || !canSaveWorkingHours()">
-              שמירת שעות לפי יום
-            </button>
+      <section class="settings-card" [hidden]="activeTopic().id !== 'hours'">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <h2>שעות פעילות שבועיות</h2>
+            <span class="section-subtitle">אפשר להגדיר שעות פתיחה שונות לחווה ולמשרד בכל יום.</span>
           </div>
+          <span class="timezone"><mat-icon>public</mat-icon>{{ s.timezone || 'Asia/Jerusalem' }}</span>
         </div>
-
-        <div class="section-note">
-          כאן מגדירים בפועל מתי החווה פתוחה ומתי המשרד פתוח. השמירה של החלק הזה נפרדת.
+        <div class="alert-inline alert-error" role="alert" *ngIf="!canSaveWorkingHours() && workingHours().length">
+          {{ workingHoursError() || (!hasAnyFarmOpenDay() ? 'יש לפתוח את החווה לפחות יום אחד בשבוע.' : 'יש לפתוח את המשרד לפחות יום אחד בשבוע.') }}
         </div>
-
-        <div class="alert-inline alert-error" *ngIf="workingHoursError()">
-          {{ workingHoursError() }}
-        </div>
-
-        <ng-container *ngIf="workingHoursExpanded()">
-          <div class="hours-board" *ngIf="workingHours().length; else noWorkingHours">
-            <div class="hours-head">
-              <div>יום</div>
-              <div>חווה פתוחה</div>
-              <div>שעות חווה</div>
-              <div>משרד פתוח</div>
-              <div>שעות משרד</div>
-            </div>
-
-            <div class="hours-row" *ngFor="let r of workingHours(); trackBy: trackByDay">
-              <div class="hours-day">
-                <span class="day-badge">{{ getHebDayLabel(r.day_of_week) }}</span>
-              </div>
-
-              <div class="hours-switch-cell">
-                <label class="switch">
-                  <input type="checkbox" class="wh-check" [(ngModel)]="r.is_open" name="whOpen{{ r.day_of_week }}"
-                    (ngModelChange)="onFarmOpenToggle(r); onWorkingHoursChanged()" />
-                  <span class="switch-ui"></span>
-                </label>
-              </div>
-
-              <div class="hours-time-range">
-                <input type="time" class="time-pill" [(ngModel)]="r.farm_start" name="whFarmStart{{ r.day_of_week }}"
-                  [disabled]="!r.is_open" (ngModelChange)="onWorkingHoursTimeChanged()" />
-                <span class="sep">—</span>
-                <input type="time" class="time-pill" [(ngModel)]="r.farm_end" name="whFarmEnd{{ r.day_of_week }}"
-                  [disabled]="!r.is_open" (ngModelChange)="onWorkingHoursTimeChanged()" />
-              </div>
-
-              <div class="hours-switch-cell">
-                <label class="switch">
-                  <input type="checkbox" class="wh-check" [(ngModel)]="r.is_offical_open"
-                    name="whOfficeOpen{{ r.day_of_week }}"
-                    (ngModelChange)="onOfficeOpenToggle(r); onWorkingHoursChanged()" />
-                  <span class="switch-ui"></span>
-                </label>
-              </div>
-
-              <div class="hours-time-range">
-                <input type="time" class="time-pill" [(ngModel)]="r.office_start"
-                  name="whOfficeStart{{ r.day_of_week }}" [disabled]="!r.is_offical_open"
+        <div class="hours-board" *ngIf="workingHours().length; else noWorkingHours">
+          <div class="hours-head">
+            <span>יום</span>
+            <span><mat-icon>home</mat-icon>שעות החווה</span>
+            <span><mat-icon>business</mat-icon>שעות המשרד</span>
+          </div>
+          <div class="hours-row" *ngFor="let r of workingHours(); trackBy: trackByDay">
+            <strong>{{ dayNames[r.day_of_week] }}</strong>
+            <div class="hours-slot">
+              <label class="switch">
+                <input type="checkbox" [(ngModel)]="r.is_open" name="farmOpen{{ r.day_of_week }}"
+                  [attr.aria-label]="'פתיחת החווה ביום ' + dayNames[r.day_of_week]"
+                  (ngModelChange)="onFarmOpenToggle(r); onWorkingHoursChanged()" />
+                <span class="switch-ui"></span>
+              </label>
+              <span class="slot-title">חווה</span>
+              <div class="hours-time-range" *ngIf="r.is_open; else farmClosed">
+                <input type="time" class="time-pill" [(ngModel)]="r.farm_start" name="farmStart{{ r.day_of_week }}"
+                  [attr.aria-label]="'תחילת פעילות החווה ביום ' + dayNames[r.day_of_week]"
                   (ngModelChange)="onWorkingHoursTimeChanged()" />
-                <span class="sep">—</span>
-                <input type="time" class="time-pill" [(ngModel)]="r.office_end" name="whOfficeEnd{{ r.day_of_week }}"
-                  [disabled]="!r.is_offical_open" (ngModelChange)="onWorkingHoursTimeChanged()" />
+                <span>–</span>
+                <input type="time" class="time-pill" [(ngModel)]="r.farm_end" name="farmEnd{{ r.day_of_week }}"
+                  [attr.aria-label]="'סיום פעילות החווה ביום ' + dayNames[r.day_of_week]"
+                  (ngModelChange)="onWorkingHoursTimeChanged()" />
               </div>
+              <ng-template #farmClosed><span class="closed">סגורה</span></ng-template>
+            </div>
+            <div class="hours-slot">
+              <label class="switch">
+                <input type="checkbox" [(ngModel)]="r.is_offical_open" name="officeOpen{{ r.day_of_week }}"
+                  [attr.aria-label]="'פתיחת המשרד ביום ' + dayNames[r.day_of_week]"
+                  (ngModelChange)="onOfficeOpenToggle(r); onWorkingHoursChanged()" />
+                <span class="switch-ui"></span>
+              </label>
+              <span class="slot-title">משרד</span>
+              <div class="hours-time-range" *ngIf="r.is_offical_open; else officeClosed">
+                <input type="time" class="time-pill" [(ngModel)]="r.office_start" name="officeStart{{ r.day_of_week }}"
+                  [attr.aria-label]="'תחילת פעילות המשרד ביום ' + dayNames[r.day_of_week]"
+                  (ngModelChange)="onWorkingHoursTimeChanged()" />
+                <span>–</span>
+                <input type="time" class="time-pill" [(ngModel)]="r.office_end" name="officeEnd{{ r.day_of_week }}"
+                  [attr.aria-label]="'סיום פעילות המשרד ביום ' + dayNames[r.day_of_week]"
+                  (ngModelChange)="onWorkingHoursTimeChanged()" />
+              </div>
+              <ng-template #officeClosed><span class="closed">סגור</span></ng-template>
             </div>
           </div>
-
-          <ng-template #noWorkingHours>
-            <div class="empty-state">
-              <div class="empty-text">
-                לא נמצאו שעות פעילות לפי יום. ודאי שקיימת טבלה <b>farm_working_hours</b> או הריצי seed.
-              </div>
-              <button type="button" class="btn btn-ghost" (click)="loadWorkingHours()">רענון</button>
-            </div>
-          </ng-template>
-        </ng-container>
+        </div>
+        <ng-template #noWorkingHours>
+          <div class="empty-state">
+            לא נמצאו שעות פעילות.
+            <button type="button" class="btn btn-ghost" (click)="loadWorkingHours()">רענון</button>
+          </div>
+        </ng-template>
+        <p class="hours-hint"><mat-icon>info_outline</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
       </section>
 
       <!-- ימים מיוחדים -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'days'">
         <div class="section-head">
           <div class="section-title-wrap">
             <h2>ימים מיוחדים</h2>
@@ -177,7 +195,7 @@
       </section>
 
       <!-- הגדרות שיעורים -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'lessons'">
         <div class="section-head">
           <div class="section-title-wrap">
             <h2>הגדרות שיעורים</h2>
@@ -188,7 +206,7 @@
         <div class="form-grid cols-3">
           <div class="field-card">
             <div class="field-head row-between">
-              <label class="field-label">מס׳ שיעורים בסדרה (ברירת מחדל)</label>
+              <label class="field-label" for="series-count">מס׳ שיעורים בסדרה (ברירת מחדל)</label>
               <label class="mini-check">
                 <input type="checkbox" [checked]="isUnlimitedDefaultLessonsPerSeries()"
                   (change)="setUnlimitedDefaultLessonsPerSeries($any($event.target).checked)" />
@@ -197,9 +215,8 @@
             </div>
 
             <input class="form-control" type="number" min="1" [(ngModel)]="s.default_lessons_per_series"
-              name="default_lessons_per_series" [disabled]="isUnlimitedDefaultLessonsPerSeries()"
-              [placeholder]="isUnlimitedDefaultLessonsPerSeries() ? 'ללא הגבלה' : ''"
-              (ngModelChange)="validateSettingsFields(s)" />
+              id="series-count" name="default_lessons_per_series" [disabled]="isUnlimitedDefaultLessonsPerSeries()"
+              [placeholder]="isUnlimitedDefaultLessonsPerSeries() ? 'ללא הגבלה' : ''" />
 
             <small class="field-error" *ngIf="settingsErrors().default_lessons_per_series">
               {{ settingsErrors().default_lessons_per_series }}
@@ -209,8 +226,7 @@
           <label class="field-card">
             <span class="field-label">אורך שיעור (דקות)</span>
             <input class="form-control" type="number" min="15" max="540" step="15" inputmode="numeric"
-              [(ngModel)]="s.lesson_duration_minutes" name="lesson_duration_minutes"
-              (ngModelChange)="validateSettingsFields(s)" />
+              [(ngModel)]="s.lesson_duration_minutes" name="lesson_duration_minutes" />
             <small class="field-error" *ngIf="settingsErrors().lesson_duration_minutes">
               {{ settingsErrors().lesson_duration_minutes }}
             </small>
@@ -219,8 +235,7 @@
           <label class="field-card">
             <span class="field-label">מחיר שיעור רגיל (₪)</span>
             <input class="form-control" type="number" min="0" max="1000" step="0.5" inputmode="decimal"
-              [(ngModel)]="s.default_lesson_price" name="default_lesson_price"
-              (ngModelChange)="validateSettingsFields(s)" />
+              [(ngModel)]="s.default_lesson_price" name="default_lesson_price" />
             <small class="field-error" *ngIf="settingsErrors().default_lesson_price">
               {{ settingsErrors().default_lesson_price }}
             </small>
@@ -231,7 +246,7 @@
           <label class="field-card">
             <span class="field-label">מקס׳ רוכבים בשיעור קבוצתי</span>
             <input class="form-control" type="number" min="1" max="10" [(ngModel)]="s.max_group_size"
-              name="max_group_size" (ngModelChange)="validateSettingsFields(s)" />
+              name="max_group_size" />
             <small class="field-error" *ngIf="settingsErrors().max_group_size">
               {{ settingsErrors().max_group_size }}
             </small>
@@ -239,7 +254,7 @@
 
           <div class="field-card">
             <div class="field-head row-between">
-              <label class="field-label">מקס׳ שיעורים בשבוע לילד</label>
+              <label class="field-label" for="weekly-limit">מקס׳ שיעורים בשבוע לילד</label>
               <label class="mini-check">
                 <input type="checkbox" [checked]="isUnlimitedLessonsPerWeek()"
                   (change)="setUnlimitedLessonsPerWeek($any($event.target).checked)" />
@@ -248,7 +263,7 @@
             </div>
 
             <input class="form-control" type="number" min="1" [(ngModel)]="s.max_lessons_per_week_per_child"
-              name="max_lessons_per_week_per_child" [disabled]="isUnlimitedLessonsPerWeek()"
+              id="weekly-limit" name="max_lessons_per_week_per_child" [disabled]="isUnlimitedLessonsPerWeek()"
               [placeholder]="isUnlimitedLessonsPerWeek() ? 'ללא הגבלה' : ''" />
 
             <small class="field-error" *ngIf="settingsErrors().max_lessons_per_week_per_child">
@@ -271,8 +286,7 @@
           <label class="field-card compact-card">
             <span class="field-label">כמה ימים קדימה לחשב לוח זמינות</span>
             <input class="form-control short-input" type="number" min="1" max="365"
-              [(ngModel)]="s.availability_days_ahead" name="availability_days_ahead"
-              (ngModelChange)="validateSettingsFields(s)" />
+              [(ngModel)]="s.availability_days_ahead" name="availability_days_ahead" />
             <small class="field-error" *ngIf="settingsErrors().availability_days_ahead">
               {{ settingsErrors().availability_days_ahead }}
             </small>
@@ -283,7 +297,7 @@
             <span class="field-label">כמה ימים קדימה הורים יכולים לקבוע שיעור</span>
             <input class="form-control short-input" type="number" min="0" max="365"
               [(ngModel)]="s.parent_booking_days_ahead" name="parent_booking_days_ahead"
-              [disabled]="!s.allow_online_booking" (ngModelChange)="validateSettingsFields(s)" />
+              [disabled]="!s.allow_online_booking" />
             <small class="field-error" *ngIf="settingsErrors().parent_booking_days_ahead">
               {{ settingsErrors().parent_booking_days_ahead }}
             </small>
@@ -293,7 +307,7 @@
       </section>
 
       <!-- ביטולים / השלמות / נוכחות -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'cancellations'">
         <div class="section-head">
           <div class="section-title-wrap">
             <h2>ביטולים והשלמות</h2>
@@ -307,13 +321,13 @@
             <label class="field-card">
               <span class="field-label">ימים אחורה למימוש השלמה</span>
               <input class="form-control" type="number" min="0" max="365" [(ngModel)]="s.makeup_allowed_days_back"
-                name="makeup_allowed_days_back" (ngModelChange)="validateSettingsFields(s)" />
+                name="makeup_allowed_days_back" />
               <small class="field-error" *ngIf="settingsErrors().makeup_allowed_days_back">{{ settingsErrors().makeup_allowed_days_back }}</small>
             </label>
             <label class="field-card">
               <span class="field-label">ימים קדימה לקביעת השלמה</span>
               <input class="form-control" type="number" min="0" max="365" [(ngModel)]="s.makeup_allowed_days_ahead"
-                name="makeup_allowed_days_ahead" (ngModelChange)="validateSettingsFields(s)" />
+                name="makeup_allowed_days_ahead" />
               <small class="field-error" *ngIf="settingsErrors().makeup_allowed_days_ahead">{{ settingsErrors().makeup_allowed_days_ahead }}</small>
             </label>
             <label class="field-card">
@@ -324,7 +338,7 @@
             <label class="field-card">
               <span class="field-label">הפרש מינימלי בין ביטולים</span>
               <input class="form-control" type="time" [(ngModel)]="s.min_time_between_cancellations"
-                name="min_time_between_cancellations" (ngModelChange)="validateSettingsFields(s)" />
+                name="min_time_between_cancellations" />
               <small class="field-error" *ngIf="settingsErrors().min_time_between_cancellations">{{ settingsErrors().min_time_between_cancellations }}</small>
             </label>
           </div>
@@ -344,20 +358,20 @@
               <label class="field-card">
                 <span class="field-label">מספר השלמות בתקופה</span>
                 <input class="form-control" type="number" min="0" max="50" [(ngModel)]="s.max_makeups_in_period"
-                  name="max_makeups_in_period" (ngModelChange)="validateSettingsFields(s)" />
+                  name="max_makeups_in_period" />
                 <small class="field-error" *ngIf="settingsErrors().max_makeups_in_period">{{ settingsErrors().max_makeups_in_period }}</small>
               </label>
               <label class="field-card">
                 <span class="field-label">אורך התקופה (ימים)</span>
                 <input class="form-control" type="number" min="1" max="365" [(ngModel)]="s.makeups_period_days"
-                  name="makeups_period_days" (ngModelChange)="validateSettingsFields(s)" />
+                  name="makeups_period_days" />
                 <small class="field-error" *ngIf="settingsErrors().makeups_period_days">{{ settingsErrors().makeups_period_days }}</small>
                 <small class="field-hint">למשל: 1 השלמה ב־90 ימים = השלמה אחת ברבעון</small>
               </label>
               <label class="field-card">
                 <span class="field-label">ביטול בזמן (שעות לפני)</span>
                 <input class="form-control" type="number" min="0" max="168" [(ngModel)]="s.cancel_before_hours"
-                  name="cancel_before_hours" (ngModelChange)="validateSettingsFields(s)" />
+                  name="cancel_before_hours" />
                 <small class="field-error" *ngIf="settingsErrors().cancel_before_hours">{{ settingsErrors().cancel_before_hours }}</small>
               </label>
               <div class="field-card field-toggle">
@@ -403,13 +417,13 @@
               <label class="field-card">
                 <span class="field-label">מספר השלמות בתקופה</span>
                 <input class="form-control" type="number" min="0" max="50" [(ngModel)]="s.farm_max_makeups_in_period"
-                  name="farm_max_makeups_in_period" (ngModelChange)="validateSettingsFields(s)" />
+                  name="farm_max_makeups_in_period" />
                 <small class="field-error" *ngIf="settingsErrors().farm_max_makeups_in_period">{{ settingsErrors().farm_max_makeups_in_period }}</small>
               </label>
               <label class="field-card">
                 <span class="field-label">אורך התקופה (ימים)</span>
                 <input class="form-control" type="number" min="1" max="365" [(ngModel)]="s.farm_makeups_period_days"
-                  name="farm_makeups_period_days" (ngModelChange)="validateSettingsFields(s)" />
+                  name="farm_makeups_period_days" />
                 <small class="field-error" *ngIf="settingsErrors().farm_makeups_period_days">{{ settingsErrors().farm_makeups_period_days }}</small>
               </label>
               <div class="field-card field-toggle">
@@ -458,10 +472,10 @@
       </section>
 
       <!-- תזכורות והתראות -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'reminders'">
         <div class="section-head">
           <div class="section-title-wrap">
-            <h2>תזכורות והתראות</h2>
+            <h2>תזכורות לשיעורים</h2>
             <span class="section-subtitle">ניהול שליחת תזכורות, ערוצי תקשורת ושעות שקט</span>
           </div>
         </div>
@@ -480,8 +494,7 @@
           <label class="field-card">
             <span class="field-label">כמה שעות לפני</span>
             <input class="form-control" type="number" min="0" max="168" [(ngModel)]="s.reminder_hours_before"
-              name="reminder_hours_before" [disabled]="!s.send_lesson_reminder"
-              (ngModelChange)="validateSettingsFields(s)" />
+              name="reminder_hours_before" [disabled]="!s.send_lesson_reminder" />
             <small class="field-error" *ngIf="settingsErrors().reminder_hours_before">
               {{ settingsErrors().reminder_hours_before }}
             </small>
@@ -514,7 +527,7 @@
       </section>
 
       <!-- התראות מערכת -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'notifications'">
         <div class="section-head">
           <div class="section-title-wrap">
             <h2>התראות מערכת</h2>
@@ -571,7 +584,7 @@
             <span class="field-label">כמה שעות לפני</span>
             <input class="form-control short-input" type="number" min="1" step="1"
               [(ngModel)]="s.notify_before_farm_closure_hours" name="notify_before_farm_closure_hours"
-              [disabled]="!s.notify_before_farm_closure" (ngModelChange)="validateSettingsFields(s)" />
+              [disabled]="!s.notify_before_farm_closure" />
             <small class="field-error" *ngIf="settingsErrors().notify_before_farm_closure_hours">
               {{ settingsErrors().notify_before_farm_closure_hours }}
             </small>
@@ -580,10 +593,10 @@
       </section>
 
       <!-- חיובים / הנחות / קנסות -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'billing'">
         <div class="section-head">
           <div class="section-title-wrap">
-            <h2>חיובים / הנחות / קנסות</h2>
+            <h2>חיובים, הנחות וקנסות</h2>
             <span class="section-subtitle">יום חיוב, קנסות פיגור, ריבית והנחות</span>
           </div>
         </div>
@@ -628,12 +641,12 @@
         </div>
       </section>
       <!-- חיובים מיוחדים -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'charges'">
         <div class="section-head">
           <div class="section-title-wrap">
             <h2>חיובים מיוחדים</h2>
             <span class="section-subtitle">
-              ביטוחים, ציוד, קסדה, מכנס רכיבה וכל חיוב נוסף שהחווה רוצה להגדיר
+              ביטוח, ציוד וחיובים נוספים. כל חיוב נשמר בנפרד.
             </span>
           </div>
 
@@ -889,29 +902,22 @@
         </ng-template>
       </section>
       <!-- סוגי שירותים לרוכבים עצמאיים -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'services'">
         <div class="section-head">
-          <button type="button" class="section-title-btn"
-            (click)="riderServiceTypesExpanded.set(!riderServiceTypesExpanded())"
-            [attr.aria-expanded]="riderServiceTypesExpanded()">
-            <span class="chev" [class.open]="riderServiceTypesExpanded()">⌄</span>
+          <div class="section-title-wrap">
+            <h2>שירותים לרוכבים עצמאיים</h2>
+            <span class="section-subtitle">
+              הגדרת שירותי פנסיון, חיסונים, פרזול, טיפולים ושירותים כלליים
+            </span>
+          </div>
 
-            <div class="section-title-wrap">
-              <h2>שירותים לרוכבים עצמאיים</h2>
-              <span class="section-subtitle">
-                הגדרת שירותי פנסיון, חיסונים, פרזול, טיפולים ושירותים כלליים
-              </span>
-            </div>
-          </button>
-
-          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewRiderServiceTypeForm()"
-            [disabled]="!riderServiceTypesExpanded()">
+          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewRiderServiceTypeForm()">
             <span class="plus-icon">＋</span>
             <span>הוספת שירות</span>
           </button>
         </div>
 
-        <ng-container *ngIf="riderServiceTypesExpanded()">
+        <ng-container>
           <div class="sub-panel" *ngIf="showNewRiderServiceTypeForm()">
             <div class="sub-panel-title">הוספת שירות חדש</div>
 
@@ -1098,25 +1104,20 @@
       </section>
 
       <!-- סוגי רכיבה -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'riding'">
         <div class="section-head">
-          <button type="button" class="section-title-btn" (click)="ridingTypesExpanded.set(!ridingTypesExpanded())"
-            [attr.aria-expanded]="ridingTypesExpanded()">
-            <span class="chev" [class.open]="ridingTypesExpanded()">⌄</span>
-            <div class="section-title-wrap">
-              <h2>סוגי רכיבה</h2>
-              <span class="section-subtitle">סוגי שיעורים, מספר משתתפים, מחיר ומשך מותאם</span>
-            </div>
-          </button>
+          <div class="section-title-wrap">
+            <h2>סוגי רכיבה</h2>
+            <span class="section-subtitle">סוגי שיעורים, מספר משתתפים, מחיר ומשך מותאם</span>
+          </div>
 
-          <button type="button" class="btn btn-ghost icon-left" (click)="showNewRidingTypeForm.set(true)"
-            [disabled]="!ridingTypesExpanded()">
+          <button type="button" class="btn btn-ghost icon-left" (click)="showNewRidingTypeForm.set(true)">
             <span class="plus-icon">＋</span>
             <span>הוספת סוג רכיבה</span>
           </button>
         </div>
 
-        <ng-container *ngIf="ridingTypesExpanded()">
+        <ng-container>
           <div class="sub-panel" *ngIf="showNewRidingTypeForm()">
             <div class="sub-panel-title">הוספת סוג רכיבה חדש</div>
 
@@ -1263,35 +1264,48 @@
         </ng-container>
       </section>
 
-      <!-- Save Settings -->
-      <div class="sticky-actions">
-        <button type="submit" class="btn btn-primary btn-lg" [disabled]="saving() || loading() || hasSettingsErrors()">
-          שמירת הגדרות
+      <div class="sticky-actions" *ngIf="activeTopic().id === 'hours'">
+        <span [class.pending]="dirtyTopics().has('hours')">
+          {{ dirtyTopics().has('hours') ? 'יש שינויים שלא נשמרו' : 'שעות הפעילות נשמרות בנפרד' }}
+        </span>
+        <button type="button" class="btn btn-primary" (click)="saveWorkingHours()"
+          [disabled]="saving() || loading() || !canSaveWorkingHours()">
+          <mat-icon>save</mat-icon>{{ saving() ? 'שמירה…' : 'שמירת שעות הפעילות' }}
+        </button>
+      </div>
+
+      <div class="sticky-actions" *ngIf="generalTopics.includes(activeTopic().id)">
+        @if (invalidTopic(); as invalid) {
+          <button type="button" class="btn btn-text danger" (click)="selectTopic(invalid, panel)">
+            <mat-icon>error_outline</mat-icon>לתיקון שגיאה בנושא {{ invalid.title }}
+          </button>
+        } @else {
+          <span [class.pending]="changedSettings()">
+            {{ changedSettings() ? 'שינויים לשמירה ב' + changedSettings() : 'השמירה כוללת את השינויים בהגדרות הכלליות' }}
+          </span>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || loading() || !!invalidTopic()">
+          <mat-icon>save</mat-icon>{{ saving() ? 'שמירה…' : 'שמירת הגדרות' }}
         </button>
       </div>
     </form>
 
     <!-- PAYMENT PLANS -->
     <div class="settings-stack secondary-stack">
-      <section class="settings-card payment-plans">
+      <section class="settings-card payment-plans" [hidden]="activeTopic().id !== 'plans'">
         <div class="section-head">
-          <button type="button" class="section-title-btn" (click)="togglePaymentPlansExpanded()"
-            [attr.aria-expanded]="paymentPlansExpanded()">
-            <span class="chev" [class.open]="paymentPlansExpanded()">⌄</span>
-            <div class="section-title-wrap">
-              <h2>מסלולי תשלום</h2>
-              <span class="section-subtitle">ניהול מסלולים, סבסוד, מסמכים והיסטוריית מחירים</span>
-            </div>
-          </button>
+          <div class="section-title-wrap">
+            <h2>מסלולי תשלום</h2>
+            <span class="section-subtitle">ניהול מסלולים, סבסוד, מסמכים והיסטוריית מחירים</span>
+          </div>
 
-          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewPlanForm()"
-            [disabled]="!paymentPlansExpanded()">
+          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewPlanForm()">
             <span class="plus-icon">＋</span>
             <span>הוספת מסלול חדש</span>
           </button>
         </div>
 
-        <ng-container *ngIf="paymentPlansExpanded()">
+        <ng-container>
           <div class="sub-panel" *ngIf="showNewPlanForm()">
             <div class="sub-panel-title">מסלול תשלום חדש</div>
 
@@ -1400,13 +1414,13 @@
       </div>
 
       <div>
-        <span class="chip chip-highlight">
+        <span class="plan-label">לקוח משלם</span><span class="chip chip-highlight">
           {{ getCustomerAmount(p) | number:'1.0-0' }} ₪
         </span>
       </div>
 
       <div>
-        <span class="chip">
+        <span class="plan-label">גורם מימון</span><span class="chip">
           {{ getFundingName(p.funding_source_id || null) }}
         </span>
       </div>
@@ -1723,25 +1737,20 @@
       </section>
 
       <!-- FUNDING SOURCES -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'funding'">
         <div class="section-head">
-          <button type="button" class="section-title-btn" (click)="toggleFundingSourcesExpanded()"
-            [attr.aria-expanded]="fundingSourcesExpanded()">
-            <span class="chev" [class.open]="fundingSourcesExpanded()">⌄</span>
-            <div class="section-title-wrap">
-              <h2>גורמי מימון</h2>
-              <span class="section-subtitle">רשימת גורמי מימון מערכתיים וגורמים מותאמים לחווה</span>
-            </div>
-          </button>
+          <div class="section-title-wrap">
+            <h2>גורמי מימון</h2>
+            <span class="section-subtitle">רשימת גורמי מימון מערכתיים וגורמים מותאמים לחווה</span>
+          </div>
 
-          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewFundingForm()"
-            [disabled]="!fundingSourcesExpanded()">
+          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewFundingForm()">
             <span class="plus-icon">＋</span>
             <span>הוספת גורם מימון</span>
           </button>
         </div>
 
-        <ng-container *ngIf="fundingSourcesExpanded()">
+        <ng-container>
           <div class="sub-panel" *ngIf="showNewFundingForm()">
             <div class="sub-panel-title">גורם מימון חדש</div>
 
@@ -1834,25 +1843,20 @@
       </section>
 
       <!-- LIST NOTES -->
-      <section class="settings-card">
+      <section class="settings-card" [hidden]="activeTopic().id !== 'notes'">
         <div class="section-head">
-          <button type="button" class="section-title-btn" (click)="toggleListNotesExpanded()"
-            [attr.aria-expanded]="listNotesExpanded()">
-            <span class="chev" [class.open]="listNotesExpanded()">⌄</span>
-            <div class="section-title-wrap">
-              <h2>הערות מובנות</h2>
-              <span class="section-subtitle">טקסטים קבועים לבחירה מהירה במערכת</span>
-            </div>
-          </button>
+          <div class="section-title-wrap">
+            <h2>הערות מובנות</h2>
+            <span class="section-subtitle">טקסטים קבועים לבחירה מהירה במערכת</span>
+          </div>
 
-          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewListNoteForm()"
-            [disabled]="!listNotesExpanded()">
+          <button type="button" class="btn btn-ghost icon-left" (click)="toggleNewListNoteForm()">
             <span class="plus-icon">＋</span>
             <span>הוספת הודעה</span>
           </button>
         </div>
 
-        <ng-container *ngIf="listNotesExpanded()">
+        <ng-container>
           <div class="sub-panel" *ngIf="showNewListNoteForm()">
             <div class="sub-panel-title">הוספת הודעה חדשה</div>
 
@@ -1911,18 +1915,19 @@
         </ng-container>
       </section>
     </div>
+    </div>
   </div>
 
   <!-- MODAL -->
   <div class="modal-backdrop" *ngIf="showSpecialDaysModal()" (click)="closeSpecialDaysModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="יום מיוחד" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title-wrap">
           <div class="modal-title">יום מיוחד</div>
           <div class="modal-subtitle">חופשה, חג, יום עבודה חלקי או אירוע שנתי</div>
         </div>
 
-        <button type="button" class="close-btn" (click)="closeSpecialDaysModal()">✕</button>
+        <button type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()">✕</button>
       </div>
 
       <div class="form-grid cols-2">
