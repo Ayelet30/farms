@@ -260,7 +260,7 @@ async startClalitMaintenance(
 
     this.clalitMaintenanceInfo =
       mode === 'scan'
-        ? 'סריקת כל דפי הדחויים נוספה לתור. תוכנת הדיווח צריכה להיות פעילה. בסיום לחצי על רענון.'
+        ? 'סריקת כל דפי הדחויים נוספה לתור. תוכנת הדיווח תאסוף אותה כשתפעל במחשב של החווה. בסיום לחצי על רענון.'
         : 'סריקה ותיקון חשבוניות נוספו לתור. יטופלו רק דחויים שחסרה להם חשבונית מתאימה. בסיום לחצי על רענון.';
   } catch (error) {
     this.clalitMaintenanceInfo =
@@ -1478,6 +1478,8 @@ automationClaimNumber:
     return this.selectedRows.filter(row => this.isRowSelectable(row)).length;
   }
 
+  // The health check only sees this browser's machine. A different computer
+  // can process the farm's queue, so local connectivity is informational.
   get canSendSelection(): boolean {
     return this.selectedCount > 0 && !this.busy &&
       (this.activeTab !== 'CLALIT' || this.selectedCount <= 100) &&
@@ -1486,7 +1488,7 @@ automationClaimNumber:
 
   async reportSelectedToFundingSource(): Promise<void> {
     if (!this.canSendSelection ||
-      !window.confirm(`לשלוח ${this.selectedCount} שיעורים לדיווח בפועל לקופת ${this.providerName}?`)) return;
+      !window.confirm(`להוסיף את השיעורים שנבחרו (${this.selectedCount}) לתור הדיווח של ${this.providerName}?\nתוכנת הדיווח תשלח אותם לקופה כשתאסוף את המשימה, גם אם היא פועלת במחשב אחר.`)) return;
 
     this.sending = true;
 
@@ -1507,6 +1509,14 @@ automationClaimNumber:
     } finally {
       this.sending = false;
     }
+  }
+
+  private async onReportQueued(jobId: string): Promise<void> {
+    this.selectedIds.clear();
+    this.failures = [];
+    this.notice = `הדרישות נוספו לתור הדיווח של ${this.providerName}. אפשר לעקוב אחר הביצוע בטבלה. מספר משימה: ${jobId}`;
+    await this.reloadCurrentTab();
+    this.feedback.nativeElement.focus();
   }
 
   private async reportToClalitAutomation(): Promise<void> {
@@ -1544,9 +1554,7 @@ automationClaimNumber:
       if (!response.ok || !result?.ok) {
         throw new Error(result?.message || `שגיאת שרת ${response.status}`);
       }
-      this.selectedIds.clear();
-      alert(`נוצרה משימת כללית עבור ${result.lessonCount} שיעורים. מספר משימה: ${result.jobId}`);
-      await this.reloadCurrentTab();
+      await this.onReportQueued(result.jobId);
     } catch (error) {
       console.error('createClalitAutomationJob failed:', error);
       alert(error instanceof Error ? error.message : 'לא הצלחנו ליצור משימת כללית.');
@@ -1625,12 +1633,7 @@ automationClaimNumber:
       return;
     }
 
-    alert(
-      `המשימה נשלחה לאוטומציה.\nמספר משימה: ${result.jobId}`
-    );
-
-    this.selectedIds.clear();
-    await this.reloadCurrentTab();
+    await this.onReportQueued(result.jobId);
   }
 
 

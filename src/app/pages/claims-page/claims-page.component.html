@@ -42,12 +42,12 @@
       </details>
       <details #agent>
         <summary><span class="dot" [class.online]="agentInstalled"></span>
-          {{ agentInstalled ? 'תוכנת הדיווח פעילה' : agentChecking ? 'בדיקת חיבור' : 'תוכנת הדיווח לא מחוברת' }}
+          {{ agentInstalled ? 'תוכנת הדיווח פעילה במחשב זה' : agentChecking ? 'בדיקת חיבור מקומי' : 'לא זוהתה תוכנת דיווח במחשב זה' }}
           <mat-icon>expand_more</mat-icon>
         </summary>
         <div class="popover">
           <strong>תוכנת הדיווח לכללית ולמכבי {{ agentVersion }}</strong>
-          <p>כדי שמשימות שנשלחו לקופה יתחילו לרוץ, תוכנת הדיווח צריכה להיות פעילה.</p>
+          <p>אפשר להוסיף דרישות לתור גם בלי להפעיל את התוכנה במחשב הזה. תוכנת הדיווח יכולה לאסוף אותן מכל מחשב שמחובר לחווה.</p>
           <div class="row">
             <button class="btn" [disabled]="agentDownloading" (click)="downloadHealthAgent()">
               {{ agentDownloading ? 'בהורדה…' : agentUpdateAvailable ? 'הורדת עדכון ' + latestAgentVersion : 'הורדת התוכנה' }}
@@ -205,9 +205,12 @@
           <mat-icon>edit</mat-icon>עדכון שלב לנבחרות
         </button>
         <button class="btn send" [disabled]="!canSendSelection" (click)="reportSelectedToFundingSource()">
-          <mat-icon>send</mat-icon>{{ sending ? 'בשליחה…' : 'שליחה לדיווח ל' + providerName }}
+          <mat-icon>send</mat-icon>{{ sending ? 'בהוספה לתור…' : 'שליחה לתור הדיווח של ' + providerName }}
         </button>
       </div>
+      <small *ngIf="canSendSelection && !agentInstalled">
+        אפשר לשלוח לתור עכשיו. תוכנת הדיווח תאסוף את המשימה כשתפעל במחשב שמחובר לחווה.
+      </small>
       <small *ngIf="!canSendSelection && !busy">
         {{ activeTab === 'CLALIT' && selectedCount > 100 ? 'אפשר לשלוח עד 100 שיעורים בכל משימה. ניתן לעדכן שלב לכל הנבחרות.' :
            'הבחירה כוללת תביעות שאינן מוכנות לשליחה. כדי לדווח, יש לבחור רק שיעורים מוכנים.' }}

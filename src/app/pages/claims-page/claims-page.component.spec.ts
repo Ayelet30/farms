@@ -61,6 +61,46 @@ describe('ClaimsPageComponent', () => {
     expect(cmp.dataSource.data).toEqual([manual]);
   });
 
+  it('lets an eligible Clalit claim reach the queue while the local agent is offline or being checked', async () => {
+    cmp.agentInstalled = false;
+    cmp.lessons = [row('a')];
+    cmp.applyFilters();
+    cmp.selectAllFiltered(true);
+    fixture.detectChanges();
+    const send: HTMLButtonElement = fixture.nativeElement.querySelector('.selection .send');
+    expect(send.disabled).toBeFalse();
+    expect(send.textContent).toContain('תור הדיווח של כללית');
+    const enqueue = spyOn<any>(cmp, 'reportToClalitAutomation').and.resolveTo();
+    spyOn(window, 'confirm').and.returnValue(true);
+    send.click();
+    await fixture.whenStable();
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    cmp.agentChecking = true;
+    expect(cmp.canSendSelection).toBeTrue();
+  });
+
+  it('queues Maccabi reports after a failed local health check without claiming completion', async () => {
+    cmp.activeTab = 'MACCABI';
+    const tenant = TestBed.inject(SupabaseTenantService);
+    Object.assign(tenant, { requireTenant: () => ({ schema: 'farm' }) });
+    const request = spyOn(window, 'fetch').and.rejectWith(new Error('Local agent offline'));
+    await cmp.checkHealthAgent();
+    expect(cmp.agentInstalled).toBeFalse();
+    request.calls.reset();
+    request.and.resolveTo(new Response(JSON.stringify({ ok: true, jobId: 'queued' })));
+    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(cmp, 'reloadCurrentTab').and.resolveTo();
+    cmp.lessons = [row('a', { can_select_claim: true })];
+    cmp.applyFilters();
+    cmp.selectAllFiltered(true);
+    fixture.detectChanges();
+    await cmp.reportSelectedToFundingSource();
+    expect(request).toHaveBeenCalledOnceWith('/api/createMaccabiAutomationJob',
+      jasmine.objectContaining({ method: 'POST' }));
+    expect(cmp.notice).toContain('נוספו לתור הדיווח של מכבי');
+    expect(cmp.selectedCount).toBe(0);
+  });
+
   it('preserves previous receipts but ignores them after a correction', () => {
     const key = row('a').id;
     const revisions = new Map([[key, 'revision']]);
