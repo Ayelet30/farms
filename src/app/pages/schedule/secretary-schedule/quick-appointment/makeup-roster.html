@@ -1,0 +1,37 @@
+<section dir="rtl" aria-label="ילדים שממתינים להשלמה">
+  <header>
+    <h4>ממתינים להשלמה <span>{{ rows.length }}</span></h4>
+    <small>לפי תאריך השיעור המקורי, מהישן לחדש</small>
+  </header>
+  <div class="filters">
+    <input type="search" placeholder="חיפוש לפי שם הילד או הילדה" aria-label="חיפוש לפי שם" [(ngModel)]="query">
+    <button type="button" [attr.aria-pressed]="onlyMine" (click)="onlyMine = !onlyMine">
+      {{ onlyMine ? '✓ ' : '' }}רק מי שלמדו עם המדריך הזה
+    </button>
+  </div>
+  @if (loading) { <p role="status">בודקים אילו שיעורים עדיין פתוחים להשלמה…</p> }
+  @if (error) {
+    <p role="alert">{{ error }}
+      <button type="button" [disabled]="loading" (click)="load()">ניסיון חוזר</button>
+    </p>
+  }
+  <div class="roster">
+    @for (row of visible; track row.child.child_uuid) {
+      <button class="person" type="button" (click)="choose.emit(row)">
+        <span class="name">{{ row.name }}
+          @if (row.child.birth_date) { <small>שנת לידה {{ row.child.birth_date | date:'yyyy' }}</small> }
+        </span>
+        <span>
+          <bdi>{{ row.lessons[0].occur_date | date:'dd/MM/yyyy' }}</bdi>
+          <small>{{ row.lessons[0].instructor_name || 'שיעור מקורי' }}</small>
+        </span>
+        <span class="badge">{{ row.lessons.length === 1 ? 'השלמה אחת' : row.lessons.length + ' השלמות' }}</span>
+        <span class="pick">בחירה ‹</span>
+      </button>
+    } @empty {
+      @if (!loading && !error) {
+        <p role="status">{{ rows.length ? 'אין התאמה לסינון שבחרת' : 'אין כרגע ילדים עם השלמה פתוחה לשיבוץ בשעה הזו' }}</p>
+      }
+    }
+  </div>
+</section>

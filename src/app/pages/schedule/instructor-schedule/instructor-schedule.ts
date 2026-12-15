@@ -15,6 +15,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { supabase } from '../../../services/supabaseClient.service';
 
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
+import { absenceDays, dateKey } from '../../../custom-widget/schedule/schedule-dates';
 import type { EventClickArg } from '@fullcalendar/core';
 
 import { ScheduleItem } from '../../../models/schedule-item.model';
@@ -135,7 +136,9 @@ export class InstructorScheduleComponent implements OnInit {
   loading = false;
   error: string | null = null;
 
-  currentView: CalendarView = 'timeGridWeek';
+  currentView: CalendarView = 'timeGridDay';
+  loadError = '';
+  private initialized = false;
   currentDate = '';
 
   selectedSickFile: File | null = null;
@@ -563,40 +566,14 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
       this.instructorColor = instructor?.color_hex ?? null;
 
-      const startYmd = ymd(addDays(new Date(), -14));
-      const endYmd = ymd(addDays(new Date(), 60));
-
-
-      await this.loadLessonsForRange(startYmd, endYmd);
-      await this.loadBreakOccurrences(startYmd, endYmd);
-
-      // ✅ חדש: טעינת סוס+מגרש והזרקה לתוך lessons
-      await this.loadLessonResourcesForRange(startYmd, endYmd);
-
-
-      const childIds = Array.from(
-        new Set(this.lessons.map((l: any) => l.child_id).filter(Boolean)),
-      ) as string[];
-
-      if (childIds.length) {
-        await this.loadChildrenAndRefs(childIds);
-      }
-
-      await this.loadRequestsForRange(startYmd, endYmd);
-      await this.loadFarmDaysOffForRange(startYmd, endYmd);
       await this.loadFarmWorkingHours();
       await this.loadInstructorWorkingHours();
-      this.buildInstructorAvailableDayCells(
-        startYmd,
-        endYmd
-      );
-
-      this.setScheduleItems();
-      this.setScheduleItems();
-      this.updateCurrentDateFromCalendar();
+      this.initialized = true;
+      const today = dateKey(new Date());
+      await this.onViewRangeChange({ start: today, end: today, viewType: 'timeGridDay' });
     } catch (err: any) {
       console.error('[INIT ERROR]', err);
-      this.error = err?.message || 'שגיאה בטעינה';
+      this.loadError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
@@ -1040,23 +1017,14 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
     if (unavailabilityError) throw unavailabilityError;
 
-    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).map((row: any) => {
-      const from = new Date(row.from_ts);
-      const to = new Date(row.to_ts);
-
-      return {
-        id: `unavailability_${row.id}`,
-        instructor_id: String(row.instructor_id_number),
-        request_date: String(row.from_ts).slice(0, 10),
-        request_type: this.mapUnavailabilityCategory(row.category),
-        status: 'approved',
-        note: row.reason || 'זמן לא זמין',
-        all_day: row.all_day === true,
-        start_time: row.all_day ? null : from.toTimeString().slice(0, 5),
-        end_time: row.all_day ? null : to.toTimeString().slice(0, 5),
-        sick_note_file_path: row.sick_note_file_path ?? null,
-      };
-    });
+    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).flatMap((row: any) =>
+      absenceDays(row.from_ts, row.to_ts, row.all_day === true, startYmd, endYmd)
+        .map(day => ({
+          ...day, id: `unavailability_${row.id}`, instructor_id: String(row.instructor_id_number),
+          request_type: this.mapUnavailabilityCategory(row.category), status: 'approved' as const,
+          note: row.reason || 'זמן לא זמין', sick_note_file_path: row.sick_note_file_path ?? null,
+        }))
+    );
 
     const filteredRequestRows = requestRows.filter((req: DayRequestRow) => {
       if (req.status !== 'approved') {
@@ -1997,7 +1965,8 @@ if (slotRows.length > 1) {
   }
 
   /* ------------ שינוי טווח תצוגה ------------ */
-  async onViewRangeChange(range: any): Promise<void> {
+  async onViewRangeChange(range: { start: string; end: string; viewType: string }, force = false): Promise<void> {
+    if (!this.initialized) return;
     try {
       const vt = range.viewType || '';
 
@@ -2012,18 +1981,11 @@ if (slotRows.length > 1) {
 
       const startYmd = String(range.start).slice(0, 10);
 
-      // חשוב:
-      // ב-timeGridDay מהקומפוננטה המותאמת end===start,
-      // לכן אסור להחסיר יום.
-      const endYmd =
-        vt === 'timeGridDay'
-          ? startYmd
-          : new Date(
-            new Date(range.end).getTime() - 24 * 60 * 60 * 1000
-          ).toLocaleDateString('sv-SE');
+      // Both the custom day and FullCalendar emit inclusive end dates.
+      const endYmd = vt === 'timeGridDay' ? startYmd : range.end.slice(0, 10);
 
       if (
-        this.lastRange &&
+        !force && this.lastRange &&
         this.lastRange.start === startYmd &&
         this.lastRange.end === endYmd
       ) {
@@ -2031,7 +1993,8 @@ if (slotRows.length > 1) {
         return;
       }
 
-      this.lastRange = { start: startYmd, end: endYmd };
+      this.items = [];
+      this.loadError = '';
       this.loading = true;
 
       await this.loadLessonsForRange(startYmd, endYmd);
@@ -2059,14 +2022,17 @@ if (slotRows.length > 1) {
         endYmd
       );
 
+      this.lastRange = { start: startYmd, end: endYmd };
       this.setScheduleItems();
       this.updateCurrentDateFromCalendar();
 
     } catch (err: any) {
       console.error('[viewRange error]', err);
-      this.error = err?.message || 'שגיאה בטעינת השיעורים';
+      this.lastRange = null;
+      this.loadError = 'לא ניתן לטעון את השיעורים. נסו לרענן את הלוח.';
     } finally {
       this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -3381,20 +3347,6 @@ if (slotRows.length > 1) {
 }
 
 /* ------------ UTILITIES ------------ */
-function ymd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-
-function addDays(d: Date, days: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + days);
-  return x;
-}
-
 function calcAge(isoDate: string): number {
   const b = new Date(isoDate);
   const t = new Date();

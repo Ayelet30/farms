@@ -1,0 +1,51 @@
+<nav aria-label="בחירת יום בשבוע">
+  @for (d of days; track d.key) {
+    <button type="button" [attr.aria-label]="d.label" [attr.aria-pressed]="d.key === date"
+      [disabled]="loading" (click)="pickDate.emit(d.day)">
+      {{ d.name }}׳<b>{{ d.day.getDate() }}</b>
+    </button>
+  }
+</nav>
+@if (loading) {
+  <p role="status">טוען את סדר היום…</p>
+} @else {
+  <header>
+    <h3>{{ count === 1 ? 'שיעור פעיל אחד' : count + ' שיעורים פעילים' }}</h3>
+    <button type="button" (click)="dayActions.emit({jsEvent: $event, dateStr: date})">בקשת היעדרות</button>
+  </header>
+  @for (r of rows; track $index) {
+    <div class="entry" [class.pause]="r.pause" [class.closure]="r.closure" [class.cancelled]="r.cancelled"
+         [class.next]="r === next" [class.pending]="r.pending">
+      <div class="time">
+        @if (r.fullDay) { כל היום } @else { <b>{{ r.start }}</b><small>{{ r.end }}</small> }
+      </div>
+      @if (r.closure) {
+        <div class="note">{{ r.item.title }} <small>{{ r.status }}</small></div>
+      } @else if (r.pause) {
+        <button type="button" class="note" (click)="itemActions.emit({ item: r.item, event: $event })">
+          הפסקה <span>ניהול הפסקה</span>
+        </button>
+      } @else {
+        <button type="button" class="lesson" (click)="lesson.emit({item: r.item, event: $event})"
+          (contextmenu)="itemActions.emit({item: r.item, event: $event})">
+          <div class="body">
+            @if (r === next) { <span class="badge">{{ r.start <= (now.toTimeString().slice(0,5)) ? 'עכשיו' : 'השיעור הבא' }}</span> }
+            @if (r.status) { <span class="badge">{{ r.status }}</span> }
+            @if (r.moved) { <span class="badge">שיעור שהועבר</span> }
+            <b>{{ r.item.meta?.child_name || r.item.title }}</b>
+            <small>{{ r.item.meta?.lesson_type }}</small>
+            @if (r.horse || r.arena) {
+              <div class="resources">
+                @if (r.horse) { <span>סוס · {{ r.horse }}</span> }
+                @if (r.arena) { <span>מגרש · {{ r.arena }}</span> }
+              </div>
+            }
+          </div>
+          <span class="arrow" aria-hidden="true">‹</span>
+        </button>
+      }
+    </div>
+  } @empty {
+    <p role="status">אין שיעורים או הפסקות ביום הזה</p>
+  }
+}
