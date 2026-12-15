@@ -123,12 +123,6 @@
   p {
     margin: 0;
   }
-
-  .matching-warning {
-    margin-top: 8px;
-    color: #785a29;
-    font-size: 0.875rem;
-  }
 }
 
 .matching-card-meta {
@@ -149,12 +143,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
-.matching-card-details-row .matching-expired {
-  flex-shrink: 0;
+.matching-card-instructor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.matching-card-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-inline-start: auto;
+
+  app-matching-skips,
+  .matching-expired {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.matching-card-badges:not(
+  :has(.matching-expired, app-matching-skips:not(:empty))
+) {
+  display: none;
 }
 
 .matching-slot-kind {
@@ -236,11 +252,6 @@
   margin: 10px 0 4px;
 }
 
-.matching-card-button .matching-warning {
-  display: block;
-}
-
-
 .matching-detail {
   display: grid;
   gap: 16px;
@@ -315,46 +326,10 @@
   }
 }
 
-.matching-week-summary {
-  margin: 0;
-  color: #7a856e;
-  font-size: 12px;
-}
-
-.matching-warning-details {
-  padding-top: 10px;
-  border-top: 1px solid #f0eddf;
-  font-size: 12px;
-
-  summary {
-    width: fit-content;
-    color: #8a682d;
-    cursor: pointer;
-    font-weight: 700;
-  }
-}
-
-.matching-warning-item {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-inline-start: 3px solid #d9ae68;
-  border-radius: 7px;
-  background: #fff9ed;
-
-  &.is-skipped {
-    border-inline-start-color: #aeb9a0;
-    background: #f5f6f1;
-  }
-
-  p {
-    margin: 5px 0 0;
-  }
-}
-
 .matching-booking-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
@@ -418,8 +393,7 @@
     align-items: flex-start;
   }
 
-  .matching-existing,
-  .matching-warning-details {
+    .matching-existing {
     margin-top: 12px;
   }
 }

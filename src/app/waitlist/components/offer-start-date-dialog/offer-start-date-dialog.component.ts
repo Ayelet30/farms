@@ -36,51 +36,51 @@ export class OfferStartDateDialogComponent {
     error: string | null = null;
 
     onDateChange(value: string): void {
-    this.selectedDate = value;
-    this.validateDate();
-}
-
-private validateDate(): boolean {
-
-    this.error = null;
-
-    if (
-        !this.selectedDate ||
-        this.selectedDate < this.data.earliestDate
-    ) {
-        this.error =
-            'יש לבחור תאריך לאחר סיום הסדרה הקיימת.';
-
-        return false;
+        this.selectedDate = value;
+        this.validateDate();
     }
 
-    const originalDay = new Date(
-        this.data.originalDate + 'T00:00:00Z'
-    ).getUTCDay();
+    private validateDate(): boolean {
 
-    const selectedDay = new Date(
-        this.selectedDate + 'T00:00:00Z'
-    ).getUTCDay();
+        this.error = null;
 
-    if (selectedDay !== originalDay) {
+        if (
+            !this.selectedDate ||
+            this.selectedDate < this.data.earliestDate
+        ) {
+            this.error =
+                'יש לבחור תאריך לאחר סיום הסדרה הקיימת.';
 
-        this.error =
-            `יש לבחור תאריך שחל ביום ${this.data.weekdayName}.`;
+            return false;
+        }
 
-        return false;
+        const originalDay = new Date(
+            this.data.originalDate + 'T00:00:00Z'
+        ).getUTCDay();
+
+        const selectedDay = new Date(
+            this.selectedDate + 'T00:00:00Z'
+        ).getUTCDay();
+
+        if (selectedDay !== originalDay) {
+
+            this.error =
+                `יש לבחור תאריך שחל ביום ${this.data.weekdayName}.`;
+
+            return false;
+        }
+
+        return true;
     }
 
-    return true;
-}
+    chooseNewDate(): void {
 
-chooseNewDate(): void {
+        if (!this.validateDate()) {
+            return;
+        }
 
-    if (!this.validateDate()) {
-        return;
+        this.dialogRef.close(this.selectedDate);
     }
-
-    this.dialogRef.close(this.selectedDate);
-}
 
     chooseOriginalDate(): void {
         this.dialogRef.close(this.data.originalDate);

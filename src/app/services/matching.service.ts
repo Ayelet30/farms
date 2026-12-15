@@ -1,4 +1,4 @@
-import { Injectable, computed, signal, inject} from '@angular/core';
+import { Injectable, computed, signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
 import {
@@ -11,7 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { UiDialogService } from './ui-dialog.service';
 import {
-    OfferStartDateDialogComponent
+  OfferStartDateDialogComponent
 } from '../waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component';
 
 
@@ -123,7 +123,7 @@ export interface ParentOfferCreationResult {
 @Injectable({ providedIn: 'root' })
 export class MatchingService {
   private readonly ui = inject(UiDialogService);
-private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(MatDialog);
 
   private readonly farmTimezone = signal('Asia/Jerusalem');
 
@@ -394,199 +394,201 @@ private readonly dialog = inject(MatDialog);
 
   async prepareManualParentOffer(
     candidate: WeeklyMatchingCandidate
-): Promise<WeeklyMatchingCandidate | null> {
+  ): Promise<WeeklyMatchingCandidate | null> {
 
     await ensureTenantContextReady();
 
     const tenantId = requireTenant().id;
 
     const { data, error } = await dbTenant().rpc(
-        'matching_check_existing_series',
-        {
-            p_entry_id: candidate.request_id,
-            p_series_start_date: candidate.series_start_date
-        }
+      'matching_check_existing_series',
+      {
+        p_entry_id: candidate.request_id,
+        p_series_start_date: candidate.series_start_date
+      }
     );
 
     if (error) throw error;
 
     if (!data || typeof data.ok !== 'boolean') {
-        throw new Error(
-            'לא התקבלה תשובה תקינה מבדיקת הסדרה הקיימת.'
-        );
+      throw new Error(
+        'לא התקבלה תשובה תקינה מבדיקת הסדרה הקיימת.'
+      );
     }
 
     if (data.ok) {
-        return candidate;
+      return candidate;
     }
 
     // סדרה אינסופית
     if (data.reason === 'existing_open_ended_series') {
 
-        const confirmed = await this.ui.confirm({
-            title: 'קיימת סדרת שיעורים פעילה',
+      const confirmed = await this.ui.confirm({
+        title: 'קיימת סדרת שיעורים פעילה',
 
-            message:
-                'לילד/ה קיימת סדרת שיעורים ללא תאריך סיום.\n\n' +
-                'לא ניתן יהיה לשבץ לסדרה נוספת מתוך מסך ההתאמות כל עוד הסדרה הקיימת פעילה.',
+        message:
+          'לילד/ה קיימת סדרת שיעורים ללא תאריך סיום.\n\n' +
+          'לא ניתן יהיה לשבץ לסדרה נוספת מתוך מסך ההתאמות כל עוד הסדרה הקיימת פעילה.',
 
-            question: 'האם לשלוח הצעה בכל זאת?',
-            okText: 'המשך לשליחה',
-            cancelText: 'ביטול',
-            showCancel: true
-        });
+        question: 'האם לשלוח הצעה בכל זאת?',
+        okText: 'המשך לשליחה',
+        cancelText: 'ביטול',
+        showCancel: true
+      });
 
-        if (requireTenant().id !== tenantId) {
-            throw new Error('החווה הפעילה השתנתה.');
-        }
+      if (requireTenant().id !== tenantId) {
+        throw new Error('החווה הפעילה השתנתה.');
+      }
 
-        return confirmed ? candidate : null;
+      return confirmed ? candidate : null;
     }
 
     // סדרה מוגבלת שחופפת לתאריך ההתחלה
     if (
-        data.reason === 'existing_regular_series' &&
-        data.can_change_start_date === true &&
-        data.min_start_date &&
-        data.existing_series_end_date
+      data.reason === 'existing_regular_series' &&
+      data.can_change_start_date === true &&
+      data.min_start_date &&
+      data.existing_series_end_date
     ) {
 
-        const original = new Date(
-            candidate.series_start_date + 'T00:00:00Z'
-        );
+      const original = new Date(
+        candidate.series_start_date + 'T00:00:00Z'
+      );
 
-        const minimum = new Date(
-            data.min_start_date + 'T00:00:00Z'
-        );
+      const minimum = new Date(
+        data.min_start_date + 'T00:00:00Z'
+      );
 
-        const weeks = Math.max(
-            0,
-            Math.ceil(
-                (minimum.getTime() - original.getTime()) /
-                (7 * 86400000)
-            )
-        );
+      const weeks = Math.max(
+        0,
+        Math.ceil(
+          (minimum.getTime() - original.getTime()) /
+          (7 * 86400000)
+        )
+      );
 
-        const earliest = new Date(original);
+      const earliest = new Date(original);
 
-        earliest.setUTCDate(
-            earliest.getUTCDate() + weeks * 7
-        );
+      earliest.setUTCDate(
+        earliest.getUTCDate() + weeks * 7
+      );
 
-        const earliestDate =
-            earliest.toISOString().slice(0, 10);
+      const earliestDate =
+        earliest.toISOString().slice(0, 10);
 
-        const weekdayName = [
-            'ראשון',
-            'שני',
-            'שלישי',
-            'רביעי',
-            'חמישי',
-            'שישי',
-            'שבת'
-        ][original.getUTCDay()];
+      const weekdayName = [
+        'ראשון',
+        'שני',
+        'שלישי',
+        'רביעי',
+        'חמישי',
+        'שישי',
+        'שבת'
+      ][original.getUTCDay()];
 
-        while (true) {
+      while (true) {
 
-            const selectedDate = await firstValueFrom(
-                this.dialog.open(
-                    OfferStartDateDialogComponent,
-                    {
-                        width: '420px',
-                        maxWidth: 'calc(100vw - 32px)',
-                        disableClose: true,
-                        panelClass: 'ui-confirm-dialog',
-                        backdropClass: 'ui-backdrop',
+        const selectedDate = await firstValueFrom(
+          this.dialog.open(
+            OfferStartDateDialogComponent,
+            {
+              width: '420px',
+              maxWidth: 'calc(100vw - 32px)',
+              disableClose: true,
+              autoFocus: 'dialog',
+              panelClass: 'ui-confirm-dialog',
+              backdropClass: 'ui-backdrop',
+              position: this.ui.getContentDialogPosition(420),
 
-                        data: {
-                            originalDate:
-                                candidate.series_start_date,
+              data: {
+                originalDate:
+                  candidate.series_start_date,
 
-                            existingEndDate:
-                                data.existing_series_end_date,
+                existingEndDate:
+                  data.existing_series_end_date,
 
-                            earliestDate,
-                            weekdayName
-                        }
-                    }
-                ).afterClosed()
-            ) as string | null | undefined;
-
-            if (requireTenant().id !== tenantId) {
-                throw new Error('החווה הפעילה השתנתה.');
+                earliestDate,
+                weekdayName
+              }
             }
+          ).afterClosed()
+        ) as string | null | undefined;
 
-            if (!selectedDate) {
-                return null;
-            }
-
-            // המזכירה בחרה לשלוח בתאריך המקורי
-            if (selectedDate === candidate.series_start_date) {
-                return candidate;
-            }
-
-            // בדיקת התאמה מחדש בתאריך החלופי
-            const { data: matches, error: matchesError } =
-                await dbTenant().rpc(
-                    'matching_weekly_series_candidates',
-                    {
-                        p_from_date: selectedDate,
-                        p_initial_search_days: 1,
-                        p_request_id: candidate.request_id
-                    }
-                );
-
-            if (matchesError) throw matchesError;
-
-            if (requireTenant().id !== tenantId) {
-                throw new Error('החווה הפעילה השתנתה.');
-            }
-
-            const updatedCandidate = (
-                (matches ?? []) as WeeklyMatchingCandidate[]
-            ).find(match =>
-
-                match.request_id === candidate.request_id &&
-
-                match.request_source === 'internal' &&
-
-                match.series_start_date === selectedDate &&
-
-                match.instructor_id === candidate.instructor_id &&
-
-                match.start_time === candidate.start_time &&
-
-                match.end_time === candidate.end_time &&
-
-                match.riding_type_id === candidate.riding_type_id &&
-
-                match.initial_slot_kind === candidate.initial_slot_kind &&
-
-                match.is_viable_candidate
-            );
-
-            if (
-                updatedCandidate &&
-                !this.isExpired(
-                    updatedCandidate.series_start_date,
-                    updatedCandidate.start_time
-                )
-            ) {
-                return updatedCandidate;
-            }
-
-            await this.ui.alert(
-                'לא נמצאה התאמה בתאריך שנבחר. ניתן לבחור תאריך אחר.',
-                'ההתאמה אינה זמינה'
-            );
+        if (requireTenant().id !== tenantId) {
+          throw new Error('החווה הפעילה השתנתה.');
         }
+
+        if (!selectedDate) {
+          return null;
+        }
+
+        // המזכירה בחרה לשלוח בתאריך המקורי
+        if (selectedDate === candidate.series_start_date) {
+          return candidate;
+        }
+
+        // בדיקת התאמה מחדש בתאריך החלופי
+        const { data: matches, error: matchesError } =
+          await dbTenant().rpc(
+            'matching_weekly_series_candidates',
+            {
+              p_from_date: selectedDate,
+              p_initial_search_days: 1,
+              p_request_id: candidate.request_id
+            }
+          );
+
+        if (matchesError) throw matchesError;
+
+        if (requireTenant().id !== tenantId) {
+          throw new Error('החווה הפעילה השתנתה.');
+        }
+
+        const updatedCandidate = (
+          (matches ?? []) as WeeklyMatchingCandidate[]
+        ).find(match =>
+
+          match.request_id === candidate.request_id &&
+
+          match.request_source === 'internal' &&
+
+          match.series_start_date === selectedDate &&
+
+          match.instructor_id === candidate.instructor_id &&
+
+          match.start_time === candidate.start_time &&
+
+          match.end_time === candidate.end_time &&
+
+          match.riding_type_id === candidate.riding_type_id &&
+
+          match.initial_slot_kind === candidate.initial_slot_kind &&
+
+          match.is_viable_candidate
+        );
+
+        if (
+          updatedCandidate &&
+          !this.isExpired(
+            updatedCandidate.series_start_date,
+            updatedCandidate.start_time
+          )
+        ) {
+          return updatedCandidate;
+        }
+
+        await this.ui.alert(
+          'לא נמצאה התאמה בתאריך שנבחר. ניתן לבחור תאריך אחר.',
+          'ההתאמה אינה זמינה'
+        );
+      }
     }
 
     throw new Error(
-        data.message ||
-        'לא ניתן לבדוק את הסדרה הקיימת.'
+      data.message ||
+      'לא ניתן לבדוק את הסדרה הקיימת.'
     );
-}
+  }
 
   async createParentOffer(
     candidate: WeeklyMatchingCandidate
@@ -698,6 +700,43 @@ private readonly dialog = inject(MatDialog);
     if (error) throw error;
     if (!data) throw new Error('השרת לא החזיר מזהה להצעה החדשה.');
     return this.notifyParentOffer(data as string, tenantId);
+  }
+
+  async replaceParentOfferStartDate(
+    offerId: string,
+    seriesStartDate: string
+  ): Promise<ParentOfferCreationResult> {
+
+    if (!offerId || !seriesStartDate) {
+      throw new Error('חסרים פרטים להחלפת ההצעה.');
+    }
+
+    await ensureTenantContextReady();
+
+    const tenantId = requireTenant().id;
+
+    const { data, error } = await dbTenant().rpc(
+      'parent_offer_replace_start_date',
+      {
+        p_offer_id: offerId,
+        p_series_start_date: seriesStartDate
+      }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
+      throw new Error(
+        'השרת לא החזיר מזהה להצעה החדשה.'
+      );
+    }
+
+    return this.notifyParentOffer(
+      data as string,
+      tenantId
+    );
   }
 
   async loadBlockingParentOffers(): Promise<

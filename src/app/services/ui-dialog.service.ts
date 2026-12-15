@@ -43,26 +43,36 @@ export class UiDialogService {
     });
   }
 
+  getContentDialogPosition(
+  requestedWidth: number
+): { left: string } {
+  const layout = document.querySelector('.body-layout');
+
+  const sidebarWidth = layout
+    ? layout.classList.contains('menu-collapsed')
+      ? 72
+      : 280
+    : 0;
+
+  const contentWidth = window.innerWidth - sidebarWidth;
+
+  const dialogWidth = Math.min(
+    requestedWidth,
+    window.innerWidth - 32
+  );
+
+  const dialogLeft = Math.max(
+    0,
+    (contentWidth - dialogWidth) / 2
+  );
+
+  return {
+    left: `${dialogLeft}px`
+  };
+}
 
   async confirm(opts: UiConfirmOptions): Promise<boolean> {
-    // בדיקת מצב התפריט הצדדי
-    const layout = document.querySelector('.body-layout');
-
-    const sidebarWidth = layout
-      ? layout.classList.contains('menu-collapsed')
-        ? 72
-        : 280
-      : 0;
-
-    // חישוב מרכז אזור התוכן ללא התפריט
-    const contentWidth = window.innerWidth - sidebarWidth;
     const requestedWidth = opts.queuePrecedence ? 520 : 420;
-const dialogWidth = Math.min(requestedWidth, window.innerWidth - 32);
-    const dialogLeft = Math.max(
-      0,
-      (contentWidth - dialogWidth) / 2
-    );
-
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: `${requestedWidth}px`,
       maxWidth: 'calc(100vw - 32px)',
@@ -71,9 +81,7 @@ const dialogWidth = Math.min(requestedWidth, window.innerWidth - 32);
       backdropClass: 'ui-backdrop',
 
       // מיקום ביחס לאזור התוכן
-      position: {
-        left: `${dialogLeft}px`,
-      },
+      position: this.getContentDialogPosition(requestedWidth),
 
 
       data: {

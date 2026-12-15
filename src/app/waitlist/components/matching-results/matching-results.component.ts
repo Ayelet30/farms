@@ -28,9 +28,9 @@ import {
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistEntry } from '../../../Types/waitlist.types';
-import { QuickAppointmentComponent } from '../../../pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component';
 import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
+import { MatchingSkipsComponent } from '../matching-skips.component';
 
 interface MatchingSlot {
   key: string;
@@ -48,8 +48,9 @@ interface MatchingSlot {
 @Component({
   selector: 'app-matching-results',
   standalone: true,
-  imports: [
+    imports: [
     CommonModule,
+    MatchingSkipsComponent,
     LoadingPanelComponent,
     ButtonLoadingContentComponent
   ],
@@ -958,10 +959,6 @@ candidate = preparedCandidate;
 
   priorityName(priority: number): string {
     return priority === 2 ? 'גבוהה' : priority === 1 ? 'בינונית' : 'נמוכה';
-  }
-
-  slotWarningCount(slot: MatchingSlot): number {
-    return slot.candidates.filter(candidate => candidate.warning_weeks > 0).length;
   }
 
   trackSlot(_: number, slot: MatchingSlot): string {

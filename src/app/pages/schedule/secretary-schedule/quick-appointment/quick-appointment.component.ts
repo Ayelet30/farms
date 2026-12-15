@@ -3,6 +3,10 @@ import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { dbTenant, supabase } from '../../../../services/supabaseClient.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
+import type {
+  WeeklyMatchingCandidate
+} from '../../../../services/matching.service';
 
 
 type BookingMode = 'series' | 'single' | 'makeup' | 'occupancy' | 'special';
@@ -177,6 +181,9 @@ export class QuickAppointmentComponent implements OnInit {
     slotKind: 'existing_group' | 'new_slot';
     offerId?: string;
     confirmedEarlierRequestIds?: string[];
+    replaceOfferStartDate?: (
+      newDate: string
+    ) => Promise<void>;
     originalStartDate?: string;
     existingSeriesEndDate?: string | null;
     minStartDate?: string | null;
@@ -190,6 +197,7 @@ export class QuickAppointmentComponent implements OnInit {
       ok: boolean;
       message: string | null;
       confirmedEarlierRequestIds: string[];
+      candidate?: WeeklyMatchingCandidate;
     }>;
   } | null = null;
 
@@ -209,6 +217,123 @@ export class QuickAppointmentComponent implements OnInit {
   matchingStartDate = '';
   earliestMatchingStartDate = '';
   matchingStartDateValidated = false;
+  replacingOffer = false;
+  confirmingOffer = false;
+
+  matchingReady = false;
+
+  private readonly offerUi = inject(UiDialogService);
+
+  plannedSkips: {
+    date: string;
+    reason: string;
+  }[] = [];
+
+
+  private setPlannedSkips(
+    candidate: WeeklyMatchingCandidate
+  ): void {
+
+    const reasons: Record<string, string> = {
+      warning_temporary_capacity:
+        'מגבלת קיבולת נקודתית',
+
+      warning_child_temporary_conflict:
+        'שיעור אחר לילד/ה',
+
+      warning_temporary_lesson:
+        'שיעור חד־פעמי',
+
+      skipped_farm_day_off:
+        'חופשת חווה',
+
+      skipped_instructor_unavailable:
+        'היעדרות מדריך/ה'
+    };
+
+    const dates = new Map<string, Set<string>>();
+
+    for (const warning of candidate.warnings ?? []) {
+
+      const reason = reasons[warning.reason];
+
+      if (
+        !reason ||
+        !warning.date ||
+        warning.date < candidate.series_start_date ||
+        warning.date > candidate.forecast_end_date
+      ) {
+        continue;
+      }
+
+      const labels =
+        dates.get(warning.date) ?? new Set<string>();
+
+      labels.add(reason);
+
+      dates.set(warning.date, labels);
+    }
+
+    this.plannedSkips = [...dates.keys()]
+      .sort()
+      .map(date => ({
+        date,
+        reason: [...dates.get(date)!].join(' · ')
+      }));
+  }
+
+
+  private async loadMatchingPreview(): Promise<void> {
+
+    const prefill = this.matchingPrefill;
+
+    if (!prefill) {
+      return;
+    }
+
+    const { data, error } = await dbTenant().rpc(
+      'matching_weekly_series_candidates',
+      {
+        p_from_date: this.date,
+        p_initial_search_days: 1,
+        p_request_id: prefill.requestId
+      }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    const candidate = (
+      data as WeeklyMatchingCandidate[] | null
+    )?.find(candidate =>
+
+      candidate.request_source === 'internal' &&
+
+      candidate.request_id === prefill.requestId &&
+
+      candidate.series_start_date === this.date &&
+
+      candidate.instructor_id === this.instructorId &&
+
+      candidate.start_time === this.startTime &&
+
+      candidate.end_time === this.endTime &&
+
+      candidate.riding_type_id === prefill.ridingTypeId &&
+
+      candidate.initial_slot_kind === prefill.slotKind &&
+
+      candidate.is_viable_candidate
+    );
+
+    if (!candidate) {
+      throw new Error('Missing matching candidate');
+    }
+
+    this.setPlannedSkips(candidate);
+  }
+
   validatingMatchingStartDate = false;
   matchingStartDateError: string | null = null;
 
@@ -255,7 +380,8 @@ export class QuickAppointmentComponent implements OnInit {
   }
 
   async onMatchingStartDateChange(
-    newDate: string
+    newDate: string,
+    continueToBooking = false
   ): Promise<void> {
 
     if (
@@ -263,9 +389,12 @@ export class QuickAppointmentComponent implements OnInit {
       || this.validatingMatchingStartDate
       || this.loadingSlotInfo
       || this.loading
+      || this.replacingOffer
     ) {
       return;
     }
+
+    this.plannedSkips = [];
 
     this.matchingStartDate = newDate;
     this.matchingStartDateValidated = false;
@@ -311,9 +440,19 @@ export class QuickAppointmentComponent implements OnInit {
       return;
     }
 
+    // בכל המסלולים ממתינים לבחירת הפעולה
+    // לפני הפעלת בדיקת ההתאמה והקדימות.
+
+    if (!continueToBooking) {
+      this.matchingPrefill.confirmedEarlierRequestIds = [];
+      return;
+    }
+
     this.validatingMatchingStartDate = true;
 
     try {
+
+      let preview: WeeklyMatchingCandidate | undefined;
 
       if (this.matchingPrefill.offerId) {
 
@@ -341,6 +480,7 @@ export class QuickAppointmentComponent implements OnInit {
 
         this.matchingPrefill.confirmedEarlierRequestIds =
           result.confirmedEarlierRequestIds;
+        preview = result.candidate;
 
       } else {
 
@@ -376,6 +516,7 @@ export class QuickAppointmentComponent implements OnInit {
 
         const result = data as {
           ok: boolean;
+          candidate?: WeeklyMatchingCandidate;
           reason: string | null;
           message: string | null;
         };
@@ -389,6 +530,7 @@ export class QuickAppointmentComponent implements OnInit {
           return;
         }
 
+        preview = result.candidate;
         const confirmPriority =
           this.matchingPrefill.confirmPriorityForDate;
 
@@ -425,6 +567,12 @@ export class QuickAppointmentComponent implements OnInit {
         return;
       }
 
+      if (preview) {
+        this.setPlannedSkips(preview);
+      } else {
+        await this.loadMatchingPreview();
+      }
+
       this.matchingStartDateValidated = true;
 
     } catch (error) {
@@ -440,6 +588,163 @@ export class QuickAppointmentComponent implements OnInit {
     } finally {
 
       this.validatingMatchingStartDate = false;
+
+    }
+  }
+  get canChooseOfferDateAction(): boolean {
+
+    return !!(
+      this.matchingReady &&
+
+      !this.confirmingOffer &&
+
+      this.matchingPrefill?.requiresStartDateChange &&
+
+      this.matchingStartDate &&
+
+      this.matchingStartDate >=
+      this.earliestMatchingStartDate &&
+
+      new Date(
+        this.matchingStartDate + 'T00:00:00Z'
+      ).getUTCDay() ===
+
+      new Date(
+        this.earliestMatchingStartDate + 'T00:00:00Z'
+      ).getUTCDay() &&
+
+      !this.matchingStartDateValidated &&
+
+      !this.validatingMatchingStartDate &&
+
+      !this.replacingOffer &&
+
+      !this.loading &&
+
+      !this.loadingSlotInfo
+    );
+  }
+
+  async continueOfferBooking(): Promise<void> {
+    if (!this.canChooseOfferDateAction) {
+      return;
+    }
+
+    await this.onMatchingStartDateChange(
+      this.matchingStartDate,
+      true
+    );
+  }
+
+  async replaceOfferWithNewDate(): Promise<void> {
+
+    if (!this.canChooseOfferDateAction) {
+      return;
+    }
+
+    const replaceOffer =
+      this.matchingPrefill?.replaceOfferStartDate;
+
+    if (!replaceOffer) {
+      this.matchingStartDateError =
+        'לא ניתן להחליף את ההצעה כרגע.';
+      return;
+    }
+
+    const date = this.matchingStartDate;
+
+    const format = (value: string) =>
+      value.split('-').reverse().join('.');
+
+    this.confirmingOffer = true;
+
+    try {
+
+      const confirmed = await this.offerUi.confirm({
+
+        title: 'החלפת הצעה להורה',
+
+        message: [
+          'ההצעה הנוכחית תיסגר. גם אם כבר אושרה, ההצעה החדשה תדרוש אישור מההורה.',
+
+          'ילד/ה: ' + this.childSearchTerm,
+
+          'תאריך מקורי: ' + format(
+            this.matchingPrefill?.originalStartDate
+            ?? this.date
+          ),
+
+          'תאריך חדש: ' + format(date),
+
+          'שעה: ' +
+          this.startTime.slice(0, 5) +
+          '–' +
+          this.endTime.slice(0, 5),
+
+          'מדריך/ה: ' + this.instructorName,
+
+          'ההצעה תוצג במערכת ומייל יישלח בהתאם להגדרות ההורה.'
+
+        ].join('\n'),
+
+        question:
+          'להחליף את ההצעה ולשלוח את התאריך החדש?',
+
+        okText: 'החלפת הצעה',
+
+        cancelText: 'ביטול',
+
+        showCancel: true
+      });
+
+      if (
+        !confirmed ||
+        date !== this.matchingStartDate
+      ) {
+        return;
+      }
+
+    } catch (error) {
+
+      console.error(
+        'Failed opening replacement confirmation:',
+        error
+      );
+
+      this.matchingStartDateError =
+        'לא ניתן לפתוח את חלון האישור.';
+
+      return;
+
+    } finally {
+
+      this.confirmingOffer = false;
+
+    }
+
+    this.replacingOffer = true;
+    this.matchingStartDateError = null;
+
+    try {
+
+      await replaceOffer(date);
+
+      this.close.emit();
+
+    } catch (error: any) {
+
+      console.error(
+        'Failed replacing parent offer:',
+        error
+      );
+
+      this.matchingStartDateError =
+        error?.message ||
+        'לא ניתן להחליף את ההצעה. נסי שוב.';
+
+    } finally {
+
+      this.replacingOffer = false;
 
     }
   }
@@ -476,8 +781,11 @@ export class QuickAppointmentComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+
     if (this.matchingPrefill) {
+
       this.bookingMode = 'series';
+
       this.seriesMode = 'open';
 
       const originalDate =
@@ -491,11 +799,15 @@ export class QuickAppointmentComponent implements OnInit {
           ?? originalDate
         );
 
-      this.matchingStartDate = originalDate;
+      this.matchingStartDate =
+        this.matchingPrefill.requiresStartDateChange
+          ? this.earliestMatchingStartDate
+          : originalDate;
 
       this.matchingStartDateValidated =
         !this.matchingPrefill.requiresStartDateChange;
     }
+
 
     await Promise.all([
       this.loadChildren(),
@@ -505,20 +817,72 @@ export class QuickAppointmentComponent implements OnInit {
       this.loadFarmSettings(),
     ]);
 
+
     if (this.matchingPrefill) {
+
       const child = this.children.find(
-        row => row.child_uuid === this.matchingPrefill?.childId
+        row =>
+          row.child_uuid === this.matchingPrefill?.childId
       );
 
       if (!child) {
-        this.slotInfoError = 'לא ניתן לטעון את הילד/ה שנבחר/ה להתאמה.';
+
+        this.slotInfoError =
+          'לא ניתן לטעון את הילד/ה שנבחר/ה להתאמה.';
+
         return;
       }
 
       this.selectChild(child);
     }
 
+
     this.buildTimeOptions();
+
+
+    // אם נדרש שינוי תאריך, ממתינים לבחירת הפעולה
+
+    if (this.matchingPrefill?.requiresStartDateChange) {
+
+      this.matchingReady = true;
+
+      return;
+    }
+
+
+    if (this.matchingPrefill) {
+
+      this.loadingSlotInfo = true;
+      this.plannedSkips = [];
+
+      try {
+
+        // בדיקת התאמה עדכנית לפני הצגת השיבוץ,
+        // גם אם תוצאות החיפוש טרם רועננו.
+
+        await this.loadMatchingPreview();
+
+      } catch (error) {
+
+        console.error(
+          'Failed loading current matching preview:',
+          error
+        );
+
+        this.slotInfo = null;
+
+        this.slotInfoError =
+          'לא ניתן לאמת את ההתאמה העדכנית. יש לרענן את ההתאמות ולנסות שוב.';
+
+        return;
+
+      } finally {
+
+        this.loadingSlotInfo = false;
+
+      }
+    }
+
     await this.loadSlotInfo();
   }
 
@@ -1506,18 +1870,47 @@ export class QuickAppointmentComponent implements OnInit {
       return this.endTime;
     }
   }
+  get isFirstMeetingSkipped(): boolean {
+    return !!this.matchingPrefill &&
+      this.plannedSkips.some(
+        skip => skip.date === this.date
+      );
+  }
+
   get visibleQuickWarnings() {
+
     const warnings = this.slotInfo?.warnings ?? [];
-    const hasBreak = warnings.some(w => w.type === 'break_time');
 
-    if (!hasBreak) {
-      return warnings;
-    }
-
-    return warnings.filter(w =>
-      w.type !== 'outside_availability_window' &&
-      w.type !== 'capacity_reached'
+    const hasBreak = warnings.some(
+      warning => warning.type === 'break_time'
     );
+
+    return warnings.filter(warning => {
+
+      // בהתאמות, מפגש שמדולג מראש
+      // אינו מהווה שיבוץ בחריגה מהקיבולת.
+
+      if (
+        this.isFirstMeetingSkipped &&
+        warning.type === 'capacity_reached'
+      ) {
+        return false;
+      }
+
+      // שמירת ההתנהגות הקיימת בזימון המהיר
+
+      if (
+        hasBreak &&
+        (
+          warning.type === 'outside_availability_window' ||
+          warning.type === 'capacity_reached'
+        )
+      ) {
+        return false;
+      }
+
+      return true;
+    });
   }
   async onStartTimeChange(): Promise<void> {
     this.slotInfo = null;

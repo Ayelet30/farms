@@ -99,6 +99,7 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   readonly bookingCheckingOfferId = signal<string | null>(null);
   readonly closingOfferId = signal<string | null>(null);
   readonly closureNote = signal('');
+  readonly declinedByParent = signal(false);
   readonly closureError = signal<string | null>(null);
   readonly childSearch = signal('');
   readonly selectedDay = signal('all');
@@ -165,19 +166,19 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   });
 
   readonly visibleOffers = computed(() => {
-  const category = this.activeFilter();
-  const childQuery = this.childSearch().trim().toLocaleLowerCase();
-  const day = this.selectedDay();
-  const instructor = this.selectedInstructorId();
+    const category = this.activeFilter();
+    const childQuery = this.childSearch().trim().toLocaleLowerCase();
+    const day = this.selectedDay();
+    const instructor = this.selectedInstructorId();
 
-  return this.offers()
-    .filter(offer =>
-      (category === 'all' || this.categoryOf(offer) === category) &&
-      (!childQuery || offer.childName.toLocaleLowerCase().includes(childQuery)) &&
-      (instructor === 'all' || offer.instructor_id === instructor) &&
-      (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
-    );
-});
+    return this.offers()
+      .filter(offer =>
+        (category === 'all' || this.categoryOf(offer) === category) &&
+        (!childQuery || offer.childName.toLocaleLowerCase().includes(childQuery)) &&
+        (instructor === 'all' || offer.instructor_id === instructor) &&
+        (day === 'all' || this.dayOfWeek(offer.series_start_date) === Number(day))
+      );
+  });
 
   dayOfWeek(date: string): number {
     const [year, month, day] = date.split('-').map(Number);
@@ -195,11 +196,15 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
       this.childSearch().trim() !== '' ||
       this.selectedDay() !== 'all';
   }
+  canProcessOffer(offer: OfferRecord): boolean {
+    const category = this.categoryOf(offer);
 
+    return category === 'accepted' || category === 'pending';
+  }
   async bookOffer(offer: OfferRow): Promise<void> {
     if (
       this.processingOfferId() ||
-      this.categoryOf(offer) !== 'accepted'
+      !this.canProcessOffer(offer)
     ) {
       return;
     }
@@ -255,7 +260,8 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
           if (
             result === 'saved' ||
             result === 'unavailable' ||
-            result === 'closed'
+            result === 'closed' ||
+            result === 'replaced'
           ) {
             this.bookingRefreshRequested = true;
           }
@@ -276,50 +282,91 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   startClosingOffer(offer: OfferRow): void {
-    if (this.processingOfferId() || this.categoryOf(offer) !== 'accepted') return;
+    if (
+      this.processingOfferId() ||
+      !this.canProcessOffer(offer)
+    ) {
+      return;
+    }
+
     this.closingOfferId.set(offer.id);
     this.closureNote.set('');
+    this.declinedByParent.set(false);
     this.closureError.set(null);
   }
 
   requestCancelClosingOffer(): void {
-    if (this.processingOfferId() !== null) return;
+    if (this.processingOfferId() !== null) {
+      return;
+    }
 
     this.cancelClosingOffer();
   }
+
   cancelClosingOffer(): void {
     this.closingOfferId.set(null);
     this.closureNote.set('');
+    this.declinedByParent.set(false);
     this.closureError.set(null);
   }
 
   async confirmCloseOffer(offer: OfferRow): Promise<void> {
-    if (this.processingOfferId() || this.closingOfferId() !== offer.id) return;
+    if (
+      this.processingOfferId() ||
+      this.closingOfferId() !== offer.id
+    ) {
+      return;
+    }
+
+    if (!this.canProcessOffer(offer)) {
+      this.closureError.set(
+        'ההצעה כבר טופלה או אינה בתוקף.'
+      );
+      return;
+    }
 
     const note = this.closureNote().trim();
+
     if (!note) {
       this.closureError.set('חובה להזין סיבת סגירה.');
       return;
     }
+
+    const processingStatus = this.declinedByParent()
+      ? 'declined'
+      : 'closed';
 
     this.processingOfferId.set(offer.id);
     this.closureError.set(null);
 
     try {
       await ensureTenantContextReady();
-      const { error } = await dbTenant().rpc('parent_offer_close_processing', {
-        p_offer_id: offer.id,
-        p_processing_status: 'closed',
-        p_closure_note: note
-      });
-      if (error) throw error;
+
+      const { error } = await dbTenant().rpc(
+        'parent_offer_close_processing',
+        {
+          p_offer_id: offer.id,
+          p_processing_status: processingStatus,
+          p_closure_note: note
+        }
+      );
+
+      if (error) {
+        throw error;
+      }
 
       this.cancelClosingOffer();
+
       await this.loadOffers();
       await this.offersManagementService.reloadCount();
+
     } catch (error: any) {
       console.error('Failed closing parent offer:', error);
-      this.closureError.set(error?.message || 'לא ניתן לסגור את ההצעה.');
+
+      this.closureError.set(
+        error?.message || 'לא ניתן לסגור את ההצעה.'
+      );
+
     } finally {
       this.processingOfferId.set(null);
     }
@@ -329,12 +376,26 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
     if (offer.status === 'cancelled') {
       return offer.cancellation_reason;
     }
-    if (offer.status === 'accepted' && offer.processing_status === 'unavailable') {
-      return offer.unavailable_date_note || offer.unavailable_slot_note;
-    }
-    if (offer.status === 'accepted' && offer.processing_status === 'closed') {
+
+    if (offer.status === 'declined') {
       return offer.closure_note;
     }
+
+    if (
+      offer.status === 'accepted' &&
+      offer.processing_status === 'unavailable'
+    ) {
+      return offer.unavailable_date_note ||
+        offer.unavailable_slot_note;
+    }
+
+    if (
+      offer.status === 'accepted' &&
+      offer.processing_status === 'closed'
+    ) {
+      return offer.closure_note;
+    }
+
     return null;
   }
 
@@ -415,36 +476,36 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   statusClass(offer: OfferRecord): string {
-  switch (offer.status) {
-    case 'pending':
-      return this.categoryOf(offer) === 'history'
-        ? 'status-inactive'
-        : 'status-pending';
+    switch (offer.status) {
+      case 'pending':
+        return this.categoryOf(offer) === 'history'
+          ? 'status-inactive'
+          : 'status-pending';
 
-    case 'expired':
-    case 'cancelled':
-      return 'status-inactive';
+      case 'expired':
+      case 'cancelled':
+        return 'status-inactive';
 
-    case 'declined':
-      return 'status-declined';
+      case 'declined':
+        return 'status-declined';
 
-    case 'accepted':
-      switch (offer.processing_status) {
-        case 'booked':
-          return 'status-booked';
+      case 'accepted':
+        switch (offer.processing_status) {
+          case 'booked':
+            return 'status-booked';
 
-        case 'unavailable':
-        case 'closed':
-          return 'status-inactive';
+          case 'unavailable':
+          case 'closed':
+            return 'status-inactive';
 
-        default:
-          return 'status-accepted';
-      }
+          default:
+            return 'status-accepted';
+        }
 
-    default:
-      return 'status-inactive';
+      default:
+        return 'status-inactive';
+    }
   }
-}
 
   lessonDate(date: string): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -523,22 +584,22 @@ export class SecretaryOffersManagement implements OnInit, OnDestroy {
   }
 
   emailStatusClass(offer: OfferRecord): string {
-  switch (offer.email_status) {
-    case 'sent':
-      return 'email-sent';
+    switch (offer.email_status) {
+      case 'sent':
+        return 'email-sent';
 
-    case 'skipped':
-      return offer.email_failure_reason === 'notify_email_disabled'
-        ? 'email-skipped'
-        : 'email-neutral';
+      case 'skipped':
+        return offer.email_failure_reason === 'notify_email_disabled'
+          ? 'email-skipped'
+          : 'email-neutral';
 
-    case 'failed':
-      return 'email-failed';
+      case 'failed':
+        return 'email-failed';
 
-    default:
-      return 'email-waiting';
+      default:
+        return 'email-waiting';
+    }
   }
-}
   async loadOffers(): Promise<void> {
     if (this.loading()) {
       this.reloadRequested = true;

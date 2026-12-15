@@ -2,7 +2,10 @@ import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { Injectable, inject } from '@angular/core';
 import { QuickAppointmentComponent } from '../pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component';
-import type { WeeklyMatchingCandidate } from './matching.service';
+import {
+    MatchingService,
+    type WeeklyMatchingCandidate
+} from './matching.service';
 import { UiDialogService } from './ui-dialog.service';
 import {
     defer,
@@ -27,11 +30,16 @@ type ExistingSeriesCheckResult = {
     can_change_start_date: boolean;
 };
 export type ParentOfferBookingResult =
-    'saved' | 'unavailable' | 'cancelled' | 'closed';
+    'saved' |
+    'unavailable' |
+    'cancelled' |
+    'closed' |
+    'replaced';
 @Injectable({ providedIn: 'root' })
 export class MatchingBookingService {
     private readonly overlay = inject(Overlay);
     private readonly ui = inject(UiDialogService);
+    private readonly matchingService = inject(MatchingService);
 
     open(
         candidate: WeeklyMatchingCandidate,
@@ -202,7 +210,9 @@ export class MatchingBookingService {
                 if (earlier.length) {
                     const confirmed = await this.ui.confirm({
                         title: 'יש בקשות שקודמות בתור',
-                        message: `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
+                        message: earlier.length === 1
+                            ? 'נמצא ילד אחד שהוריו אישרו הצעה לאותה משבצת וקודם בתור.'
+                            : `נמצאו ${earlier.length} ילדים שהוריהם אישרו הצעה לאותה משבצת וקודמים בתור.`,
 
                         queuePrecedence: earlier.map(child => ({
                             childName:
@@ -295,20 +305,71 @@ export class MatchingBookingService {
 
                             onBookingOpened?.();
 
+                            let offerReplaced = false;
+
                             return this.openQuickAppointment(
                                 candidate,
                                 offer.childId,
                                 offer.instructorName,
                                 {
                                     offerId: offer.offerId,
+
                                     confirmedEarlierRequestIds:
-                                        preparation.confirmedIds
+                                        preparation.confirmedIds,
+
+                                    replaceOfferStartDate: async (
+                                        newDate: string
+                                    ): Promise<void> => {
+
+                                        if (controller.signal.aborted) {
+                                            throw new Error(
+                                                'פעולת החלפת ההצעה בוטלה.'
+                                            );
+                                        }
+
+                                        const result =
+                                            await this.matchingService
+                                                .replaceParentOfferStartDate(
+                                                    offer.offerId,
+                                                    newDate
+                                                );
+
+                                        offerReplaced = true;
+
+                                        if (controller.signal.aborted) {
+                                            return;
+                                        }
+
+                                        const emailMessage =
+                                            this.matchingService
+                                                .parentOfferEmailMessage(result);
+
+                                        void this.ui.alert(
+                                            'ההצעה הקודמת נסגרה ונוצרה הצעה חדשה להורה.'
+                                            + '\n\n'
+                                            + emailMessage,
+                                            'ההצעה הוחלפה בהצלחה'
+                                        ).catch(error => {
+                                            console.error(
+                                                'Failed displaying replacement confirmation:',
+                                                error
+                                            );
+                                        });
+                                    }
                                 },
                                 preparation.seriesCheck
                             ).pipe(
                                 map(
-                                    (saved): ParentOfferBookingResult =>
-                                        saved ? 'saved' : 'cancelled'
+                                    (saved): ParentOfferBookingResult => {
+
+                                        if (offerReplaced) {
+                                            return 'replaced';
+                                        }
+
+                                        return saved
+                                            ? 'saved'
+                                            : 'cancelled';
+                                    }
                                 )
                             );
                         })
@@ -348,8 +409,10 @@ export class MatchingBookingService {
 
             if (result.reason === 'existing_open_ended_series') {
                 await this.ui.alert(
-                    result.message ||
-                    'לילד קיימת סדרת שיעורים ללא הגבלה.',
+                    (result.message ||
+                        'לילד קיימת סדרת שיעורים ללא הגבלה.')
+                    + '\n\n'
+                    + 'לשיבוץ חריג יש לפתוח את הלו״ז ולבחור בזימון מהיר.',
                     'לא ניתן לשבץ'
                 );
 
@@ -535,7 +598,9 @@ export class MatchingBookingService {
 
         return this.ui.confirm({
             title: 'יש בקשות שקודמות בתור',
-            message: `נמצאו ${earlierChildren.length} ילדים שמתאימים למשבצת וקודמים בתור.`,
+            message: earlierChildren.length === 1
+                ? 'נמצא ילד אחד שמתאים למשבצת וקודם בתור.'
+                : `נמצאו ${earlierChildren.length} ילדים שמתאימים למשבצת וקודמים בתור.`,
             queuePrecedence: earlierChildren.map(child => ({
                 childName: child.child_name || 'ילד/ה ללא שם',
                 priority: child.priority,
@@ -557,6 +622,7 @@ export class MatchingBookingService {
         ok: boolean;
         message: string | null;
         confirmedEarlierRequestIds: string[];
+        candidate?: WeeklyMatchingCandidate;
     }> {
 
         await ensureTenantContextReady();
@@ -588,6 +654,7 @@ export class MatchingBookingService {
         const result = data as {
             ok: boolean;
             message?: string;
+            candidate?: WeeklyMatchingCandidate;
             earlier_approved_children?: Array<{
                 request_id: string;
                 child_name: string | null;
@@ -615,7 +682,9 @@ export class MatchingBookingService {
                 title: 'יש בקשות שקודמות בתור',
 
                 message:
-                    `נמצאו ${earlier.length} ילדים שאישרו הצעה לאותה משבצת וקודמים בתור.`,
+                    earlier.length === 1
+                        ? 'נמצא ילד אחד שהוריו אישרו הצעה לאותה משבצת וקודם בתור.'
+                        : `נמצאו ${earlier.length} ילדים שהוריהם אישרו הצעה לאותה משבצת וקודמים בתור.`,
 
                 queuePrecedence: earlier.map(child => ({
                     childName:
@@ -645,6 +714,7 @@ export class MatchingBookingService {
         return {
             ok: true,
             message: null,
+            candidate: result.candidate,
             confirmedEarlierRequestIds:
                 earlier.map(child => child.request_id)
         };
@@ -657,6 +727,9 @@ export class MatchingBookingService {
         offerContext?: {
             offerId: string;
             confirmedEarlierRequestIds: string[];
+            replaceOfferStartDate?: (
+                newDate: string
+            ) => Promise<void>;
         },
         seriesCheck?: ExistingSeriesCheckResult
     ): Observable<boolean> {

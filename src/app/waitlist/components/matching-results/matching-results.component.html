@@ -167,9 +167,11 @@
             <span class="slot-child-count"
               >{{ slot.candidates.length }} ילדים מתאימים</span
             >
-            <span class="slot-warning-count" *ngIf="slotWarningCount(slot) > 0">
-              {{ slotWarningCount(slot) }} עם אזהרה
-            </span>
+<app-matching-skips
+  [candidates]="slot.candidates"
+  scope="slot"
+  [compact]="true"
+></app-matching-skips>
             <span class="slot-card-arrow" aria-hidden="true">‹</span>
           </div>
         </button>
@@ -247,7 +249,14 @@
           </div>
         </div>
 
-        <div class="matching-children-title">ילדים שניתן לשייך למשבצת</div>
+        <app-matching-skips
+  [candidates]="slot.candidates"
+  scope="slot"
+></app-matching-skips>
+
+<div class="matching-children-title">
+  ילדים שניתן לשייך למשבצת
+</div>
         <div class="matching-child-list">
           <article
             class="matching-child"
@@ -283,14 +292,6 @@
             </div>
 
             <div class="matching-child-footer">
-              <div class="matching-week-summary">
-                {{ candidate.available_weeks }} שבועות פנויים
-                <span aria-hidden="true">·</span>
-                {{ candidate.skipped_weeks }} שבועות מדולגים
-                <span aria-hidden="true">·</span>
-                {{ candidate.warning_weeks }} שבועות עם אזהרה
-              </div>
-
               <div class="matching-child-actions">
                 <button
                   *ngIf="
@@ -397,31 +398,11 @@
               </div>
             </div>
 
-            <details
-              class="matching-warning-details"
-              *ngIf="candidate.warnings.length > 0"
-            >
-              <summary>
-                הצגת פירוט מועדים ואזהרות ({{ candidate.warnings.length }})
-              </summary>
-              <div
-                class="matching-warning-item"
-                *ngFor="let warning of candidate.warnings"
-                [class.is-skipped]="warning.severity === 'skipped'"
-              >
-                <strong>
-                  {{ dateLabel(warning.date) }} ·
-                  {{ warning.severity === "skipped" ? "דילוג" : "אזהרה" }}
-                </strong>
-                <p>{{ warning.message || warning.reason }}</p>
-                <p *ngFor="let lesson of warning.conflicting_lessons ?? []">
-                  שיעור מתנגש: {{ lesson.lesson_type }} ·
-                  {{ shortTime(lesson.start_time) }}–{{
-                    shortTime(lesson.end_time)
-                  }}
-                </p>
-              </div>
-            </details>
+            <app-matching-skips
+  [candidates]="slot.candidates"
+  [candidate]="candidate"
+  scope="child"
+></app-matching-skips>
           </article>
         </div>
       </section>

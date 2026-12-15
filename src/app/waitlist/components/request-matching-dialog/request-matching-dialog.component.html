@@ -117,40 +117,33 @@
             </div>
           </div>
 
-          <div *ngIf="selected.initial_slot_kind === 'existing_group'"
-     class="matching-existing">
+          <div
+            *ngIf="selected.initial_slot_kind === 'existing_group'"
+            class="matching-existing"
+          >
+            <strong>משתתפים קיימים בקבוצה</strong>
 
-  <strong>משתתפים קיימים בקבוצה</strong>
-
-  <p *ngIf="selected.group_participants.length === 0">
-    לא נמצאו פרטי משתתפים להצגה.
-  </p>
-
-  <div *ngIf="selected.group_participants.length > 0"
-       class="matching-participant-list">
-
-    <span *ngFor="let child of selected.group_participants">
-      {{ child.first_name }} {{ child.last_name }}
-
-      <small *ngIf="child.age !== null">
-        · גיל {{ child.age }}
-      </small>
-
-      <small *ngIf="child.gender">
-        · {{ child.gender }}
-      </small>
-    </span>
-
-  </div>
-</div>
-
-          <div class="matching-booking-row">
-            <p class="matching-week-summary">
-              {{ selected.available_weeks }} שבועות פנויים ·
-              {{ selected.skipped_weeks }} שבועות מדולגים ·
-              {{ selected.warning_weeks }} שבועות עם אזהרה
+            <p *ngIf="selected.group_participants.length === 0">
+              לא נמצאו פרטי משתתפים להצגה.
             </p>
 
+            <div
+              *ngIf="selected.group_participants.length > 0"
+              class="matching-participant-list"
+            >
+              <span *ngFor="let child of selected.group_participants">
+                {{ child.first_name }} {{ child.last_name }}
+
+                <small *ngIf="child.age !== null">
+                  · גיל {{ child.age }}
+                </small>
+
+                <small *ngIf="child.gender"> · {{ child.gender }} </small>
+              </span>
+            </div>
+          </div>
+
+          <div class="matching-booking-row">
             <div class="matching-booking-actions">
               <button
                 *ngIf="
@@ -219,36 +212,7 @@
             </span>
           </div>
 
-          <details
-            *ngIf="selected.warnings.length > 0"
-            class="matching-warning-details"
-          >
-            <summary>
-              הצגת פירוט מועדים ואזהרות ({{ selected.warnings.length }})
-            </summary>
-
-            <div
-              *ngFor="let notice of selected.warnings"
-              class="matching-warning-item"
-              [class.is-skipped]="notice.severity === 'skipped'"
-            >
-              <strong>
-                <bdi>{{ notice.date | date: "dd/MM/yyyy" }}</bdi> ·
-                {{ notice.severity === "skipped" ? "דילוג" : "אזהרה" }}
-              </strong>
-
-              <p>{{ notice.message || notice.reason }}</p>
-
-              <p *ngFor="let lesson of notice.conflicting_lessons ?? []">
-                שיעור מתנגש: {{ lesson.lesson_type }} ·
-                <bdi dir="ltr"
-                  >{{ lesson.start_time.slice(0, 5) }}–{{
-                    lesson.end_time.slice(0, 5)
-                  }}</bdi
-                >
-              </p>
-            </div>
-          </details>
+          <app-matching-skips [candidate]="selected"></app-matching-skips>
         </section>
 
         <ng-template #candidateList>
@@ -278,13 +242,6 @@
                   "
                 >
                 </ng-container>
-
-                <span
-                  *ngIf="candidate.warning_weeks > 0"
-                  class="matching-warning"
-                >
-                  מועדים עם אזהרה · {{ candidate.warning_weeks }}
-                </span>
               </button>
             </li>
           </ul>
@@ -324,27 +281,35 @@
           </strong>
 
           <span class="matching-card-details-row">
-            <span>
+            <span class="matching-card-instructor">
               {{ instructorName(candidate.instructor_id) }} ·
               {{ candidate.riding_type }}
             </span>
 
-            <span
-              *ngIf="
-                isExpired(candidate.series_start_date, candidate.start_time)
-              "
-              class="matching-expired"
-            >
-              פג תוקף
-            </span>
-            <span
-              *ngIf="
-                wasDeclined(candidate) &&
-                !isExpired(candidate.series_start_date, candidate.start_time)
-              "
-              class="matching-expired"
-            >
-              נדחה בעבר
+            <span class="matching-card-badges">
+              <app-matching-skips
+                [candidate]="candidate"
+                [compact]="true"
+              ></app-matching-skips>
+
+              <span
+                *ngIf="
+                  isExpired(candidate.series_start_date, candidate.start_time)
+                "
+                class="matching-expired"
+              >
+                פג תוקף
+              </span>
+
+              <span
+                *ngIf="
+                  wasDeclined(candidate) &&
+                  !isExpired(candidate.series_start_date, candidate.start_time)
+                "
+                class="matching-expired"
+              >
+                נדחה בעבר
+              </span>
             </span>
           </span>
         </ng-template>

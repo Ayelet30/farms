@@ -12,6 +12,7 @@ import { SupabaseTenantService } from '../../../services/supabase-tenant.service
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
+import { MatchingSkipsComponent } from '../matching-skips.component';
 export interface RequestMatchingDialogData {
     requestId: string;
     childName: string;
@@ -23,6 +24,7 @@ export interface RequestMatchingDialogData {
     standalone: true,
     imports: [
         CommonModule,
+        MatchingSkipsComponent,
         ButtonLoadingContentComponent,
         LoadingPanelComponent
     ],
