@@ -234,21 +234,21 @@ export class QuickAppointmentComponent implements OnInit {
     candidate: WeeklyMatchingCandidate
   ): void {
 
-    const reasons: Record<string, string> = {
+        const reasons: Record<string, string> = {
       warning_temporary_capacity:
         'מגבלת קיבולת נקודתית',
 
       warning_child_temporary_conflict:
-        'שיעור אחר לילד/ה',
+        'התנגשות עם שיעור אחר של הילד/ה',
 
       warning_temporary_lesson:
-        'שיעור חד־פעמי',
+        'התנגשות עם שיעור חד־פעמי',
 
       skipped_farm_day_off:
-        'חופשת חווה',
+        'יום חופשה בחווה',
 
       skipped_instructor_unavailable:
-        'היעדרות מדריך/ה'
+        'אי־זמינות המדריך/ה'
     };
 
     const dates = new Map<string, Set<string>>();
