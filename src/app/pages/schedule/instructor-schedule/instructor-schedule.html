@@ -2,6 +2,10 @@
   <div class="top-strip">
     <div class="top-strip-head">
       <h2>לוח מדריך</h2>
+      <strong *ngIf="assignedIntakes.length" role="status">
+        אינטקים ששויכו אליך וממתינים למילוי ({{ assignedIntakes.length }}) · {{ assignedIntakes.join(', ') }}
+        <a routerLink="/instructor/intakes">למילוי האינטקים</a>
+      </strong>
       <p>צפייה בשיעורים, הפסקות, חופשות חווה ובקשות היעדרות</p>
     </div>
   </div>

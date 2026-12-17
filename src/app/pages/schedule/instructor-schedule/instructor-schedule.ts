@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -116,7 +117,7 @@ interface SlotAttendanceRow {
 @Component({
   selector: 'app-instructor-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, ScheduleComponent, NoteComponent],
+  imports: [CommonModule, FormsModule, ScheduleComponent, NoteComponent, RouterLink],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })
@@ -547,10 +548,15 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
   instructorColor: any;
 
   /* ------------ INIT ------------ */
+  assignedIntakes: string[] = [];
+
   async ngOnInit(): Promise<void> {
     try {
       this.loading = true;
       await ensureTenantContextReady();
+      void dbTenant().rpc('my_pending_intake_names').then(({ data, error }: {data: string[]; error: unknown}) => {
+        if (!error) this.assignedIntakes = data ?? [];
+      });
 
       const user = await this.cu.loadUserDetails();
       this.instructorId = String(user?.id_number || '').trim();

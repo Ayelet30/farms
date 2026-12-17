@@ -1,0 +1,124 @@
+<button class="primary" (click)="open(editor)">ניהול שאלוני אינטק</button>
+<dialog #editor dir="rtl" aria-labelledby="editor-title" (cancel)="$event.preventDefault(); close(editor)">
+  <header>
+    <h2 id="editor-title">ניהול שאלוני אינטק</h2>
+    <button (click)="close(editor)" [disabled]="busy">סגירה</button>
+  </header>
+  <p *ngIf="busy" role="status">מעדכן…</p>
+  <p *ngIf="error" role="alert">{{error}}</p>
+  <p *ngIf="notice" role="status">{{notice}}</p>
+  <fieldset *ngIf="work as w" [disabled]="busy">
+    <header>
+      <div class="audience" role="group" aria-label="בחירת שאלון">
+        <button [class.primary]="section==='PARENT'" [attr.aria-pressed]="section==='PARENT'" (click)="switchSection('PARENT'); questionsList.scrollTop=0">שאלון הורים{{hasChanges('PARENT') ? ' *' : ''}}</button>
+        <button [class.primary]="section==='INSTRUCTOR'" [attr.aria-pressed]="section==='INSTRUCTOR'" (click)="switchSection('INSTRUCTOR'); questionsList.scrollTop=0">שאלון מדריכים{{hasChanges('INSTRUCTOR') ? ' *' : ''}}</button>
+      </div>
+      <button (click)="history=undefined; versionsDialog.showModal()">היסטוריית גרסאות</button>
+    </header>
+    <ng-container *ngIf="!editing">
+      <header class="summary" *ngIf="activeVersion as active">
+        <div>
+          <strong>גרסה פעילה {{active.version}}</strong>
+          <small *ngIf="active.publishedAt">פורסמה ב־{{active.publishedAt | date:'dd.MM.yyyy HH:mm'}}</small>
+        </div>
+        <button *ngIf="!dirty && w.state!=='draft'" class="primary" (click)="editing=true; notice=''; questionsList.scrollTop=0">עריכת שאלון</button>
+      </header>
+      <header class="summary draft" *ngIf="dirty || w.state==='draft'">
+        <strong>{{dirty ? 'יש שינויים שטרם נשמרו' : 'קיימת טיוטה שטרם פורסמה'}}</strong>
+        <button class="primary" (click)="editing=true; notice=''; questionsList.scrollTop=0">{{dirty ? 'המשך עריכה' : 'המשך עריכת הטיוטה'}}</button>
+      </header>
+    </ng-container>
+    <header *ngIf="editing">
+      <button (click)="editing=false; preview=false; notice=error=''; questionsList.scrollTop=0">חזרה לשאלון הפעיל</button>
+      <button (click)="preview=!preview; questionsList.scrollTop=0">{{preview ? 'חזרה לעריכה' : 'תצוגה מקדימה של ' + sectionTitle}}</button>
+    </header>
+    <div *ngIf="preview" class="preview-title" role="status" aria-atomic="true">
+      <h3>תצוגה מקדימה · {{sectionTitle}}</h3>
+      <small>התשובות שתזינו כאן לא יישמרו.</small>
+    </div>
+    <article #questionsList [attr.aria-label]="sectionTitle">
+      <p *ngIf="!visible.length && section==='PARENT'">עדיין אין שאלות ב{{sectionTitle}}.</p>
+      <section *ngFor="let q of visible; index as i; first as first; last as last">
+        <ng-container *ngIf="!editing; else editable">
+          <strong>{{i+1}}. {{q.label}}</strong>
+          <small>{{q.answer_type==='text' ? 'טקסט חופשי' : 'כן / לא'}} · {{q.required ? 'חובה' : 'רשות'}}</small>
+        </ng-container>
+        <ng-template #editable>
+        <ng-container *ngIf="preview; else edit">
+          <label>{{i+1}}. {{q.label}}{{q.required ? ' *' : ''}}
+            <textarea *ngIf="q.answer_type==='text'" [maxLength]="q.max_length" rows="2"></textarea>
+            <select *ngIf="q.answer_type==='yes_no'"><option>בחירת תשובה</option><option>כן</option><option>לא</option></select>
+          </label>
+        </ng-container>
+        </ng-template>
+        <ng-template #edit>
+          <label>שאלה {{i+1}}
+            <textarea rows="2" [(ngModel)]="q.label" placeholder="נוסח השאלה"></textarea>
+          </label>
+          <header>
+            <select aria-label="סוג תשובה" [(ngModel)]="q.answer_type">
+              <option value="text">טקסט חופשי</option><option value="yes_no">כן / לא</option>
+            </select>
+            <label><input type="checkbox" [(ngModel)]="q.required"> חובה</label>
+            <button aria-label="העברה למעלה" [disabled]="first" (click)="move(q,-1)">↑</button>
+            <button aria-label="העברה למטה" [disabled]="last" (click)="move(q,1)">↓</button>
+            <button class="remove" (click)="remove(q)">הסרה</button>
+          </header>
+        </ng-template>
+      </section>
+      <button *ngIf="editing && !preview" (click)="add()">＋ הוספת שאלה</button>
+      <ng-container *ngIf="section==='INSTRUCTOR'">
+        <app-intake-goals *ngIf="preview; else fixedGoals"></app-intake-goals>
+        <ng-template #fixedGoals>
+          <p class="mail-note"><b>מטרות הטיפול *</b> · חלק קבוע בסוף כל שאלון מדריך. המדריך יזין לפחות מטרה אחת בטקסט חופשי.</p>
+        </ng-template>
+      </ng-container>
+    </article>
+    <footer *ngIf="editing">
+      <small>{{dirty ? 'יש שינויים שלא נשמרו · ' : ''}}{{scope}}</small>
+      <button [disabled]="!dirty" (click)="sync('save')">שמירת טיוטה</button>
+      <button class="primary" [disabled]="!dirty && w.state!=='draft'" (click)="sync('publish')">פרסום {{sectionTitle}}</button>
+    </footer>
+  </fieldset>
+</dialog>
+<dialog #versionsDialog dir="rtl" aria-labelledby="versions-title" (close)="history=undefined">
+  <header>
+    <h2 id="versions-title">היסטוריית גרסאות · {{sectionTitle}}</h2>
+    <button (click)="versionsDialog.close()">סגירה</button>
+  </header>
+  <ng-container *ngIf="history as v; else versionList">
+    <p><strong>גרסה {{v.version}} · {{states[v.state]}}</strong></p>
+    <article>
+      <section *ngFor="let q of v.questions; index as i">
+        <strong>{{i+1}}. {{q.label}}</strong>
+        <small>{{q.answer_type==='text' ? 'טקסט חופשי' : 'כן / לא'}} · {{q.required ? 'חובה' : 'רשות'}}</small>
+      </section>
+      <p *ngIf="section==='INSTRUCTOR'" class="mail-note">מטרות הטיפול · חלק קבוע בשאלון</p>
+    </article>
+    <footer>
+      <button (click)="history=undefined">חזרה לרשימה</button>
+      <button *ngIf="v.state==='archive'" class="primary" (click)="clone(v,versionsDialog)">שחזור לעריכה</button>
+    </footer>
+  </ng-container>
+  <ng-template #versionList>
+    <p>שחזור פותח עותק לעריכה. הגרסה הפעילה תשתנה רק לאחר פרסום.</p>
+    <article>
+      <section *ngFor="let v of publishedVersions">
+        <header>
+          <div><strong>גרסה {{v.version}} · {{states[v.state]}}</strong>
+            <small *ngIf="v.publishedAt">פורסמה ב־{{v.publishedAt | date:'dd.MM.yyyy HH:mm'}}</small>
+          </div>
+          <button (click)="history=v">צפייה</button>
+        </header>
+      </section>
+    </article>
+  </ng-template>
+</dialog>
+<dialog #confirmation dir="rtl" class="confirm-assign" aria-labelledby="form-confirm-title" aria-describedby="form-confirm-message">
+  <h2 id="form-confirm-title">{{prompt.title}}</h2>
+  <p id="form-confirm-message" class="mail-note">{{prompt.message}}</p>
+  <footer>
+    <button autofocus (click)="confirmation.close()">ביטול</button>
+    <button [class]="prompt.destructive ? 'remove' : 'primary'" (click)="confirmation.close('accept')">{{prompt.action}}</button>
+  </footer>
+</dialog>

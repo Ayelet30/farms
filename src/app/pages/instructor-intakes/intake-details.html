@@ -1,0 +1,54 @@
+<dialog #viewer dir="rtl" aria-labelledby="details-title" (cancel)="$event.preventDefault(); close(discard)"
+  (close)="row=undefined; details=undefined; answers={}">
+  <form ngNativeValidate (ngSubmit)="save()">
+    <header>
+      <button type="button" aria-label="סגירה" (click)="close(discard)" [disabled]="saving">×</button>
+      <h2 id="details-title">{{mode==='completed' ? 'אינטק שהושלם' : 'שאלון הורים'}} · {{row?.name}}</h2>
+      <small *ngIf="details?.editedAt">עדכון אחרון · {{details?.editor ? details?.editor + ' · ' : ''}}{{details?.editedAt | date:'dd.MM.yyyy HH:mm'}}</small>
+    </header>
+    <article *ngIf="details as d">
+      <h3>תשובות ההורה</h3>
+      <ng-container *ngIf="editing; else read">
+        <p>השמירה תחליף את התשובות הקיימות. ההורה, המדריך והמזכירה יראו את התשובות המעודכנות.</p>
+        <label *ngFor="let q of d.parent">{{q.label}}{{q.required ? ' *' : ''}}
+          <select *ngIf="q.answer_type==='yes_no'; else textAnswer" [name]="q.key" [(ngModel)]="answers[q.key]"
+            [required]="q.required" [disabled]="saving">
+            <option value="">ללא תשובה</option><option>כן</option><option>לא</option>
+          </select>
+          <ng-template #textAnswer>
+            <textarea rows="2" [name]="q.key" [(ngModel)]="answers[q.key]" [maxlength]="q.max_length"
+              [required]="q.required" [disabled]="saving"></textarea>
+          </ng-template>
+        </label>
+      </ng-container>
+      <ng-template #read>
+        <dl *ngFor="let q of d.parent">
+          <dt>{{q.label}}</dt>
+          <dd>{{q.answer || 'ללא תשובה'}}</dd>
+        </dl>
+        <ng-container *ngIf="mode==='completed'">
+          <h3 *ngIf="d.instructor.length">שאלון המדריך</h3>
+          <dl *ngFor="let q of d.instructor"><dt>{{q.label}}</dt><dd>{{q.answer || 'ללא תשובה'}}</dd></dl>
+          <h3 *ngIf="d.goals.length">מטרות הטיפול</h3>
+          <ol><li *ngFor="let goal of d.goals">{{goal}}</li></ol>
+        </ng-container>
+      </ng-template>
+    </article>
+    <footer>
+      <small *ngIf="!details && !error">טוען תשובות…</small>
+      <p role="alert" *ngIf="error">{{error}}</p>
+      <p role="status" *ngIf="notice">{{notice}}</p>
+      <button *ngIf="editing" [disabled]="saving || !changed">{{saving ? 'שומר…' : 'שמירת תיקונים'}}</button>
+      <button type="button" *ngIf="editing" class="secondary" [disabled]="saving" (click)="editing=false; error=''">ביטול עריכה</button>
+      <button type="button" *ngIf="mode==='fill' && details && !editing" (click)="edit()">עריכת תשובות ההורה</button>
+      <button type="button" *ngIf="!editing" class="secondary" (click)="close(discard)">סגירה</button>
+    </footer>
+  </form>
+</dialog>
+<dialog #discard dir="rtl" class="confirmation" aria-label="סגירה ללא שמירה">
+  <h2>לסגור בלי לשמור את התיקונים?</h2>
+  <div>
+    <button autofocus (click)="discard.close()">חזרה לעריכה</button>
+    <button class="secondary" (click)="discard.close(); viewer.close()">סגירה ללא שמירה</button>
+  </div>
+</dialog>

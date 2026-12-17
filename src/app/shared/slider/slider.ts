@@ -66,6 +66,21 @@ export class SliderComponent implements OnInit, OnDestroy {
   error: string | undefined;
 
   pendingRequestsCount = 0;
+  pendingIntakes = 0;
+  private intakeRefresh = 0;
+
+  @HostListener('window:focus')
+  @HostListener('window:parent-intakes-changed')
+  async refreshIntakes() {
+    const request = ++this.intakeRefresh;
+    if (this.role !== 'parent') {
+      this.pendingIntakes = 0;
+      return;
+    }
+    const {count,error} = await dbTenant().from('child_intakes')
+      .select('id', {count:'exact', head:true}).eq('status','WAITING_PARENT');
+    if (!error && request === this.intakeRefresh) this.pendingIntakes = count ?? 0;
+  }
   private requestsRealtimeChannel: any = null;
 
   badgeService = inject(RequestBadgeService);
@@ -125,6 +140,7 @@ onScheduleFullscreenChange(event: Event): void {
   /** בונה את התפריט לפי תפקיד המשתמש */
   // slider.ts
   private setMenuItemsByRole() {
+    void this.refreshIntakes();
     switch (this.role) {
       case 'parent':
         this.menuItems = [
@@ -135,6 +151,7 @@ onScheduleFullscreenChange(event: Event): void {
           { path: 'parent/requests', label: 'בקשות ואישורים', icon: 'checklist' },
           { path: 'parent/messages', label: 'יצירת קשר', icon: 'messages' },
           { path: 'parent/waitlist', label: 'רשימת המתנה', icon: 'waitlist' },
+          { path: 'parent/intakes', label: 'אינטקים', icon: 'intake' },
           { path: 'parent/details', label: 'הפרטים שלי', icon: 'user' },
           { path: 'parent/activity-summary', label: 'סיכום פעילות', icon: 'receipt' },
         ];
@@ -146,6 +163,7 @@ onScheduleFullscreenChange(event: Event): void {
           { path: '/instructor/availability', label: 'העדפות זמינות', icon: 'clock' },
           { path: 'instructor/monthly-summary', label: 'סיכום חודשי', icon: 'bar_chart' },
           { path: 'instructor/requests', label: 'בקשות ואישורים', icon: 'checklist' },
+          { path: 'instructor/intakes', label: 'אינטקים', icon: 'intake' },
           { path: 'instructor/settings', label: 'הגדרות', icon: 'settings' }
         ];
         break;
@@ -167,6 +185,7 @@ onScheduleFullscreenChange(event: Event): void {
           { path: 'secretary/rider-services', label: 'זימון שירות לסוס', icon: 'receipt', featureKey: 'rider_services' },
           { path: 'secretary/rider-service-tasks', label: 'משימות שירותים', icon: 'checklist', featureKey: 'rider_services' },
 
+          { path: 'secretary/intakes', label: 'אינטקים', icon: 'intake', featureKey: 'therapeutic_core' },
           { path: 'secretary/waitlist', label: 'רשימת המתנה', icon: 'waitlist', featureKey: 'therapeutic_core' },
           { path: 'secretary/messages', label: 'יצירת קשר', icon: 'messages', featureKey: 'communications' },
           { path: 'secretary/monthly-summary', label: 'סיכום וגרפים', icon: 'bar_chart', featureKey: 'farm_operations_advanced' },

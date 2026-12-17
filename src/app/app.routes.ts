@@ -61,6 +61,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: ParentHomeComponent },
       { path: 'children', loadComponent: () => import('./pages/parent-children/parent-children').then(m => m.ParentChildrenComponent) },
+      { path: 'intakes', loadComponent: () => import('./pages/parent-intakes/parent-intakes').then(m => m.ParentIntakesComponent) },
       { path: 'schedule', loadComponent: () => import('./pages/schedule/parent-schedule/parent-schedule').then(m => m.ParentScheduleComponent) },
       { path: 'appointment', loadComponent: () => import('./appointment-scheduler/appointment-scheduler.component').then(m => m.AppointmentSchedulerComponent) },
       { path: 'activity-summary', loadComponent: () => import('./pages/parent-activity-summary/parent-activity-summary').then(m => m.ParentActivitySummaryComponent) },
@@ -110,6 +111,11 @@ export const routes: Routes = [
             .then(m => m.InstructorSettingsComponent)
       },
 
+      {
+        path: 'intakes',
+        loadComponent: () => import('./pages/instructor-intakes/instructor-intakes')
+          .then(m => m.InstructorIntakesComponent)
+      },
       {
         path: 'availability',
         loadComponent: () =>
@@ -189,6 +195,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/secretary-children/secretary-children.component')
             .then(m => m.SecretaryChildrenComponent)
+      },
+      {
+        path: 'intakes',
+        loadComponent: () =>
+          import('./pages/secretary-intakes/secretary-intakes')
+            .then(m => m.SecretaryIntakesComponent)
       },
       {
         path: 'schedule',
