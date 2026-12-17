@@ -199,6 +199,25 @@
 :host {
   display: block;
 }
+.instructor-page {
+  min-width: 0;
+  --line: #dce6dd;
+  --olive-50: #eff6f1;
+  --ink: #193d30;
+  color: var(--ink);
+
+  h2 { margin: 0 0 10px; font: inherit; font-size: 23px; font-weight: 700; }
+  [role=alert] { color: #903434; background: #fff2f0; padding: 12px; border-radius: 12px; }
+}
+
+@media (max-width: 760px) {
+  .instructor-page h2 { font-size: 19px; margin-bottom: 6px; }
+  :host .modal-backdrop { padding: 10px; }
+  :host .schedule-modal { max-height: calc(100dvh - 24px); }
+  :host .modal-content { padding: 18px 12px; }
+  :host .slot-attendance-actions { flex-wrap: wrap; }
+  :host .slot-attendance-row button, :host .context-menu button { min-height: 44px; }
+}
 
 /* מודאל היעדרות */
 .modal-backdrop {

@@ -1,19 +1,12 @@
-<div class="schedule-page instructor-page">
-  <div class="top-strip">
-    <div class="top-strip-head">
-      <h2>לוח מדריך</h2>
-      <strong *ngIf="assignedIntakes.length" role="status">
-        אינטקים ששויכו אליך וממתינים למילוי ({{ assignedIntakes.length }}) · {{ assignedIntakes.join(', ') }}
-        <a routerLink="/instructor/intakes">למילוי האינטקים</a>
-      </strong>
-      <p>צפייה בשיעורים, הפסקות, חופשות חווה ובקשות היעדרות</p>
-    </div>
-  </div>
+<div class="schedule-page instructor-page" dir="rtl">
+  <h2>הלוח שלי</h2>
+  @if (loadError) { <p role="alert">{{ loadError }}</p> }
 
   <div class="schedule-main-card">
     <app-schedule [items]="items" [resources]="[]" [availableDayCells]="instructorAvailableDayCells"
       [breakOccurrences]="breakOccurrences" [viewerInstructorId]="instructorId" [farmWorkingHours]="farmWorkingHours"
-      viewerMode="instructor" initialView="timeGridWeek" (eventClick)="onEventClick($event)"
+      viewerMode="instructor" initialView="timeGridDay" (eventClick)="onEventClick($event)"
+      [rangeLoading]="loading" [reloadLoading]="loading" (reloadRequested)="onViewRangeChange($event, true)"
       (dateClick)="onDateClick($event)" (viewRange)="onViewRangeChange($event)"
       (rightClickDay)="onRightClickDay($event)" (rightClickEvent)="onRightClickEvent($event)">
     </app-schedule>

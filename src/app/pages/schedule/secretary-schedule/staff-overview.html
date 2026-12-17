@@ -1,0 +1,64 @@
+@if (model.rows.length) {
+  <section aria-label="סיכום לפי מדריכים">
+    <header>
+      <h3>סיכום לפי מדריכים</h3>
+      <strong>{{ model.total }} שיעורים פעילים</strong>
+      <span>לחיצה על תא פותחת את לוח המדריך לאותו יום</span>
+    </header>
+    <div class="totals">
+      @for (r of model.rows; track r.person.id) {
+        <article [style.border-inline-start-color]="colors.get(r.person.id)">
+          <b>{{ r.person.title }}</b>
+          <div><strong>{{ r.total }}</strong> שיעורים · {{ r.off }} ימי היעדרות מלאים</div>
+          @if (r.cancelled) { <span class="cancel">{{ r.cancelled }} בוטלו</span> }
+          @if (r.pending) { <span class="pending">{{ r.pending }} בהמתנה</span> }
+        </article>
+      }
+    </div>
+    @for (week of model.weeks; track week.days[0].date) {
+      <div class="grid-wrap" tabindex="0" role="region" [attr.aria-label]="'שבוע מ־' + week.days[0].label">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">מדריך</th>
+              @for (d of week.days; track d.date) {
+                <th scope="col" [class.today]="d.today">
+                  <button type="button" (click)="openDay.emit({date: d.date})">
+                    {{ weekdays[d.dow] }} <bdi>{{ d.label }}</bdi>
+                    <small>{{ d.total }} שיעורים</small>
+                    @for (c of d.closed; track $index) { <small class="closed">{{ c }}</small> }
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of week.rows; track row.person.id) {
+              <tr>
+                <th scope="row"><i [style.background]="colors.get(row.person.id)"></i>{{ row.person.title }}</th>
+                @for (c of row.cells; track c.day.date) {
+                  <td [class.today]="c.day.today">
+                    <button type="button" [class.has-lessons]="c.active" [class.off]="c.off"
+                      [attr.title]="row.person.title + ' · ' + c.day.label + ' · פתיחת לוח יומי'"
+                      (click)="openDay.emit({date: c.day.date, id: row.person.id})"
+                      (contextmenu)="menu.emit({jsEvent: $event, dateStr: c.day.date, resourceId: row.person.id, resourceTitle: row.person.title})">
+                      @if (c.active || (!c.approved.length && !c.requested.length && !c.cancelled && !c.pending)) {
+                        <strong>{{ c.active || '–' }}</strong>
+                      }
+                      @if (c.cancelled) { <small class="cancel">{{ c.cancelled }} בוטלו</small> }
+                      @if (c.pending) { <small class="pending">{{ c.pending }} בהמתנה</small> }
+                      @for (a of c.approved; track $index) { <small class="approved">{{ a }}</small> }
+                      @for (a of c.requested; track $index) { <small class="pending">בקשה ל{{ a }} · בהמתנה</small> }
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else {
+  <p role="status">בחרו מדריכים בסרגל העליון כדי להציג את הלוח.</p>
+}

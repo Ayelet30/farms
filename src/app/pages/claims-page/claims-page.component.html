@@ -1,306 +1,112 @@
-<div class="page-wrap" dir="rtl">
-  <header class="card header-card">
-    <div class="title-block">
-      <h1>דיווח שיעורים לקופות</h1>
-      <p>איתור, בדיקה ושליחת שיעורים לדיווח במקום אחד</p>
+<div class="claims" dir="rtl">
+  <header class="page-header">
+    <div class="heading">
+      <span class="symbol"><mat-icon>assignment</mat-icon></span>
+      <div><h1>תביעות לקופות החולים</h1><p>מעקב אחר שיעורים, עדכון תביעות ושליחה לדיווח</p></div>
     </div>
-
-    <button
-      type="button"
-      class="refresh-btn"
-      [disabled]="loading"
-      (click)="reloadCurrentTab()"
-    >
-      <span class="refresh-icon" [class.spinning]="loading">↻</span>
-      {{ loading ? 'טוען...' : 'רענון נתונים' }}
-    </button>
+    <div class="row">
+      <label class="month">חודש דיווח
+        <input type="month" required [ngModel]="filters.reportMonth" [disabled]="busy"
+          (ngModelChange)="onReportMonthChange($event)" />
+      </label>
+      <button class="btn" [disabled]="busy" (click)="reloadCurrentTab()">
+        <mat-icon>refresh</mat-icon>{{ loading ? 'בטעינה…' : 'רענון' }}
+      </button>
+    </div>
   </header>
 
-  <section
-  class="agent-banner"
-  [class.online]="agentInstalled"
-  [class.offline]="!agentInstalled && !agentChecking"
->
-  <span class="agent-status-dot"></span>
-
-  <div class="agent-copy">
-    <strong>תוכנת הדיווח לקופות החולים</strong>
-
-    <span>
-      תוכנה אחת לדיווח למכבי ולכללית
-    </span>
-
-    <span role="status">
-      {{
-        agentChecking
-          ? 'בודק חיבור לתוכנה...'
-          : agentInstalled
-            ? 'התוכנה המקומית פעילה'
-            : 'לא זוהתה תוכנה פעילה במחשב זה'
-      }}
-
-      <ng-container *ngIf="agentInstalled && agentVersion">
-        · גרסה {{ agentVersion }}
-      </ng-container>
-    </span>
-
-    <span *ngIf="agentInstalled && agentUpdateAvailable">
-      קיים עדכון לגרסה {{ latestAgentVersion }}
-    </span>
-
-    <span
-      *ngIf="agentDownloadError"
-      class="agent-download-error"
-      role="alert"
-    >
-      {{ agentDownloadError }}
-    </span>
+  <div class="toolbar">
+    <nav aria-label="קופת חולים">
+      @for (name of providers; track name; let i = $index) {
+        <button [attr.aria-pressed]="providerName === name" [disabled]="busy"
+          (click)="providerName !== name && onTabChange(i)">{{ name }}</button>
+      }
+    </nav>
+    <div class="row tools" *ngIf="activeTab !== 'MEUHEDET'">
+      <details #maintenance *ngIf="activeTab === 'CLALIT'">
+        <summary><mat-icon>manage_search</mat-icon>בדיקת דחיות
+          <span *ngIf="clalitMaintenanceReview.length">({{ clalitMaintenanceReview.length }})</span>
+        </summary>
+        <div class="popover">
+          <strong>בדיקת דחיות בכללית</strong>
+          <p>הסריקה כוללת את כל התאריכים בכללית, גם מחוץ לחודש שנבחר.</p>
+          <div class="row">
+            <button class="btn" [disabled]="busy" (click)="startClalitMaintenance('scan')">עדכון סיבות דחייה</button>
+            <button class="btn" [disabled]="busy" (click)="startClalitMaintenance('repair_invoice')">סריקה וצירוף חשבוניות</button>
+          </div>
+          <p role="status">{{ clalitMaintenanceInfo }}</p>
+          <p>{{ clalitMaintenanceSummary }}</p>
+          <ul><li *ngFor="let note of clalitMaintenanceReview">{{ note }}</li></ul>
+          <button class="link" (click)="maintenance.open = false">סגירה</button>
+        </div>
+      </details>
+      <details #agent>
+        <summary><span class="dot" [class.online]="agentInstalled"></span>
+          {{ agentInstalled ? 'תוכנת הדיווח פעילה במחשב זה' : agentChecking ? 'בדיקת חיבור מקומי' : 'לא זוהתה תוכנת דיווח במחשב זה' }}
+          <mat-icon>expand_more</mat-icon>
+        </summary>
+        <div class="popover">
+          <strong>תוכנת הדיווח לכללית ולמכבי {{ agentVersion }}</strong>
+          <p>אפשר להוסיף דרישות לתור גם בלי להפעיל את התוכנה במחשב הזה. תוכנת הדיווח יכולה לאסוף אותן מכל מחשב שמחובר לחווה.</p>
+          <div class="row">
+            <button class="btn" [disabled]="agentDownloading" (click)="downloadHealthAgent()">
+              {{ agentDownloading ? 'בהורדה…' : agentUpdateAvailable ? 'הורדת עדכון ' + latestAgentVersion : 'הורדת התוכנה' }}
+            </button>
+            <button class="link" (click)="agent.open = false">סגירה</button>
+          </div>
+          <p role="alert" *ngIf="agentDownloadError">{{ agentDownloadError }}</p>
+        </div>
+      </details>
+    </div>
   </div>
 
-  <button
-    type="button"
-    class="pill-btn primary"
-    [disabled]="agentDownloading"
-    (click)="downloadHealthAgent()"
-  >
-    {{
-      agentDownloading
-        ? 'מכין הורדה...'
-        : agentUpdateAvailable
-          ? 'הורדת עדכון ' + latestAgentVersion
-          : 'הורדת תוכנת הדיווח'
-    }}
-  </button>
-</section>
-
-  <mat-tab-group
-    class="tabs-shell"
-    (selectedIndexChange)="onTabChange($event)"
-  >
-    <mat-tab label="כללית"></mat-tab>
-    <mat-tab label="מכבי"></mat-tab>
-    <mat-tab label="מאוחדת"></mat-tab>
-  </mat-tab-group>
-
-  <section
-  *ngIf="activeTab === 'CLALIT'"
-  class="card"
-  style="padding:16px; margin-bottom:16px"
->
-  <strong>
-    בדיקת תביעות שנדחו בכללית
-  </strong>
-
-  <p>
-    הסריקה כוללת את כל הדפים וכל התאריכים בכללית,
-    ללא תלות בחודש המוצג כאן.
+  <p class="info" *ngIf="activeTab === 'MEUHEDET'">במאוחדת ניתן לצפות בנתונים ולסנן אותם. השירות לשליחת דיווח טרם חובר.</p>
+  <p class="info error" *ngIf="activeTab === 'CLALIT' && !stagesAvailable" role="alert">
+    תביעות כללית זמינות לצפייה בלבד עד לעדכון מסד הנתונים.
   </p>
-
-  <div
-    style="
-      display:flex;
-      gap:12px;
-      flex-wrap:wrap;
-    "
-  >
-    <button
-      mat-stroked-button
-      type="button"
-      [disabled]="clalitMaintenanceSending"
-      (click)="startClalitMaintenance('scan')"
-    >
-      סריקת דחויים ועדכון סיבות
-    </button>
-
-    <button
-      mat-flat-button
-      type="button"
-      [disabled]="clalitMaintenanceSending"
-      (click)="startClalitMaintenance('repair_invoice')"
-    >
-      סריקה וצירוף חשבוניות חסרות
-    </button>
-  </div>
-
-  <p role="status">
-    {{ clalitMaintenanceInfo }}
-  </p>
-
-  <p>
-    {{ clalitMaintenanceSummary }}
-  </p>
-
-  <details *ngIf="clalitMaintenanceReview.length">
-    <summary>עדכוני הרצה שדורשים בדיקה ({{ clalitMaintenanceReview.length }})</summary>
-    <ul>
-    <li
-      *ngFor="let note of clalitMaintenanceReview"
-    >
-      {{ note }}
-    </li>
-    </ul>
-  </details>
-</section>
-
-  <section
-    class="summary-grid"
-    aria-label="סינון מהיר לפי מצב דיווח"
-  >
-    <button
-      type="button"
-      class="summary-card ready"
-      [class.active]="filters.reportState === 'REPORTABLE'"
-      (click)="setReportFilter('REPORTABLE')"
-    >
-      <span>מוכנים לדיווח</span>
-      <strong>{{ reportableCount }}</strong>
-      <small>לחצי להצגת השיעורים</small>
-    </button>
-
-    <button
-      type="button"
-      class="summary-card waiting"
-      [class.active]="filters.reportState === 'PENDING'"
-      (click)="setReportFilter('PENDING')"
-    >
-      <span>ממתינים / בתהליך</span>
-      <strong>{{ pendingCount }}</strong>
-      <small>נשלחו לאוטומציה</small>
-    </button>
-
-    <button
-      type="button"
-      class="summary-card done"
-      [class.active]="filters.reportState === 'DONE'"
-      (click)="setReportFilter('DONE')"
-    >
-      <span>דווחו בהצלחה</span>
-      <strong>{{ doneCount }}</strong>
-      <small>הדיווח הושלם</small>
-    </button>
-
-    <button
-      type="button"
-      class="summary-card failed"
-      [class.active]="filters.reportState === 'FAILED'"
-      (click)="setReportFilter('FAILED')"
-    >
-      <span>דיווחים שנכשלו</span>
-      <strong>{{ failedCount }}</strong>
-      <small>דורשים טיפול</small>
-    </button>
-    <button
-      type="button"
-      class="summary-card failed"
-      [class.active]="filters.reportState === 'BLOCKED'"
-      (click)="setReportFilter('BLOCKED')"
-    >
-      <span>לא ניתן לדווח</span>
-      <strong>{{ blockedCount }}</strong>
-      <small>לחצי להצגת השיעורים</small>
-    </button>
+  <section class="summaries" aria-label="סינון לפי מצב בחודש הנבחר">
+    @for (item of summaries; track item.value) {
+      <button [attr.data-kind]="item.value" [attr.aria-pressed]="filters.reportState === item.value"
+        (click)="setReportFilter(item.value)">
+        <mat-icon>{{ item.icon }}</mat-icon>
+        <span>{{ item.title }}</span>
+        <strong>{{ item.count }}</strong>
+      </button>
+    }
   </section>
 
-  <section class="card filters-card">
-    <div class="section-title">
-      <div>
-        <h2>חיפוש וסינון</h2>
-        <span>{{ dataSource.data.length }} שיעורים בתוצאות</span>
-      </div>
-
-      <div class="section-actions">
-        <button
-          *ngIf="activeTab === 'MACCABI' || activeTab === 'CLALIT'"
-          type="button"
-          class="link-btn"
-          [class.active]="groupByChildId"
-          [attr.aria-pressed]="groupByChildId"
-          (click)="toggleGroupByChildId()"
-        >
-          {{ groupByChildId ? 'ביטול קיבוץ לפי ת״ז' : 'קיבוץ לפי ת״ז' }}
-        </button>
-
-        <button
-          type="button"
-          class="link-btn"
-          [attr.aria-expanded]="filtersExpanded"
-          aria-controls="claims-filters-grid"
-          (click)="toggleFilters()"
-        >
-          {{ filtersExpanded ? 'כיווץ סינונים ▲' : 'הרחבת סינונים ▼' }}
-        </button>
-
-        <button
-          type="button"
-          class="link-btn"
-          (click)="resetFilters()"
-        >
-          איפוס הכול
-        </button>
-      </div>
+  <section class="card">
+    <div class="filters">
+      <label class="search">
+        <mat-icon>search</mat-icon>
+        <input type="search" aria-label="חיפוש בתביעות" [(ngModel)]="filters.childText" (ngModelChange)="applyFilters()"
+          [placeholder]="activeTab === 'CLALIT' ? 'שם ילד, ת״ז או מספר תביעה' : 'שם ילד או תעודת זהות'" />
+      </label>
+      <select aria-label="מצב דיווח" [(ngModel)]="filters.reportState" (ngModelChange)="applyFilters()">
+        <option value="ALL">כל מצבי הדיווח</option>
+        <option value="REPORTABLE">מוכנים לדיווח</option>
+        <option value="OUTSTANDING">תביעות שטרם הוגשו</option>
+        <option value="NOT_REPORTED">טרם דווחו</option>
+        <option *ngIf="activeTab === 'CLALIT'" value="NEEDS_OPENING">לפתיחה והגשה</option>
+        <option *ngIf="activeTab === 'CLALIT'" value="OPENED">נפתחו וטרם הוגשו</option>
+        <option *ngIf="activeTab === 'CLALIT'" value="MANUAL">דווחו ידנית</option>
+        <option value="PENDING">בתור ובתהליך</option>
+        <option value="DONE">דווחו</option>
+        <option value="FAILED">דורשים בדיקה</option>
+        <option value="BLOCKED">חסומים</option>
+        <optgroup label="סיבות והערות החודש" *ngIf="reportNoteOptions.length">
+          <option *ngFor="let opt of reportNoteOptions" [value]="opt.value">{{ opt.label }}</option>
+        </optgroup>
+      </select>
+      <button class="btn" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
+        <mat-icon>tune</mat-icon>סינון נוסף
+      </button>
+      <button class="link" (click)="resetFilters()">איפוס סינון</button>
     </div>
-
-    <div
-      *ngIf="filtersExpanded"
-      id="claims-filters-grid"
-      class="filters-grid"
-    >
-      <label class="filter-field">
-        <span>ילד או תעודת זהות</span>
-
-        <input
-          type="search"
-          [(ngModel)]="filters.childText"
-          (input)="applyFilters()"
-          placeholder="שם הילד או תעודת זהות"
-        />
+    <div *ngIf="filtersExpanded" class="more">
+      <label class="filter-field">מדריך
+        <input type="search" [(ngModel)]="filters.instructorText" (ngModelChange)="applyFilters()" placeholder="שם המדריך" />
       </label>
-
-      <label class="filter-field">
-        <span>מדריך</span>
-
-        <input
-          type="search"
-          [(ngModel)]="filters.instructorText"
-          (input)="applyFilters()"
-          placeholder="שם המדריך"
-        />
-      </label>
-
-      <label class="filter-field">
-  <span>חודש דיווח</span>
-
-  <input
-    type="month"
-    required
-    [ngModel]="filters.reportMonth"
-    (ngModelChange)="onReportMonthChange($event)"
-    [disabled]="loading || sending"
-  />
-</label>
-
-      <label class="filter-field">
-        <span>מצב דיווח</span>
-
-        <mat-select
-          [(ngModel)]="filters.reportState"
-          (selectionChange)="applyFilters()"
-        >
-          <mat-option value="ALL">כל המצבים</mat-option>
-          <mat-option value="REPORTABLE">מוכן לדיווח</mat-option>
-          <mat-option value="NOT_REPORTED">טרם דווח</mat-option>
-          <mat-option value="PENDING">ממתין / בתהליך</mat-option>
-          <mat-option value="DONE">דווח</mat-option>
-          <mat-option value="FAILED">נכשל</mat-option>
-          <mat-option value="BLOCKED">לא ניתן לדווח</mat-option>
-          <mat-optgroup *ngIf="reportNoteOptions.length" label="מצבים והערות בחודש הנבחר">
-            <mat-option *ngFor="let option of reportNoteOptions" [value]="option.value">
-              {{ option.label }}
-            </mat-option>
-          </mat-optgroup>
-        </mat-select>
-      </label>
-
       <label class="filter-field">
         <span>נוכחות</span>
 
@@ -378,394 +184,165 @@
           [min]="filters.dateFrom || null"
         />
       </label>
-    </div>
-  </section>
 
-  <section
-    class="selection-bar"
-    [class.visible]="selectedCount > 0"
-  >
-    <div class="selection-details">
-      <strong>{{ selectedCount }} שיעורים נבחרו</strong>
-
-      <button
-        type="button"
-        class="selection-link"
-        (click)="clearSelection()"
-      >
-        ניקוי בחירה
-      </button>
     </div>
 
-    <div class="selection-actions">
-      <button
-        type="button"
-        class="pill-btn dark-ghost"
-        (click)="selectAllFiltered()"
-      >
-        בחירת כל המתאימים בתוצאות
-      </button>
- <!-- ||
-          (activeTab === 'MACCABI' && !agentInstalled) -->
-      <button
-        type="button"
-        class="pill-btn primary"
-        [disabled]="
-          selectedCount === 0 ||
-          sending
-        "
-        (click)="reportSelectedToFundingSource()"
-      >
-        {{
-          sending
-            ? 'שולח...'
-            : activeTab === 'MACCABI'
-              ? 'שליחה לדיווח למכבי'
-              : activeTab === 'MEUHEDET'
-                ? 'דיווח למאוחדת'
-                : 'שליחה לדיווח לכללית'
-        }}
-      </button>
-    </div>
-  </section>
-
-  <section *ngIf="loadError" class="error-banner">
-    <span>{{ loadError }}</span>
-
-    <button type="button" (click)="reloadCurrentTab()">
-      ניסיון נוסף
-    </button>
-  </section>
-
-  <section class="card table-card">
-    <div class="table-wrap">
-      <table
-        mat-table
-        [dataSource]="dataSource"
-        class="claims-table"
-      >
-        <ng-container matColumnDef="select">
-          <th
-            mat-header-cell
-            *matHeaderCellDef
-            class="col-select"
-          >
-            <mat-checkbox
-              [checked]="isAllSelectedOnPage()"
-              [indeterminate]="isSomeSelectedOnPage()"
-              (change)="masterToggle($event.checked)"
-              aria-label="בחירת כל השיעורים הזמינים בעמוד"
-            ></mat-checkbox>
-          </th>
-
-          <td
-            mat-cell
-            *matCellDef="let row"
-            class="col-select"
-          >
-            <mat-checkbox
-              [disabled]="!isRowSelectable(row)"
-              [checked]="isSelected(row)"
-              [title]="rowBlockReason(row)"
-              (change)="toggleRow(row, $event.checked)"
-            ></mat-checkbox>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="instructor">
-          <th mat-header-cell *matHeaderCellDef>
-            מדריך
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            {{ row.instructorName || '—' }}
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="child">
-          <th mat-header-cell *matHeaderCellDef>
-            ילד
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            <strong class="child-name">
-              {{ row.childName || '—' }}
-            </strong>
-
-            <small
-              class="secondary-value"
-              [class.missing]="!row.childIdNumber"
-            >
-              {{
-                row.childIdNumber ||
-                  'חסרה תעודת זהות'
-              }}
-            </small>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="date">
-          <th mat-header-cell *matHeaderCellDef>
-            תאריך
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            {{ row.occur_date | date: 'dd/MM/yyyy' }}
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="time">
-          <th mat-header-cell *matHeaderCellDef>
-            שעה
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            {{ (row.start_time || '').slice(0, 5) }}
-
-            <span *ngIf="row.end_time">
-              –
-              {{ row.end_time.slice(0, 5) }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="attendance">
-          <th mat-header-cell *matHeaderCellDef>
-            נוכחות
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            {{
-              row.attendance_status === 'present' ? 'נכח' :
-              row.attendance_status === 'absent' ? 'לא הגיע' :
-              row.attendance_status === 'unknown' ? 'לא דווחה נוכחות' :
-              row.attendance_status
-            }}
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="occurred">
-          <th mat-header-cell *matHeaderCellDef>
-            התקיים
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            <span
-              class="pill"
-              [class.ok]="row.occurred"
-              [class.no]="!row.occurred"
-            >
-              {{ row.occurred ? 'כן' : 'לא' }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="chargeable">
-          <th mat-header-cell *matHeaderCellDef>
-            מחויב לקופה
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            <span
-              class="pill"
-              [class.ok]="row.chargeable"
-              [class.no]="!row.chargeable"
-            >
-              {{ row.chargeable ? 'כן' : 'לא' }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="claimOpened">
-          <th mat-header-cell *matHeaderCellDef>
-            נפתחה תביעה
-          </th>
-
-          <td mat-cell *matCellDef="let row">
-            <span
-              class="pill"
-              [class.ok]="row.claimOpened"
-              [class.neutral]="!row.claimOpened"
-            >
-              {{ row.claimOpened ? 'כן' : 'לא' }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="claimStatus">
-  <th mat-header-cell *matHeaderCellDef>
-    מצב דיווח
-  </th>
-
-  <td mat-cell *matCellDef="let row">
-    <span
-      class="pill status-pill"
-      [ngClass]="
-        activeTab === 'CLALIT'
-          ? 'st-' + row.displayStatus.toLowerCase()
-          : activeTab === 'MACCABI'
-            ? displayStatusClass(row.displayStatus)
-            : statusClass(row.claimStatus)
-      ">
-      {{
-        activeTab === 'MACCABI' || activeTab === 'CLALIT'
-          ? row.displayStatusText
-          : statusLabel(row.claimStatus)
-      }}
-    </span>
-
-    <small
-      *ngIf="row.manuallySubmittedAt && row.displayStatusText !== 'הוגשה ידנית'"
-      class="secondary-value"
-    >
-      הוגשה ידנית
-    </small>
-
-    <small
-      *ngIf="activeTab === 'CLALIT' && row.automationClaimNumber"
-      class="secondary-value">
-      תביעה: {{ row.automationClaimNumber }}
-    </small>
-
-    <small
-      *ngIf="activeTab === 'CLALIT' && row.automationJobId"
-      class="secondary-value"
-      [title]="row.automationJobId">
-      משימה: {{ row.automationJobId }}
-    </small>
-
-    <small
-  *ngIf="
-    activeTab === 'CLALIT' &&
-    row.decisionNote
-  "
-  class="secondary-value"
->
-  סיבת החלטת כללית:
-  {{ row.decisionNote }}
-</small>
-
-<small
-  *ngIf="
-    activeTab === 'CLALIT' &&
-    row.invoiceReattachedAt
-  "
-  class="secondary-value"
->
-  החשבונית צורפה מחדש והתקבל אישור קליטה.
-  ממתינה לבדיקת כללית.
-</small>
-
-    <details *ngIf="row.automationError" class="automation-error">
-      <summary>פרטי הרצה</summary>
-      <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ row.automationError }}</p>
-    </details>
-  </td>
-</ng-container>
-
-        <ng-container matColumnDef="actions">
-          <th
-            mat-header-cell
-            *matHeaderCellDef
-            class="col-actions"
-          >
-            הערה / פעולה
-          </th>
-
-          <td
-            mat-cell
-            *matCellDef="let row"
-            class="col-actions"
-          >
-            <span
-              *ngIf="!isRowSelectable(row)"
-              class="block-reason"
-            >
-              {{ rowBlockReason(row) }}
-            </span>
-
-            <span
-              *ngIf="isRowSelectable(row)"
-              class="ready-label"
-            >
-              מוכן לדיווח
-            </span>
-
-            <details *ngIf="row.displayStatus === 'FAILED' || canMarkManuallySubmitted(row)">
-              <summary class="pill-btn tiny">דיווח ידני</summary>
-              <p>{{ row.childName }} · {{ row.occur_date | date:'dd/MM/yyyy' }}</p>
-              <p *ngIf="row.automationClaimNumber">מספר תביעה: {{ row.automationClaimNumber }}</p>
-              <p>בדקי בפורטל הקופה אם קיימת תביעה לשיעור. משם אפשר להשלים את הדיווח או לתקן תביעה קיימת.</p>
-              <a *ngIf="activeTab === 'CLALIT'"
-                href="https://portalsapakim.mushlam.clalit.co.il/Mushlam/Login.aspx"
-                target="_blank" rel="noopener noreferrer">פתיחת פורטל כללית</a>
-              <button
-                *ngIf="canMarkManuallySubmitted(row)"
-                type="button"
-                class="pill-btn tiny"
-                [disabled]="manualSubmissionSavingId !== null"
-                (click)="markManuallySubmitted(row)"
-              >
-                סמני כהוגשה ידנית
-              </button>
-            </details>
-
-            <button
-              *ngIf="canDeleteClaimRow(row)"
-              type="button"
-              class="pill-btn tiny danger"
-              (click)="deleteClaimRow(row)"
-            >
-              מחיקת תביעה
-            </button>
-          </td>
-        </ng-container>
-
-        <tr
-          mat-header-row
-          *matHeaderRowDef="displayedColumns"
-        ></tr>
-
-        <tr
-          mat-row
-          *matRowDef="
-            let row;
-            columns: displayedColumns
-          "
-          [class.row-disabled]="!isRowSelectable(row)"
-          [class.row-selected]="isSelected(row)"
-        ></tr>
-      </table>
-
-      <div
-        *ngIf="loading"
-        class="table-loading"
-      >
-        <span class="loader"></span>
-        <strong>טוען שיעורים...</strong>
+    <div class="table-tools" #feedback tabindex="-1">
+      <strong>{{ dataSource.data.length }} תוצאות</strong>
+      <div class="row" *ngIf="activeTab !== 'MEUHEDET'">
+        <button class="link" (click)="toggleGroupByChildId()" [attr.aria-pressed]="groupByChildId">
+          {{ groupByChildId ? 'ביטול קיבוץ' : 'קיבוץ לפי ת״ז' }}
+        </button>
+        <button class="link" [disabled]="busy" (click)="selectAllFiltered(true)">בחירת מוכנים לדיווח</button>
+        <button class="link" *ngIf="activeTab === 'CLALIT'" [disabled]="busy" (click)="selectAllFiltered()">בחירת כל הניתנים לעדכון</button>
       </div>
-
-      <div
-        *ngIf="!loading && dataSource.data.length === 0"
-        class="empty-state"
-      >
-        <strong>לא נמצאו שיעורים</strong>
-        <span>נסי לשנות או לאפס את הסינון.</span>
-
-        <button
-          type="button"
-          class="pill-btn"
-          (click)="resetFilters()"
-        >
-          איפוס סינון
+    </div>
+    <div *ngIf="selectedCount" class="selection">
+      <div class="row"><strong>{{ selectedCount }} נבחרו · {{ selectedReadyCount }} מוכנים לדיווח</strong>
+        <button class="link" [disabled]="busy" (click)="clearSelection()">ניקוי בחירה</button>
+      </div>
+      <div class="row">
+        <button class="btn" *ngIf="activeTab === 'CLALIT'" [disabled]="busy" (click)="openEditor(selectedRows)">
+          <mat-icon>edit</mat-icon>עדכון שלב לנבחרות
+        </button>
+        <button class="btn send" [disabled]="!canSendSelection" (click)="reportSelectedToFundingSource()">
+          <mat-icon>send</mat-icon>{{ sending ? 'בהוספה לתור…' : 'שליחה לתור הדיווח של ' + providerName }}
         </button>
       </div>
+      <small *ngIf="canSendSelection && !agentInstalled">
+        אפשר לשלוח לתור עכשיו. תוכנת הדיווח תאסוף את המשימה כשתפעל במחשב שמחובר לחווה.
+      </small>
+      <small *ngIf="!canSendSelection && !busy">
+        {{ activeTab === 'CLALIT' && selectedCount > 100 ? 'אפשר לשלוח עד 100 שיעורים בכל משימה. ניתן לעדכן שלב לכל הנבחרות.' :
+           'הבחירה כוללת תביעות שאינן מוכנות לשליחה. כדי לדווח, יש לבחור רק שיעורים מוכנים.' }}
+      </small>
     </div>
-
-    <mat-paginator
-      [pageSize]="25"
-      [pageSizeOptions]="[10, 25, 50, 100]"
-      showFirstLastButtons
-    ></mat-paginator>
+    <div class="info" *ngIf="notice" role="status">{{ notice }}
+      <button class="link" (click)="notice = ''; failures = []">סגירה</button>
+      <details *ngIf="failures.length" open><summary>לא ניתן לאשר את העדכון ({{ failures.length }})</summary>
+        <ul><li *ngFor="let failure of failures">{{ failure }}</li></ul>
+      </details>
+    </div>
+    <div class="info error" *ngIf="loadError" role="alert">{{ loadError }}
+      <button class="link" (click)="reloadCurrentTab()">ניסיון נוסף</button>
+    </div>
+    <div *ngIf="loading" class="empty" role="status">טעינת נתונים…</div>
+    <div class="table-wrap" [hidden]="loading || loadError">
+      <table mat-table [dataSource]="dataSource" aria-label="רשימת תביעות">
+        <ng-container matColumnDef="select">
+          <th mat-header-cell *matHeaderCellDef>
+            <mat-checkbox *ngIf="activeTab !== 'MEUHEDET'" aria-label="בחירת כל השורות הזמינות בעמוד"
+              [disabled]="busy || !getSelectableRowsInPage().length" [checked]="isAllSelectedOnPage()"
+              [indeterminate]="isSomeSelectedOnPage()" (change)="masterToggle($event.checked)"></mat-checkbox>
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <mat-checkbox *ngIf="activeTab !== 'MEUHEDET'" [aria-label]="'בחירת ' + row.childName + ' ' + row.occur_date"
+              [disabled]="busy || !canSelect(row)" [checked]="isSelected(row)"
+              (change)="toggleRow(row, $event.checked)"></mat-checkbox>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="child">
+          <th mat-header-cell *matHeaderCellDef>שם הילד</th>
+          <td mat-cell *matCellDef="let row">
+            <strong>{{ row.childName || '—' }}</strong>
+            <small *ngIf="activeTab !== 'MEUHEDET'" [class.error]="!row.childIdNumber">{{ row.childIdNumber || 'חסרה תעודת זהות' }}</small>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="lesson">
+          <th mat-header-cell *matHeaderCellDef>שיעור ומדריך</th>
+          <td mat-cell *matCellDef="let row">
+            <bdi>{{ row.occur_date | date:'dd/MM/yyyy' }}</bdi>
+            <small><bdi dir="ltr">{{ row.start_time?.slice(0, 5) }}{{ row.end_time ? ' – ' + row.end_time.slice(0, 5) : '' }}</bdi></small>
+            <small>{{ row.instructorName || '—' }}</small>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="attendance">
+          <th mat-header-cell *matHeaderCellDef>נוכחות וחיוב</th>
+          <td mat-cell *matCellDef="let row">
+            {{ row.isCancellation || row.exceptionStatus === 'בוטל' ? 'בוטל' : row.occurred ? 'התקיים' :
+              row.attendance_status === 'absent' ? 'לא הגיע' : 'חסרה נוכחות' }}
+            <small>{{ row.chargeable ? 'מחויב לקופה' : 'ללא חיוב לקופה' }}</small>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="claimStatus">
+          <th mat-header-cell *matHeaderCellDef>מצב התביעה</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status" [attr.data-state]="row.displayStatus">
+              {{ activeTab === 'MEUHEDET' ? statusLabel(row.claimStatus) : row.displayStatusText }}
+            </span>
+            <small *ngIf="row.automationClaimNumber">מס׳ <bdi>{{ row.automationClaimNumber }}</bdi></small>
+            <small *ngIf="row.manuallySubmittedAt && row.displayStatus === 'DONE'">דיווח ידני · {{ row.manuallySubmittedAt | date:'dd/MM/yyyy' }}</small>
+            <small *ngIf="row.invoiceReattachedAt && !row.revision">החשבונית צורפה מחדש</small>
+            <small class="reason" *ngIf="canEdit(row) && !isRowSelectable(row) && !['DONE','PENDING','RUNNING'].includes(row.displayStatus) && activeTab !== 'MEUHEDET'">{{ rowBlockReason(row) }}</small>
+            <details *ngIf="row.automationError || row.automationJobId || row.decisionNote || row.rejectionCode" class="history">
+              <summary>{{ row.automationError ? 'פרטי השגיאה' : 'פרטי דיווח' }}</summary>
+              <small *ngIf="row.decisionNote">החלטת כללית האחרונה · {{ row.decisionNote }}</small>
+              <small *ngIf="row.rejectionCode">{{ row.rejectionCode === 'missing_invoice' ? 'חסרה חשבונית' :
+                row.rejectionCode === 'missing_invoice_and_referral' ? 'חסרות חשבונית והפניה' :
+                row.rejectionCode === 'referral_review' ? 'נדרשת בדיקת הפניה' : row.rejectionCode }}</small>
+              <small *ngIf="row.automationJobId">משימה {{ row.automationJobId }}</small>
+              <small *ngIf="row.automationError">{{ row.automationError }}</small>
+            </details>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ activeTab === 'CLALIT' ? 'עדכון במערכת' : 'דיווח' }}</th>
+          <td mat-cell *matCellDef="let row">
+            <button class="btn edit" *ngIf="canEdit(row)" [disabled]="busy" (click)="openEditor([row])">
+              <mat-icon>edit</mat-icon>עדכון שלב
+            </button>
+            <small *ngIf="!canEdit(row)">{{ isRowSelectable(row) ? 'מוכן לדיווח' :
+              row.claimStatus === 'APPROVED' ? 'התביעה אושרה' : activeTab === 'MEUHEDET' ? 'צפייה בלבד' : rowBlockReason(row) }}</small>
+            <details class="history" *ngIf="canDeleteClaimRow(row) || (activeTab === 'CLALIT' && row.displayStatus === 'FAILED')">
+              <summary>פעולות נוספות</summary>
+              <a href="https://portalsapakim.mushlam.clalit.co.il/Mushlam/Login.aspx" target="_blank" rel="noopener noreferrer">פורטל כללית</a>
+              <button class="link error" *ngIf="canDeleteClaimRow(row)" [disabled]="busy" (click)="deleteClaimRow(row)">מחיקת תביעה</button>
+            </details>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns" [class.selected]="isSelected(row)"></tr>
+      </table>
+      <div *ngIf="!dataSource.data.length" class="empty">לא נמצאו שיעורים מתאימים
+        <button class="link" (click)="resetFilters()">איפוס סינון</button>
+      </div>
+    </div>
+    <mat-paginator [pageSize]="25" [pageSizeOptions]="[10,25,50,100]" [disabled]="busy" showFirstLastButtons></mat-paginator>
   </section>
+
+  <dialog #editor aria-labelledby="editor-title" (cancel)="saving && $event.preventDefault()">
+    <div class="dialog-head">
+      <h2 id="editor-title">עדכון שלב {{ drafts.length === 1 ? 'התביעה' : 'ל־' + drafts.length + ' תביעות' }}</h2>
+      <button class="link" aria-label="סגירה" [disabled]="saving" (click)="editor.close()"><mat-icon>close</mat-icon></button>
+    </div>
+    <p class="info">השינוי נשמר במערכת החווה בלבד. הוא לא פותח תביעה, לא שולח דיווח ולא מבטל דיווח קיים בכללית.</p>
+    <fieldset [disabled]="saving">
+      <legend>מה השלב הנכון?</legend>
+      @for (option of actions; track option.id) {
+        <label class="option" [class.chosen]="action === option.id">
+          <input type="radio" name="correction" [value]="option.id" [(ngModel)]="action" />
+          <span><strong>{{ option.title }}</strong><small>{{ option.hint }}</small></span>
+        </label>
+      }
+      <p class="warning" *ngIf="action === 'reset' || action === 'opened'">לפני החזרה לשלב קודם, ודאי מה נקלט בכללית כדי למנוע דיווח כפול.</p>
+      <div class="review">
+        @for (draft of drafts; track draft.row.id) {
+          <label>
+            <span><strong>{{ draft.row.childName }}</strong> · {{ draft.row.occur_date | date:'dd/MM/yyyy' }}
+              <small>{{ draft.row.start_time?.slice(0,5) }} · {{ draft.row.displayStatusText }}</small>
+            </span>
+            <input *ngIf="action === 'opened'" type="text" inputmode="numeric" maxlength="20" dir="ltr"
+              [(ngModel)]="draft.number" aria-label="מספר תביעה" placeholder="מספר תביעה" />
+          </label>
+        }
+      </div>
+      <p class="error" role="alert" *ngIf="correctionError || editError">{{ correctionError || editError }}</p>
+    </fieldset>
+    <footer>
+      <button class="btn" [disabled]="saving" (click)="editor.close()">ביטול</button>
+      <button class="btn send" [disabled]="!action || !!correctionError || saving" (click)="saveCorrections()">
+        {{ saving ? 'בשמירה…' : 'שמירת עדכון במערכת' }}
+      </button>
+    </footer>
+  </dialog>
 </div>

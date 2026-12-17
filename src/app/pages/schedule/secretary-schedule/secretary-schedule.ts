@@ -19,11 +19,13 @@ import {
   onTenantChange
 } from '../../../services/legacy-compat';
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
+import { absenceDays, staffPeriod } from '../../../custom-widget/schedule/schedule-dates';
+import { StaffOverviewComponent, OverviewLesson } from './staff-overview';
 import { ScheduleItem } from '../../../models/schedule-item.model';
 import { Lesson } from '../../../models/lesson-schedule.model';
 import type { EventClickArg } from '@fullcalendar/core';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import { NoteComponent } from '../../Notes/note.component';
+import { NoteComponent, type CancellationFlags } from '../../Notes/note.component';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistMatchingNavigationService } from '../../../services/waitlist-matching-navigation.service';
 import { requireTenant, supabase } from '../../../services/supabaseClient.service';
@@ -120,7 +122,7 @@ type InstructorBreakOccurrence = {
 @Component({
   selector: 'app-secretary-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, ScheduleComponent, NoteComponent, OverlayModule, MatFormFieldModule,
+  imports: [CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
     ExternalCoverComponent,
@@ -214,13 +216,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     slot: null as any | null,
   };
-
-  compactScheduleBars = false;
-
-  @HostListener('window:scroll')
-  onWindowScroll(): void {
-    this.compactScheduleBars = window.scrollY > 80;
-  }
 
   moveSlotsModal = {
     open: false,
@@ -404,7 +399,21 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     notifyParents: true,
   };
 
-  private isRestoringScheduleState = false;
+  isRestoringScheduleState = true;
+  periodLessons: OverviewLesson[] = [];
+  rangeError = '';
+  private periodSelection: string[] | null = null;
+  private drillInto: string | undefined;
+
+  get overviewVisible() {
+    return this.isWeeklyView || this.currentViewType === 'dayGridMonth';
+  }
+
+  openStaffDay(selection: { date: string; id?: string }) {
+    this.periodSelection = [...this.selectedInstructorIds];
+    this.drillInto = selection.id;
+    this.scheduleCmp.goToDay(selection.date);
+  }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -440,6 +449,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   private router = inject(Router);
+  private readonly dashboardDay = this.router.getCurrentNavigation()?.extras.state?.['dashboardDay'];
   private static didClearStateOnThisPageLoad = false;
 
   private currentCalendarDate: string | null = null;
@@ -453,7 +463,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   childAgeById = new Map<string, string>();
   public instructorColorById = new Map<string, string>();
 
-  weekInstructorStats: { instructor_id: string; instructor_name: string; totalLessons: number }[] = [];
 
   private unsubTenantChange: (() => void) | null = null;
   private ui = inject(UiDialogService);
@@ -461,7 +470,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   public cu = inject(CurrentUserService);
   private cdr = inject(ChangeDetectorRef);
-  occurrence: any;
 
   async ngOnInit(): Promise<void> {
     try {
@@ -484,17 +492,26 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       // טוען את כל נתוני הלוז:
       // מדריכים, זמינויות, שיעורים וכו'
-      await this.reloadAll();
+      await this.reloadAll(this.dashboardDay?.date);
+      if (this.dashboardDay?.lessonId) {
+        const item = this.items.find(i => i.meta?.['lesson_id'] === this.dashboardDay.lessonId &&
+          i.meta?.child_id === this.dashboardDay.childId && i.meta?.['occur_date'] === this.dashboardDay.date);
+        if (item) this.scheduleCmp?.onCustomItemClick(item);
+        else this.rangeError = 'השיעור שנבחר אינו מופיע בלוח היום. ייתכן שהשיבוץ השתנה.';
+      }
 
       // במקרה של מעבר בין חוות
       this.unsubTenantChange = onTenantChange(async () => {
+        this.closeQuickBooking();
         await this.loadFarmWorkingHours();
         await this.reloadAll();
       });
 
     } catch (e) {
       console.error('init error', e);
+      this.rangeError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
     } finally {
+      this.isRestoringScheduleState = false;
       this.cdr.detectChanges();
     }
   }
@@ -576,7 +593,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       this.buildBlockedDayCells(this.currentRange);
       this.buildAvailableDayCells(this.currentRange);
-      this.buildWeekStats();
     } catch (error) {
       console.error('External cover refresh failed', error);
 
@@ -614,69 +630,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     end: string;
     viewType: string;
   }): Promise<void> {
-    if (this.scheduleReloading) return;
-
-    this.scheduleReloading = true;
-
-    try {
-      this.currentRange = {
-        start: range.start,
-        end: range.end,
-        viewType: range.viewType,
-      };
-
-      await this.loadLessons({
-        start: range.start,
-        end: range.end,
-      });
-
-      await this.loadFarmDaysOffForRange(
-        range.start,
-        range.end
-      );
-
-      await this.loadRequestsForRange(
-        range.start,
-        range.end
-      );
-
-      await this.loadInstructorWeeklyAvailability();
-
-      const isDayView =
-        range.viewType === 'timeGridDay' ||
-        range.viewType === 'resourceTimeGridDay';
-
-      if (isDayView && range.start) {
-        this.selectWorkingInstructorsForDay(
-          String(range.start).slice(0, 10)
-        );
-      }
-
-      await this.loadLessons({
-        start: range.start,
-        end: range.end,
-      });
-
-      await this.loadBreakOccurrences(range.start, range.end);
-
-      this.filterLessons();
-      this.setScheduleItems();
-      this.buildBlockedDayCells(this.currentRange);
-      this.buildAvailableDayCells(this.currentRange);
-      this.buildWeekStats();
-
-      this.cdr.detectChanges();
-    } catch (error) {
-      console.error('schedule reload failed', error);
-
-      await this.ui.alert(
-        'לא הצלחנו לטעון מחדש את הלוח. נסי שוב.',
-        'שגיאה'
-      );
-    } finally {
-      this.scheduleReloading = false;
-      this.cdr.detectChanges();
-    }
+    await this.onViewRange(range, true);
   }
 
   openManualMoveModal(): void {
@@ -844,6 +798,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
 
   ngOnDestroy(): void {
+    this.closeQuickBooking();
     try { this.unsubTenantChange?.(); } catch { }
   }
 
@@ -921,7 +876,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         this.setScheduleItems();
         this.buildBlockedDayCells(this.currentRange);
         this.buildAvailableDayCells(this.currentRange);
-        this.buildWeekStats();
       }
 
       this.cdr.detectChanges();
@@ -1224,91 +1178,76 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   }
 
-  private async reloadAll() {
-
-
-    await this.loadChildren();
-
-    this.restorePageState();
-
+  private async reloadAll(dashboardDate?: string) {
     this.isRestoringScheduleState = true;
+    this.periodSelection = null;
+    this.rangeError = '';
+    try {
+      await this.loadChildren();
 
-    await this.loadInstructors();
-    await this.loadInstructorWeeklyAvailability();
+      if (dashboardDate && /^\d{4}-\d{2}-\d{2}$/.test(dashboardDate)) {
+        this.currentViewType = 'timeGridDay';
+        this.currentCalendarDate = dashboardDate;
+        this.currentRange = { start: dashboardDate, end: dashboardDate, viewType: this.currentViewType };
+      } else {
+        this.restorePageState();
+      }
 
-    const range = this.currentRange ?? this.ensureInitialDayRange();
+      await this.loadInstructors();
+      await this.loadInstructorWeeklyAvailability();
 
-    const isDayView =
-      range.viewType === 'timeGridDay' ||
-      range.viewType === 'resourceTimeGridDay';
+      const range = this.currentRange ?? this.ensureInitialDayRange();
+      const date = this.currentCalendarDate || range.start;
+      if (this.overviewVisible) {
+        const period = staffPeriod(new Date(date + 'T00:00:00'), this.currentViewType === 'dayGridMonth');
+        range.start = period.start;
+        range.end = period.end;
+      }
 
-    if (isDayView && range.start) {
-      this.selectWorkingInstructorsForDay(
-        String(range.start).slice(0, 10)
-      );
-    }
+      const isDayView =
+        range.viewType === 'timeGridDay' ||
+        range.viewType === 'resourceTimeGridDay';
 
+      if (isDayView && range.start) {
+        this.selectWorkingInstructorsForDay(
+          String(range.start).slice(0, 10)
+        );
+      }
 
+      this.rebuildInstructorResources();
 
-    this.rebuildInstructorResources();
-
-
-    await this.loadLessons(range);
-    await this.loadBreakOccurrences(range.start, range.end);
-
-    await this.loadFarmDaysOffForRange(range.start.slice(0, 10), range.end.slice(0, 10));
-    await this.loadRequestsForRange(range.start.slice(0, 10), range.end.slice(0, 10));
-
-    this.filterLessons();
-
-    this.setScheduleItems();
-
-    this.buildBlockedDayCells(range);
-    this.buildAvailableDayCells(range);
-    this.buildWeekStats();
-
-    this.savePageState();
-
-    const restoredRange = this.currentRange
-      ? { ...this.currentRange }
-      : null;
-
-    const restoredViewType = this.currentViewType;
-
-    setTimeout(() => {
-      const view =
-        restoredViewType === 'resourceTimeGridDay'
-          ? 'timeGridDay'
-          : restoredViewType === 'resourceTimeGridWeek'
-            ? 'timeGridWeek'
-            : restoredViewType;
-
-      const gotoDate =
-        this.currentCalendarDate ||
-        restoredRange?.start?.slice(0, 10) ||
-        null;
-
-      const api: any = this.scheduleCmp as any;
-
-      api?.changeView?.(view);
-
-      setTimeout(() => {
-        api?.goToDay?.(gotoDate);
-
-        if (restoredRange) {
-          this.currentRange = restoredRange;
+      await this.loadLessons(range);
+      // A one-off lesson may be assigned outside the instructor's weekly availability.
+      if (dashboardDate && this.dashboardDay?.lessonId) {
+        const lesson = this.lessons.find(l => l.id === this.dashboardDay.lessonId &&
+          l.child_id === this.dashboardDay.childId && l.occur_date === dashboardDate);
+        const id = String(lesson?.instructor_id ?? '');
+        if (id && !this.selectedInstructorIds.includes(id) && this.instructors.some(i => String(i.id_number) === id)) {
+          this.selectedInstructorIds.push(id);
+          this.rebuildInstructorResources();
         }
+      }
+      if (isDayView) await this.loadBreakOccurrences(range.start, range.end);
 
-        this.currentViewType = restoredViewType as any;
-        this.currentCalendarDate = gotoDate;
+      await this.loadFarmDaysOffForRange(range.start.slice(0, 10), range.end.slice(0, 10));
+      await this.loadRequestsForRange(range.start.slice(0, 10), range.end.slice(0, 10));
 
-        this.isRestoringScheduleState = false;
-        this.savePageState();
-        this.cdr.detectChanges();
-      }, 100);
-    }, 300);
+      this.filterLessons();
 
-    this.cdr.detectChanges();
+      this.setScheduleItems();
+
+      if (isDayView) {
+        this.buildBlockedDayCells(range);
+        this.buildAvailableDayCells(range);
+      }
+      const view = this.currentViewType === 'resourceTimeGridDay' ? 'timeGridDay'
+        : this.currentViewType === 'resourceTimeGridWeek' ? 'timeGridWeek' : this.currentViewType;
+      this.scheduleCmp?.restoreStaffView(view, date);
+      this.savePageState();
+    } finally {
+      this.isRestoringScheduleState = false;
+      this.cdr.detectChanges();
+    }
   }
 
   private readonly APP_SESSION_KEY = 'bereshit-app-opened-v1';
@@ -1421,23 +1360,14 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     if (unavailabilityError) throw unavailabilityError;
 
-    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).map((row: any) => {
-      const from = new Date(row.from_ts);
-      const to = new Date(row.to_ts);
-
-      return {
-        id: row.id,
-        instructor_id: String(row.instructor_id_number),
-        request_date: String(row.from_ts).slice(0, 10),
-        request_type: this.mapUnavailabilityCategory(row.category),
-        status: 'approved',
-        note: row.reason ?? null,
-        all_day: row.all_day === true,
-        start_time: row.all_day ? null : from.toTimeString().slice(0, 5),
-        end_time: row.all_day ? null : to.toTimeString().slice(0, 5),
-        sick_note_file_path: row.sick_note_file_path ?? null,
-      };
-    });
+    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).flatMap((row: any) =>
+      absenceDays(row.from_ts, row.to_ts, row.all_day === true, startYmd, endYmd)
+        .map(day => ({
+          ...day, id: row.id, instructor_id: String(row.instructor_id_number),
+          request_type: this.mapUnavailabilityCategory(row.category), status: 'approved' as const,
+          note: row.reason ?? null, sick_note_file_path: row.sick_note_file_path ?? null,
+        }))
+    );
 
     this.dayRequests = [...pendingRows, ...approvedRows];
   }
@@ -1766,7 +1696,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     const localHm = dateStr.includes('T') ? this.extractHm(dateStr) : '';
 
     const MENU_WIDTH = 210;
-    const MENU_HEIGHT = this.contextMenuMode === 'dayOff' ? 260 : 150;
+    const MENU_HEIGHT = this.contextMenuMode === 'dayOff' ? 260 : 235;
     const EDGE_GAP = 12;
 
     let x = e.jsEvent.clientX;
@@ -1828,24 +1758,27 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  openQuickBookingFromContext(): void {
+  openQuickBookingFromContext(makeup = false): void {
     const { date, time, endTime, instructorId, instructorName, hasEvent } = this.contextMenu;
+    this.openFreeSlot({ date, time, instructorId, instructorName }, makeup, hasEvent ? endTime : '');
+  }
 
-    if (!date || !time || !instructorId) {
-      this.closeContextMenu();
-      return;
-    }
-
-    this.quickBooking = {
-      open: true,
-      date,
-      startTime: time,
-      endTime: hasEvent && endTime ? endTime : this.addMinutesToHm(time, 60),
-      instructorId,
-      instructorName,
-    };
-    this.openQuickBookingOverlay();
+  openFreeSlot(
+    slot: { date: string; time: string; instructorId: string; instructorName: string },
+    makeup = false,
+    endTime = '',
+  ): void {
     this.closeContextMenu();
+    const { date, time, instructorId, instructorName } = slot;
+    if (this.currentViewType !== 'timeGridDay' || !date || !time || !instructorId ||
+        this.scheduleReloading || this.isRestoringScheduleState || this.quickBooking.open) return;
+    this.selectedChild = null;
+    this.selectedOccurrence = null;
+    this.quickBooking = {
+      open: true, date, startTime: time, endTime: endTime || this.addMinutesToHm(time, 60),
+      instructorId, instructorName,
+    };
+    this.openQuickBookingOverlay(makeup);
     this.cdr.detectChanges();
   }
 
@@ -1886,7 +1819,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       this.setScheduleItems();
       this.buildBlockedDayCells(this.currentRange);
       this.buildAvailableDayCells(this.currentRange);
-      this.buildWeekStats();
       this.cdr.detectChanges();
     }
   }
@@ -2348,7 +2280,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         this.setScheduleItems();
         this.buildBlockedDayCells(this.currentRange);
         this.buildAvailableDayCells(this.currentRange);
-        this.buildWeekStats();
       }
 
       this.cdr.detectChanges();
@@ -2515,7 +2446,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
         this.filterLessons();
         this.setScheduleItems();
-        this.buildWeekStats();
       }
 
       this.cdr.detectChanges();
@@ -3016,13 +2946,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         .map(i => i.id_number);
     }
 
-    this.rebuildInstructorResources();
-    this.filterLessons();
-    this.setScheduleItems();
-    this.buildBlockedDayCells(this.currentRange ?? undefined);
-    this.buildAvailableDayCells(this.currentRange ?? undefined);
-    this.buildWeekStats();
-    this.savePageState();
+    this.applyInstructorSelection();
   }
 
 
@@ -3037,80 +2961,69 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       ];
     }
 
-    this.rebuildInstructorResources();
-    this.filterLessons();
-    this.setScheduleItems();
-    this.buildBlockedDayCells(this.currentRange ?? undefined);
-    this.buildAvailableDayCells(this.currentRange ?? undefined);
-    this.buildWeekStats();
+    this.applyInstructorSelection();
+  }
 
-    this.savePageState(); // להוסיף
+  private applyInstructorSelection(): void {
+    this.rebuildInstructorResources();
+    if (!this.overviewVisible) {
+      this.periodSelection = [...this.selectedInstructorIds];
+      this.filterLessons();
+      this.setScheduleItems();
+      this.buildBlockedDayCells(this.currentRange ?? undefined);
+      this.buildAvailableDayCells(this.currentRange ?? undefined);
+    }
+    this.savePageState();
   }
 
   async onViewRange(range: {
     start: string;
     end: string;
     viewType: string;
-  }): Promise<void> {
-    if (this.isRestoringScheduleState) {
-      return;
-    }
-
+  }, refresh = false): Promise<void> {
+    if (this.isRestoringScheduleState || this.scheduleReloading) return;
+    const wasOverview = this.overviewVisible;
+    this.scheduleReloading = true;
+    this.rangeError = '';
     this.currentRange = range;
-    this.currentViewType = range.viewType as any;
-
-    const selectedDate = range.start?.slice(0, 10) ?? '';
-
-    this.currentCalendarDate = selectedDate || null;
-
-    /*
-     * עדכון אוטומטי של המדריכים מתבצע רק כשהגענו לתצוגת יום.
-     * כך ניווט בתוך תצוגת שבוע או חודש לא משנה את הסינון.
-     */
-    const isDayView =
-      range.viewType === 'timeGridDay' ||
-      range.viewType === 'resourceTimeGridDay';
-
-    if (isDayView && selectedDate) {
-      await this.loadInstructorWeeklyAvailability();
-      this.selectWorkingInstructorsForDay(selectedDate);
-    }
-
-    await this.loadLessons({
-      start: range.start,
-      end: range.end
-    });
-    await this.loadBreakOccurrences(range.start, range.end);
-
-    await this.loadFarmDaysOffForRange(
-      range.start.slice(0, 10),
-      range.end.slice(0, 10)
-    );
-
-    await this.loadRequestsForRange(
-      range.start.slice(0, 10),
-      range.end.slice(0, 10)
-    );
-
-    /*
-     * בשבוע ובחודש עדיין צריך לטעון זמינויות לצביעת התאים,
-     * אך בלי לשנות את המדריכים המסומנים.
-     */
-    if (!isDayView) {
-      await this.loadInstructorWeeklyAvailability();
-    }
-
-    this.filterLessons();
-    this.setScheduleItems();
-    this.buildBlockedDayCells(range);
-    this.buildAvailableDayCells(range);
-    this.buildWeekStats();
-
-    if (!this.isRestoringScheduleState) {
+    this.currentViewType = range.viewType as typeof this.currentViewType;
+    this.currentCalendarDate = range.start;
+    this.items = [];
+    try {
+      if (this.overviewVisible) {
+        if (!wasOverview) {
+          this.selectedInstructorIds = this.periodSelection ?? this.instructors.map(i => String(i.id_number));
+          this.periodSelection = null;
+          this.rebuildInstructorResources();
+        }
+      } else {
+        await this.loadInstructorWeeklyAvailability();
+        if (this.drillInto) {
+          this.selectedInstructorIds = [this.drillInto];
+          this.drillInto = undefined;
+          this.rebuildInstructorResources();
+        } else if (!refresh) {
+          this.selectWorkingInstructorsForDay(range.start);
+        }
+        await this.loadBreakOccurrences(range.start, range.end);
+      }
+      await this.loadLessons(range);
+      await this.loadFarmDaysOffForRange(range.start, range.end);
+      await this.loadRequestsForRange(range.start, range.end);
+      this.filterLessons();
+      this.setScheduleItems();
+      if (!this.overviewVisible) {
+        this.buildBlockedDayCells(range);
+        this.buildAvailableDayCells(range);
+      }
       this.savePageState();
+    } catch (error) {
+      console.error('Schedule load failed', error);
+      this.rangeError = 'טעינת הלוח נכשלה. לחצו על רענון כדי לנסות שוב.';
+    } finally {
+      this.scheduleReloading = false;
+      this.cdr.detectChanges();
     }
-
-    this.cdr.detectChanges();
   }
 
 
@@ -3154,7 +3067,25 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       const from = range?.start ?? today;
       const to = range?.end ?? in8Weeks;
 
-      // 1) השיעורים עצמם (כמו שהיה)
+      if (this.overviewVisible) {
+        // Don't fetch child details or attendance for aggregate views. Page through busy months.
+        const rows: OverviewLesson[] = [];
+        const pageSize = 500;
+        for (;;) {
+          const { data, error } = await dbc.from('lessons_occurrences')
+            .select('lesson_id, child_id, instructor_id, occur_date, status, is_cancellation')
+            .gte('occur_date', from).lte('occur_date', to)
+            .order('occur_date').order('lesson_id').order('child_id')
+            .range(rows.length, rows.length + pageSize - 1);
+          if (error) throw error;
+          rows.push(...(data ?? []));
+          if (!data || data.length < pageSize) break;
+        }
+        this.periodLessons = rows;
+        this.lessons = [];
+        return;
+      }
+      this.periodLessons = [];
       const { data: occData, error: err1 } = await dbc
         .from('lessons_occurrences')
         .select(`
@@ -3364,6 +3295,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     } catch (err) {
       console.error('loadLessons failed', err);
       this.lessons = [];
+      this.periodLessons = [];
+      this.rangeError = 'לא ניתן לטעון את השיעורים. נסו לרענן את הלוח.';
     }
   }
   private async loadFarmDaysOffForRange(startYmd: string, endYmd: string): Promise<void> {
@@ -3451,13 +3384,11 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     return `${yy}-${mm}-${dd}`;
   }
   private setScheduleItems(): void {
+    if (this.overviewVisible) {
+      this.items = [];
+      return;
+    }
     const src = this.filteredLessons;
-
-    const getDate = (l: any): string | null => {
-      if (l.occur_date) return l.occur_date;
-      if (l.start_datetime) return String(l.start_datetime).slice(0, 10);
-      return null;
-    };
 
     const makeLessonEvent = (lesson: any): ScheduleItem => {
       const instructorId = String(lesson.instructor_id || '');
@@ -3614,146 +3545,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       } as any;
     };
 
-    // ✅ מגדירים פעם אחת בתחילת הפונקציה
-    const farmOffItems = this.farmDaysOffToItems();
-    const instructorOffItems = this.instructorDaysOffToItems();
-
-    // ===== חודשי =====
-    if (this.currentViewType === 'dayGridMonth') {
-      const perDay = new Map<string, number>();
-
-      src.forEach(l => {
-        const d = getDate(l);
-        if (!d) return;
-        perDay.set(d, (perDay.get(d) || 0) + 1);
-      });
-
-      this.items = Array.from(perDay.entries()).map(([date, count]) => ({
-        id: `sum-day-${date}`,
-        title: `${count} שיעורים`,
-        start: `${date}T00:00:00`,
-        end: `${date}T23:59:59`,
-        color: 'transparent',
-        status: 'אושר',
-        meta: {
-          status: '',
-          child_id: '',
-          child_name: '',
-          instructor_id: '',
-          instructor_name: '',
-          lesson_type: 'summary-day',
-          isSummaryDay: '1',
-        },
-      })) as any;
-
-      this.items = [
-        ...this.items,
-        ...farmOffItems,
-        ...instructorOffItems,
-      ];
-      return;
-    }
-
-    // ===== שבוע =====
-    if (this.currentViewType === 'timeGridWeek') {
-      type Key = string;
-
-      const perDayInstructor = new Map<Key, {
-        date: string;
-        instructor_id: string;
-        instructor_name: string;
-        count: number;
-      }>();
-
-      for (const l of src) {
-        const d = getDate(l);
-        if (!d) continue;
-
-        const instId = (l as any).instructor_id || '';
-        const instName = (l as any).instructor_name || 'ללא מדריך';
-        const key: Key = `${d}|${instId}`;
-
-        if (!perDayInstructor.has(key)) {
-          perDayInstructor.set(key, {
-            date: d,
-            instructor_id: instId,
-            instructor_name: instName,
-            count: 0,
-          });
-        }
-        perDayInstructor.get(key)!.count++;
-      }
-
-      const pad = (n: number) => (n < 10 ? '0' + n : '' + n);
-
-      const perDate = new Map<string, {
-        date: string;
-        instructor_id: string;
-        instructor_name: string;
-        count: number;
-      }[]>();
-
-      for (const g of perDayInstructor.values()) {
-        if (!perDate.has(g.date)) perDate.set(g.date, []);
-        perDate.get(g.date)!.push(g);
-      }
-
-      const result: ScheduleItem[] = [];
-
-      for (const [date, groups] of perDate.entries()) {
-        groups.sort((a, b) =>
-          a.instructor_name.localeCompare(b.instructor_name, 'he')
-        );
-
-        groups.forEach((g, idxInDay) => {
-          const baseHour = 7;
-          const startHour = baseHour + idxInDay;
-          const endHour = startHour;
-
-          const start = `${date}T${pad(startHour)}:00:00`;
-          const end = `${date}T${pad(endHour)}:50:00`;
-
-          result.push({
-            id: `sum-week-${date}-${g.instructor_id}`,
-            title: `${g.instructor_name} · ${g.count} שיעורים`,
-            start,
-            end,
-            status: 'אושר',
-            meta: {
-              status: '',
-              child_id: '',
-              child_name: '',
-              instructor_id: g.instructor_id,
-              instructor_name: g.instructor_name,
-              lesson_type: 'summary-week',
-              isSummarySlot: '1',
-            },
-          } as ScheduleItem);
-        });
-      }
-
-      this.items = [...result, ...farmOffItems, ...instructorOffItems];
-      return;
-    }
-
-    // ===== יום =====
-    if (this.currentViewType === 'timeGridDay') {
-      this.items = src.map(makeLessonEvent);
-      this.items = [
-        ...this.items,
-        ...farmOffItems,
-        ...instructorOffItems,
-      ];
-      return;
-    }
-
-    // ===== ברירת מחדל =====
-    this.items = src.map(makeLessonEvent);
-    this.items = [
-      ...this.items,
-      ...farmOffItems,
-      ...instructorOffItems,
-    ];
+    this.items = [...src.map(makeLessonEvent), ...this.farmDaysOffToItems(), ...this.instructorDaysOffToItems()];
   }
 
 
@@ -3776,9 +3568,15 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     );
   }
 
-  onAttendanceChangedFromNote(
-    status: 'present' | 'absent' | null
-  ): void {
+  onAttendanceChangedFromNote(status: 'present' | 'absent' | null): void {
+    this.applyNoteChange({ attendance_status: status });
+  }
+
+  onCancellationChangedFromNote(flags: CancellationFlags): void {
+    this.applyNoteChange(flags);
+  }
+
+  private applyNoteChange(patch: CancellationFlags | { attendance_status: 'present' | 'absent' | null }): void {
     if (
       !this.selectedOccurrence?.lesson_id ||
       !this.selectedOccurrence?.occur_date ||
@@ -3793,13 +3591,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     ).slice(0, 10);
 
     const childId = String(this.selectedChild.child_uuid);
-
-    const normalized =
-      status === 'present'
-        ? 'present'
-        : status === 'absent'
-          ? 'absent'
-          : null;
 
     const isSameOccurrence = (obj: any): boolean => {
       const meta = obj?.meta ?? {};
@@ -3836,7 +3627,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
           ...item,
           meta: {
             ...(item.meta ?? {}),
-            attendance_status: normalized,
+            ...patch,
           },
         }
         : item
@@ -3847,7 +3638,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       isSameOccurrence(lesson)
         ? {
           ...lesson,
-          attendance_status: normalized,
+          ...patch,
         }
         : lesson
     ) as any;
@@ -3857,7 +3648,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       isSameOccurrence(lesson)
         ? {
           ...lesson,
-          attendance_status: normalized,
+          ...patch,
         }
         : lesson
     ) as any;
@@ -3868,7 +3659,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
      * כי זה מפעיל מחדש את ngOnChanges של app-note.
      */
     if (this.selectedOccurrence) {
-      this.selectedOccurrence.attendance_status = normalized;
+      Object.assign(this.selectedOccurrence, patch);
     }
 
     this.cdr.detectChanges();
@@ -3978,7 +3769,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
           this.currentRange
         );
 
-        this.buildWeekStats();
       }
 
       this.cdr.detectChanges();
@@ -4211,7 +4001,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     return (this.dayRequests ?? [])
       .filter(r => r.status === 'approved' || r.status === 'pending')
-      .filter(r => selected.size === 0 || selected.has(String(r.instructor_id)))
+      .filter(r => selected.has(String(r.instructor_id)))
       .map(r => {
         // המשך הקוד שלך כרגיל
         const isPending = r.status === 'pending';
@@ -4977,30 +4767,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
 
-  private buildWeekStats(): void {
-    if (this.currentViewType !== 'timeGridWeek') {
-      this.weekInstructorStats = [];
-      return;
-    }
-
-    const stats = new Map<string, { instructor_id: string; instructor_name: string; totalLessons: number }>();
-
-    for (const l of this.filteredLessons) {
-      const id = (l as any).instructor_id || '';
-      if (!id) continue;
-      const key = id;
-      const name = (l as any).instructor_name || id;
-
-      if (!stats.has(key)) {
-        stats.set(key, { instructor_id: id, instructor_name: name, totalLessons: 0 });
-      }
-      stats.get(key)!.totalLessons++;
-    }
-
-    this.weekInstructorStats = Array.from(stats.values()).sort((a, b) =>
-      a.instructor_name.localeCompare(b.instructor_name, 'he')
-    );
-  }
 
   async autoAssignForCurrentDay(): Promise<void> {
     // רק בתצוגת יום, ובלוח של המזכירה
@@ -5037,7 +4803,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       await this.loadLessons({ start: day, end: day });
       this.filterLessons();
       this.setScheduleItems();
-      this.buildWeekStats();
       this.cdr.detectChanges();
 
       await this.ui.alert(
@@ -5053,49 +4818,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     } finally {
       this.autoAssignLoading = false;
-    }
-  }
-
-  async onToggleMakeupAllowed(checked: boolean) {
-    try {
-      await ensureTenantContextReady();
-
-      const lessonId = this.occurrence?.lesson_id;
-      const occurDate = this.occurrence?.occur_date;
-
-      if (!lessonId || !occurDate) {
-        console.warn('❌ Missing lesson_id / occur_date', this.occurrence);
-        return;
-      }
-
-      const dbc = dbTenant();
-
-      const { error } = await dbc
-        .from('lesson_occurrence_exceptions')
-        .upsert(
-          {
-            lesson_id: lessonId,
-            occur_date: occurDate,
-            status: 'בוטל',                // חייב לפי CHECK
-            is_makeup_allowed: checked,
-            canceller_role: 'secretary',
-            cancelled_at: new Date().toISOString(),
-          },
-          { onConflict: 'lesson_id,occur_date' }
-        );
-
-      if (error) throw error;
-
-      // ✅ עדכון מיידי ב-UI
-      this.occurrence = {
-        ...this.occurrence,
-        is_makeup_allowed: checked,
-      };
-
-    } catch (e) {
-      console.error('toggle makeup failed', e);
-      await this.ui.alert('שגיאה בעדכון "ניתן להשלמה"', 'שגיאה');
-
     }
   }
 
@@ -5692,7 +5414,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         this.setScheduleItems();
         this.buildBlockedDayCells(this.currentRange);
         this.buildAvailableDayCells(this.currentRange);
-        this.buildWeekStats();
       }
 
       await this.ui.alert(
@@ -6051,7 +5772,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         this.setScheduleItems();
         this.buildBlockedDayCells(this.currentRange);
         this.buildAvailableDayCells(this.currentRange);
-        this.buildWeekStats();
       }
     } catch (e: any) {
       console.error('delete lesson failed', e);
@@ -6128,7 +5848,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     return Number(data || 1);
   }
-  private openQuickBookingOverlay(): void {
+  private openQuickBookingOverlay(makeup: boolean): void {
 
     this.closeQuickBookingOverlay();
 
@@ -6158,6 +5878,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     const componentRef =
       this.quickBookingOverlayRef.attach(portal);
 
+    componentRef.setInput('startWithMakeups', makeup);
     componentRef.setInput(
       'date',
       this.quickBooking.date

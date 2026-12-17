@@ -5,6 +5,7 @@ import {
   Input,
   Output,
   ViewChild,
+  OnInit,
   OnChanges,
   SimpleChanges,
   ViewEncapsulation,
@@ -32,6 +33,8 @@ import heLocale from '@fullcalendar/core/locales/he';
 import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid';
 
 import { ScheduleItem } from '../../models/schedule-item.model';
+import { staffPeriod } from './schedule-dates';
+import { InstructorAgendaComponent } from './instructor-agenda';
 
 type ViewName = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay';
 
@@ -93,12 +96,12 @@ type ViewerMode = 'manager' | 'secretary' | 'instructor' | 'parent';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, FullCalendarModule],
+  imports: [CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent],
   templateUrl: './schedule.html',
   styleUrls: ['./schedule.scss'],
   encapsulation: ViewEncapsulation.None,
 })
-export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   @ViewChild('calendar') calendarComponent?: FullCalendarComponent;
   @ViewChild('calendarHost', { static: false }) calendarHost?: ElementRef<HTMLElement>;
 
@@ -117,6 +120,17 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() showToolbar = true;
   @Input() enableAutoAssign = false;
   @Input() viewerMode: ViewerMode = 'secretary';
+  @Input() staffOverview = false;
+  @Input() rangeLoading = false;
+  agenda = window.innerWidth <= 760;
+
+  get showAgenda(): boolean {
+    return this.isInstructorView && this.currentView === 'timeGridDay' && this.agenda;
+  }
+
+  get showOverview(): boolean {
+    return this.staffOverview && this.currentView !== 'timeGridDay';
+  }
   @Input() viewerInstructorId = '';
   @Input() breakOccurrences: ScheduleBreakOccurrence[] = [];
   @Input() blockedDayCells: BlockedDayCell[] = [];
@@ -140,6 +154,7 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Output() autoAssignRequested = new EventEmitter<void>();
   @Output() eventClick = new EventEmitter<EventClickArg>();
   @Output() dateClick = new EventEmitter<DateClickArg>();
+  @Output() freeSlot = new EventEmitter<{ date: string; time: string; instructorId: string; instructorName: string }>();
   @Output() viewRange = new EventEmitter<{
     start: string;
     end: string;
@@ -368,6 +383,7 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   onSwipeEnd(event: TouchEvent): void {
+    if (this.rangeLoading || this.showOverview || (this.shouldSplitDayByInstructor && this.currentView === 'timeGridDay')) return;
     const touch = event.changedTouches[0];
 
     const deltaX = touch.clientX - this.swipeStartX;
@@ -390,6 +406,10 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   reloadCurrentView(): void {
+    if (this.showOverview) {
+      this.movePeriod(0, true);
+      return;
+    }
     let start: string;
     let end: string;
 
@@ -569,9 +589,15 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
       parts.push(this.getSingleMoveTooltip(item));
     }
 
-    return parts
-      .filter(Boolean)
-      .join(' • ');
+    const details = parts.filter(Boolean).join(' • ');
+    if (!this.shouldSplitDayByInstructor) return details;
+
+    const times = [item.start, item.end]
+      .map(value => this.isoToMinutes(value))
+      .filter(Number.isFinite)
+      .map(minutes => this.minutesToTime(minutes));
+    // Keep the time range in chronological order inside a Hebrew tooltip.
+    return times.length ? `\u2066${times.join('–')}\u2069\n${details}` : details;
   }
   private mapView(view: ViewName): string {
     const hasRes = !!(this.resources && this.resources.length);
@@ -911,10 +937,10 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   onCustomItemClick(
     item: ScheduleItem,
-    jsEvent: MouseEvent
+    jsEvent?: MouseEvent
   ): void {
-    jsEvent.preventDefault();
-    jsEvent.stopPropagation();
+    jsEvent?.preventDefault();
+    jsEvent?.stopPropagation();
 
     const meta = (item as any)?.meta ?? {};
 
@@ -966,6 +992,15 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   onCustomDateCellClick(iso: string, resource?: ScheduleResource | null): void {
     if (resource?.id && this.isBlockedRawCell(resource.id, iso)) {
+      return;
+    }
+
+    if (this.staffOverview && this.viewerMode === 'secretary' && resource) {
+      if (this.rangeLoading || this.isBreakCell(resource.id, iso) || !this.isAvailableRawCell(resource.id, iso)) return;
+      this.freeSlot.emit({
+        date: iso.slice(0, 10), time: iso.slice(11, 16),
+        instructorId: resource.id, instructorName: resource.title,
+      });
       return;
     }
 
@@ -1055,6 +1090,28 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
     return item.id;
   }
 
+  private movePeriod(direction = 0, reload = false): void {
+    const month = this.currentView === 'dayGridMonth';
+    const anchor = this.cloneDate(this.customDayDate);
+    if (direction && month) {
+      anchor.setMonth(anchor.getMonth() + direction, 1);
+    } else if (direction) {
+      anchor.setDate(anchor.getDate() + 7 * direction);
+    }
+    this.customDayDate = anchor;
+    const { start, end, title } = staffPeriod(anchor, month);
+    this.currentDate = title;
+    const output = reload ? this.reloadRequested : this.viewRange;
+    output.emit({ start, end, viewType: this.currentView });
+  }
+
+  restoreStaffView(view: ViewName, date: string): void {
+    this.customDayDate = this.parseYmdAsLocalDate(date);
+    this.currentView = view;
+    if (this.showOverview) this.movePeriod();
+    else this.openCustomDay(this.customDayDate);
+  }
+
   changeView(view: ViewName): void {
     if (view === this.currentView) {
       return;
@@ -1077,6 +1134,10 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
 
     this.currentView = view;
+    if (this.showOverview) {
+      this.movePeriod();
+      return;
+    }
 
     setTimeout(() => {
       this.applyCurrentView();
@@ -1085,6 +1146,7 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   prev() {
+    if (this.showOverview) return this.movePeriod(-1);
     if (this.currentView === 'timeGridDay') {
       const d = this.cloneDate(this.customDayDate);
       d.setDate(d.getDate() - 1);
@@ -1100,6 +1162,7 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   next() {
+    if (this.showOverview) return this.movePeriod(1);
     if (this.currentView === 'timeGridDay') {
       const d = this.cloneDate(this.customDayDate);
       d.setDate(d.getDate() + 1);
@@ -1115,6 +1178,10 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   today() {
+    if (this.showOverview) {
+      this.customDayDate = new Date();
+      return this.movePeriod();
+    }
     if (this.currentView === 'timeGridDay') {
       this.customDayDate = this.cloneDate(new Date());
       this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
@@ -1174,6 +1241,7 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   goToDay(date: string | Date): void {
+    if (this.showOverview || this.isInstructorView) return this.openCustomDay(date);
     const nextDate = date instanceof Date ? this.cloneDate(date) : new Date(date);
 
     if (Number.isNaN(nextDate.getTime())) {
@@ -1224,7 +1292,8 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
     const mapped = this.mapView(this.currentView);
 
 
-    api.changeView(mapped);
+    if (this.isInstructorView) api.changeView(mapped, this.customDayDate);
+    else api.changeView(mapped);
 
     if (this.currentView === 'timeGridWeek') {
       const weekRange = this.getWeekScheduleRange();
@@ -2143,6 +2212,10 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
     datesSet: (info: DatesSetArg) => {
 
       setTimeout(() => {
+        if (this.isInstructorView) {
+          if (this.currentView !== info.view.type || !this.calendarApi) return;
+          this.customDayDate = this.cloneDate(this.calendarApi.getDate());
+        }
         const toLocalYMD = (d: Date) =>
           `${d.getFullYear()}-${this.pad(d.getMonth() + 1)}-${this.pad(d.getDate())}`;
 
@@ -2177,20 +2250,24 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   };
 
+  ngOnInit(): void {
+    if (this.currentView === 'timeGridDay') {
+      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
+      this.rebuildCustomDayView();
+    }
+  }
+
   ngAfterViewInit(): void {
     this.bindContextMenu();
-
     if (this.currentView === 'timeGridDay') {
-      this.customDayDate = this.cloneDate(new Date());
-      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
       this.emitCustomDayRange();
-      this.rebuildCustomDayView();
     } else {
       setTimeout(() => this.applyCurrentView(), 0);
     }
   }
 
   ngOnDestroy(): void {
+    if (this.isFullscreen) document.body.style.overflow = '';
     if (this.boundContextMenuHandler && this.calendarHost?.nativeElement) {
       this.calendarHost.nativeElement.removeEventListener(
         'contextmenu',
@@ -2201,13 +2278,9 @@ export class ScheduleComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     this.debugViewState('ngOnChanges');
-    if (changes['items']) {
-      if (this.currentView === 'timeGridDay') {
-        this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
-        this.rebuildCustomDayView();
-      } else {
-        setTimeout(() => this.applyItems(), 0);
-      }
+    if (this.showOverview) return;
+    if (changes['items'] && this.currentView !== 'timeGridDay') {
+      setTimeout(() => this.applyItems(), 0);
     }
 
     if (changes['resources'] && this.currentView !== 'timeGridDay') {

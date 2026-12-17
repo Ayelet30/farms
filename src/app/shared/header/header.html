@@ -4,7 +4,8 @@
     type="button"
     class="farm-logo"
     (click)="goHome()"
-    [title]="farmName || 'עמוד הבית'"
+    [attr.aria-label]="userRoleKey === 'secretary' ? 'לוח ניהול המזכירות' : 'עמוד הבית'"
+    [title]="userRoleKey === 'secretary' ? 'לוח ניהול המזכירות' : farmName || 'עמוד הבית'"
     [style.background]="farmLogoUrl ? 'center / cover no-repeat url(' + farmLogoUrl + ')' : ''">
     <span *ngIf="!farmLogoUrl" class="logo-initials">{{ farmInitials }}</span>
   </button>

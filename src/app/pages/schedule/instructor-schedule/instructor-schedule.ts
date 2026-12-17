@@ -13,9 +13,10 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
-import { supabase } from '../../../services/supabaseClient.service';
+import { dbTenant as lessonDb, supabase } from '../../../services/supabaseClient.service';
 
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
+import { absenceDays, dateKey } from '../../../custom-widget/schedule/schedule-dates';
 import type { EventClickArg } from '@fullcalendar/core';
 
 import { ScheduleItem } from '../../../models/schedule-item.model';
@@ -23,12 +24,7 @@ import { Lesson } from '../../../models/lesson-schedule.model';
 import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import {
-  dbPublic,
-  dbTenant,
-  ensureTenantContextReady,
-  getCurrentUserDetails,
-} from '../../../services/legacy-compat';
+import { dbTenant, ensureTenantContextReady } from '../../../services/legacy-compat';
 
 
 /* ------------ TYPES ------------ */
@@ -133,10 +129,13 @@ export class InstructorScheduleComponent implements OnInit {
   private cu = inject(CurrentUserService);
   private snackBar = inject(MatSnackBar);
   instructorId = '';
+  private scheduleFarmId = '';
   loading = false;
   error: string | null = null;
 
-  currentView: CalendarView = 'timeGridWeek';
+  currentView: CalendarView = 'timeGridDay';
+  loadError = '';
+  private initialized = false;
   currentDate = '';
 
   selectedSickFile: File | null = null;
@@ -253,7 +252,7 @@ private async openSlotAttendance(
   this.slotLoadError = '';
 
   try {
-    const { data, error } = await dbTenant()
+    const { data, error } = await lessonDb()
       .from('lesson_attendance')
       .select('lesson_id, child_id, occur_date, attendance_status')
       .in('lesson_id', [...new Set(rows.map(row => row.lessonId))])
@@ -375,28 +374,43 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
   if (!attendanceChanged && !report) return;
 
   row.saving = true;
+  let stage: 'user' | 'attendance' | 'report' = 'user';
 
   try {
-    const dbc = dbTenant();
+    // Keep both writes on the same farm even if the active membership changes mid-save.
+    const dbc = lessonDb();
+    const user = await this.cu.loadUserDetails();
+    const active = this.cu.current;
+    const role = user?.role_in_tenant ?? active?.role;
+    if (
+      !user?.uid || role !== 'instructor' ||
+      !this.scheduleFarmId || String(user.farm_id) !== this.scheduleFarmId ||
+      (active?.selectedTenantId && active.selectedTenantId !== this.scheduleFarmId) ||
+      String(user.id_number ?? '').trim() !== this.instructorId
+    ) {
+      row.error = 'פרטי המדריך או החווה אינם תואמים ללוח. יש לרענן את העמוד לפני השמירה.';
+      return;
+    }
+
+    const occurrence = {
+      lesson_id: row.lessonId,
+      child_id: row.childId,
+      occur_date: row.occurDate,
+    };
 
     if (attendanceChanged) {
-      const user = await getCurrentUserDetails('uid, role');
-      if (!user?.uid) throw new Error('Missing authenticated user');
-
+      stage = 'attendance';
       const { error } = await dbc.from('lesson_attendance').upsert(
         {
-          lesson_id: row.lessonId,
-          child_id: row.childId,
-          occur_date: row.occurDate,
+          ...occurrence,
           attendance_status: status,
           marked_by_uid: null,
           marked_by_id: user.uid,
-          marked_by_role: user.role ?? null,
+          marked_by_role: role,
           marked_at: new Date().toISOString(),
         },
         { onConflict: 'lesson_id,child_id,occur_date' },
       );
-
       if (error) throw error;
 
       row.savedStatus = status;
@@ -404,32 +418,44 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
     }
 
     if (report) {
-      // אותו מזהה משמש גם בניסיון חוזר אחרי תקלה בתקשורת.
+      stage = 'report';
       row.reportId ??= crypto.randomUUID();
+      const noteKey = { ...occurrence, id: row.reportId, category: 'general' };
+      const { error } = await dbc.from('lesson_notes_simple')
+        .insert({ ...noteKey, note: report });
 
-      const { error } = await dbc.from('lesson_notes_simple').upsert(
-        {
-          id: row.reportId,
-          lesson_id: row.lessonId,
-          child_id: row.childId,
-          occur_date: row.occurDate,
-          note: report,
-          category: 'general',
-        },
-        { onConflict: 'id', ignoreDuplicates: true },
-      );
-
-      if (error) throw error;
+      if (error?.code === '23505') {
+        // A previous attempt may have committed before the connection dropped.
+        // Only confirm the same child's exact report, never discard an edited draft.
+        const existing = await dbc.from('lesson_notes_simple')
+          .select('note').match(noteKey).maybeSingle();
+        if (existing.error) throw existing.error;
+        if (existing.data?.note !== report) {
+          row.error = 'הנוכחות נשמרה. יש לבדוק את ההערה בכרטיס הילד לפני שמירה נוספת.';
+          return;
+        }
+      } else if (error) {
+        throw error;
+      }
 
       row.report = '';
       row.reportId = null;
     }
 
     row.saved = true;
-  } catch {
-    row.error = attendanceChanged && row.savedStatus === status
-      ? 'הנוכחות נשמרה, אך הדיווח עדיין לא נשמר. לחצי שוב על שמירה.'
-      : 'השמירה נכשלה. אפשר לנסות שוב.';
+  } catch (error: unknown) {
+    const code = error && typeof error === 'object' && 'code' in error
+      ? String(error.code) : '';
+    const message = stage === 'user'
+      ? 'לא ניתן לאמת את פרטי המדריך.'
+      : stage === 'attendance'
+        ? 'שמירת הנוכחות נכשלה.'
+        : 'הנוכחות נשמרה, אך שמירת ההערה לא אושרה.';
+    const action = code === '42501'
+      ? 'יש לבדוק את הרשאות המדריך בחווה.'
+      : 'אפשר לנסות שוב.';
+    const reference = /^(?:[0-9A-Z]{5}|PGRST[0-9A-Z]{3})$/.test(code) ? ` (${code})` : '';
+    row.error = `${message} ${action}${reference}`;
   } finally {
     row.saving = false;
   }
@@ -560,6 +586,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
       const user = await this.cu.loadUserDetails();
       this.instructorId = String(user?.id_number || '').trim();
+      this.scheduleFarmId = String(user?.farm_id ?? '');
       if (!this.instructorId) throw new Error('לא נמצא מזהה מדריך');
       const { data: instructor } = await dbTenant()
         .from('instructors')
@@ -569,40 +596,14 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
       this.instructorColor = instructor?.color_hex ?? null;
 
-      const startYmd = ymd(addDays(new Date(), -14));
-      const endYmd = ymd(addDays(new Date(), 60));
-
-
-      await this.loadLessonsForRange(startYmd, endYmd);
-      await this.loadBreakOccurrences(startYmd, endYmd);
-
-      // ✅ חדש: טעינת סוס+מגרש והזרקה לתוך lessons
-      await this.loadLessonResourcesForRange(startYmd, endYmd);
-
-
-      const childIds = Array.from(
-        new Set(this.lessons.map((l: any) => l.child_id).filter(Boolean)),
-      ) as string[];
-
-      if (childIds.length) {
-        await this.loadChildrenAndRefs(childIds);
-      }
-
-      await this.loadRequestsForRange(startYmd, endYmd);
-      await this.loadFarmDaysOffForRange(startYmd, endYmd);
       await this.loadFarmWorkingHours();
       await this.loadInstructorWorkingHours();
-      this.buildInstructorAvailableDayCells(
-        startYmd,
-        endYmd
-      );
-
-      this.setScheduleItems();
-      this.setScheduleItems();
-      this.updateCurrentDateFromCalendar();
+      this.initialized = true;
+      const today = dateKey(new Date());
+      await this.onViewRangeChange({ start: today, end: today, viewType: 'timeGridDay' });
     } catch (err: any) {
       console.error('[INIT ERROR]', err);
-      this.error = err?.message || 'שגיאה בטעינה';
+      this.loadError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
@@ -701,7 +702,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
   private async loadLessonsForRange(startYmd: string, endYmd: string): Promise<void> {
 
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const { data, error } = await dbc
       .from('lessons_occurrences')
@@ -804,7 +805,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
     if (!this.lessons.length) return;
 
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const lessonIds = [...new Set(this.lessons.map((l: any) => l.lesson_id))];
     if (!lessonIds.length) return;
@@ -842,7 +843,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
 
   private async loadChildrenAndRefs(ids: string[]): Promise<void> {
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const { data: kids, error } = await dbc
       .from('children')
@@ -1046,23 +1047,14 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
     if (unavailabilityError) throw unavailabilityError;
 
-    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).map((row: any) => {
-      const from = new Date(row.from_ts);
-      const to = new Date(row.to_ts);
-
-      return {
-        id: `unavailability_${row.id}`,
-        instructor_id: String(row.instructor_id_number),
-        request_date: String(row.from_ts).slice(0, 10),
-        request_type: this.mapUnavailabilityCategory(row.category),
-        status: 'approved',
-        note: row.reason || 'זמן לא זמין',
-        all_day: row.all_day === true,
-        start_time: row.all_day ? null : from.toTimeString().slice(0, 5),
-        end_time: row.all_day ? null : to.toTimeString().slice(0, 5),
-        sick_note_file_path: row.sick_note_file_path ?? null,
-      };
-    });
+    const approvedRows: DayRequestRow[] = (unavailabilityRows ?? []).flatMap((row: any) =>
+      absenceDays(row.from_ts, row.to_ts, row.all_day === true, startYmd, endYmd)
+        .map(day => ({
+          ...day, id: `unavailability_${row.id}`, instructor_id: String(row.instructor_id_number),
+          request_type: this.mapUnavailabilityCategory(row.category), status: 'approved' as const,
+          note: row.reason || 'זמן לא זמין', sick_note_file_path: row.sick_note_file_path ?? null,
+        }))
+    );
 
     const filteredRequestRows = requestRows.filter((req: DayRequestRow) => {
       if (req.status !== 'approved') {
@@ -1161,7 +1153,30 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
   private setScheduleItems(): void {
 
     // 🔑 שיעורים תקינים (לא חופפים לחופשת חווה)
-    const validLessons = this.lessons.filter((l: any) => {
+ 
+    const lessonsForDisplay = this.lessons.map(lesson => {
+  const isMoved =
+    lesson['is_single_occurrence_move'] === true ||
+    String(lesson['occurrence_change_type'] ?? '').trim().toUpperCase() === 'MOVE';
+
+  if (!isMoved) return lesson;
+
+  const occurDate = String(lesson['occur_date'] ?? '').slice(0, 10);
+  const startTime = String(lesson['new_start_time'] ?? '').trim();
+  const endTime = String(lesson['new_end_time'] ?? '').trim();
+
+  if (!occurDate || !startTime || !endTime) return lesson;
+
+  return {
+    ...lesson,
+    start_time: startTime,
+    end_time: endTime,
+    start_datetime: this.ensureLocalIso(startTime, occurDate),
+    end_datetime: this.ensureLocalIso(endTime, occurDate),
+  };
+});
+
+const validLessons = lessonsForDisplay.filter((l: any) => {
       const baseDate = String(l.occur_date).slice(0, 10);
 
       const startISO = l.start_datetime
@@ -1188,7 +1203,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     // תצוגה חודשית – סיכום יומי
     if (this.currentView === 'dayGridMonth') {
       const grouped: Record<string, Lesson[]> = {};
-      for (const l of this.lessons) {
+     for (const l of lessonsForDisplay) {
         const day = (l as any).occur_date?.slice(0, 10);
         if (!day) continue;
 
@@ -1980,7 +1995,8 @@ if (slotRows.length > 1) {
   }
 
   /* ------------ שינוי טווח תצוגה ------------ */
-  async onViewRangeChange(range: any): Promise<void> {
+  async onViewRangeChange(range: { start: string; end: string; viewType: string }, force = false): Promise<void> {
+    if (!this.initialized) return;
     try {
       const vt = range.viewType || '';
 
@@ -1995,18 +2011,11 @@ if (slotRows.length > 1) {
 
       const startYmd = String(range.start).slice(0, 10);
 
-      // חשוב:
-      // ב-timeGridDay מהקומפוננטה המותאמת end===start,
-      // לכן אסור להחסיר יום.
-      const endYmd =
-        vt === 'timeGridDay'
-          ? startYmd
-          : new Date(
-            new Date(range.end).getTime() - 24 * 60 * 60 * 1000
-          ).toLocaleDateString('sv-SE');
+      // Both the custom day and FullCalendar emit inclusive end dates.
+      const endYmd = vt === 'timeGridDay' ? startYmd : range.end.slice(0, 10);
 
       if (
-        this.lastRange &&
+        !force && this.lastRange &&
         this.lastRange.start === startYmd &&
         this.lastRange.end === endYmd
       ) {
@@ -2014,7 +2023,8 @@ if (slotRows.length > 1) {
         return;
       }
 
-      this.lastRange = { start: startYmd, end: endYmd };
+      this.items = [];
+      this.loadError = '';
       this.loading = true;
 
       await this.loadLessonsForRange(startYmd, endYmd);
@@ -2042,14 +2052,17 @@ if (slotRows.length > 1) {
         endYmd
       );
 
+      this.lastRange = { start: startYmd, end: endYmd };
       this.setScheduleItems();
       this.updateCurrentDateFromCalendar();
 
     } catch (err: any) {
       console.error('[viewRange error]', err);
-      this.error = err?.message || 'שגיאה בטעינת השיעורים';
+      this.lastRange = null;
+      this.loadError = 'לא ניתן לטעון את השיעורים. נסו לרענן את הלוח.';
     } finally {
       this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -3364,20 +3377,6 @@ if (slotRows.length > 1) {
 }
 
 /* ------------ UTILITIES ------------ */
-function ymd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-
-function addDays(d: Date, days: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + days);
-  return x;
-}
-
 function calcAge(isoDate: string): number {
   const b = new Date(isoDate);
   const t = new Date();

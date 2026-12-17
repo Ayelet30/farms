@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { dbTenant, supabase } from '../../../../services/supabaseClient.service';
+import { childMakeups, MakeupCandidate, MakeupChoice, MakeupRosterComponent } from './makeup-roster';
 
 
 type BookingMode = 'series' | 'single' | 'makeup' | 'occupancy' | 'special';
@@ -16,8 +17,6 @@ type ChildRow = {
   gender?: string | null;
   scheduled_deletion_at?: string | null;
   status?: string | null;
-  medical_notes?: string | null;
-  behavior_notes?: string | null;
   funding_source_id?: string | null;
 };
 
@@ -119,18 +118,6 @@ type RidingTypeRow = {
 
 };
 
-type MakeupCandidate = {
-  lesson_occ_exception_id: string;
-  lesson_id: string;
-  occur_date: string;
-  day_of_week: string;
-  start_time: string;
-  end_time: string;
-  instructor_id: string | null;
-  status: string;
-  instructor_name: string;
-};
-
 type OccupancyCandidate = {
   lesson_occ_exception_id: string;
   lesson_id: string;
@@ -159,17 +146,18 @@ type CreateSeriesWithValidationResult = {
 @Component({
   selector: 'app-quick-appointment',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule],
+  imports: [CommonModule, FormsModule, MatSnackBarModule, MakeupRosterComponent],
   templateUrl: './quick-appointment.component.html',
   styleUrls: ['./quick-appointment.component.scss'],
 })
-export class QuickAppointmentComponent implements OnInit {
+export class QuickAppointmentComponent implements OnInit, OnDestroy {
   @Input({ required: true }) date = '';
   @Input({ required: true }) startTime = '';
   @Input({ required: true }) endTime = '';
   @Input({ required: true }) instructorId = '';
   @Input() instructorName = '';
-    @Input() matchingPrefill: {
+  @Input() startWithMakeups = false;
+  @Input() matchingPrefill: {
     requestId: string;
     childId: string;
     ridingTypeId: string;
@@ -188,7 +176,7 @@ export class QuickAppointmentComponent implements OnInit {
   farmLessonDurationMinutes: number | null = null;
   loading = false;
   saveCompleted = false;
-  loadingSlotInfo = false;
+  loadingSlotInfo = true;
   slotInfoError: string | null = null;
 
   children: ChildRow[] = [];
@@ -213,6 +201,10 @@ export class QuickAppointmentComponent implements OnInit {
   selectedMakeupCandidate: MakeupCandidate | null = null;
   loadingMakeup = false;
   makeupError: string | null = null;
+  pickedFromRoster = false;
+  childrenError = false;
+  private makeupRequest = 0;
+  private destroyed = false;
 
   occupancyCandidates: OccupancyCandidate[] = [];
   selectedOccupancyCandidate: OccupancyCandidate | null = null;
@@ -235,10 +227,17 @@ export class QuickAppointmentComponent implements OnInit {
     return this.inactiveRidingTypes.find(r => r.id === this.selectedSpecialRidingTypeId);
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.makeupRequest++;
+  }
+
   async ngOnInit(): Promise<void> {
     if (this.matchingPrefill) {
       this.bookingMode = 'series';
       this.seriesMode = 'open';
+    } else if (this.startWithMakeups) {
+      this.bookingMode = 'makeup';
     }
 
     await Promise.all([
@@ -248,6 +247,7 @@ export class QuickAppointmentComponent implements OnInit {
       this.loadRidingTypes(),
       this.loadFarmSettings(),
     ]);
+    if (this.destroyed) return;
 
     if (this.matchingPrefill) {
       const child = this.children.find(
@@ -255,6 +255,7 @@ export class QuickAppointmentComponent implements OnInit {
       );
 
       if (!child) {
+        this.loadingSlotInfo = false;
         this.slotInfoError = 'לא ניתן לטעון את הילד/ה שנבחר/ה להתאמה.';
         return;
       }
@@ -291,6 +292,11 @@ export class QuickAppointmentComponent implements OnInit {
 
 
   clearChildSelection(): void {
+    this.makeupRequest++;
+    this.selectedMakeupCandidate = null;
+    this.makeupCandidates = [];
+    this.loadingMakeup = false;
+    this.selectedPaymentPlanId = null;
     this.selectedChildId = null;
     this.childSearchTerm = '';
     this.childDropdownOpen = false;
@@ -314,6 +320,8 @@ export class QuickAppointmentComponent implements OnInit {
       : '';
 
     if (this.childSearchTerm !== selectedName) {
+      this.makeupRequest++;
+      this.loadingMakeup = false;
       this.selectedChildId = null;
       this.selectedPaymentPlanId = null;
       this.selectedMakeupCandidate = null;
@@ -398,29 +406,26 @@ export class QuickAppointmentComponent implements OnInit {
   }
 
   async loadChildren(): Promise<void> {
-    const { data, error } = await dbTenant()
-      .from('children')
-      .select(`
-        child_uuid,
-        first_name,
-        last_name,
-        birth_date,
-        gender,
-        scheduled_deletion_at,
-        status,
-        medical_notes,
-        behavior_notes,
-        funding_source_id
-      `)
-      .in('status', ['Active', 'Deletion Scheduled', 'Pending Deletion Approval']);
-
-    if (error) {
-      console.error(error);
+    this.childrenError = false;
+    const db = dbTenant();
+    const children: ChildRow[] = [];
+    const size = 500;
+    try {
+      for (let offset = 0; !this.destroyed; offset += size) {
+        const { data, error } = await db.from('children')
+          .select('child_uuid,first_name,last_name,birth_date,gender,scheduled_deletion_at,status,funding_source_id')
+          .in('status', ['Active', 'Deletion Scheduled', 'Pending Deletion Approval'])
+          .order('first_name').order('last_name').order('child_uuid')
+          .range(offset, offset + size - 1);
+        if (error) throw error;
+        children.push(...(data ?? []));
+        if (!data || data.length < size) break;
+      }
+      this.children = children;
+    } catch {
+      this.childrenError = true;
       this.showError('שגיאה בטעינת ילדים');
-      return;
     }
-
-    this.children = (data ?? []) as ChildRow[];
   }
 
   async loadInstructors(): Promise<void> {
@@ -498,8 +503,9 @@ export class QuickAppointmentComponent implements OnInit {
     this.inactiveRidingTypes = rows.filter(r => !r.is_active);
   }
 
-  async loadSlotInfo(): Promise<void> {
+  async loadSlotInfo(endTime?: string): Promise<void> {
     if (!this.instructorId || !this.date || !this.startTime) {
+      this.loadingSlotInfo = false;
       this.slotInfoError = 'חסרים נתוני סלוט';
       return;
     }
@@ -512,7 +518,7 @@ export class QuickAppointmentComponent implements OnInit {
         p_instructor_id_number: this.instructorId,
         p_date: this.date,
         p_start_time: this.startTime,
-        p_end_time: this.matchingPrefill ? this.endTime : null,
+        p_end_time: this.matchingPrefill ? this.endTime : endTime ?? null,
       });
 
       if (error) {
@@ -532,6 +538,11 @@ export class QuickAppointmentComponent implements OnInit {
   }
 
   async onBookingModeChange(): Promise<void> {
+    this.pickedFromRoster = false;
+    this.makeupRequest++;
+    this.loadingMakeup = false;
+    this.childDropdownOpen = false;
+    if (this.bookingMode === 'makeup') this.selectedPaymentPlanId = null;
     this.makeupError = null;
     this.occupancyError = null;
     this.selectedMakeupCandidate = null;
@@ -716,26 +727,95 @@ export class QuickAppointmentComponent implements OnInit {
     return (Array.isArray(data) ? data[0] : data) as CreateSeriesWithValidationResult | null;
   }
   async loadMakeupCandidates(): Promise<void> {
-    if (!this.selectedChildId) return;
-
+    const childId = this.selectedChildId;
+    if (!childId) return;
+    const request = ++this.makeupRequest;
+    this.selectedMakeupCandidate = null;
+    this.makeupCandidates = [];
     this.loadingMakeup = true;
     this.makeupError = null;
-
     try {
-      const { data, error } = await dbTenant().rpc('get_quick_makeup_candidates', {
-        p_child_id: this.selectedChildId,
-      });
-
-      if (error) {
-        console.error(error);
-        this.makeupError = 'שגיאה בטעינת שיעורים שניתן להשלים';
-        return;
-      }
-
-      this.makeupCandidates = (data ?? []) as MakeupCandidate[];
+      const candidates = await childMakeups(dbTenant(), childId);
+      if (request === this.makeupRequest) this.makeupCandidates = candidates;
+    } catch {
+      if (request === this.makeupRequest) this.makeupError = 'לא ניתן לבדוק את הזכאות להשלמה. נסי שוב.';
     } finally {
-      this.loadingMakeup = false;
+      if (request === this.makeupRequest) this.loadingMakeup = false;
     }
+  }
+
+  showMakeups(): void {
+    if (this.loading || this.matchingPrefill || this.pendingIntake) return;
+    this.clearChildSelection();
+    this.bookingMode = 'makeup';
+    void this.onBookingModeChange();
+  }
+
+  showRegularBooking(): void {
+    if (this.loading || this.bookingMode !== 'makeup') return;
+    this.bookingMode = 'single';
+    void this.onBookingModeChange();
+  }
+
+  chooseMakeup(choice: MakeupChoice): void {
+    if (this.loading || this.bookingMode !== 'makeup' || !choice.lessons.length) return;
+    this.makeupRequest++;
+    this.pickedFromRoster = true;
+    this.selectedChildId = choice.child.child_uuid;
+    this.childSearchTerm = choice.name;
+    this.makeupCandidates = choice.lessons;
+    this.selectedMakeupCandidate = choice.lessons.length === 1 ? choice.lessons[0] : null;
+    this.makeupError = null;
+  }
+
+  get makeupSlotProblem(): string {
+    const slot = this.slotInfo;
+    if (this.loadingSlotInfo || !slot || this.isSlotUnavailable) return '';
+    const warnings = slot.warnings ?? [];
+    if (slot.remaining_capacity <= 0 || slot.current_participants >= slot.max_participants ||
+        warnings.some(w => w.type === 'capacity_reached')) return 'לא נותר מקום בשעה הזו.';
+    if (this.hasInstructorUnavailability || slot.instructor_unavailability?.length ||
+        slot.farm_days_off?.length || warnings.some(w =>
+          ['break_time', 'outside_availability_window', 'farm_day_off'].includes(w.type))) {
+      return 'השעה שנבחרה אינה פנויה לשיעור השלמה.';
+    }
+    if (slot.existing_participants?.some(p => p.child_uuid === this.selectedChildId)) {
+      return 'הילד או הילדה כבר משובצים בשעה הזו.';
+    }
+    return '';
+  }
+
+  get makeupReady(): boolean {
+    return !!this.selectedChild && !!this.selectedMakeupCandidate &&
+      this.makeupCandidates.includes(this.selectedMakeupCandidate) &&
+      !this.loadingMakeup && this.canEditAppointment && !this.makeupSlotProblem;
+  }
+
+  private async recheckMakeup(): Promise<MakeupCandidate> {
+    const selected = this.selectedMakeupCandidate;
+    const childId = this.selectedChildId;
+    if (!childId || !selected || !this.makeupReady) throw new Error('יש לבחור שיעור להשלמה');
+    const type = this.slotInfo?.riding_type_id;
+    const end = this.getCalculatedEndTime();
+    this.makeupError = null;
+    // If validation fails, returning to the list must use a fresh snapshot.
+    this.pickedFromRoster = false;
+    const candidates = await childMakeups(dbTenant(), childId);
+    const current = candidates.find(c => c.lesson_occ_exception_id === selected.lesson_occ_exception_id &&
+      c.lesson_id === selected.lesson_id && c.occur_date === selected.occur_date);
+    if (!current) {
+      this.makeupCandidates = candidates;
+      this.selectedMakeupCandidate = null;
+      throw new Error('השיעור כבר אינו זמין להשלמה. בחרי שיעור אחר.');
+    }
+    if (this.destroyed) throw new Error('חלון השיבוץ נסגר');
+    await this.loadSlotInfo(this.normalizeTime(end) ?? undefined);
+    if (this.destroyed || this.selectedChildId !== childId ||
+        this.selectedMakeupCandidate !== selected || this.bookingMode !== 'makeup' ||
+        !this.makeupReady || this.slotInfo?.riding_type_id !== type || this.getCalculatedEndTime() !== end) {
+      throw new Error(this.makeupSlotProblem || 'פרטי השעה השתנו. בדקי את השיבוץ מחדש.');
+    }
+    return current;
   }
 
   async loadOccupancyCandidates(): Promise<void> {
@@ -968,10 +1048,7 @@ export class QuickAppointmentComponent implements OnInit {
       }
 
       if (this.bookingMode === 'makeup') {
-        if (!this.selectedMakeupCandidate) {
-          throw new Error('יש לבחור שיעור להשלמה');
-        }
-
+        const source = await this.recheckMakeup();
         const instructorUid = this.getSelectedInstructorUidOrThrow();
         const ridingTypeId = this.slotInfo?.riding_type_id;
 
@@ -985,7 +1062,7 @@ export class QuickAppointmentComponent implements OnInit {
           p_occur_date: this.date,
           p_start_time: this.normalizeTime(this.startTime),
           p_end_time: this.normalizeTime(this.getCalculatedEndTime()),
-          p_base_lesson_uid: this.selectedMakeupCandidate.lesson_occ_exception_id,
+          p_base_lesson_uid: source.lesson_occ_exception_id,
           p_payment_source: 'private',
           p_approval_id: null,
           p_payment_plan_id: this.selectedPaymentPlanId ?? null,
@@ -999,8 +1076,9 @@ export class QuickAppointmentComponent implements OnInit {
           throw new Error('שגיאה ביצירת שיעור השלמה');
         }
 
-        if (!data) {
-          throw new Error('שיעור ההשלמה לא נוצר');
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || result.ok === false || result.success === false) {
+          throw new Error('שיעור ההשלמה לא נוצר. בדקי את הזכאות ואת השעה שנבחרה.');
         }
         this.saveCompleted = true;
 
@@ -1065,8 +1143,13 @@ export class QuickAppointmentComponent implements OnInit {
 
       throw new Error('מצב זימון לא נתמך');
     } catch (err: any) {
-      console.error(err);
-      this.showError(err?.message || 'שגיאה בשמירה');
+      if (this.destroyed) return;
+      if (this.bookingMode === 'makeup') {
+        this.makeupError = err instanceof Error ? err.message : 'לא ניתן לאמת את פרטי ההשלמה. נסי שוב.';
+      } else {
+        console.error(err);
+        this.showError(err?.message || 'שגיאה בשמירה');
+      }
     } finally {
       this.loading = false;
     }

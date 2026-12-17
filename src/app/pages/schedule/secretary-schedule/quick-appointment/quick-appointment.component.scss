@@ -578,3 +578,58 @@
 .eligibility-warning-content span {
   font-size: 12px;
 }
+
+.qa-modes {
+  display:flex;
+  background:#ebf1eb;
+  padding:4px;
+  border-radius:14px;
+  margin:14px 0;
+  gap:4px;
+}
+.qa-modes button,.source-header button {
+  border:0;
+  background:none;
+  color:#22573e;
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+  min-height:42px;
+  border-radius:11px;
+}
+.qa-modes button { flex:1; padding:6px }
+.qa-modes button[aria-pressed=true],.qa-actions .primary { background:#1d6047; color:white }
+.qa-modes button:not(:disabled):hover { box-shadow:inset 0 0 0 2px #73a48b }
+.source-header,.source-row {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 14px;
+}
+.source-header { justify-content:space-between; font-size:17px }
+.source-header button { font-size:14px; text-decoration:underline; text-underline-offset:4px }
+.source-row {
+  border:1px solid #d6e3da;
+  border-radius:12px;
+  cursor:pointer;
+  margin-top:8px;
+  padding:12px 8px;
+  font-size:15px;
+  color:#244332;
+}
+.source-row.chosen { background:#eaf6ed; border-color:#478769; font-weight:bold }
+.source-row input { width:18px; height:18px; accent-color:#1d6047 }
+.source-row span { margin-inline-start:auto }
+.source-lessons .eligibility-warning { margin:4px 0 10px; color:#913535 }
+.qa-error { color:#8b3131 }
+.qa-actions .primary:disabled { background:#dce5df; opacity:1; color:#506059 }
+.qa-actions { position:sticky; bottom:0; background:var(--card-bg); padding:8px 0 }
+@media(max-width:580px) {
+  .qa-backdrop { padding:8px }
+  .qa-modal { width:100%; max-height:calc(100dvh - 16px) }
+  .qa-modes button { font-size:14px }
+  .qa-header h3 { padding-inline-end:36px; font-size:19px }
+  .qa-header .qa-actions { flex-direction:row }
+  .qa-actions button { flex:1; padding:0 5px; min-width:0 }
+  .source-row { font-size:14px; gap:6px }
+}

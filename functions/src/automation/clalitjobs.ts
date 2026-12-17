@@ -1,3 +1,6 @@
+import { checkIdentity, refreshedResult, sameBatch, seriesReferral } from './clalit-job-data';
+import { correctClaims, loadStages, ClaimChange } from './clalit-corrections';
+import { Correction, reportingStage, resumeFields, validClaimNumber } from './clalit-stage';
 import { createHash } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -19,9 +22,11 @@ type SelectedLesson = { lesson_id: string; occur_date: string; child_id: string 
 type InvoiceRef = { child_id: string; charged_at: string; payment_id: string; charge_id: string; bucket: string; path: string };
 type RequestBody = {
   schema: string;
-  lessons: SelectedLesson[];
+  lessons: (SelectedLesson & { expectedRevision?: string | null; expectedNumber?: string | null })[];
 
   kind?: string;
+  changes?: ClaimChange[];
+  action?: Correction;
   mode?: 'scan' | 'repair_invoice';
   requestId?: string;
 };
@@ -83,17 +88,6 @@ async function resolveInvoices(db: any, schema: string,
     if (!chargesByLesson.has(key)) chargesByLesson.set(key, new Set());
     chargesByLesson.get(key)!.add(String(item.charge_id));
   }
-  for (const key of requested) {
-   for (const key of requested) {
-  if ((chargesByLesson.get(key)?.size ?? 0) > 1) {
-    console.warn(
-      '[CLALIT] לא ניתן לזהות חשבונית: מספר חיובים לילד ולתאריך',
-      key,
-    );
-  }
-}
-  }
-
   const chargeIds = [...new Set([...chargesByLesson.values()].flatMap(x => [...x]))];
   if (!chargeIds.length) return new Map<string, InvoiceRef>();
   const { data: invoices, error: invoiceError } = await db
@@ -228,6 +222,26 @@ export const createClalitAutomationJob = onRequest({
   res.status(201).json(result);
   return;
 }
+    if (body.kind === 'correct_claims') {
+      const { changes, action } = body;
+      if (!Array.isArray(changes) || changes.length < 1 || changes.length > MAX_LESSONS ||
+          !action || !['manual', 'opened', 'reset'].includes(action) ||
+          changes.some(x => !UUID.test(x?.lesson_id) || !UUID.test(x?.child_id) || !DATE.test(x?.occur_date)) ||
+          new Set(changes.map(keyOf)).size !== changes.length) {
+        fail(400, 'בחירת התביעות אינה תקינה');
+      }
+      if (action === 'opened' && (changes.some(x => !validClaimNumber(String(x.number ?? ''))) ||
+          new Set(changes.map(x => String(x.number))).size !== changes.length)) {
+        fail(400, 'יש להזין מספר תביעה ייחודי לכל שיעור');
+      }
+      const tenant = createClient(SUPABASE_URL.value(), SUPABASE_SERVICE_KEY.value(), {
+        db: { schema: body.schema }, auth: { persistSession: false },
+      });
+      const results = await correctClaims(tenant, changes, action, user.uid);
+      res.status(200).json({ ok: true, results });
+      return;
+    }
+    if (body.kind) fail(400, 'סוג פעולה לא מוכר');
     if (!Array.isArray(body.lessons) || !body.lessons.length ||
         body.lessons.length > MAX_LESSONS) {
       fail(400, 'Select 1–100 lessons');
@@ -244,211 +258,186 @@ export const createClalitAutomationJob = onRequest({
     const db = createClient(SUPABASE_URL.value(), SUPABASE_SERVICE_KEY.value(), {
       db: { schema: body.schema }, auth: { persistSession: false },
     });
-    const requestKey = createHash('sha256').update(JSON.stringify({
-      schema: body.schema, lessons: selections.slice().sort((a, b) => keyOf(a).localeCompare(keyOf(b))),
-    })).digest('hex');
-
-    const {
-  data: existingJob,
-  error: existingJobError,
-} = await db.from('automation_jobs')
-  .select('id,status,payload,result')
-  .eq('provider', 'CLALIT')
-  .eq('request_key', requestKey)
-  .maybeSingle();
-
-if (existingJobError) throw existingJobError;
-
-if (existingJob) {
-  const status = String(existingJob.status);
-  const savedLessons = existingJob.payload?.lessons;
-
-  if (!Array.isArray(savedLessons)) {
-    fail(409, 'למשימה הקיימת חסרים נתוני שיעורים.');
-  }
-
-  // משימה פעילה או שהושלמה אינה צריכה איפוס.
-  if (['pending', 'running', 'done'].includes(status)) {
-    res.status(200).json({
-      ok: true,
-      jobId: existingJob.id,
-      lessonCount: savedLessons.length,
-      message:
-        status === 'running' ? 'המשימה בתהליך.' :
-        status === 'done' ? 'המשימה כבר הושלמה.' :
-        'המשימה ממתינה להרצה.',
+    const outcome = await enqueueClalitBatch(db, body, selections, user.uid, new URL(SUPABASE_URL.value()).origin);
+    res.status(outcome.created ? 201 : 200).json({
+      ok: true, jobId: outcome.jobId, lessonCount: selections.length,
     });
-    return;
-  }
-
-  if (status !== 'failed') {
-    fail(409, `לא ניתן להחזיר להמתנה משימה במצב ${status}.`);
-  }
-
-  const { data: resumedJob, error: resumeError } = await db
-    .from('automation_jobs')
-    .update({
-      status: 'pending',
-      attempt_count: 0,
-      error: null,
-      started_at: null,
-      finished_at: null,
-      claimed_at: null,
-      lease_expires_at: null,
-      agent_id: null,
-      agent_installation_id: null,
-    })
-    .eq('id', existingJob.id)
-    .eq('status', 'failed')
-    .select('id')
-    .maybeSingle();
-
-  if (resumeError) throw resumeError;
-  if (!resumedJob) {
-    fail(409, 'מצב המשימה השתנה; רענני את המסך.');
-  }
-
-  res.status(200).json({
-    ok: true,
-    jobId: resumedJob.id,
-    lessonCount: savedLessons.length,
-    message: 'המשימה הוחזרה לממתין.',
-  });
-  return;
-}
-
-    const childIds = [...new Set(selections.map((x) => x.child_id))];
-    const dates = [...new Set(selections.map((x) => x.occur_date))];
-    const lessonIds = [...new Set(selections.map((x) => x.lesson_id))];
-
-    const lastDate = dates.slice().sort()[dates.length - 1];
-    const [view, children, occurrences, workingDays, mappings] = await Promise.all([
-      db.from('claims_lessons_clalit_v').select('*').in('lesson_id', lessonIds)
-        .gte('occur_date', dates.slice().sort()[0]).lte('occur_date', lastDate),
-      db.from('children').select('child_uuid,first_name,last_name,gov_id').in('child_uuid', childIds),
-      db.from('lessons_occurrences')
-        .select('*')
-        .in('lesson_id', lessonIds).gte('occur_date', dates.slice().sort()[0])
-        .lte('occur_date', lastDate),
-      db.from('claims_lessons_clalit_v')
-        .select('occur_date,instructor_id,attendance_status')
-        .in('occur_date', dates),
-      db.from('hmo_instructor_name_map')
-        .select('instructor_id,provider_name,provider_code,is_active')
-        .eq('provider', 'CLALIT').eq('is_active', true),
-    ]);
-    for (const result of [view, children, occurrences, workingDays, mappings]) {
-      if (result.error) throw result.error;
-    }
-    const rows = new Map((view.data ?? []).map((x: any) =>
-      [keyOf(x), x]));
-    const occurrenceMap = new Map((occurrences.data ?? []).map((x: any) =>
-      [keyOf(x), x]));
-    const childMap = new Map((children.data ?? []).map((x: any) =>
-      [String(x.child_uuid), x]));
-    const teacherMap = new Map((mappings.data ?? []).map((x: any) =>
-      [String(x.instructor_id), x]));
-    const invoiceMap = await resolveInvoices(db, body.schema, selections);
-
-    const selectedChildIds = [
-  ...new Set(selections.map(x => x.child_id)),
-];
-
-const { data: referralRows, error: referralError } = await db
-  .from('lessons')
-  .select('id,child_id,payment_docs_url')
-  .in('child_id', selectedChildIds)
-  .eq('lesson_type', 'סידרה')
-  .not('payment_docs_url', 'is', null);
-
-if (referralError) throw referralError;
-
-const latestReferralByChild = new Map<
-  string,
-  { url: string; uploadedAt: number }
->();
-
-for (const row of referralRows ?? []) {
-  const url = String(row.payment_docs_url ?? '').trim();
-
-  // בקוד ההעלאה שם הקובץ הוא lessonId-Date.now().extension.
-  const match = url.match(
-    /\/series-referrals\/[^/?]+-(\d{13})\.(pdf|png|jpe?g|webp)(?:\?.*)?$/i,
-  );
-
-  if (!match) continue;
-
-  const uploadedAt = Number(match[1]);
-  const childId = String(row.child_id);
-  const previous = latestReferralByChild.get(childId);
-
-  if (!previous || uploadedAt > previous.uploadedAt) {
-    latestReferralByChild.set(childId, {
-      url,
-      uploadedAt,
-    });
-  }
-}
-
-    const tasks = selections.map((selection) => {
-      const key = keyOf(selection);
-      const row: any = rows.get(key);
-      const occurrence: any = occurrenceMap.get(key);
-      const child: any = childMap.get(selection.child_id);
-      if (!row || !occurrence || !child || !child.gov_id ||
-          !isReportable(row, occurrence)) {
-        fail(400, `Lesson is missing, already reported, or not eligible: ${key}`);
-      }
-      const actualInstructorId = String(row.instructor_id ?? '').trim();
-      const reportedInstructorId = actualInstructorId;
-      const mapping = teacherMap.get(actualInstructorId);
-
-      if (!mapping) {
-        fail(
-          400,
-          `חסר מיפוי פעיל לכללית למדריך ${actualInstructorId}, ` +
-          `בתאריך ${selection.occur_date}. יש להשלים מיפוי לפני דיווח.`
-        );
-      }
-      
-      const invoice =
-  invoiceMap.get(`${selection.child_id}__${selection.occur_date}`) ?? null;
-      return {
-        ...selection, child_id_number: String(child.gov_id),
-        child_first_name: String(child.first_name ?? ''),
-        child_last_name: String(child.last_name ?? ''),
-        actual_instructor_id: actualInstructorId,
-        reported_instructor_id: reportedInstructorId,
-        reported_instructor_name: mapping.provider_name,
-        reported_instructor_code: mapping.provider_code,
-        referral_url: latestReferralByChild.get(selection.child_id)?.url ?? null,
-        invoice,
-reporting_status: invoice
-  ? 'ready'
-  : 'missing_invoice',
-        claim_number: null, claim_phase: 'not_started', payment_phase: 'not_started',
-      };
-    });
-
-    const payload = {
-      version: 1, workflow: ['open_all_claims', 'submit_all_payment_requests'],
-      lessons: tasks, created_by_uid: user.uid,
-    };
-    const { data: job, error } = await db.from('automation_jobs').insert({
-  provider: 'CLALIT',
-  schema_name: body.schema,
-  status: 'pending',
-  request_key: requestKey,
-  payload,
-}).select('id').single();
-    if (error) {
-      if (error.code === '23505') fail(409, 'This exact batch already has a job');
-      throw error;
-    }
-    res.status(201).json({ ok: true, jobId: job.id, lessonCount: tasks.length });
   } catch (error: any) {
+    if (/claim_job_active|claim_stage_changed/.test(error?.message ?? '')) {
+      res.status(409).json({ ok: false, message: 'מצב התביעה השתנה. יש לרענן לפני דיווח חוזר.' });
+      return;
+    }
     const status = Number(error?.status) || 500;
     if (status >= 500) console.error('createClalitAutomationJob:', error);
     res.status(status).json({ ok: false, message: status >= 500 ? 'Could not create Clalit job' : error.message });
   }
 });
+
+// The HTTP handler supplies an authorized, tenant-scoped client and validated selections.
+export async function enqueueClalitBatch(
+  db: any, body: RequestBody, selections: SelectedLesson[], uid: string, storageOrigin: string,
+) {
+  const childIds = [...new Set(selections.map((x) => x.child_id))];
+  const dates = [...new Set(selections.map((x) => x.occur_date))];
+  const lessonIds = [...new Set(selections.map((x) => x.lesson_id))];
+
+  const lastDate = dates.slice().sort()[dates.length - 1];
+  const [view, children, occurrences, mappings] = await Promise.all([
+    db.from('claims_lessons_clalit_v').select('*').in('lesson_id', lessonIds)
+      .gte('occur_date', dates.slice().sort()[0]).lte('occur_date', lastDate),
+    db.from('children').select('child_uuid,first_name,last_name,gov_id').in('child_uuid', childIds),
+    db.from('lessons_occurrences')
+      .select('*')
+      .in('lesson_id', lessonIds).gte('occur_date', dates.slice().sort()[0])
+      .lte('occur_date', lastDate),
+    db.from('hmo_instructor_name_map')
+      .select('instructor_id,provider_name,provider_code,is_active')
+      .eq('provider', 'CLALIT').eq('is_active', true),
+  ]);
+  for (const result of [view, children, occurrences, mappings]) {
+    if (result.error) throw result.error;
+  }
+  const rows = new Map<string, any>((view.data ?? []).map((x: any) =>
+    [keyOf(x), x]));
+  const occurrenceMap = new Map<string, any>((occurrences.data ?? []).map((x: any) =>
+    [keyOf(x), x]));
+  const childMap = new Map<string, any>((children.data ?? []).map((x: any) =>
+    [String(x.child_uuid), x]));
+  const teacherMap = new Map<string, any>((mappings.data ?? []).map((x: any) =>
+    [String(x.instructor_id), x]));
+  const selectedRows = selections.map(x => rows.get(keyOf(x)));
+  if (selectedRows.some(row => !row)) fail(400, 'לא נמצא שיעור מתאים לכל הבחירות.');
+  const { revisions, states, batchKey, latestJobs } = await loadStages(db, selectedRows);
+
+  // Stable across changes to a child's ID, documents and progress. Explicit
+  // stage corrections start a new revision and therefore a different batch.
+  const requestKey = batchKey ?? createHash('sha256').update(JSON.stringify({
+    schema: body.schema,
+    lessons: selections.map(x => ({
+      ...x, reporting_revision: revisions.get(keyOf(x)) ?? null,
+    })).sort((a, b) => keyOf(a).localeCompare(keyOf(b))),
+  })).digest('hex');
+  const { data: existing, error: lookupError } = await db.from('automation_jobs')
+    .select('id,status,request_key,payload,result')
+    .eq('provider', 'CLALIT').eq('schema_name', body.schema).eq('request_key', requestKey).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing && existing.status !== 'failed') {
+    fail(409, 'כבר קיימת משימה לבחירה הזו. יש לרענן את הנתונים.');
+  }
+  if ((batchKey && !existing) || (existing && !sameBatch(existing, revisions))) {
+    fail(409, 'הרכב המשימה השתנה. יש לרענן את הנתונים.');
+  }
+
+  const reset = new Set<string>();
+  for (const selection of selections) {
+    const key = keyOf(selection);
+    const child = childMap.get(selection.child_id);
+    if (!child?.gov_id) fail(400, 'חסרה תעודת זהות לילד שנבחר.');
+    const state = states.get(key);
+    const stage = reportingStage(rows.get(key), state);
+    const latest = latestJobs.get(key);
+    if (existing && latest && latest.id === existing.id) {
+      const oldCheckpoint = latest.result?.checkpoints?.[key];
+      const currentCheckpoint = existing.result?.checkpoints?.[key];
+      if (oldCheckpoint?.phase !== currentCheckpoint?.phase ||
+          oldCheckpoint?.claimNumber !== currentCheckpoint?.claimNumber) {
+        fail(409, 'תוצאת המשימה השתנתה במהלך הבדיקה. יש לרענן את הנתונים.');
+      }
+    }
+    if (latest && latest.id !== existing?.id) {
+      checkIdentity(latest, key, child.gov_id, stage, state);
+    }
+    if (existing && checkIdentity(existing, key, child.gov_id, stage, state)) reset.add(key);
+  }
+
+  const seriesIds = new Set(lessonIds);
+  for (const selection of selections) {
+    const source = occurrenceMap.get(keyOf(selection))?.makeup_for_lesson_id;
+    if (source && UUID.test(source)) seriesIds.add(source);
+  }
+  const { data: series, error: referralError } = await db.from('lessons')
+    .select('id,child_id,payment_docs_url')
+    .eq('lesson_type', 'סידרה').in('child_id', childIds).in('id', [...seriesIds]);
+  if (referralError) throw referralError;
+  const invoiceMap = await resolveInvoices(db, body.schema, selections);
+
+  const tasks = selections.map((selection, index) => {
+    const key = keyOf(selection);
+    const row: any = rows.get(key);
+    const occurrence: any = occurrenceMap.get(key);
+    const child: any = childMap.get(selection.child_id);
+    if (!row || !occurrence || !child || !child.gov_id ||
+        !isReportable(row, occurrence)) {
+      fail(400, `השיעור מתאריך ${selection.occur_date} חסר, כבר דווח או אינו מתאים לדיווח. יש לרענן ולבדוק.`);
+    }
+    const stage = reportingStage(row, states.get(key));
+    const expected = body.lessons[index];
+    if (stage.blocked || (expected.expectedRevision ?? null) !== (revisions.get(key) ?? null) ||
+        (expected.expectedNumber !== undefined && (expected.expectedNumber ?? '') !== stage.number)) fail(409, 'מצב אחת התביעות השתנה או שנדרשת בדיקה. יש לרענן לפני הדיווח.');
+    const actualInstructorId = String(row.instructor_id ?? '').trim();
+    const reportedInstructorId = actualInstructorId;
+    const mapping = teacherMap.get(actualInstructorId);
+
+    if (!mapping) {
+      fail(
+        400,
+        `חסר מיפוי פעיל לכללית למדריך ${actualInstructorId}, ` +
+        `בתאריך ${selection.occur_date}. יש להשלים מיפוי לפני דיווח.`
+      );
+    }
+
+    const invoice = invoiceMap.get(`${selection.child_id}__${selection.occur_date}`) ?? null;
+    return {
+      ...selection, child_id_number: String(child.gov_id),
+      child_first_name: String(child.first_name ?? ''),
+      child_last_name: String(child.last_name ?? ''),
+      actual_instructor_id: actualInstructorId,
+      reported_instructor_id: reportedInstructorId,
+      reported_instructor_name: mapping.provider_name,
+      reported_instructor_code: mapping.provider_code,
+      referral_url: seriesReferral(selection, series ?? [], storageOrigin, occurrence.makeup_for_lesson_id),
+      invoice,
+      reporting_status: invoice ? 'ready' : 'missing_invoice',
+      reporting_revision: revisions.get(key) ?? null,
+      ...resumeFields(stage.number),
+    };
+  });
+
+  const checkpoints = Object.fromEntries(tasks.filter(x => x.claim_number).map(x => [
+    keyOf(x), { phase: 'claim_opened', claimNumber: x.claim_number, updatedAt: new Date().toISOString() },
+  ]));
+  const payload = {
+    ...existing?.payload,
+    version: 1,
+    workflow: tasks.every(task => task.claim_number)
+      ? ['submit_all_payment_requests']
+      : ['open_all_claims', 'submit_all_payment_requests'],
+    lessons: tasks, created_by_uid: existing?.payload?.created_by_uid ?? uid,
+  };
+  if (existing) {
+    const result = refreshedResult(existing, checkpoints, reset);
+    const { data: retried, error: retryError } = await db.from('automation_jobs').update({
+      payload, result, status: 'pending', attempt_count: 0, error: null,
+      started_at: null, finished_at: null, claimed_at: null, lease_expires_at: null,
+      agent_id: null, agent_installation_id: null,
+    }).eq('id', existing.id).eq('status', 'failed')
+      .eq('provider', 'CLALIT').eq('schema_name', body.schema).eq('request_key', requestKey)
+      .select('id').maybeSingle();
+    if (retryError) throw retryError;
+    if (!retried) fail(409, 'המשימה השתנתה. יש לרענן את הנתונים.');
+    return { created: false, jobId: retried.id };
+  }
+  const { data: job, error } = await db.from('automation_jobs').insert({
+    provider: 'CLALIT',
+    schema_name: body.schema,
+    status: 'pending',
+    request_key: requestKey,
+    result: { checkpoints },
+    payload,
+  }).select('id').single();
+  if (error) {
+    if (error.code === '23505') fail(409, 'This exact batch already has a job');
+    throw error;
+  }
+  return { created: true, jobId: job.id };
+}

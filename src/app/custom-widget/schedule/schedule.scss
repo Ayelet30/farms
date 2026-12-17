@@ -99,31 +99,6 @@
   background: #fff;
 }
 
-.schedule-wrap.fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: #fff;
-  padding: 10px;
-  overflow: hidden;
-}
-
-.schedule-wrap.fullscreen .custom-day-host {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-}
-
-.schedule-wrap.fullscreen .custom-day-grid {
-  width: max-content;
-  min-width: 100%;
-  height: auto;
-}
-
 .schedule-wrap.fullscreen .calendar-host {
   width: 100%;
   height: 100%;
@@ -135,13 +110,7 @@
 }
 
 .schedule-wrap.fullscreen .custom-day-host {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
   max-width: 100%;
-  max-height: none;
-  overflow: auto;
 }
 
 .schedule-wrap.fullscreen .custom-day-grid {
@@ -162,16 +131,6 @@
 .schedule-wrap.fullscreen .calendar-toolbar {
   width: 100%;
   margin: 0;
-}
-
-.schedule-wrap.fullscreen .card {
-  margin: 0;
-}
-
-.schedule-wrap.fullscreen .calendar-host {
-  max-height: none;
-  height: 100%;
-  overflow: auto;
 }
 
 .schedule-wrap.fullscreen .card {
@@ -403,7 +362,7 @@
 
   display: grid;
   grid-template-columns:
-    repeat(var(--day-cols), minmax(var(--min-resource-col), 1fr)) var(--time-col-width);
+    var(--time-col-width) repeat(var(--day-cols), minmax(var(--min-resource-col), 1fr));
   grid-template-rows: 52px repeat(var(--slot-count), var(--slot-row-height));
   width: max-content;
   min-width: 100%;
@@ -447,6 +406,13 @@
   z-index: 40;
   background: #fff;
   box-shadow: -1px 0 0 #dbe3cc;
+}
+
+.custom-day-grid:not(.single-column-day) {
+  .day-corner-time, .day-time-cell {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
 }
 
 /* headers */
@@ -1836,5 +1802,113 @@
   .btn-icon {
     display: inline !important;
     font-size: 14px;
+  }
+}
+
+/* Staff controls are scoped because this widget also renders the parent calendar. */
+.schedule-wrap.staff-overview {
+  box-sizing: border-box;
+  height: 100%;
+  grid-template-rows: auto minmax(150px, 1fr);
+
+  .calendar-toolbar {
+    box-sizing: border-box;
+    flex-direction: row-reverse;
+    background: #fff;
+  }
+
+  .custom-day-host, .staff-period {
+    box-sizing: border-box;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    background: #fff;
+  }
+
+  .day-resource-header, .day-corner-time {
+    background: #edf5ef;
+  }
+}
+
+.staff-calendar {
+  direction: rtl;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  gap: 12px;
+  color: #1c4031;
+  container-type: inline-size;
+  &.fullscreen { gap: 10px; margin: 0; inset: 0; }
+  &.fullscreen :is(.staff-period, app-instructor-agenda) { overflow: auto; }
+  .staff-period { min-width: 0; }
+  .calendar-toolbar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #dae5de;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px #1b432b06;
+    margin: 0;
+    overflow: visible;
+  }
+  .btn-group { height:auto; gap:3px; padding:3px; background:#edf3ee; border:0; border-radius:12px; }
+  .btn-group > button, .nav-btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font:inherit;
+    font-size:14px;
+    font-weight:600;
+    border-radius:10px;
+    color:#27543f;
+    background:transparent;
+    padding:6px 11px;
+    width:auto;
+    min-height:38px;
+    min-width:38px;
+  }
+  button:focus-visible { outline: 2px solid #1a6748; outline-offset:-2px; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .actions { background:white; }
+  .actions > button,.nav-btn { border:1px solid #d2e2d7; background:white; }
+  .calendar-toolbar button:hover { background:#dbeadf; }
+  .btn-group > button.active { color:white; background:#1d6047; box-shadow:0 2px 4px #12463224; }
+  .date-nav {
+    direction:ltr;
+    grid-template-columns:40px minmax(0,1fr) 40px;
+    min-width:0;
+    width: min(100%, 324px);
+    max-width:none;
+    background:none;
+    border:0;
+    padding:0;
+  }
+  .date-nav .current-date { direction:rtl; font-size:16px; color:#1e412f; white-space:normal; line-height:1.25; }
+  .btn-text { display:inline !important; }
+  .btn-icon { display:none !important; }
+  .day-resource-header,.day-single-header { background:#edf5ef; color:#194633; }
+  .day-lesson-card { border-radius:9px; }
+  @container (max-width: 960px) {
+    .calendar-toolbar { justify-content:center; }
+    .date-nav { order:-1; flex-basis:100%; max-width:none; }
+    .btn-group > button { padding:5px 8px; min-height:42px; }
+  }
+  @container (max-width: 565px) {
+    .calendar-toolbar { padding:6px; gap:5px; }
+    .date-nav .current-date { font-size:15px; }
+    .btn-group { min-width:0; padding:2px; gap:2px; }
+    .btn-group > button { padding:4px 6px; font-size:14px; min-width:36px; }
+    .actions button:not(:first-child) .btn-text { display:none !important; }
+    .actions button:not(:first-child) .btn-icon { display:inline !important; font-size:19px; }
+    .nav-btn { height:42px; }
+  }
+  @container (max-width: 365px) {
+    .view-buttons,.actions { width:100%; }
+    .btn-group > button { flex:1; }
+    .actions button:not(:first-child) .btn-text { display:inline !important; }
+    .actions button:not(:first-child) .btn-icon { display:none !important; }
+    .actions:has(.assign-btn) button:not(.assign-btn) .btn-icon { display:inline !important; }
+    .actions:has(.assign-btn) button:not(.assign-btn) .btn-text { display:none !important; }
   }
 }

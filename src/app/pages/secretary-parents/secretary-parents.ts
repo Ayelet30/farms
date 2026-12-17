@@ -219,11 +219,7 @@ export class SecretaryParentsComponent implements OnInit {
       await this.loadParents();
       const parentUid = this.route.snapshot.queryParamMap.get('parentUid');
 
-      if (parentUid) {
-        setTimeout(() => this.openDetails(parentUid), 0);
-      }
       this.updateStats();
-      const openDrawer = this.route.snapshot.queryParamMap.get('openDrawer') === 'true';
 
       if (parentUid) {
         const found = this.parents.find(p => p.uid === parentUid);
@@ -233,9 +229,7 @@ export class SecretaryParentsComponent implements OnInit {
           this.searchText = `${found.first_name || ''} ${found.last_name || ''}`.trim();
         }
 
-        if (openDrawer) {
-          setTimeout(() => this.openDetails(parentUid), 0);
-        }
+        setTimeout(() => this.openDetails(parentUid), 0);
       }
     } catch (e: any) {
       this.error = e?.message || 'Failed to load parents';

@@ -2,16 +2,18 @@ import {
   AfterViewInit,
   Component,
   OnDestroy,
-  ViewChild,
+  ViewChild, ElementRef, inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { attended, claimViews, clalitStates, HmoTab, isOutstanding } from './claim-backlog';
 import { FormsModule } from '@angular/forms';
 
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
-import { MatInputModule } from '@angular/material/input';
+
 import { MatButtonModule } from '@angular/material/button';
 import {
   MatPaginator,
@@ -21,12 +23,9 @@ import {
 import { dbTenant } from '../../services/supabaseClient.service';
 import { getAuth } from 'firebase/auth';
 import {
-  ClaimsApiService,
-  ClaimOpenItem,
-} from '../../services/claims-api.service';
+  activeJob, claimKey, Correction, JobState, reportingStage, validClaimNumber,
+} from '../../../../functions/src/automation/clalit-stage';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
-
-type HmoTab = 'CLALIT' | 'MACCABI' | 'MEUHEDET';
 
 type ClaimStatus =
   | 'NONE'
@@ -36,6 +35,10 @@ type ClaimStatus =
   | 'REJECTED';
 
 type ReportFilter =
+  | 'OUTSTANDING'
+  | 'MANUAL'
+  | 'OPENED'
+  | 'NEEDS_OPENING'
   | 'ALL'
   | 'REPORTABLE'
   | 'NOT_REPORTED'
@@ -95,7 +98,8 @@ interface LessonClaimRow {
 rejectionCode?: string | null;
 invoiceReattachedAt?: string | null;
 
-claimId?: string | null
+  claimId?: string | null;
+  revision: string | null;
   manuallySubmittedAt?: string | null;
 }
 
@@ -123,11 +127,11 @@ interface FiltersState {
   imports: [
     CommonModule,
     FormsModule,
-    MatTabsModule,
+    MatIconModule,
     MatTableModule,
     MatCheckboxModule,
     MatSelectModule,
-    MatInputModule,
+
     MatButtonModule,
     MatPaginatorModule,
   ],
@@ -135,10 +139,14 @@ interface FiltersState {
   styleUrls: ['./claims-page.component.scss'],
 })
 export class ClaimsPageComponent implements AfterViewInit, OnDestroy {
-  constructor(
-    private claimsApi: ClaimsApiService,
-    private tenantSvc: SupabaseTenantService
-  ) {}
+  constructor(private tenantSvc: SupabaseTenantService) {
+    const target = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardClaims'];
+    if (target && Object.hasOwn(claimViews, target.provider) && /^\d{4}-(0[1-9]|1[0-2])$/.test(target.month)) {
+      this.activeTab = target.provider;
+      this.filters.reportMonth = target.month;
+      this.filters.reportState = 'OUTSTANDING';
+    }
+  }
   
 
   agentDownloading = false;
@@ -173,7 +181,16 @@ agentUpdateAvailable = false;
 
   filters: FiltersState = this.createDefaultFilters();
 
-  filtersExpanded = true;
+  filtersExpanded = false;
+  stagesAvailable = true;
+  readonly providers = ['כללית', 'מכבי', 'מאוחדת'];
+  readonly columns = ['select', 'child', 'lesson', 'attendance', 'claimStatus', 'actions'];
+  get busy(): boolean {
+    return this.loading || this.sending || this.saving || this.clalitMaintenanceSending;
+  }
+  get providerName(): string {
+    return this.providers[this.activeTab === 'CLALIT' ? 0 : this.activeTab === 'MACCABI' ? 1 : 2];
+  }
   groupByChildId = false;
 
   clalitMaintenanceSending = false;
@@ -195,7 +212,7 @@ async startClalitMaintenance(
   mode: 'scan' | 'repair_invoice',
 ): Promise<void> {
   if (
-    this.clalitMaintenanceSending ||
+    this.busy ||
     this.activeTab !== 'CLALIT'
   ) {
     return;
@@ -251,7 +268,7 @@ async startClalitMaintenance(
 
     this.clalitMaintenanceInfo =
       mode === 'scan'
-        ? 'סריקת כל דפי הדחויים נוספה לתור. תוכנת הדיווח צריכה להיות פעילה. בסיום לחצי על רענון.'
+        ? 'סריקת כל דפי הדחויים נוספה לתור. תוכנת הדיווח תאסוף אותה כשתפעל במחשב של החווה. בסיום לחצי על רענון.'
         : 'סריקה ותיקון חשבוניות נוספו לתור. יטופלו רק דחויים שחסרה להם חשבונית מתאימה. בסיום לחצי על רענון.';
   } catch (error) {
     this.clalitMaintenanceInfo =
@@ -353,7 +370,7 @@ private async loadClalitMaintenanceSummary():
 
     const item = byKey.get(key);
 
-    if (!item) {
+    if (!item || row.revision) {
       continue;
     }
 
@@ -373,35 +390,14 @@ private async loadClalitMaintenanceSummary():
   }
 }
 
-  get displayedColumns(): string[] {
-    const columns = [
-      'select',
-      'instructor',
-      'child',
-      'date',
-      'time',
-      'attendance',
-      'occurred',
-      'chargeable',
-    ];
-
-    if (this.activeTab === 'CLALIT') {
-      columns.push('claimOpened');
-    }
-
-    columns.push('claimStatus', 'actions');
-
-    return columns;
-  }
 
   async ngAfterViewInit(): Promise<void> {
     await this.tenantSvc.ensureTenantContextReady?.();
 
     this.dataSource.paginator = this.paginator;
 
-    await this.loadLatestAgentRelease();
-
-    await this.checkHealthAgent();
+    void this.loadLatestAgentRelease();
+    void this.checkHealthAgent();
     await this.reloadCurrentTab();
 
     this.agentCheckTimer = setInterval(() => {
@@ -433,6 +429,13 @@ private async loadClalitMaintenanceSummary():
   }
 
   async onTabChange(index: number): Promise<void> {
+    if (this.busy) return;
+    this.notice = '';
+    this.failures = [];
+    this.lessons = [];
+    this.dataSource.data = [];
+    this.paginator?.firstPage();
+    const month = this.filters.reportMonth;
     this.activeTab =
       index === 0
         ? 'CLALIT'
@@ -442,6 +445,8 @@ private async loadClalitMaintenanceSummary():
 
     this.selectedIds.clear();
     this.filters = this.createDefaultFilters();
+    this.filters.reportMonth = month;
+    this.clalitMaintenanceInfo = '';
     this.groupByChildId = false;
 
     await this.reloadCurrentTab();
@@ -487,7 +492,6 @@ private async loadClalitMaintenanceSummary():
       : null;
 
   } catch (error) {
-    console.error('Health Agent check failed:', error);
 
     this.agentInstalled = false;
     this.agentVersion = null;
@@ -499,206 +503,70 @@ private async loadClalitMaintenanceSummary():
   this.updateAgentVersionState();
 }
 
-private async loadClalitAutomationStates(): Promise<void> {
-  console.log(
-  '[CLALIT UI] סכמה:',
-  this.tenantSvc.requireTenant().schema
-);
-  console.log('[CLALIT UI] התחלת טעינת סטטוסים');
-  const dbc = dbTenant();
-
-  const byLesson = new Map<string, {
-    jobId: string;
-    jobStatus: string;
-    phase: string | null;
-    claimNumber: string | null;
-    note: string | null;
-    reportingStatus: string | null;
-  }>();
-
-  const pageSize = 500;
-
-  for (let page = 0; ; page++) {
-    const { data, error } = await dbc
-      .from('automation_jobs')
-      .select('id,status,payload,result,created_at')
-      .eq('provider', 'CLALIT')
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(page * pageSize, (page + 1) * pageSize - 1);
-
-    if (error) throw error;
-
-    console.log('[CLALIT UI] תוצאת טעינת משימות', {
-  page,
-  count: data?.length ?? 0,
-  error,
-});
-
-    
-
-    for (const job of data ?? []) {
-      const payload = job.payload as any;
-      const result = job.result as any;
-      const checkpoints = result?.checkpoints ?? {};
-
-      if (!Array.isArray(payload?.lessons)) continue;
-
-      for (const lesson of payload.lessons) {
-        const key =
-          `${lesson.lesson_id}__${lesson.occur_date}__${lesson.child_id}`;
-
-        const checkpoint = checkpoints[key];
-        const previous = byLesson.get(key);
-
-        // אישור הגשה קודם אינו מתבטל בגלל משימה חדשה.
-        if (previous?.phase === 'payment_sent') continue;
-
-        // אחרת שומרים את המשימה החדשה ביותר.
-        if (
-          previous &&
-          checkpoint?.phase !== 'payment_sent'
-        ) {
-          continue;
-        }
-
-        byLesson.set(key, {
-          jobId: String(job.id),
-          jobStatus: String(job.status),
-          phase: checkpoint?.phase ?? null,
-          claimNumber: checkpoint?.claimNumber ?? null,
-          note: checkpoint?.error ?? null,
-          reportingStatus: lesson.reporting_status ?? null,
-        });
+  private async loadClalitAutomationStates(): Promise<void> {
+    this.stagesAvailable = true;
+    if (!this.lessons.length) return;
+    const db = dbTenant();
+    const ids = [...new Set(this.lessons.flatMap(row => row.claimId ? [row.claimId] : []))];
+    const revisions = new Map<string, string | null>();
+    for (let i = 0; i < Math.max(ids.length, 1); i += 100) {
+      const query = db.from('lesson_claims').select('id,reporting_revision');
+      const { data, error } = await (ids.length ? query.in('id', ids.slice(i, i + 100)) : query.limit(0));
+      if (error?.message?.includes('reporting_revision')) {
+        this.stagesAvailable = false;
+        break;
       }
+      if (error) throw error;
+      for (const item of data ?? []) revisions.set(item.id, item.reporting_revision);
     }
-
-    if ((data?.length ?? 0) < pageSize) break;
+    const byKey = new Map<string, string | null>();
+    for (const row of this.lessons) {
+      if (this.stagesAvailable && row.claimId && !revisions.has(row.claimId)) throw new Error('Missing claim');
+      row.revision = revisions.get(row.claimId ?? '') ?? null;
+      byKey.set(row.id, row.revision);
+    }
+    const states = await clalitStates(db, byKey);
+    for (const row of this.lessons) this.applyStage(row, states.get(row.id));
   }
 
-  for (const row of this.lessons) {
-    const key =
-      `${row.lesson_id}__${row.occur_date}__${row.child_id}`;
-
-    const state = byLesson.get(key);
-
-// ההגשה ההיסטורית והחלטת כללית הן שני דברים שונים.
-if (row.claimStatus === 'REJECTED') {
-  row.displayStatus = 'FAILED';
-
-  row.displayStatusText =
-  row.rejectionCode === 'missing_invoice_and_referral'
-    ? 'נדחתה — חסרות חשבונית והפניה'
-    : row.rejectionCode === 'referral_review'
-      ? 'נדחתה — נדרשת בדיקת הפניה'
-      : row.rejectionCode === 'missing_invoice'
-        ? 'נדחתה — חסרה חשבונית השתתפות עצמית'
-        : 'נדחתה בכללית';
-
-  row.automationClaimNumber ||=
-    state?.claimNumber ?? null;
-
-  row.automationError = null;
-
-  continue;
-}
-
-if (row.manuallySubmittedAt && row.claimStatus === 'PENDING') {
-  row.displayStatus = 'DONE';
-  row.displayStatusText = 'הוגשה ידנית';
-  row.automationError = null;
-  continue;
-}
-
-if (
-  row.claimStatus === 'PENDING' &&
-  row.claimSubmitted &&
-  row.rejectionCode === 'missing_invoice' &&
-  row.invoiceReattachedAt
-) {
-  row.displayStatus = 'DONE';
-  row.displayStatusText = 'דווח בהצלחה';
-  row.automationError = null;
-  continue;
-}
-
-if (!state) {
-  continue;
-}
-
-    row.automationJobId = state.jobId;
-    row.automationJobStatus = state.jobStatus;
-    row.automationPhase = state.phase;
-    row.automationClaimNumber = state.claimNumber;
-
-    const submitted =
-      row.claimSubmitted ||
-      row.claimStatus === 'APPROVED' ||
-      row.claimStatus === 'PENDING' ||
-      state.phase === 'payment_sent';
-
-    if (submitted) {
-      row.claimOpened = true;
-      row.claimSubmitted = true;
-      row.displayStatus = 'DONE';
-      row.displayStatusText =
-        row.claimStatus === 'APPROVED'
-          ? 'אושרה בכללית'
-          : 'דרישת התשלום הוגשה';
-
-      if (row.claimStatus === 'NONE' ||
-          row.claimStatus === 'OPENED_NOT_SUBMITTED') {
-        row.claimStatus = 'PENDING';
-      }
-
-      if (state.reportingStatus === 'missing_invoice') {
-  row.displayStatus = 'MISSING_INVOICE';
-  row.displayStatusText = 'לא קיימת חשבונית מתאימה לדיווח';
-  row.automationError = null;
-
-  if (state.phase === 'claim_opened') {
-    row.claimOpened = true;
-    row.claimStatus = 'OPENED_NOT_SUBMITTED';
-  }
-
-  continue;
-}
-
-      // הודעת קליטה אינה שגיאה.
+  private applyStage(row: LessonClaimRow, job?: JobState): void {
+    const stage = reportingStage({
+      claim_status: row.claimStatus, claim_opened: row.claimOpened, claim_submitted: row.claimSubmitted,
+      clalit_claim_number: row.automationClaimNumber, manually_submitted_at: row.manuallySubmittedAt,
+    }, job);
+    row.automationJobId = job?.jobId;
+    row.automationJobStatus = job?.status;
+    row.automationPhase = job?.phase;
+    row.automationClaimNumber = stage.number || null;
+    row.claimOpened = stage.opened;
+    row.claimSubmitted = stage.submitted;
+    row.automationError = job?.note ?? null;
+    const show = (status: string, label: string) => {
+      row.displayStatus = status;
+      row.displayStatusText = label;
+    };
+    if (activeJob(job)) {
+      show(job?.status === 'pending' ? 'PENDING' : 'RUNNING',
+        job?.status === 'pending' ? 'בתור לדיווח' : stage.opened ? 'בהגשה' : 'בפתיחה');
+    } else if (row.claimStatus === 'REJECTED') {
+      show('FAILED', 'נדחתה בכללית');
+    } else if (stage.submitted) {
       row.automationError = null;
-      continue;
-    }
-
-    row.automationError = state.note;
-
-    if (state.phase === 'claim_opened') {
-      row.claimOpened = true;
-      row.claimStatus = 'OPENED_NOT_SUBMITTED';
-    }
-
-    if (['pending', 'running'].includes(state.jobStatus)) {
-      row.displayStatus =
-        state.jobStatus === 'running' ? 'RUNNING' : 'PENDING';
-
-      row.displayStatusText = row.claimOpened
-        ? state.jobStatus === 'running'
-          ? 'התביעה נפתחה — ההגשה בביצוע'
-          : 'התביעה נפתחה — ההגשה בתור'
-        : state.jobStatus === 'running'
-          ? 'פתיחת התביעה בביצוע'
-          : 'משימת דיווח בתור';
-    } else if (state.phase === 'uncertain') {
-      row.displayStatus = 'UNCERTAIN';
-      row.displayStatusText = 'נדרשת בדיקה לפני דיווח חוזר';
-    } else if (row.claimOpened) {
-      row.displayStatus = 'OPENED';
-      row.displayStatusText = 'התביעה נפתחה — נותר להגיש';
+      show('DONE', row.claimStatus === 'APPROVED' ? 'אושרה בכללית' :
+        row.manuallySubmittedAt ? 'דווחה ידנית' : 'הוגשה לכללית');
+    } else if (job?.phase === 'uncertain') {
+      show('UNCERTAIN', 'נדרש בירור מול כללית');
+    } else if (stage.opened) {
+      show('OPENED', stage.number ? 'נפתחה · נותר להגיש' : 'נפתחה · חסר מספר');
+    } else if (job) {
+      show('FAILED', 'הדיווח נעצר');
     } else {
-      row.displayStatus = 'FAILED';
-      row.displayStatusText = 'הדיווח נעצר — ניתן לנסות שוב';
+      show('NOT_REPORTED', 'טרם נפתחה');
+    }
+    if (job?.missingInvoice && !stage.submitted && !row.automationError) {
+      row.automationError = 'במשימה האחרונה לא נמצאה חשבונית מתאימה';
     }
   }
-}
 
 async downloadHealthAgent(): Promise<void> {
   if (this.agentDownloading) {
@@ -748,15 +616,14 @@ async downloadHealthAgent(): Promise<void> {
 
     this.loading = true;
     this.loadError = null;
-
     const previousSelected = new Set(this.selectedIds);
 
     try {
       await this.loadClaimsLessons();
-      this.applyFilters();
+      this.applyFilters(false);
 
       const visibleIds = new Set(
-        this.dataSource.data.map((row) => row.id)
+        this.dataSource.data.filter(row => this.canSelect(row)).map(row => row.id)
       );
 
       this.selectedIds = new Set(
@@ -765,7 +632,9 @@ async downloadHealthAgent(): Promise<void> {
     } catch (error) {
       console.error('reloadCurrentTab failed:', error);
 
-      this.loadError = 'לא הצלחנו לטעון את נתוני השיעורים.';
+      this.loadError = String((error as any)?.message ?? '').includes('reporting_revision')
+        ? 'נדרש עדכון מסד הנתונים לניהול תביעות כללית.'
+        : 'לא הצלחנו לטעון את נתוני השיעורים.';
       this.lessons = [];
       this.dataSource.data = [];
       this.selectedIds.clear();
@@ -833,7 +702,7 @@ const toDate =
           ,claim_id
           ,manually_submitted_at
         `
-        : ''
+        : ',display_status,display_status_text'
   );
 
   const pageSize = 1000;
@@ -847,13 +716,14 @@ const toDate =
     const rangeTo = rangeFrom + pageSize - 1;
 
     const { data, error } = await dbc
-      .from(this.getViewNameByTab())
+      .from(claimViews[this.activeTab])
       .select(selectedColumns)
       .gte('occur_date', fromDate)
       .lt('occur_date', toDate)
       .order('occur_date', { ascending: false })
       .order('start_time', { ascending: true })
       .order('lesson_id', { ascending: true })
+      .order('child_id', { ascending: true })
       .range(rangeFrom, rangeTo);
 
     if (error) {
@@ -867,19 +737,12 @@ const toDate =
     hasMore = currentRows.length === pageSize;
     page++;
 
-    // מנגנון הגנה מפני לולאה בלתי מוגבלת
-    if (page >= 20) {
-      console.warn(
-        'Claims loading stopped after 20,000 rows'
-      );
-
-      hasMore = false;
-    }
+    if (page >= 20 && hasMore) throw new Error('Too many claims for this month');
   }
 
   const occurrences = new Map<string, any>();
 
-  if (this.activeTab === 'MACCABI' || this.activeTab === 'CLALIT') {
+  {
     let occurrencePage = 0;
     let moreOccurrences = true;
 
@@ -891,6 +754,7 @@ const toDate =
         .lt('occur_date', toDate)
         .order('occur_date', { ascending: true })
         .order('lesson_id', { ascending: true })
+        .order('child_id', { ascending: true })
         .range(occurrencePage * pageSize, (occurrencePage + 1) * pageSize - 1);
 
       if (error) throw error;
@@ -944,30 +808,7 @@ const toDate =
   await this.loadClalitMaintenanceSummary();
 }
 
-  const monthDebug = this.lessons.reduce(
-  (result, row) => {
-    const key = row.reportMonth || 'EMPTY';
 
-    result[key] = (result[key] ?? 0) + 1;
-
-    return result;
-  },
-  {} as Record<string, number>
-);
-
-console.log('CLAIMS MONTH DEBUG:', monthDebug);
-console.log('REPORT MONTH OPTIONS:', this.reportMonths);
-
-  this.dataSource.data = this.lessons;
-
-  console.log(
-    `Loaded ${this.lessons.length} claims lessons`,
-    {
-      tab: this.activeTab,
-      fromDate,
-      toDate,
-    }
-  );
 }
 
 async onReportMonthChange(month: string): Promise<void> {
@@ -978,6 +819,11 @@ async onReportMonthChange(month: string): Promise<void> {
     return;
   }
 
+  this.paginator?.firstPage();
+  this.notice = '';
+  this.failures = [];
+  this.lessons = [];
+  this.dataSource.data = [];
   this.filters.reportMonth = month;
   this.filters.dateFrom = '';
   this.filters.dateTo = '';
@@ -997,15 +843,7 @@ async onReportMonthChange(month: string): Promise<void> {
       .trim()
       .toLowerCase() || 'unknown';
 
-    const occurred = [
-      'present',
-      'arrived',
-      'attended',
-      'yes',
-      'הגיע',
-      'נכח',
-      'בוצע',
-    ].includes(attendanceStatus);
+    const occurred = attended(attendanceStatus);
 
     const rawChargeable = Boolean(row.chargeable);
     // Maccabi plan subsidy is independent of the farm's attendance billing flag.
@@ -1039,7 +877,8 @@ async onReportMonthChange(month: string): Promise<void> {
     );
 
     return {
-      id: `${lessonId}__${occurDate}`,
+      id: claimKey(row),
+      revision: null,
 
       lesson_id: lessonId,
       occur_date: occurDate,
@@ -1111,75 +950,107 @@ automationClaimNumber:
     };
   }
 
-  manualSubmissionSavingId: string | null = null;
+  @ViewChild('feedback') feedback!: ElementRef<HTMLElement>;
+  @ViewChild('editor') editor!: ElementRef<HTMLDialogElement>;
+  saving = false;
+  notice = '';
+  failures: string[] = [];
+  editError = '';
+  action: Correction | null = null;
+  drafts: { row: LessonClaimRow; number: string }[] = [];
+  readonly actions: { id: Correction; title: string; hint: string }[] = [
+    { id: 'manual', title: 'דווחה ידנית', hint: 'הדיווח הושלם מחוץ למערכת. התביעה תוסר מרשימת המוכנות לדיווח.' },
+    { id: 'opened', title: 'כבר נפתחה · נותר להגיש', hint: 'בדיווח הבא נשתמש במספר התביעה הקיים כדי להגיש את דרישת התשלום.' },
+    { id: 'reset', title: 'נדרשת פתיחה והגשה', hint: 'מספר התביעה יוסר מהרישום הפעיל. הדיווח הבא יתחיל בפתיחת תביעה חדשה.' },
+  ];
 
-canMarkManuallySubmitted(row: LessonClaimRow): boolean {
-  return this.activeTab === 'CLALIT' &&
-    Boolean(row.claimId) &&
-    !row.manuallySubmittedAt &&
-    (
-      row.claimStatus === 'REJECTED' ||
-      row.claimStatus === 'OPENED_NOT_SUBMITTED'
-    );
-}
-
-async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
-  if (!this.canMarkManuallySubmitted(row) ||
-      !row.claimId ||
-      this.manualSubmissionSavingId) {
-    return;
+  canEdit(row: LessonClaimRow): boolean {
+    return this.activeTab === 'CLALIT' && this.stagesAvailable && row.claimStatus !== 'APPROVED' &&
+      !['pending', 'running'].includes(row.automationJobStatus ?? '') &&
+      (row.chargeable || !!row.claimId || !!row.automationJobId);
   }
 
-  if (!window.confirm('האם דרישת התשלום לתביעה הזו כבר הוגשה ידנית בפורטל כללית?')) {
-    return;
+  canSelect(row: LessonClaimRow): boolean {
+    return this.canEdit(row) || this.isRowSelectable(row);
   }
 
-  this.manualSubmissionSavingId = row.claimId;
+  openEditor(rows: LessonClaimRow[]): void {
+    if (this.busy || !rows.length || rows.some(row => !this.canEdit(row))) return;
+    this.editError = '';
+    this.action = null;
+    this.drafts = rows.map(row => ({ row, number: row.automationClaimNumber ?? '' }));
+    this.editor.nativeElement.showModal();
+  }
 
-  try {
-    const { data, error } = await dbTenant()
-      .from('lesson_claims')
-      .update({
-        claim_status: 'PENDING',
-        claim_opened: true,
-        claim_submitted: true,
-        manually_submitted_at: new Date().toISOString(),
-      })
-      .eq('id', row.claimId)
-      .eq('claim_status', row.claimStatus)
-      .is('manually_submitted_at', null)
-      .select('id')
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (!data) {
-      window.alert('התביעה לא עודכנה. רענני את המסך ובדקי את הסטטוס שלה.');
+  get correctionError(): string {
+    if (!this.action) return '';
+    if (this.action === 'opened') {
+      const numbers = this.drafts.map(draft => draft.number.trim());
+      if (!numbers.every(validClaimNumber)) return 'יש להזין לכל תביעה מספר בן 1 עד 20 ספרות.';
+      if (new Set(numbers).size !== numbers.length) return 'לא ניתן להשתמש באותו מספר לשתי תביעות.';
     }
-
-    await this.reloadCurrentTab();
-  } catch (error) {
-    console.error('Manual Clalit submission update failed:', error);
-    window.alert('לא ניתן היה לשמור את הסימון כהגשה ידנית.');
-  } finally {
-    this.manualSubmissionSavingId = null;
+    return '';
   }
-}
 
-  private getViewNameByTab(): string {
-    switch (this.activeTab) {
-      case 'CLALIT':
-        return 'claims_lessons_clalit_v';
-
-      case 'MACCABI':
-        return 'claims_lessons_maccabi_v';
-
-      case 'MEUHEDET':
-        return 'claims_lessons_meuhedet_v';
+  async saveCorrections(): Promise<void> {
+    if (this.busy || !this.action || this.correctionError || !this.drafts.length ||
+        this.drafts.some(draft => !this.canEdit(draft.row))) return;
+    this.saving = true;
+    this.editError = '';
+    this.failures = [];
+    this.notice = '';
+    const changes = this.drafts.map(({ row, number }) => ({
+      lesson_id: row.lesson_id, occur_date: row.occur_date, child_id: row.child_id,
+      claimId: row.claimId ?? null, status: row.claimStatus, revision: row.revision,
+      jobId: row.automationJobId ?? null, phase: row.automationPhase ?? null,
+      number: this.action === 'opened' ? number.trim() : undefined,
+    }));
+    try {
+      const user = getAuth().currentUser;
+      if (!user) throw new Error('יש להתחבר מחדש');
+      const token = await user.getIdToken();
+      const schema = this.tenantSvc.requireTenant().schema;
+      const action = this.action;
+      const saved = new Set<string>();
+      for (let i = 0; i < changes.length; i += 100) {
+        const batch = changes.slice(i, i + 100);
+        try {
+          const response = await fetch('/api/createClalitAutomationJob', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            // No "lessons" field: older servers must reject this, never enqueue it.
+            body: JSON.stringify({ schema, kind: 'correct_claims', action, changes: batch }),
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok || !Array.isArray(result.results)) throw new Error();
+          for (const entry of batch) {
+            const key = claimKey(entry);
+            const outcome = result.results.find((item: {key: string}) => item.key === key);
+            if (outcome?.ok) saved.add(key);
+            else this.addFailure(key, outcome?.message || 'לא התקבל אישור לשמירה');
+          }
+        } catch {
+          for (const entry of batch) this.addFailure(claimKey(entry), 'לא התקבל אישור לשמירה. יש לבדוק אחרי רענון');
+        }
+      }
+      for (const id of saved) this.selectedIds.delete(id);
+      this.editor.nativeElement.close();
+      this.notice = `עודכנו ${saved.size} מתוך ${changes.length} תביעות. לא נשלח דיווח לכללית.`;
+      await this.reloadCurrentTab();
+      this.feedback.nativeElement.focus();
+    } catch {
+      this.editError = 'לא ניתן לעדכן כרגע. יש לבדוק את החיבור למערכת.';
+    } finally {
+      this.saving = false;
     }
   }
 
-  applyFilters(): void {
+  private addFailure(key: string, message: string): void {
+    const row = this.drafts.find(draft => draft.row.id === key)?.row;
+    if (row) this.failures.push(`${row.childName} · ${row.occur_date} — ${message}`);
+  }
+
+  applyFilters(resetPage = true): void {
     const notes = [...new Set(this.lessons.flatMap((row) => this.reportNotes(row)))];
     this.reportNoteOptions = notes.sort((a, b) => a.localeCompare(b, 'he'))
       .map((label) => ({ value: `NOTE:${label}`, label }));
@@ -1201,7 +1072,8 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
       if (
         childSearch &&
         !normalize(row.childName).includes(childSearch) &&
-        !normalize(row.childIdNumber).includes(childSearch)
+        !normalize(row.childIdNumber).includes(childSearch) &&
+        !normalize(row.automationClaimNumber).includes(childSearch)
       ) {
         return false;
       }
@@ -1290,7 +1162,7 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
       }
     }
 
-    this.paginator?.firstPage();
+    if (resetPage) this.paginator?.firstPage();
   }
 
   toggleFilters(): void {
@@ -1347,9 +1219,16 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
       case 'ALL':
         return true;
 
+      case 'OUTSTANDING':
+        return (this.activeTab !== 'CLALIT' || this.stagesAvailable) && isOutstanding(row);
       case 'REPORTABLE':
         return this.isRowSelectable(row);
-
+      case 'MANUAL':
+        return !!row.manuallySubmittedAt && row.displayStatus === 'DONE';
+      case 'NEEDS_OPENING':
+        return !row.claimOpened && this.isRowSelectable(row);
+      case 'FAILED':
+        return ['FAILED', 'UNCERTAIN'].includes(row.displayStatus);
       case 'BLOCKED':
         return this.isReportingBlocked(row);
 
@@ -1380,19 +1259,10 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
   }
 
   isRowSelectable(row: LessonClaimRow): boolean {
-    if (
-  this.activeTab === 'CLALIT' &&
-  row.claimStatus === 'REJECTED'
-) {
-  return false;
-}
-    if (
-  this.activeTab === 'CLALIT' &&
-  ['PENDING', 'RUNNING', 'DONE', 'UNCERTAIN']
-    .includes(row.displayStatus)
-) {
-  return false;
-}
+    if (this.activeTab === 'MEUHEDET' || (this.activeTab === 'CLALIT' && !this.stagesAvailable) ||
+        ['PENDING', 'RUNNING', 'DONE', 'UNCERTAIN'].includes(row.displayStatus)) return false;
+    if (this.activeTab === 'CLALIT' && (row.claimStatus === 'REJECTED' ||
+        (row.claimOpened && !validClaimNumber(row.automationClaimNumber ?? '')))) return false;
     if (this.activeTab === 'MACCABI' || this.activeTab === 'CLALIT') {
       const cancelled = row.isCancellation || row.exceptionStatus === 'בוטל';
       const billableCancellation = cancelled &&
@@ -1410,29 +1280,12 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
           row.claimStatus !== 'APPROVED' &&
           row.claimStatus !== 'PENDING');
     }
-    return row.occurred && row.chargeable;
+    return false;
   }
 
   isReportingBlocked(row: LessonClaimRow): boolean {
-    if (row.claimSubmitted ||
-        ['DONE', 'PENDING', 'RUNNING', 'UNCERTAIN'].includes(row.displayStatus)) {
-      return false;
-    }
-
-    const cancelled = row.isCancellation || row.exceptionStatus === 'בוטל';
-    const billableParentCancellation = cancelled && row.occurrenceBillable === true &&
-      (row.cancellerRole === 'parent' || row.cancellerRole === null);
-
-    if (!row.chargeable || (cancelled && !billableParentCancellation)) {
-      return true;
-    }
-
-    if (this.activeTab === 'MEUHEDET') {
-      return !row.occurred;
-    }
-
-    return !row.childIdNumber ||
-      (!row.occurred && row.attendance_status !== 'absent' && !billableParentCancellation);
+    return !this.isRowSelectable(row) &&
+      !['DONE', 'RUNNING', 'PENDING', 'FAILED', 'UNCERTAIN'].includes(row.displayStatus);
   }
 
   get blockedCount(): number {
@@ -1450,68 +1303,23 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
   reportNoteOptions: { value: ReportFilter; label: string }[] = [];
 
   rowBlockReason(row: LessonClaimRow): string {
-    if (this.activeTab === 'CLALIT') {
-  if (row.displayStatus === 'DONE') {
-    return 'דרישת התשלום כבר הוגשה';
-  }
-
-  if (['PENDING', 'RUNNING'].includes(row.displayStatus)) {
-    return 'קיימת משימה בתור או בביצוע';
-  }
-
-  if (row.displayStatus === 'UNCERTAIN') {
-    return 'יש לבדוק בכללית אם הדיווח נקלט';
-  }
-}
-    if (this.activeTab === 'MACCABI' || this.activeTab === 'CLALIT') {
-      const cancelled = row.isCancellation || row.exceptionStatus === 'בוטל';
-      if (cancelled && row.cancellerRole === 'instructor') {
-        return 'השיעור בוטל על ידי המדריך';
-      }
-      if (cancelled &&
-          (row.occurrenceBillable !== true ||
-           !['parent', null].includes(row.cancellerRole))) {
-        return 'ביטול שאינו מסומן לחיוב הורה';
-      }
-      if (!row.chargeable) return 'השיעור אינו מחויב לקופה';
-      if (!row.childIdNumber) return 'חסרה תעודת זהות לילד';
-      if (!row.occurred && row.attendance_status !== 'absent' &&
-          !cancelled) {
-        return 'לא דווחה נוכחות או ביטול הורה';
-      }
+    if (this.activeTab === 'CLALIT' && !this.stagesAvailable) return 'צפייה בלבד';
+    if (row.displayStatus === 'DONE') return 'הדיווח הושלם';
+    if (['RUNNING', 'PENDING'].includes(row.displayStatus)) return 'ממתינים לסיום המשימה';
+    if (row.displayStatus === 'UNCERTAIN') return 'יש לבדוק אם הדיווח נקלט לפני ניסיון נוסף';
+    if (this.activeTab === 'MEUHEDET') return 'הדיווח למאוחדת אינו מחובר עדיין';
+    if (row.claimStatus === 'REJECTED') return row.decisionNote || 'יש לבדוק את סיבת הדחייה';
+    if (this.activeTab === 'CLALIT' && row.claimOpened && !validClaimNumber(row.automationClaimNumber ?? '')) {
+      return 'יש להשלים מספר תביעה בעדכון השלב';
     }
-    
-
-    if (this.activeTab === 'MEUHEDET' && !row.occurred) {
-      return 'השיעור לא סומן כהתקיים';
+    if (!row.chargeable) return 'השיעור אינו מחויב לקופה';
+    if (!row.childIdNumber) return 'חסרה תעודת זהות לילד';
+    if (row.isCancellation || row.exceptionStatus === 'בוטל') {
+      if (row.cancellerRole === 'instructor') return 'השיעור בוטל על ידי המדריך';
+      if (!this.isRowSelectable(row)) return 'ביטול שאינו מחויב להורה';
     }
-
-    if (!row.chargeable) {
-      return 'השיעור אינו מחויב לקופה';
-    }
-
-    if (
-      (this.activeTab === 'MACCABI' || this.activeTab === 'CLALIT') &&
-      !row.childIdNumber
-    ) {
-      return 'חסרה תעודת זהות לילד';
-    }
-
-    if (row.displayStatus === 'DONE') {
-      return 'השיעור כבר דווח';
-    }
-
-    if (row.displayStatus === 'RUNNING') {
-      return 'הדיווח מתבצע כעת';
-    }
-
-    if (row.displayStatus === 'PENDING') {
-      return 'השיעור ממתין לדיווח';
-    }
-
-    return this.isRowSelectable(row)
-      ? ''
-      : 'לא ניתן לדווח את השיעור';
+    if (!row.occurred && row.attendance_status !== 'absent' && !this.isRowSelectable(row)) return 'חסר דיווח נוכחות';
+    return this.isRowSelectable(row) ? '' : 'לא ניתן לדווח כעת';
   }
 
   get reportableCount(): number {
@@ -1533,20 +1341,18 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
   }
 
   get failedCount(): number {
-    return this.lessons.filter(
-      (row) => row.displayStatus === 'FAILED'
-    ).length;
+    return this.lessons.filter(row => this.matchesReportState(row, 'FAILED')).length;
   }
 
-  get reportMonths(): string[] {
+  get summaries(): { value: ReportFilter; title: string; count: number; icon: string }[] {
     return [
-      ...new Set(this.lessons.map((row) => row.reportMonth)),
-    ].sort().reverse();
-  }
-
-  reportMonthLabel(value: string): string {
-    const [year, month] = value.split('-');
-    return `${month}/${year}`;
+      { value: 'ALL', title: 'כל השיעורים', count: this.lessons.length, icon: 'list_alt' },
+      { value: 'REPORTABLE', title: 'מוכנים לדיווח', count: this.reportableCount, icon: 'send' },
+      { value: 'PENDING', title: 'בתהליך', count: this.pendingCount, icon: 'schedule' },
+      { value: 'DONE', title: 'דווחו', count: this.doneCount, icon: 'check_circle_outline' },
+      { value: 'FAILED', title: 'דורשים בדיקה', count: this.failedCount, icon: 'error_outline' },
+      { value: 'BLOCKED', title: 'חסומים', count: this.blockedCount, icon: 'block' },
+    ];
   }
 
   get selectedCount(): number {
@@ -1554,13 +1360,7 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
   }
 
   get selectedRows(): LessonClaimRow[] {
-    const rowsById = new Map(
-      this.lessons.map((row) => [row.id, row])
-    );
-
-    return Array.from(this.selectedIds)
-      .map((id) => rowsById.get(id))
-      .filter((row): row is LessonClaimRow => Boolean(row));
+    return this.lessons.filter(row => this.selectedIds.has(row.id));
   }
 
   isSelected(row: LessonClaimRow): boolean {
@@ -1568,7 +1368,7 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
   }
 
   toggleRow(row: LessonClaimRow, checked: boolean): void {
-    if (!this.isRowSelectable(row)) {
+    if (this.busy || !this.canSelect(row)) {
       return;
     }
 
@@ -1605,7 +1405,7 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
 
   getSelectableRowsInPage(): LessonClaimRow[] {
     return this.getCurrentPageRows().filter((row) =>
-      this.isRowSelectable(row)
+      this.canSelect(row)
     );
   }
 
@@ -1644,36 +1444,31 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
     }
   }
 
-  selectAllFiltered(): void {
-    this.dataSource.data
-      .filter((row) => this.isRowSelectable(row))
-      .forEach((row) => this.selectedIds.add(row.id));
+  selectAllFiltered(readyOnly = false): void {
+    this.selectedIds = new Set(this.dataSource.data
+      .filter(row => readyOnly ? this.isRowSelectable(row) : this.canSelect(row))
+      .map(row => row.id));
   }
 
   clearSelection(): void {
     this.selectedIds.clear();
   }
 
-  get canOpenSelectedClaims(): boolean {
-    return this.selectedRows.some(
-      (row) =>
-        row.chargeable &&
-        row.claimStatus === 'NONE'
-    );
+  get selectedReadyCount(): number {
+    return this.selectedRows.filter(row => this.isRowSelectable(row)).length;
+  }
+
+  // The health check only sees this browser's machine. A different computer
+  // can process the farm's queue, so local connectivity is informational.
+  get canSendSelection(): boolean {
+    return this.selectedCount > 0 && !this.busy &&
+      (this.activeTab !== 'CLALIT' || this.selectedCount <= 100) &&
+      this.selectedReadyCount === this.selectedCount;
   }
 
   async reportSelectedToFundingSource(): Promise<void> {
-    if (!this.selectedRows.length || this.sending) {
-      return;
-    }
-
-    // if (
-    //   this.activeTab === 'MACCABI' &&
-    //   !this.agentInstalled
-    // ) {
-    //   alert('יש להפעיל את תוכנת הדיווח למכבי.');
-    //   return;
-    // }
+    if (!this.canSendSelection ||
+      !window.confirm(`להוסיף את השיעורים שנבחרו (${this.selectedCount}) לתור הדיווח של ${this.providerName}?\nתוכנת הדיווח תשלח אותם לקופה כשתאסוף את המשימה, גם אם היא פועלת במחשב אחר.`)) return;
 
     this.sending = true;
 
@@ -1688,13 +1483,20 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
         return;
       }
 
-      console.log(
-        'דיווח למאוחדת:',
-        this.selectedRows
-      );
+    } catch {
+      this.notice = 'לא התקבל אישור לשליחה. יש לרענן ולבדוק את מצב המשימה.';
+
     } finally {
       this.sending = false;
     }
+  }
+
+  private async onReportQueued(jobId: string): Promise<void> {
+    this.selectedIds.clear();
+    this.failures = [];
+    this.notice = `הדרישות נוספו לתור הדיווח של ${this.providerName}. אפשר לעקוב אחר הביצוע בטבלה. מספר משימה: ${jobId}`;
+    await this.reloadCurrentTab();
+    this.feedback.nativeElement.focus();
   }
 
   private async reportToClalitAutomation(): Promise<void> {
@@ -1711,12 +1513,6 @@ async markManuallySubmitted(row: LessonClaimRow): Promise<void> {
     }
 
     try {
-      const claims = (await user.getIdTokenResult()).claims;
-console.log('Clalit authorization check', {
-  requestedSchema: this.tenantSvc.requireTenant().schema,
-  farm_schema: claims['farm_schema'],
-  role: claims['role'],
-});
       const response = await fetch('/api/createClalitAutomationJob', {
         method: 'POST',
         headers: {
@@ -1729,6 +1525,8 @@ console.log('Clalit authorization check', {
             lesson_id: row.lesson_id,
             occur_date: row.occur_date,
             child_id: row.child_id,
+            expectedRevision: row.revision,
+            expectedNumber: row.automationClaimNumber ?? null,
           })),
         }),
       });
@@ -1736,9 +1534,7 @@ console.log('Clalit authorization check', {
       if (!response.ok || !result?.ok) {
         throw new Error(result?.message || `שגיאת שרת ${response.status}`);
       }
-      this.selectedIds.clear();
-      alert(`נוצרה משימת כללית עבור ${result.lessonCount} שיעורים. מספר משימה: ${result.jobId}`);
-      await this.reloadCurrentTab();
+      await this.onReportQueued(result.jobId);
     } catch (error) {
       console.error('createClalitAutomationJob failed:', error);
       alert(error instanceof Error ? error.message : 'לא הצלחנו ליצור משימת כללית.');
@@ -1817,110 +1613,14 @@ console.log('Clalit authorization check', {
       return;
     }
 
-    alert(
-      `המשימה נשלחה לאוטומציה.\nמספר משימה: ${result.jobId}`
-    );
-
-    this.selectedIds.clear();
-    await this.reloadCurrentTab();
+    await this.onReportQueued(result.jobId);
   }
 
-  async openSelectedClaims(): Promise<void> {
-    const tenant = this.tenantSvc.requireTenant();
-
-    const targets = this.selectedRows.filter(
-      (row) =>
-        row.chargeable &&
-        row.claimStatus === 'NONE'
-    );
-
-    if (!targets.length) {
-      return;
-    }
-
-    const items: ClaimOpenItem[] = targets.map((row) => ({
-      lesson_id: row.lesson_id,
-      occur_date: row.occur_date,
-
-      // TODO: להחליף בשליפה מה־DB.
-      insuredId: '333570000',
-      insuredFirstName: 'איל',
-      insuredLastName: 'בדיר',
-
-      sectionCode: 10022,
-      careCode: 1,
-      careDate: '13052020',
-      doctorId: 99425,
-
-      clinicId: 0,
-      onlineServiceType: 0,
-    }));
-
-    try {
-      const result = await this.claimsApi.openClaimsClalit({
-        schema: tenant.schema,
-        items,
-      });
-
-      const failed =
-        result.results?.filter((item) => !item.ok) ?? [];
-
-      if (failed.length) {
-        console.warn('Claims failed:', failed);
-        alert(
-          `${failed.length} תביעות לא נפתחו. הפרטים הודפסו בקונסול.`
-        );
-      }
-    } catch (error) {
-      console.error('openClaimsClalit failed:', error);
-      alert('אירעה שגיאה בפתיחת התביעות.');
-    }
-
-    await this.reloadCurrentTab();
-  }
-
-  async submitSelectedClaims(): Promise<void> {
-    const dbc = dbTenant();
-
-    const targets = this.selectedRows.filter(
-      (row) =>
-        row.chargeable &&
-        (
-          row.claimStatus === 'OPENED_NOT_SUBMITTED' ||
-          row.claimStatus === 'REJECTED'
-        )
-    );
-
-    if (!targets.length) {
-      return;
-    }
-
-    for (const row of targets) {
-      const { error } = await dbc.rpc(
-        'submit_lesson_claim_clalit',
-        {
-          p_lesson_id: row.lesson_id,
-          p_occur_date: row.occur_date,
-        }
-      );
-
-      if (error) {
-        console.error(
-          'submit_lesson_claim_clalit failed:',
-          row,
-          error
-        );
-      }
-    }
-
-    this.selectedIds.clear();
-    await this.reloadCurrentTab();
-  }
 
   canDeleteClaimRow(row: LessonClaimRow): boolean {
     return (
       this.activeTab === 'CLALIT' &&
-      row.claimOpened &&
+      !!row.claimId && !row.revision && this.canEdit(row) && row.claimOpened &&
       (
         row.claimStatus === 'OPENED_NOT_SUBMITTED' ||
         row.claimStatus === 'REJECTED'
@@ -1931,7 +1631,7 @@ console.log('Clalit authorization check', {
   async deleteClaimRow(
     row: LessonClaimRow
   ): Promise<void> {
-    if (!this.canDeleteClaimRow(row)) {
+    if (this.busy || !this.canDeleteClaimRow(row)) {
       return;
     }
 
@@ -1943,6 +1643,8 @@ console.log('Clalit authorization check', {
       return;
     }
 
+    this.saving = true;
+    try {
     const dbc = dbTenant();
 
     const { error } = await dbc.rpc(
@@ -1966,6 +1668,7 @@ console.log('Clalit authorization check', {
 
     this.selectedIds.delete(row.id);
     await this.reloadCurrentTab();
+    } finally { this.saving = false; }
   }
 
   statusLabel(status: ClaimStatus): string {
@@ -1985,29 +1688,6 @@ console.log('Clalit authorization check', {
       case 'REJECTED':
         return 'נדחתה';
     }
-  }
-
-  statusClass(status: ClaimStatus): string {
-    switch (status) {
-      case 'NONE':
-        return 'st-none';
-
-      case 'OPENED_NOT_SUBMITTED':
-        return 'st-opened';
-
-      case 'PENDING':
-        return 'st-pending';
-
-      case 'APPROVED':
-        return 'st-approved';
-
-      case 'REJECTED':
-        return 'st-rejected';
-    }
-  }
-
-  displayStatusClass(status: string): string {
-    return `st-${status.toLowerCase()}`;
   }
 
   private compareVersions(

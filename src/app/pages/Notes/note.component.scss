@@ -403,6 +403,7 @@
   margin: 10px 0 12px;
 
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -448,6 +449,14 @@
   gap: 6px;
   align-items: center;
   justify-items: end;
+}
+
+.flag-feedback {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--ink);
+
+  &[role="alert"] { color: var(--danger-ink); }
 }
 
 /* ===== Lesson meta ===== */
