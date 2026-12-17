@@ -34,6 +34,9 @@
           <span class="label">{{ item.label }}</span>
 
           <div class="icon-wrapper">
+            <div class="menu-badge" *ngIf="item.path === 'parent/intakes' && pendingIntakes">
+              {{ pendingIntakes }}
+            </div>
             <span class="icon" [ngClass]="'i-' + item.icon"></span>
 
             <div class="menu-badge" *ngIf="item.path?.includes('/requests') && badgeService.pendingCount() > 0">
