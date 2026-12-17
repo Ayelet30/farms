@@ -70,6 +70,48 @@ describe('Staff schedule', () => {
     expect(view).toHaveBeenCalledWith({ start: '2027-01-09', end: '2027-01-09', viewType: 'timeGridDay' });
   });
 
+  it('keeps instructor headers and the right time column visible while scrolling the secretary day', () => {
+    const f = TestBed.createComponent(ScheduleComponent);
+    const day = '2026-12-15';
+    f.componentRef.setInput('staffOverview', true);
+    f.componentRef.setInput('enableAutoAssign', true);
+    f.componentRef.setInput('resources', staff);
+    f.componentRef.setInput('blockedDayCells', [{ date: day, resourceId: 'a', startTime: '08:00' }]);
+    f.componentRef.setInput('items', [{
+      id: 'lesson', title: 'שקד', start: day + 'T10:05', end: day + 'T10:50', status: 'אושר',
+      meta: { instructor_id: 'b', occurrence_change_type: 'MOVE', original_start_time: '09:00' },
+    }]);
+    f.detectChanges();
+    f.componentInstance.goToDay(day);
+    const root: HTMLElement = f.nativeElement;
+    const element = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+    const rect = (selector: string) => element(selector).getBoundingClientRect();
+    element('.schedule-wrap').style.cssText = 'width: 1300px; height: 500px';
+    expect(rect('.view-buttons').right).toBeLessThan(rect('.actions').left);
+    expect(rect('.day-time-cell').left).toBeGreaterThanOrEqual(rect('.day-resource-header').right);
+    expect(rect('.day-blocked-overlay').left).toBe(rect('.day-resource-header').left);
+    expect(rect('.day-cluster').left).toBe(rect('.day-resource-header + .day-resource-header').left);
+    const title = element('.day-lesson-card').title;
+    expect(title).toContain('10:05–10:50');
+    expect(title).toContain('שקד');
+    expect(title).toContain('09:00');
+    expect(element('.single-move-badge').hasAttribute('title')).toBeFalse();
+
+    element('.schedule-wrap').style.width = '260px';
+    const host = element('.custom-day-host');
+    const top = rect('.day-resource-header').top;
+    const right = rect('.day-time-cell').right;
+    host.scrollTop = 200;
+    host.scrollLeft = -80;
+    expect(host.scrollTop).toBeGreaterThan(0);
+    expect(host.scrollLeft).toBeLessThan(0);
+    expect(rect('.day-resource-header').top).toBe(top);
+    expect(rect('.day-time-cell').right).toBe(right);
+    expect(rect('.day-corner-time').top).toBe(top);
+    expect(rect('.day-corner-time').right).toBe(right);
+    expect(getComputedStyle(element('.day-resource-header')).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
   it('fits narrow phones and opens the existing attendance action from the sorted agenda', () => {
     const f = TestBed.createComponent(ScheduleComponent);
     const c = f.componentInstance;

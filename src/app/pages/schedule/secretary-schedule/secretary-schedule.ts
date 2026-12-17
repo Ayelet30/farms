@@ -25,7 +25,7 @@ import { ScheduleItem } from '../../../models/schedule-item.model';
 import { Lesson } from '../../../models/lesson-schedule.model';
 import type { EventClickArg } from '@fullcalendar/core';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import { NoteComponent } from '../../Notes/note.component';
+import { NoteComponent, type CancellationFlags } from '../../Notes/note.component';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistMatchingNavigationService } from '../../../services/waitlist-matching-navigation.service';
 import { requireTenant, supabase } from '../../../services/supabaseClient.service';
@@ -449,6 +449,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   private router = inject(Router);
+  private readonly dashboardDay = this.router.getCurrentNavigation()?.extras.state?.['dashboardDay'];
   private static didClearStateOnThisPageLoad = false;
 
   private currentCalendarDate: string | null = null;
@@ -469,7 +470,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   public cu = inject(CurrentUserService);
   private cdr = inject(ChangeDetectorRef);
-  occurrence: any;
 
   async ngOnInit(): Promise<void> {
     try {
@@ -492,7 +492,13 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       // טוען את כל נתוני הלוז:
       // מדריכים, זמינויות, שיעורים וכו'
-      await this.reloadAll();
+      await this.reloadAll(this.dashboardDay?.date);
+      if (this.dashboardDay?.lessonId) {
+        const item = this.items.find(i => i.meta?.['lesson_id'] === this.dashboardDay.lessonId &&
+          i.meta?.child_id === this.dashboardDay.childId && i.meta?.['occur_date'] === this.dashboardDay.date);
+        if (item) this.scheduleCmp?.onCustomItemClick(item);
+        else this.rangeError = 'השיעור שנבחר אינו מופיע בלוח היום. ייתכן שהשיבוץ השתנה.';
+      }
 
       // במקרה של מעבר בין חוות
       this.unsubTenantChange = onTenantChange(async () => {
@@ -1172,14 +1178,20 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   }
 
-  private async reloadAll() {
+  private async reloadAll(dashboardDate?: string) {
     this.isRestoringScheduleState = true;
     this.periodSelection = null;
     this.rangeError = '';
     try {
       await this.loadChildren();
 
-      this.restorePageState();
+      if (dashboardDate && /^\d{4}-\d{2}-\d{2}$/.test(dashboardDate)) {
+        this.currentViewType = 'timeGridDay';
+        this.currentCalendarDate = dashboardDate;
+        this.currentRange = { start: dashboardDate, end: dashboardDate, viewType: this.currentViewType };
+      } else {
+        this.restorePageState();
+      }
 
       await this.loadInstructors();
       await this.loadInstructorWeeklyAvailability();
@@ -1205,6 +1217,16 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       this.rebuildInstructorResources();
 
       await this.loadLessons(range);
+      // A one-off lesson may be assigned outside the instructor's weekly availability.
+      if (dashboardDate && this.dashboardDay?.lessonId) {
+        const lesson = this.lessons.find(l => l.id === this.dashboardDay.lessonId &&
+          l.child_id === this.dashboardDay.childId && l.occur_date === dashboardDate);
+        const id = String(lesson?.instructor_id ?? '');
+        if (id && !this.selectedInstructorIds.includes(id) && this.instructors.some(i => String(i.id_number) === id)) {
+          this.selectedInstructorIds.push(id);
+          this.rebuildInstructorResources();
+        }
+      }
       if (isDayView) await this.loadBreakOccurrences(range.start, range.end);
 
       await this.loadFarmDaysOffForRange(range.start.slice(0, 10), range.end.slice(0, 10));
@@ -3546,9 +3568,15 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     );
   }
 
-  onAttendanceChangedFromNote(
-    status: 'present' | 'absent' | null
-  ): void {
+  onAttendanceChangedFromNote(status: 'present' | 'absent' | null): void {
+    this.applyNoteChange({ attendance_status: status });
+  }
+
+  onCancellationChangedFromNote(flags: CancellationFlags): void {
+    this.applyNoteChange(flags);
+  }
+
+  private applyNoteChange(patch: CancellationFlags | { attendance_status: 'present' | 'absent' | null }): void {
     if (
       !this.selectedOccurrence?.lesson_id ||
       !this.selectedOccurrence?.occur_date ||
@@ -3563,13 +3591,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     ).slice(0, 10);
 
     const childId = String(this.selectedChild.child_uuid);
-
-    const normalized =
-      status === 'present'
-        ? 'present'
-        : status === 'absent'
-          ? 'absent'
-          : null;
 
     const isSameOccurrence = (obj: any): boolean => {
       const meta = obj?.meta ?? {};
@@ -3606,7 +3627,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
           ...item,
           meta: {
             ...(item.meta ?? {}),
-            attendance_status: normalized,
+            ...patch,
           },
         }
         : item
@@ -3617,7 +3638,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       isSameOccurrence(lesson)
         ? {
           ...lesson,
-          attendance_status: normalized,
+          ...patch,
         }
         : lesson
     ) as any;
@@ -3627,7 +3648,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       isSameOccurrence(lesson)
         ? {
           ...lesson,
-          attendance_status: normalized,
+          ...patch,
         }
         : lesson
     ) as any;
@@ -3638,7 +3659,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
      * כי זה מפעיל מחדש את ngOnChanges של app-note.
      */
     if (this.selectedOccurrence) {
-      this.selectedOccurrence.attendance_status = normalized;
+      Object.assign(this.selectedOccurrence, patch);
     }
 
     this.cdr.detectChanges();
@@ -4797,49 +4818,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     } finally {
       this.autoAssignLoading = false;
-    }
-  }
-
-  async onToggleMakeupAllowed(checked: boolean) {
-    try {
-      await ensureTenantContextReady();
-
-      const lessonId = this.occurrence?.lesson_id;
-      const occurDate = this.occurrence?.occur_date;
-
-      if (!lessonId || !occurDate) {
-        console.warn('❌ Missing lesson_id / occur_date', this.occurrence);
-        return;
-      }
-
-      const dbc = dbTenant();
-
-      const { error } = await dbc
-        .from('lesson_occurrence_exceptions')
-        .upsert(
-          {
-            lesson_id: lessonId,
-            occur_date: occurDate,
-            status: 'בוטל',                // חייב לפי CHECK
-            is_makeup_allowed: checked,
-            canceller_role: 'secretary',
-            cancelled_at: new Date().toISOString(),
-          },
-          { onConflict: 'lesson_id,occur_date' }
-        );
-
-      if (error) throw error;
-
-      // ✅ עדכון מיידי ב-UI
-      this.occurrence = {
-        ...this.occurrence,
-        is_makeup_allowed: checked,
-      };
-
-    } catch (e) {
-      console.error('toggle makeup failed', e);
-      await this.ui.alert('שגיאה בעדכון "ניתן להשלמה"', 'שגיאה');
-
     }
   }
 

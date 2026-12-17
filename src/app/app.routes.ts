@@ -143,6 +143,11 @@ export const routes: Routes = [
     data: { role: 'secretary' },
     children: [
       {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./pages/secretary/secretary.component').then(m => m.SecretaryComponent)
+      },
+      {
         path: 'parents',
         loadComponent: () =>
           import('./pages/secretary-parents/secretary-parents')

@@ -362,7 +362,7 @@
 
   display: grid;
   grid-template-columns:
-    repeat(var(--day-cols), minmax(var(--min-resource-col), 1fr)) var(--time-col-width);
+    var(--time-col-width) repeat(var(--day-cols), minmax(var(--min-resource-col), 1fr));
   grid-template-rows: 52px repeat(var(--slot-count), var(--slot-row-height));
   width: max-content;
   min-width: 100%;
@@ -406,6 +406,13 @@
   z-index: 40;
   background: #fff;
   box-shadow: -1px 0 0 #dbe3cc;
+}
+
+.custom-day-grid:not(.single-column-day) {
+  .day-corner-time, .day-time-cell {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
 }
 
 /* headers */
@@ -1799,6 +1806,30 @@
 }
 
 /* Staff controls are scoped because this widget also renders the parent calendar. */
+.schedule-wrap.staff-overview {
+  box-sizing: border-box;
+  height: 100%;
+  grid-template-rows: auto minmax(150px, 1fr);
+
+  .calendar-toolbar {
+    box-sizing: border-box;
+    flex-direction: row-reverse;
+    background: #fff;
+  }
+
+  .custom-day-host, .staff-period {
+    box-sizing: border-box;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    background: #fff;
+  }
+
+  .day-resource-header, .day-corner-time {
+    background: #edf5ef;
+  }
+}
+
 .staff-calendar {
   direction: rtl;
   grid-template-columns: minmax(0,1fr);

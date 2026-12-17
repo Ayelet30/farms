@@ -589,9 +589,15 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
       parts.push(this.getSingleMoveTooltip(item));
     }
 
-    return parts
-      .filter(Boolean)
-      .join(' • ');
+    const details = parts.filter(Boolean).join(' • ');
+    if (!this.shouldSplitDayByInstructor) return details;
+
+    const times = [item.start, item.end]
+      .map(value => this.isoToMinutes(value))
+      .filter(Number.isFinite)
+      .map(minutes => this.minutesToTime(minutes));
+    // Keep the time range in chronological order inside a Hebrew tooltip.
+    return times.length ? `\u2066${times.join('–')}\u2069\n${details}` : details;
   }
   private mapView(view: ViewName): string {
     const hasRes = !!(this.resources && this.resources.length);
@@ -931,10 +937,10 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
 
   onCustomItemClick(
     item: ScheduleItem,
-    jsEvent: MouseEvent
+    jsEvent?: MouseEvent
   ): void {
-    jsEvent.preventDefault();
-    jsEvent.stopPropagation();
+    jsEvent?.preventDefault();
+    jsEvent?.stopPropagation();
 
     const meta = (item as any)?.meta ?? {};
 

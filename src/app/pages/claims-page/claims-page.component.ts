@@ -2,9 +2,11 @@ import {
   AfterViewInit,
   Component,
   OnDestroy,
-  ViewChild, ElementRef,
+  ViewChild, ElementRef, inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { attended, claimViews, clalitStates, HmoTab, isOutstanding } from './claim-backlog';
 import { FormsModule } from '@angular/forms';
 
 import { MatIconModule } from '@angular/material/icon';
@@ -21,11 +23,9 @@ import {
 import { dbTenant } from '../../services/supabaseClient.service';
 import { getAuth } from 'firebase/auth';
 import {
-  activeJob, claimKey, collectJobStates, Correction, JobState, reportingStage, validClaimNumber,
+  activeJob, claimKey, Correction, JobState, reportingStage, validClaimNumber,
 } from '../../../../functions/src/automation/clalit-stage';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
-
-type HmoTab = 'CLALIT' | 'MACCABI' | 'MEUHEDET';
 
 type ClaimStatus =
   | 'NONE'
@@ -35,6 +35,7 @@ type ClaimStatus =
   | 'REJECTED';
 
 type ReportFilter =
+  | 'OUTSTANDING'
   | 'MANUAL'
   | 'OPENED'
   | 'NEEDS_OPENING'
@@ -138,7 +139,14 @@ interface FiltersState {
   styleUrls: ['./claims-page.component.scss'],
 })
 export class ClaimsPageComponent implements AfterViewInit, OnDestroy {
-  constructor(private tenantSvc: SupabaseTenantService) {}
+  constructor(private tenantSvc: SupabaseTenantService) {
+    const target = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardClaims'];
+    if (target && Object.hasOwn(claimViews, target.provider) && /^\d{4}-(0[1-9]|1[0-2])$/.test(target.month)) {
+      this.activeTab = target.provider;
+      this.filters.reportMonth = target.month;
+      this.filters.reportState = 'OUTSTANDING';
+    }
+  }
   
 
   agentDownloading = false;
@@ -517,16 +525,7 @@ private async loadClalitMaintenanceSummary():
       row.revision = revisions.get(row.claimId ?? '') ?? null;
       byKey.set(row.id, row.revision);
     }
-    const states = new Map<string, JobState>();
-    for (let offset = 0; ; offset += 500) {
-      const { data, error } = await db.from('automation_jobs')
-        .select('id,status,payload,result').eq('provider', 'CLALIT')
-        .order('created_at', { ascending: false }).order('id', { ascending: false })
-        .range(offset, offset + 499);
-      if (error) throw error;
-      collectJobStates(data ?? [], byKey, states);
-      if ((data?.length ?? 0) < 500) break;
-    }
+    const states = await clalitStates(db, byKey);
     for (const row of this.lessons) this.applyStage(row, states.get(row.id));
   }
 
@@ -703,7 +702,7 @@ const toDate =
           ,claim_id
           ,manually_submitted_at
         `
-        : ''
+        : ',display_status,display_status_text'
   );
 
   const pageSize = 1000;
@@ -717,7 +716,7 @@ const toDate =
     const rangeTo = rangeFrom + pageSize - 1;
 
     const { data, error } = await dbc
-      .from(this.getViewNameByTab())
+      .from(claimViews[this.activeTab])
       .select(selectedColumns)
       .gte('occur_date', fromDate)
       .lt('occur_date', toDate)
@@ -743,7 +742,7 @@ const toDate =
 
   const occurrences = new Map<string, any>();
 
-  if (this.activeTab === 'MACCABI' || this.activeTab === 'CLALIT') {
+  {
     let occurrencePage = 0;
     let moreOccurrences = true;
 
@@ -844,15 +843,7 @@ async onReportMonthChange(month: string): Promise<void> {
       .trim()
       .toLowerCase() || 'unknown';
 
-    const occurred = [
-      'present',
-      'arrived',
-      'attended',
-      'yes',
-      'הגיע',
-      'נכח',
-      'בוצע',
-    ].includes(attendanceStatus);
+    const occurred = attended(attendanceStatus);
 
     const rawChargeable = Boolean(row.chargeable);
     // Maccabi plan subsidy is independent of the farm's attendance billing flag.
@@ -1059,19 +1050,6 @@ automationClaimNumber:
     if (row) this.failures.push(`${row.childName} · ${row.occur_date} — ${message}`);
   }
 
-  private getViewNameByTab(): string {
-    switch (this.activeTab) {
-      case 'CLALIT':
-        return 'claims_lessons_clalit_v';
-
-      case 'MACCABI':
-        return 'claims_lessons_maccabi_v';
-
-      case 'MEUHEDET':
-        return 'claims_lessons_meuhedet_v';
-    }
-  }
-
   applyFilters(resetPage = true): void {
     const notes = [...new Set(this.lessons.flatMap((row) => this.reportNotes(row)))];
     this.reportNoteOptions = notes.sort((a, b) => a.localeCompare(b, 'he'))
@@ -1241,6 +1219,8 @@ automationClaimNumber:
       case 'ALL':
         return true;
 
+      case 'OUTSTANDING':
+        return (this.activeTab !== 'CLALIT' || this.stagesAvailable) && isOutstanding(row);
       case 'REPORTABLE':
         return this.isRowSelectable(row);
       case 'MANUAL':

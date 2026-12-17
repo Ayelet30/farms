@@ -124,16 +124,33 @@ export class SecretaryRiderBillingComponent implements OnInit {
             this.loading.set(true);
             this.error.set(null);
 
-            const { data, error } = await dbTenant()
+            const db = dbTenant();
+            const query = () => db
                 .from('rider_charges_with_rider')
                 .select('*')
                 .order('billing_month', { ascending: false })
                 .order('created_at', { ascending: false })
-                .limit(300);
+                .order('id');
+            const { data, error } = await query().limit(300);
 
             if (error) throw error;
 
-            this.charges.set((data ?? []) as RiderChargeRow[]);
+            // Keep recent history, but never truncate the open balances shown on the dashboard.
+            const rows = (data ?? []) as RiderChargeRow[];
+            if (rows.length === 300) {
+                const seen = new Set(rows.map(row => row.id));
+                for (let start = 0; ; start += 300) {
+                    const page = await query().gt('remaining_agorot', 0).neq('status', 'cancelled')
+                        .range(start, start + 299);
+                    if (page.error) throw page.error;
+                    for (const row of page.data) {
+                        if (!seen.has(row.id)) rows.push(row);
+                        seen.add(row.id);
+                    }
+                    if (page.data.length < 300) break;
+                }
+            }
+            this.charges.set(rows);
             this.selectedChargeIds.set(new Set());
             this.hasLoadedOnce.set(true);
         } catch (e: any) {

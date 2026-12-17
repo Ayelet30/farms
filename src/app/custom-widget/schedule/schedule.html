@@ -1,4 +1,5 @@
-<div class="schedule-wrap" [class.staff-calendar]="staffOverview || isInstructorView" [class.agenda-open]="showAgenda" [class.fullscreen]="isFullscreen" (touchstart)="onSwipeStart($event)"
+<div class="schedule-wrap" [class.staff-calendar]="staffOverview || isInstructorView" [class.staff-overview]="staffOverview"
+  [class.agenda-open]="showAgenda" [class.fullscreen]="isFullscreen" (touchstart)="onSwipeStart($event)"
   (touchend)="onSwipeEnd($event)">
   <div class="card calendar-toolbar" *ngIf="showToolbar">
 
@@ -81,7 +82,7 @@
       <!-- כותרות מדריכים - רק למזכירה/מנהלת -->
       <ng-container *ngIf="shouldSplitDayByInstructor">
         <div *ngFor="let res of customDayResources; let col = index" class="day-resource-header sticky-cell"
-          [style.gridColumn]="col + 1" [style.gridRow]="1">
+          [style.gridColumn]="col + 2" [style.gridRow]="1">
           {{ res.title }}
         </div>
       </ng-container>
@@ -94,14 +95,14 @@
 
       <!-- כותרת פינתית -->
       <div class="day-corner sticky-cell day-corner-time"
-        [style.gridColumn]="shouldSplitDayByInstructor ? customDayResources.length + 1 : 2" [style.gridRow]="1">
+        [style.gridColumn]="shouldSplitDayByInstructor ? 1 : 2" [style.gridRow]="1">
         שעה
       </div>
 
       <!-- עמודת שעות -->
       <ng-container *ngFor="let slot of customDaySlots; let row = index">
         <div class="day-time-cell day-time-col"
-          [style.gridColumn]="shouldSplitDayByInstructor ? customDayResources.length + 1 : 2" [style.gridRow]="row + 2">
+          [style.gridColumn]="shouldSplitDayByInstructor ? 1 : 2" [style.gridRow]="row + 2">
           {{ slot.label }}
         </div>
       </ng-container>
@@ -121,7 +122,7 @@
 " [attr.title]="isBlockedRawCell(res.id, slot.iso) ? getBlockedReason(res.id, slot.iso)
              : staffOverview && isAvailableRawCell(res.id, slot.iso) && !isBreakCell(res.id, slot.iso)
                ? 'זימון או השלמה · ' + res.title + ' · ' + slot.label : null"
-            [style.gridColumn]="shouldSplitDayByInstructor ? col + 1 : 1" [style.gridRow]="row + 2"
+            [style.gridColumn]="shouldSplitDayByInstructor ? col + 2 : 1" [style.gridRow]="row + 2"
             (click)="onCustomDateCellClick(slot.iso, res)"
             (contextmenu)="onCustomDateRightClick($event, slot.iso, res)">
           </div>
@@ -133,13 +134,13 @@
         [class.kind-day-off]="blocked.kind === 'day_off'" [class.kind-not-working]="blocked.kind === 'not_working'"
         [class.kind-farm-off]="blocked.kind === 'farm_off'"
         [class.kind-instructor-off]="blocked.kind === 'instructor_off'"
-        [style.gridColumn]="shouldSplitDayByInstructor ? blocked.col + 1 : 1"
+        [style.gridColumn]="shouldSplitDayByInstructor ? blocked.col + 2 : 1"
         [style.gridRow]="blocked.row + 2 + ' / span ' + blocked.span" [attr.title]="blocked.reason || 'זמן חסום'">
       </div>
 
       <!-- אירועים -->
       <div *ngFor="let cluster of customDayClusters" class="day-cluster"
-        [style.gridColumn]="shouldSplitDayByInstructor ? cluster.col + 1 : 1"
+        [style.gridColumn]="shouldSplitDayByInstructor ? cluster.col + 2 : 1"
         [style.gridRow]="cluster.row + 2 + ' / span ' + cluster.span">
 
         <div class="day-cluster-inner" [class.multi]="cluster.items.length > 1">
@@ -160,7 +161,7 @@
 
               <span class="day-badges">
                 <span *ngIf="isSingleOccurrenceMove(item)" class="mini-badge single-move-badge"
-                  [title]="getSingleMoveTooltip(item)">
+                  [attr.title]="shouldSplitDayByInstructor ? null : getSingleMoveTooltip(item)">
                   ⇄
                 </span>
 

@@ -85,6 +85,7 @@
       <select aria-label="מצב דיווח" [(ngModel)]="filters.reportState" (ngModelChange)="applyFilters()">
         <option value="ALL">כל מצבי הדיווח</option>
         <option value="REPORTABLE">מוכנים לדיווח</option>
+        <option value="OUTSTANDING">תביעות שטרם הוגשו</option>
         <option value="NOT_REPORTED">טרם דווחו</option>
         <option *ngIf="activeTab === 'CLALIT'" value="NEEDS_OPENING">לפתיחה והגשה</option>
         <option *ngIf="activeTab === 'CLALIT'" value="OPENED">נפתחו וטרם הוגשו</option>

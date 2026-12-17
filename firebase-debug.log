@@ -1,0 +1,33 @@
+[debug] [2026-12-17T09:37:14.675Z] ----------------------------------------------------------------------
+[debug] [2026-12-17T09:37:14.709Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\user1\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js functions:list --project bereshit-ac5d8 --json
+[debug] [2026-12-17T09:37:14.714Z] CLI Version:   15.34.0
+[debug] [2026-12-17T09:37:14.715Z] Platform:      win32
+[debug] [2026-12-17T09:37:14.716Z] Node Version:  v22.13.0
+[debug] [2026-12-17T09:37:14.718Z] Detected Agent: codex_cli
+[debug] [2026-12-17T09:37:14.720Z] Time:          Thu Dec 17 2026 11:37:14 GMT+0200 (שעון ישראל (חורף))
+[debug] [2026-12-17T09:37:14.723Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-17T09:37:17.068Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-17T09:37:17.072Z] > authorizing via signed-in user (ayelethury@gmail.com)
+[debug] [2026-12-17T09:37:17.073Z] [iam] checking project bereshit-ac5d8 for permissions ["cloudfunctions.functions.list","firebase.projects.get","run.services.list"]
+[debug] [2026-12-17T09:37:17.335Z] Checked if tokens are valid: false, expires at: 1797435225412
+[debug] [2026-12-17T09:37:17.339Z] Checked if tokens are valid: false, expires at: 1797435225412
+[debug] [2026-12-17T09:37:17.340Z] > refreshing access token with scopes: []
+[debug] [2026-12-17T09:37:17.375Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-17T09:37:17.376Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-17T09:37:20.155Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-17T09:37:20.157Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-17T09:37:21.336Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/bereshit-ac5d8:testIamPermissions [none]
+[debug] [2026-12-17T09:37:21.338Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/bereshit-ac5d8:testIamPermissions  x-goog-user-project=bereshit-ac5d8
+[debug] [2026-12-17T09:37:21.338Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/bereshit-ac5d8:testIamPermissions {"permissions":["cloudfunctions.functions.list","firebase.projects.get","run.services.list"]}
+[debug] [2026-12-17T09:37:22.868Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/bereshit-ac5d8:testIamPermissions 200
+[debug] [2026-12-17T09:37:22.871Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/bereshit-ac5d8:testIamPermissions {"permissions":["cloudfunctions.functions.list","firebase.projects.get","run.services.list"]}
+[debug] [2026-12-17T09:37:22.906Z] Checked if tokens are valid: true, expires at: 1797503839158
+[debug] [2026-12-17T09:37:22.915Z] Checked if tokens are valid: true, expires at: 1797503839158
+[debug] [2026-12-17T09:37:22.917Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v1/projects/bereshit-ac5d8/locations/-/functions [none]
+[debug] [2026-12-17T09:37:24.556Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v1/projects/bereshit-ac5d8/locations/-/functions 200
+[debug] [2026-12-17T09:37:24.557Z] <<< [apiv2][body] GET https://cloudfunctions.googleapis.com/v1/projects/bereshit-ac5d8/locations/-/functions {}
+[debug] [2026-12-17T09:37:24.558Z] Checked if tokens are valid: true, expires at: 1797503839158
+[debug] [2026-12-17T09:37:24.559Z] Checked if tokens are valid: true, expires at: 1797503839158
+[debug] [2026-12-17T09:37:24.559Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v2/projects/bereshit-ac5d8/locations/-/functions filter=environment%3D%22GEN_2%22
+[debug] [2026-12-17T09:37:25.875Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v2/projects/bereshit-ac5d8/locations/-/functions 200

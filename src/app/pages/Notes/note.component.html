@@ -66,7 +66,7 @@
       </div>
 
       <div class="header-actions">
-        <button mat-icon-button class="icon-btn icon-btn--danger" (click)="tryClose()" title="סגור">
+        <button mat-icon-button class="icon-btn icon-btn--danger" [disabled]="savingFlags" (click)="tryClose()" title="סגור">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -122,7 +122,7 @@
             </div>
           </div>
           <div class="child-actions-row">
-            <button *ngIf="isSecretaryView" type="button" mat-stroked-button class="soft-action"
+            <button *ngIf="isSecretaryView" type="button" mat-stroked-button class="soft-action" [disabled]="savingFlags"
               (click)="goToChildCard()">
               <mat-icon>open_in_new</mat-icon>
               מעבר לכרטיס הילד
@@ -215,8 +215,6 @@
             </div>
           </div>
 
-          <!-- CANCELLED / MAKEUP -->
-          <!-- CANCELLED / MAKEUP / BILLING STATUS -->
           <div class="status-card" *ngIf="isCancelledLesson">
             <div class="st-left">
               <mat-icon class="st-ic">cancel</mat-icon>
@@ -230,20 +228,24 @@
               </div>
             </div>
 
-            <!-- ברירת המחדל מגיעה מהגדרות החווה בזמן הביטול;
-                 מזכירה/מנהל/אדמין יכולים לדרוס אותה עבור הביטול המסוים. -->
             <div class="st-actions" *ngIf="canEditMakeupAllowed || canEditBillingFlag">
-              <label *ngIf="canEditMakeupAllowed" class="wh-check ng-pristine ng-valid ng-touched">
-                <input type="checkbox" [(ngModel)]="lessonDetails.is_makeup_allowed"
-                  (ngModelChange)="onMakeupAllowedChange($event)" />
+              <label *ngIf="canEditMakeupAllowed" class="wh-check">
+                <input type="checkbox" [checked]="lessonDetails.is_makeup_allowed"
+                  [disabled]="savingFlags || flagsUnavailable"
+                  (change)="changeCancellationFlag('is_makeup_allowed', $event)" />
                 ניתן להשלמה
               </label>
-              <label *ngIf="canEditBillingFlag" class="wh-check ng-pristine ng-valid ng-touched">
-                <input type="checkbox" [(ngModel)]="lessonDetails.is_billable"
-                  (ngModelChange)="onBillableChange($event)" />
+              <label *ngIf="canEditBillingFlag" class="wh-check">
+                <input type="checkbox" [checked]="lessonDetails.is_billable"
+                  [disabled]="savingFlags || flagsUnavailable"
+                  (change)="changeCancellationFlag('is_billable', $event)" />
                 מחויב בתשלום
               </label>
             </div>
+            <div class="flag-feedback" *ngIf="savingFlags || flagsSaved" role="status">
+              {{ savingFlags ? 'שומר…' : 'השינוי נשמר' }}
+            </div>
+            <div class="flag-feedback" *ngIf="flagsError" role="alert">{{ flagsError }}</div>
           </div>
 
 

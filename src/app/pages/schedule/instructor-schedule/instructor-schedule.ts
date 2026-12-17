@@ -12,7 +12,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
-import { supabase } from '../../../services/supabaseClient.service';
+import { dbTenant as lessonDb, supabase } from '../../../services/supabaseClient.service';
 
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
 import { absenceDays, dateKey } from '../../../custom-widget/schedule/schedule-dates';
@@ -23,12 +23,7 @@ import { Lesson } from '../../../models/lesson-schedule.model';
 import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import {
-  dbPublic,
-  dbTenant,
-  ensureTenantContextReady,
-  getCurrentUserDetails,
-} from '../../../services/legacy-compat';
+import { dbTenant, ensureTenantContextReady } from '../../../services/legacy-compat';
 
 
 /* ------------ TYPES ------------ */
@@ -133,6 +128,7 @@ export class InstructorScheduleComponent implements OnInit {
   private cu = inject(CurrentUserService);
   private snackBar = inject(MatSnackBar);
   instructorId = '';
+  private scheduleFarmId = '';
   loading = false;
   error: string | null = null;
 
@@ -255,7 +251,7 @@ private async openSlotAttendance(
   this.slotLoadError = '';
 
   try {
-    const { data, error } = await dbTenant()
+    const { data, error } = await lessonDb()
       .from('lesson_attendance')
       .select('lesson_id, child_id, occur_date, attendance_status')
       .in('lesson_id', [...new Set(rows.map(row => row.lessonId))])
@@ -377,28 +373,43 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
   if (!attendanceChanged && !report) return;
 
   row.saving = true;
+  let stage: 'user' | 'attendance' | 'report' = 'user';
 
   try {
-    const dbc = dbTenant();
+    // Keep both writes on the same farm even if the active membership changes mid-save.
+    const dbc = lessonDb();
+    const user = await this.cu.loadUserDetails();
+    const active = this.cu.current;
+    const role = user?.role_in_tenant ?? active?.role;
+    if (
+      !user?.uid || role !== 'instructor' ||
+      !this.scheduleFarmId || String(user.farm_id) !== this.scheduleFarmId ||
+      (active?.selectedTenantId && active.selectedTenantId !== this.scheduleFarmId) ||
+      String(user.id_number ?? '').trim() !== this.instructorId
+    ) {
+      row.error = 'פרטי המדריך או החווה אינם תואמים ללוח. יש לרענן את העמוד לפני השמירה.';
+      return;
+    }
+
+    const occurrence = {
+      lesson_id: row.lessonId,
+      child_id: row.childId,
+      occur_date: row.occurDate,
+    };
 
     if (attendanceChanged) {
-      const user = await getCurrentUserDetails('uid, role');
-      if (!user?.uid) throw new Error('Missing authenticated user');
-
+      stage = 'attendance';
       const { error } = await dbc.from('lesson_attendance').upsert(
         {
-          lesson_id: row.lessonId,
-          child_id: row.childId,
-          occur_date: row.occurDate,
+          ...occurrence,
           attendance_status: status,
           marked_by_uid: null,
           marked_by_id: user.uid,
-          marked_by_role: user.role ?? null,
+          marked_by_role: role,
           marked_at: new Date().toISOString(),
         },
         { onConflict: 'lesson_id,child_id,occur_date' },
       );
-
       if (error) throw error;
 
       row.savedStatus = status;
@@ -406,32 +417,44 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
     }
 
     if (report) {
-      // אותו מזהה משמש גם בניסיון חוזר אחרי תקלה בתקשורת.
+      stage = 'report';
       row.reportId ??= crypto.randomUUID();
+      const noteKey = { ...occurrence, id: row.reportId, category: 'general' };
+      const { error } = await dbc.from('lesson_notes_simple')
+        .insert({ ...noteKey, note: report });
 
-      const { error } = await dbc.from('lesson_notes_simple').upsert(
-        {
-          id: row.reportId,
-          lesson_id: row.lessonId,
-          child_id: row.childId,
-          occur_date: row.occurDate,
-          note: report,
-          category: 'general',
-        },
-        { onConflict: 'id', ignoreDuplicates: true },
-      );
-
-      if (error) throw error;
+      if (error?.code === '23505') {
+        // A previous attempt may have committed before the connection dropped.
+        // Only confirm the same child's exact report, never discard an edited draft.
+        const existing = await dbc.from('lesson_notes_simple')
+          .select('note').match(noteKey).maybeSingle();
+        if (existing.error) throw existing.error;
+        if (existing.data?.note !== report) {
+          row.error = 'הנוכחות נשמרה. יש לבדוק את ההערה בכרטיס הילד לפני שמירה נוספת.';
+          return;
+        }
+      } else if (error) {
+        throw error;
+      }
 
       row.report = '';
       row.reportId = null;
     }
 
     row.saved = true;
-  } catch {
-    row.error = attendanceChanged && row.savedStatus === status
-      ? 'הנוכחות נשמרה, אך הדיווח עדיין לא נשמר. לחצי שוב על שמירה.'
-      : 'השמירה נכשלה. אפשר לנסות שוב.';
+  } catch (error: unknown) {
+    const code = error && typeof error === 'object' && 'code' in error
+      ? String(error.code) : '';
+    const message = stage === 'user'
+      ? 'לא ניתן לאמת את פרטי המדריך.'
+      : stage === 'attendance'
+        ? 'שמירת הנוכחות נכשלה.'
+        : 'הנוכחות נשמרה, אך שמירת ההערה לא אושרה.';
+    const action = code === '42501'
+      ? 'יש לבדוק את הרשאות המדריך בחווה.'
+      : 'אפשר לנסות שוב.';
+    const reference = /^(?:[0-9A-Z]{5}|PGRST[0-9A-Z]{3})$/.test(code) ? ` (${code})` : '';
+    row.error = `${message} ${action}${reference}`;
   } finally {
     row.saving = false;
   }
@@ -557,6 +580,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
       const user = await this.cu.loadUserDetails();
       this.instructorId = String(user?.id_number || '').trim();
+      this.scheduleFarmId = String(user?.farm_id ?? '');
       if (!this.instructorId) throw new Error('לא נמצא מזהה מדריך');
       const { data: instructor } = await dbTenant()
         .from('instructors')
@@ -672,7 +696,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
   private async loadLessonsForRange(startYmd: string, endYmd: string): Promise<void> {
 
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const { data, error } = await dbc
       .from('lessons_occurrences')
@@ -775,7 +799,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
     if (!this.lessons.length) return;
 
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const lessonIds = [...new Set(this.lessons.map((l: any) => l.lesson_id))];
     if (!lessonIds.length) return;
@@ -813,7 +837,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
 
   private async loadChildrenAndRefs(ids: string[]): Promise<void> {
-    const dbc = dbTenant();
+    const dbc = lessonDb();
 
     const { data: kids, error } = await dbc
       .from('children')

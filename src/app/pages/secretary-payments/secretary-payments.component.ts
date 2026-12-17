@@ -8,7 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 
 import {
@@ -82,12 +82,13 @@ function writeInvoiceLoadingPage(win: Window) {
 @Component({
   selector: 'app-secretary-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './secretary-payments.component.html',
   styleUrls: ['./secretary-payments.component.scss'],
 })
 
 export class SecretaryPaymentsComponent implements OnInit {
+  returnParentUid: string | null = null;
   // נתונים
   rows = signal<SecretaryChargeRow[]>([]);
   totalCount = signal<number | null>(null);
@@ -136,10 +137,9 @@ private loadRequestId = 0;
   invoiceLoading = new Set<string>(); // paymentId
 
   async ngOnInit() {
-    const parentUid = this.route.snapshot.queryParamMap.get('parentUid');
-
-    if (parentUid) {
-      this.searchTerm.set(parentUid);
+    this.returnParentUid = this.route.snapshot.queryParamMap.get('parentUid')?.trim() || null;
+    if (this.returnParentUid) {
+      this.searchTerm.set(this.returnParentUid);
       this.pageIndex.set(0);
     }
 

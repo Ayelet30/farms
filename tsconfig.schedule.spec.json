@@ -3,6 +3,10 @@
   "include": [
     "src/**/*.d.ts",
     "src/test-setup.ts",
+    "src/app/pages/secretary/secretary.component.spec.ts",
+    "src/app/pages/secretary/secretary-navigation.spec.ts",
+    "src/app/pages/claims-page/claims-page.component.spec.ts",
+    "src/app/pages/Notes/note.component.spec.ts",
     "src/app/pages/schedule/secretary-schedule/staff-overview.spec.ts",
     "src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.spec.ts",
     "src/app/pages/schedule/instructor-schedule/instructor-schedule.spec.ts"

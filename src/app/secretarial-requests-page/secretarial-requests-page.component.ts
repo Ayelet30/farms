@@ -7,6 +7,8 @@ import {
   computed,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { requestTypeLabel } from './request-type-label';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -492,6 +494,8 @@ export class SecretarialRequestsPageComponent implements OnInit {
     return { start: c, end: c };
   }
 
+  private readonly dashboardRequest = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardRequest'];
+
   async ngOnInit() {
     this.bo.observe(['(max-width: 900px)']).subscribe(r => {
       const mobile = r.matches;
@@ -504,6 +508,10 @@ export class SecretarialRequestsPageComponent implements OnInit {
     });
 
     await this.loadRequestsFromDb();
+    if (this.isSecretary && this.dashboardRequest) {
+      const request = this.filteredRequestsList.find(r => r.id === this.dashboardRequest);
+      if (request) this.openDetails(request);
+    }
   }
 
   // --------------------------------------------------
@@ -731,20 +739,7 @@ export class SecretarialRequestsPageComponent implements OnInit {
   }
 
   getRequestTypeLabel(type: RequestType): string {
-    switch (type) {
-      case 'CANCEL_OCCURRENCE': return 'ביטול שיעור';
-      case 'INSTRUCTOR_DAY_OFF': return 'יום חופש מדריך';
-      case 'NEW_SERIES': return 'סדרת שיעורים';
-      case 'ADD_CHILD': return 'הוספת ילד/ה';
-      case 'DELETE_CHILD': return 'מחיקת ילד/ה';
-      case 'MAKEUP_LESSON': return 'שיעור השלמה';
-      case 'FILL_IN': return 'מילוי מקום';
-      case 'PARENT_SIGNUP': return 'הרשמת הורה';
-      case 'INDEPENDENT_SIGNUP': return 'הרשמת רוכב עצמאי';
-      case 'SINGLE_LESSON': return 'שיעור בודד';
-      case 'RIDER_SERVICE_REQUEST': return 'בקשת שירות רוכב';
-      default: return type;
-    }
+    return requestTypeLabel(type);
   }
   getRequestTypeLabelRow(r: UiRequest): string {
     if (r.requestType === 'INSTRUCTOR_DAY_OFF') {

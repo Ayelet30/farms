@@ -1,6 +1,7 @@
 // src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts
 
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { createParentCredit, getCurrentFarmMetaSync } from '../../services/supabaseClient.service';
@@ -18,6 +19,7 @@ import { AdditionalChargeDialogComponent } from './additional-charge-dialog.comp
 import { MailService } from '../../services/mail.service';
 import { dbTenant, dbPublic } from '../../services/supabaseClient.service';
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
+import { billingPeriod, israelBillingDate, runParentBilling } from '../../../../functions/src/parent-billing-run';
 type ChargeWithPaymentStatus = ParentChargeRow & {
   hasPaymentMethod?: boolean;
   hasExpiredPaymentMethod?: boolean;
@@ -239,14 +241,16 @@ private async changeDraftItem(
   detailsCredits = signal<any[]>([]);
   private thtk: string | null = null;
   invoiceExtraLinesByChild = signal<Record<string, string>>({});
-  billingRunDate = signal<string>(new Date().toISOString().slice(0, 10));
-  unbilledWarning = signal<string | null>(null);
+  billingRunDate = signal(israelBillingDate());
+  billingRunning = signal(false);
+  billingResult = signal<Awaited<ReturnType<typeof runParentBilling>> | null>(null);
   private creditDialogOpen = false;
   private additionalChargeDialogOpen = false;
 
   // להוסיף ליד signals הקיימים
-  dateFrom = signal<string>(this.getCurrentMonthStart());
-  dateTo = signal<string>(this.getCurrentMonthEnd());
+  private readonly allPeriods = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardBilling'] === true;
+  dateFrom = signal<string>(this.allPeriods ? '' : this.getCurrentMonthStart());
+  dateTo = signal<string>(this.allPeriods ? '' : this.getCurrentMonthEnd());
 
   pageSize = signal<number>(50);
   pageIndex = signal<number>(0);
@@ -1035,166 +1039,38 @@ const allDetailItems = [
 
 
 
-  async runbilling(runDate?: string, forceIgnoreWarning = false) {
+  async runbilling(runDate?: string) {
+    if (this.billingRunning() || this.paymentProcessing()) return;
+    this.billingRunning.set(true);
+    this.loading.set(true);
+    this.error.set(null);
+    this.successMessage.set(null);
+    this.billingResult.set(null);
     try {
-      this.loading.set(true);
-      this.error.set(null);
-      this.successMessage.set(null);
-      this.unbilledWarning.set(null);
-      const billingDate = runDate || this.billingRunDate() || new Date().toISOString().slice(0, 10);
-      const billingDay = Number(billingDate.split('-')[2]);
-
-
-      const previousMonthDate = this.getPreviousMonthDate(billingDate);
-      const previousMonthStart = previousMonthDate.slice(0, 7) + '-01';
-
-      const { data: dismissedWarning, error: dismissedErr } = await dbTenant()
-        .from('billing_warnings_dismissals')
-        .select('id')
-        .eq('warning_type', 'UNBILLED_PREVIOUS_MONTH')
-        .eq('warning_month', previousMonthStart)
-        .maybeSingle();
-
-      if (dismissedErr) throw dismissedErr;
-
-      const { data: unbilledLessons, error: unbilledErr } = await dbTenant().rpc(
-        'get_unbilled_lessons_for_month',
-        { p_month: previousMonthDate }
-      );
-
-      if (unbilledErr) throw unbilledErr;
-
-      if (
-        unbilledLessons?.length &&
-        !dismissedWarning &&
-        !forceIgnoreWarning
-      ) {
-        const parentNames = Array.from(
-          new Set(
-            (unbilledLessons ?? []).map((x: any) =>
-              (x.parent_name || x.parent_uid || '').trim()
-            )
-          )
-        ).filter(Boolean);
-
-        const parentsText = parentNames.length
-          ? ` הורים: ${parentNames.join(', ')}.`
-          : '';
-
-        this.unbilledWarning.set(
-          `קיים שיעור אחד או יותר בחודש ${previousMonthDate.slice(0, 7)} שלא שולם.` +
-          parentsText +
-          ` כדי להכניס חיוב לשיעור/ים אלה יש להריץ חישוב על החודש עם החיוב החסר.`
-        );
-
-        return;
-
-      }
-      // להביא את כל ההורים שיום החיוב שלהם הוא היום שבתאריך שנבחר
-      const { data: parents, error } = await dbTenant()
-        .from('parents')
-        .select('uid')
-        .eq('billing_day_of_month', billingDay);
-
-      if (error) throw error;
-
-      const list = parents ?? [];
-      const targetMonthStart = billingDate.slice(0, 7) + '-01';
-
-      const { data: missingCurrentMonth, error: missingCurrentErr } =
-        await dbTenant().rpc('get_unbilled_lessons_for_month', {
-          p_month: targetMonthStart,
-        });
-
-      if (missingCurrentErr) throw missingCurrentErr;
-
-      const parentUidsToRun = new Set((list ?? []).map((p: any) => p.uid));
-
-      const relevantMissing = (missingCurrentMonth ?? []).filter((x: any) =>
-        parentUidsToRun.has(x.parent_uid)
-      );
-
-      const parentsWithMissingLessons = new Set(
-        relevantMissing.map((x: any) => x.parent_uid)
-      );
-
-      let ok = 0;
-      let failed = 0;
-
-      for (const p of list) {
-        try {
-          const { data: existingMonthlyCharge, error: existingMonthlyErr } =
-            await dbTenant()
-              .from('charges')
-              .select('id,status')
-              .eq('parent_uid', p.uid)
-              .eq('billing_month', targetMonthStart)
-              .eq('charge_kind', 'monthly')
-              .maybeSingle();
-
-          if (existingMonthlyErr) throw existingMonthlyErr;
-
-          if (!existingMonthlyCharge || existingMonthlyCharge.status === 'draft') {
-            // חיוב חדש או טיוטה: בונים את כל שורות החיוב מחדש.
-            // כך מתווספים שיעורים חדשים ומוסרים שיעורים שכבר אינם לחיוב.
-            const { error: rpcError } = await dbTenant().rpc(
-              'create_monthly_charge_for_parent',
-              {
-                p_parent_uid: p.uid,
-                p_billing_date: billingDate,
-              }
-            );
-
-            if (rpcError) throw rpcError;
-            ok++;
-            continue;
-          }
-
-          if (parentsWithMissingLessons.has(p.uid)) {
-            // חיוב שכבר אינו טיוטה נשאר ללא שינוי.
-            // שיעורים חדשים נכנסים לחיוב השלמה נפרד.
-            const { error: missingRpcError } = await dbTenant().rpc(
-              'create_missing_lessons_charge_for_parent',
-              {
-                p_parent_uid: p.uid,
-                p_month: targetMonthStart,
-              }
-            );
-
-            if (missingRpcError) throw missingRpcError;
-          }
-
-          ok++;
-        } catch (rpcError: any) {
-          failed++;
-          console.error('Billing calculation failed', {
-            parentUid: p.uid,
-            billingDate,
-            message: rpcError?.message,
-            code: rpcError?.code,
-            details: rpcError?.details,
-            hint: rpcError?.hint,
-          });
-        }
-      }
-
+      const billingDate = runDate || this.billingRunDate() || israelBillingDate();
+      const result = await runParentBilling(dbTenant(), billingDate, (date, parentUid, error) => {
+        console.error('[ParentBilling] calculation failed', { date, parentUid, error });
+      });
       await this.loadCharges();
-
-      if (failed === 0) {
-        this.successMessage.set(
-          `החיובים חושבו מחדש עבור חודש ${targetMonthStart.slice(0, 7)}.`
-        );
-      }
-
-      if (failed > 0) {
-        this.error.set(`החיוב הורץ חלקית. הצליחו: ${ok}, נכשלו: ${failed}`);
-      }
+      this.billingResult.set(result);
     } catch (e: any) {
       console.error('[ParentBilling] runbilling error', e);
       this.error.set(e?.message ?? 'שגיאה בהרצת חיוב יזום');
     } finally {
+      this.billingRunning.set(false);
       this.loading.set(false);
     }
+  }
+
+  async showPreviousBillingMonth() {
+    const result = this.billingResult();
+    if (!result) return;
+    this.dateFrom.set(result.period.previousStart);
+    this.dateTo.set(result.period.previousEnd);
+    this.activeTab.set('all');
+    this.parentNameFilter.set('');
+    this.onlyOfficeNotes.set(false);
+    await this.applyFilters();
   }
 
   private getSelectedChargesGroupedByParent(): Record<string, string[]> {
@@ -1625,39 +1501,6 @@ const allDetailItems = [
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
   }
-  private getPreviousMonthDate(dateStr: string): string {
-    const d = new Date(dateStr);
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().slice(0, 10);
-  }
-  async dismissUnbilledWarning() {
-    try {
-      const billingDate =
-        this.billingRunDate() || new Date().toISOString().slice(0, 10);
-
-      const previousMonthDate = this.getPreviousMonthDate(billingDate);
-      const previousMonthStart = previousMonthDate.slice(0, 7) + '-01';
-
-      const { error } = await dbTenant()
-        .from('billing_warnings_dismissals')
-        .upsert(
-          {
-            warning_type: 'UNBILLED_PREVIOUS_MONTH',
-            warning_month: previousMonthStart,
-            note: 'המזכירה בחרה להתעלם מהתראת חיוב חסר בחודש קודם',
-          },
-          {
-            onConflict: 'warning_type,warning_month',
-          }
-        );
-
-      if (error) throw error;
-
-      this.unbilledWarning.set(null);
-    } catch (e: any) {
-      this.error.set(e?.message ?? 'שגיאה בהסרת האזהרה');
-    }
-  }
   private async getChildrenForParent(parentUid: string) {
     const { data, error } = await dbTenant()
       .from('children')
@@ -1724,15 +1567,11 @@ const allDetailItems = [
 
 
   private getCurrentMonthStart(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    return billingPeriod(israelBillingDate()).start;
   }
 
   private getCurrentMonthEnd(): string {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth() + 1, 0)
-      .toISOString()
-      .slice(0, 10);
+    return billingPeriod(israelBillingDate()).end;
   }
 
   async applyFilters() {

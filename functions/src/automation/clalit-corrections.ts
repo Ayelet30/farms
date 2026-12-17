@@ -51,6 +51,23 @@ export async function loadStages(db: any, rows: any[]) {
   return { revisions: byKey, states, batchKey, latestJobs };
 }
 
+function writeFailure(error: { code?: string; message?: string } | null, action: Correction, updating: boolean) {
+  if (error?.message?.includes('claim_job_active')) return 'יש משימה פעילה בכללית';
+  if (error?.message?.includes('claim_approved')) return 'התביעה כבר אושרה';
+  if (!error || error.code === '23505' || error.message?.includes('claim_stage_changed')) {
+    return 'הרשומה השתנתה. יש לרענן ולבדוק';
+  }
+
+  // PostgreSQL details can contain the whole claim. Only report diagnostic identifiers.
+  const code = /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code ?? '') ? error.code : undefined;
+  const constraint = error.message?.match(/constraint "([a-z_][a-z_0-9]*)"/i)?.[1];
+  console.error('Clalit correction failed', { action, operation: updating ? 'update' : 'insert', code, constraint });
+  const message = code === '23514' ? 'נתוני התביעה אינם תואמים לשלב שנבחר' :
+    code === '42501' ? 'אין הרשאה לעדכן את התביעה' :
+    code === '23502' ? 'חסר שדה חובה בתביעה' : 'שמירת השינוי נכשלה';
+  return code ? `${message} (${code})` : message;
+}
+
 // Only local writes. This code path never creates a job or calls the portal.
 export async function correctClaims(db: any, changes: ClaimChange[], action: Correction, uid: string) {
   const rows = new Map<string, any>();
@@ -115,9 +132,11 @@ export async function correctClaims(db: any, changes: ClaimChange[], action: Cor
           .eq('id', row.claim_id).eq('lesson_id', row.lesson_id)
           .eq('occur_date', row.occur_date).eq('funding_source_id', row.funding_source_id);
         query = change.revision ? query.eq('reporting_revision', change.revision) : query.is('reporting_revision', null);
-        query = change.status === 'NONE'
-          ? query.or('claim_status.is.null,claim_status.eq.NONE')
-          : query.eq('claim_status', change.status);
+        // PostgREST rejects the OR filter on this PATCH (42703). Match the
+        // exact value read above, before null was normalized to NONE for the UI.
+        query = row.claim_status == null
+          ? query.is('claim_status', null)
+          : query.eq('claim_status', row.claim_status);
         write = await query.select('id').maybeSingle();
       } else {
         write = await db.from('lesson_claims').insert({
@@ -126,8 +145,7 @@ export async function correctClaims(db: any, changes: ClaimChange[], action: Cor
         }).select('id').single();
       }
       if (write.error || !write.data) {
-        reject(write.error?.message?.includes('claim_job_active') ? 'יש משימה פעילה בכללית' :
-          write.error?.code === '23505' || !write.error ? 'הרשומה השתנתה. יש לרענן ולבדוק' : 'שמירת השינוי נכשלה');
+        reject(writeFailure(write.error, action, Boolean(row.claim_id)));
       } else {
         results.push({ key, ok: true });
       }

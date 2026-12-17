@@ -64,6 +64,21 @@ interface ReadyNote {
   content: string;
 }
 
+export interface CancellationFlags {
+  is_makeup_allowed: boolean;
+  is_billable: boolean;
+}
+
+interface CancellationRecord {
+  id: string;
+  occur_date: string;
+  status: string;
+  is_makeup_allowed: boolean | null;
+  is_billable: boolean | null;
+}
+
+const CANCELLATION_COLUMNS = 'id,occur_date,status,is_makeup_allowed,is_billable';
+
 interface LessonDetails {
   lesson_id: string;
   start_time?: string | null;
@@ -77,7 +92,7 @@ interface LessonDetails {
 
   is_makeup_allowed?: boolean | null;
   is_billable?: boolean | null;
-
+  cancellation?: CancellationRecord | null;
   isCancelled?: boolean;
 
     appointment_kind?: string | null;
@@ -190,7 +205,13 @@ get attendanceStatus(): AttendanceStatus {
 }
 
   @Output() attendanceChange = new EventEmitter<AttendanceStatus>();
+  @Output() cancellationChange = new EventEmitter<CancellationFlags>();
   @Output() close = new EventEmitter<void>();
+
+  savingFlags = false;
+  flagsSaved = false;
+  flagsUnavailable = false;
+  flagsError = '';
 
   @ViewChild('scrollable') scrollable!: ElementRef<HTMLDivElement>;
 
@@ -342,7 +363,7 @@ async ngOnInit() {
 async ngOnChanges(changes: SimpleChanges) {
   const shouldReload =
     (changes['occurrence'] && !changes['occurrence'].firstChange) ||
-    changes['child'];
+    (changes['child'] && !changes['child'].firstChange);
 
   if (shouldReload) {
     this.isInitializing = true;
@@ -833,6 +854,9 @@ async loadLessonDetails() {
   const lessonId = this.occurrence?.lesson_id;
   const occurDate = this.getOccurDateForDb();
   this.intakeLessonKey = null;
+  this.flagsSaved = false;
+  this.flagsError = '';
+  this.flagsUnavailable = true;
   if (!lessonId || !occurDate) return;
 
   await this.loadLessonIntakeType(lessonId, occurDate);
@@ -873,26 +897,20 @@ const actualEndTime =
   ) ??
   lesson.end_time;
 
-    /** 3️⃣ חריג – השלמה */
+  const isCancelled = this.occurrence?.isCancelled === true ||
+    ['בוטל', 'מבוטל'].includes(this.occurrence?.status ?? lesson.status);
+
+  // A moved session may have its cancellation on the original series date.
+  // Never choose arbitrarily if both dates have a record.
+  const originalDate = this.extractDate(this.occurrence?.original_occur_date);
+  const dates = originalDate && originalDate !== occurDate ? [originalDate, occurDate] : [occurDate];
   const { data: exception, error: excError } = await this.dbc
     .from('lesson_occurrence_exceptions')
-    .select('is_makeup_allowed, is_billable')
+    .select(CANCELLATION_COLUMNS)
     .eq('lesson_id', lessonId)
-    .eq('occur_date', occurDate)
+    .in('occur_date', dates)
     .maybeSingle();
 
-  if (excError) {
-    console.error('[loadLessonDetails] exception error', excError);
-  }
-
-  const isCancelled = this.occurrence?.isCancelled === true
-  || (this.occurrence?.status ?? lesson.status) === 'בוטל';
-if (isCancelled && !exception) {
-    console.error(
-      '[loadLessonDetails] Cancelled lesson without lesson_occurrence_exceptions row',
-      { lessonId, occurDate }
-    );
-  }
   let seriesPosition: number | null = null;
 
 const isSeries =
@@ -913,7 +931,12 @@ if (isSeries) {
   }
 }
 
+if (this.occurrence?.lesson_id !== lessonId || this.getOccurDateForDb() !== occurDate) return;
 if (isCancelled) {
+  this.flagsUnavailable = !!excError || (!!exception && exception.status !== 'בוטל');
+  if (this.flagsUnavailable) {
+    this.flagsError = 'לא ניתן לזהות את רשומת הביטול בוודאות. יש לרענן את הלוח.';
+  }
   this.lessonDetails = {
     lesson_id: lesson.id,
     start_time: actualStartTime,
@@ -925,10 +948,9 @@ if (isCancelled) {
     horse_name: null,
     arena_id: null,
     arena_name: null,
-    // הערכים נשמרים בזמן הביטול לפי ברירת המחדל של החווה,
-    // וניתנים לשינוי ידני על ידי המזכירה.
-    is_makeup_allowed: exception?.is_makeup_allowed ?? false,
-    is_billable: exception?.is_billable ?? true,
+    cancellation: exception,
+    is_makeup_allowed: exception?.is_makeup_allowed ?? this.occurrence?.is_makeup_allowed ?? false,
+    is_billable: exception?.is_billable ?? this.occurrence?.is_billable ?? true,
     appointment_kind: lesson.appointment_kind,
 repeat_weeks: lesson.repeat_weeks,
 is_open_ended: lesson.is_open_ended,
@@ -1009,31 +1031,94 @@ private extractOccurrenceTime(
   ].join(':');
 }
 
-async onBillableChange(newVal: boolean) {
-  if (!this.canEditBillingFlag) return;
-
+async changeCancellationFlag(field: keyof CancellationFlags, event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const value = input.checked;
+  const details = this.lessonDetails;
+  // Keep the checkbox and label at their last confirmed values until the write returns.
+  input.checked = !!details[field];
+  const permitted = field === 'is_makeup_allowed' ? this.canEditMakeupAllowed : this.canEditBillingFlag;
   const lessonId = this.occurrence?.lesson_id;
-  const occurDate = this.getOccurDateForDb();
-  if (!lessonId || !occurDate) return;
+  const date = this.getOccurDateForDb();
+  const childId = this.child?.child_uuid;
+  if (!permitted || this.savingFlags || this.flagsUnavailable || !details.isCancelled ||
+      !date || !childId || !lessonId || details.lesson_id !== lessonId || value === details[field]) return;
 
-  const { error } = await this.dbc
-    .from('lesson_occurrence_exceptions')
-    .upsert(
-      {
+  this.savingFlags = true;
+  this.flagsError = '';
+  this.flagsSaved = false;
+
+  try {
+    // Farm closures take precedence over individual overrides in lessons_occurrences.
+    const off = await this.dbc.from('farm_days_off')
+      .select('day_type,start_time,end_time').eq('is_active', true)
+      .lte('start_date', date).gte('end_date', date);
+    if (off.error) throw off.error;
+    if (details !== this.lessonDetails) return;
+    if (off.data?.some((day: { day_type: string; start_time: string; end_time: string }) =>
+      day.day_type === 'FULL_DAY' || (['HALF_DAY', 'HOURS'].includes(day.day_type) &&
+        details.start_time && details.end_time &&
+        details.start_time < day.end_time && details.end_time > day.start_time))) {
+      this.flagsError = 'השיעור חל בחופשת חווה. הזכאות והחיוב נקבעים לפי הגדרות החופשה.';
+      this.flagsUnavailable = true;
+      return;
+    }
+
+    const previous = details.cancellation;
+    const table = this.dbc.from('lesson_occurrence_exceptions');
+    let write;
+    if (previous) {
+      // Do not overwrite the other flag, the cancellation reason or its author.
+      const update = table.update({ [field]: value })
+        .eq('id', previous.id).eq('lesson_id', lessonId)
+        .eq('occur_date', previous.occur_date).eq('status', 'בוטל');
+      write = previous[field] == null ? update.is(field, null) : update.eq(field, previous[field]);
+    } else {
+      // A cancelled base lesson can have no per-date exception yet. Recheck it
+      // before inserting so a stale card cannot cancel a restored lesson.
+      const current = await this.dbc.from('lessons_occurrences')
+        .select('status,original_occur_date,is_makeup_allowed,is_billable')
+        .eq('lesson_id', lessonId).eq('child_id', childId).eq('occur_date', date).maybeSingle();
+      if (current.error) throw current.error;
+      if (details !== this.lessonDetails) return;
+      if (current.data?.status !== 'בוטל') {
+        this.flagsError = 'לא נמצא ביטול פעיל לשיעור. יש לרענן את הלוח.';
+        return;
+      }
+      write = table.insert({
         lesson_id: lessonId,
-        occur_date: occurDate,
-        is_billable: newVal,
-        is_makeup_allowed: this.lessonDetails.is_makeup_allowed ?? false,
-      },
-      { onConflict: 'lesson_id,occur_date' }
-    );
+        occur_date: this.extractDate(current.data.original_occur_date) ?? date,
+        status: 'בוטל',
+        is_makeup_allowed: current.data.is_makeup_allowed ?? details.is_makeup_allowed,
+        is_billable: current.data.is_billable ?? details.is_billable,
+        [field]: value,
+      });
+    }
 
-  if (error) {
-    console.error('[onBillableChange] update error', error);
-    return;
+    const { data, error } = await write.select(CANCELLATION_COLUMNS).maybeSingle();
+    if (error) throw error;
+    if (details !== this.lessonDetails) return;
+    if (!data || data[field] !== value || data.status !== 'בוטל') {
+      this.flagsError = 'השינוי לא אושר. יש לפתוח מחדש את הכרטיס ולבדוק את מצב הביטול.';
+      return;
+    }
+
+    const flags: CancellationFlags = {
+      is_makeup_allowed: data.is_makeup_allowed ?? false,
+      is_billable: data.is_billable ?? true,
+    };
+    Object.assign(details, flags, { cancellation: data });
+    this.flagsSaved = true;
+    this.cancellationChange.emit(flags);
+  } catch (error: unknown) {
+    if (details !== this.lessonDetails) return;
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+    this.flagsError = code === '42501' ? 'אין הרשאה לשנות את פרטי הביטול.'
+      : code === '23505' ? 'פרטי הביטול השתנו. יש לפתוח מחדש את הכרטיס.'
+      : 'שמירת השינוי לא אושרה. אפשר לנסות שוב.';
+  } finally {
+    this.savingFlags = false;
   }
-
-  this.lessonDetails.is_billable = newVal;
 }
 
   /* ===================== HORSES / ARENAS ===================== */
@@ -1099,32 +1184,6 @@ async onBillableChange(newVal: boolean) {
     this.lessonDetails.arena_id = newArenaId;
     this.lessonDetails.arena_name = arena?.name ?? null;
   }
-  async onMakeupAllowedChange(newVal: boolean) {
-  if (!this.canEditMakeupAllowed) return;
-
-  const lessonId = this.occurrence?.lesson_id;
-  const occurDate = this.getOccurDateForDb();
-  if (!lessonId || !occurDate) return;
-
-  const { error } = await this.dbc
-    .from('lesson_occurrence_exceptions')
-    .upsert(
-      {
-        lesson_id: lessonId,
-        occur_date: occurDate,
-        is_makeup_allowed: newVal,
-        is_billable: this.lessonDetails.is_billable ?? true,
-      },
-      { onConflict: 'lesson_id,occur_date' }
-    );
-
-  if (error) {
-    console.error('[onMakeupAllowedChange] update error', error);
-    return;
-  }
-
-  this.lessonDetails.is_makeup_allowed = newVal;
-}
 
 
 
@@ -1591,7 +1650,7 @@ private canCloseNow(): boolean {
 
 tryClose() {
 
-  if (!this.canCloseNow()) {
+  if (this.savingFlags || !this.canCloseNow()) {
     return;
   }
 
