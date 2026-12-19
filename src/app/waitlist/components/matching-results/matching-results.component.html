@@ -1,0 +1,411 @@
+<section class="matching-page" dir="rtl">
+  <section class="matching-filters" *ngIf="!selectedSlot() || loading()">
+    <div class="matching-filter-grid">
+      <label class="matching-filter-field">
+        <span>חיפוש ילד/ה</span>
+        <input
+          type="search"
+          placeholder="חיפוש לפי שם הילד/ה"
+          [value]="childSearchText()"
+          (input)="childSearchText.set($any($event.target).value)"
+        />
+      </label>
+      <label class="matching-filter-field">
+        <span>חיפוש משבצת</span>
+        <input
+          type="search"
+          placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה"
+          [value]="searchText()"
+          (input)="searchText.set($any($event.target).value)"
+        />
+      </label>
+      <label class="matching-filter-field">
+        <span>יום בשבוע</span>
+        <select
+          [class.is-unfiltered]="selectedDay() === 'all'"
+          [value]="selectedDay()"
+          (change)="selectedDay.set($any($event.target).value)"
+        >
+          <option value="all">כל הימים</option>
+          <option value="0">יום ראשון</option>
+          <option value="1">יום שני</option>
+          <option value="2">יום שלישי</option>
+          <option value="3">יום רביעי</option>
+          <option value="4">יום חמישי</option>
+          <option value="5">יום שישי</option>
+          <option value="6">שבת</option>
+        </select>
+      </label>
+
+      <label class="matching-filter-field">
+        <span>סוג משבצת</span>
+        <select
+          [class.is-unfiltered]="selectedKind() === 'all'"
+          [value]="selectedKind()"
+          (change)="selectedKind.set($any($event.target).value)"
+        >
+          <option value="all">כל סוגי המשבצות</option>
+          <option value="new_slot">סדרה חדשה</option>
+          <option value="existing_group">קבוצה קיימת</option>
+        </select>
+      </label>
+
+      <button type="button" class="matching-clear" (click)="clearFilters()">
+        ניקוי סינון
+      </button>
+    </div>
+
+    <p
+      *ngIf="hasFilters() && !loading() && searched()"
+      class="matching-filter-count"
+      role="status"
+    >
+      נמצאו {{ filteredSlots().length }} משבצות התואמות לחיפוש שלך
+    </p>
+  </section>
+
+  <div
+    *ngIf="!loading() && searched() && isRunStale() && !checkingFreshness()"
+    class="matching-state matching-stale-warning"
+    role="alert"
+  >
+    <strong>שימי לב, התוצאות אינן מעודכנות</strong>
+
+    <p>
+      {{ staleWarningMessage() }}
+      הנתונים המוצגים עשויים שלא לשקף את מצב המערכת הנוכחי. ניתן להמשיך לשיבוץ,
+      בהתאם לתוצאות בדיקות ההתאמה שיתבצעו בעת השיבוץ. לא ניתן לשלוח הצעות
+      להורים.
+    </p>
+  </div>
+
+  <app-loading-panel
+    *ngIf="showLoadingPanel()"
+    [message]="
+      searching() ? 'המערכת מחפשת התאמות…' : 'טוענים את תוצאות ההרצה האחרונה…'
+    "
+    [description]="
+      searching()
+        ? 'בודקים זמינות ילדים, מדריכים, סוגי רכיבה וסדרות שבועיות.'
+        : ''
+    "
+  >
+  </app-loading-panel>
+
+  <div
+    *ngIf="!loading() && error()"
+    class="matching-state matching-error"
+    role="alert"
+  >
+    <strong>החיפוש לא הושלם</strong>
+    <p>{{ error() }}</p>
+  </div>
+
+  <div *ngIf="!loading() && !error() && !searched()" class="matching-empty">
+    עדיין אין תוצאות שמורות. לחצי על חיפוש התאמות כדי להתחיל.
+  </div>
+
+  <ng-container *ngIf="!loading() && searched()">
+    <div *ngIf="slots().length === 0" class="matching-state">
+      לא נמצאו משבצות מתאימות בחיפוש האחרון.
+    </div>
+
+    <ng-container *ngIf="!selectedSlot(); else slotDetails">
+      <div class="matching-grid" *ngIf="filteredSlots().length > 0">
+        <button
+          *ngFor="let slot of filteredSlots(); trackBy: trackSlot"
+          type="button"
+          class="matching-slot-card"
+          [attr.aria-label]="
+            'הצגת ' +
+            slot.candidates.length +
+            ' ילדים מתאימים ביום ' +
+            dayName(slot.dayOfWeek)
+          "
+          (click)="toggleSlot(slot.key)"
+        >
+          <div class="slot-card-top">
+            <span class="matching-slot-tags">
+              <span
+                class="slot-kind"
+                [class.is-existing]="slot.slotKind === 'existing_group'"
+              >
+                {{
+                  slot.slotKind === "existing_group"
+                    ? "קבוצה קיימת"
+                    : "סדרה חדשה"
+                }}
+              </span>
+            </span>
+            <span class="slot-card-date">
+              החל מ־{{ dateLabel(slot.firstDate) }}
+            </span>
+          </div>
+          <strong class="slot-card-time">
+            יום {{ dayName(slot.dayOfWeek) }} ·
+            <bdi dir="ltr"
+              >{{ shortTime(slot.startTime) }}–{{
+                shortTime(slot.endTime)
+              }}</bdi
+            >
+          </strong>
+          <div class="slot-card-meta">
+            <span>
+              {{ instructorName(slot.instructorId) }}
+              <span aria-hidden="true"> · </span>
+              {{ slot.ridingType }}
+            </span>
+
+            <span
+              *ngIf="isExpired(slot.firstDate, slot.startTime)"
+              class="matching-expired"
+            >
+              פג תוקף
+            </span>
+          </div>
+          <div class="slot-card-bottom">
+            <span class="slot-child-count"
+              >{{ slot.candidates.length }} ילדים מתאימים</span
+            >
+<app-matching-skips
+  [candidates]="slot.candidates"
+  scope="slot"
+  [compact]="true"
+></app-matching-skips>
+            <span class="slot-card-arrow" aria-hidden="true">‹</span>
+          </div>
+        </button>
+      </div>
+    </ng-container>
+
+    <ng-template #slotDetails>
+      <section class="matching-detail" *ngIf="selectedSlot() as slot">
+        <button type="button" class="matching-back" (click)="closeSlot()">
+          <span class="ui-icon" aria-hidden="true">arrow_forward</span> חזרה לכל המשבצות
+        </button>
+
+        <div class="matching-detail-heading">
+          <div>
+            <span class="matching-slot-tags">
+              <span
+                class="slot-kind"
+                [class.is-existing]="slot.slotKind === 'existing_group'"
+              >
+                {{
+                  slot.slotKind === "existing_group"
+                    ? "קבוצה קיימת"
+                    : "סדרה חדשה"
+                }}
+              </span>
+            </span>
+            <h3>
+              יום {{ dayName(slot.dayOfWeek) }} ·
+              <bdi dir="ltr"
+                >{{ shortTime(slot.startTime) }}–{{
+                  shortTime(slot.endTime)
+                }}</bdi
+              >
+            </h3>
+            <p>
+              {{ instructorName(slot.instructorId) }} · {{ slot.ridingType }} ·
+              תאריך התחלה {{ dateLabel(slot.firstDate) }}
+            </p>
+          </div>
+          <div class="matching-detail-status">
+            <span
+              *ngIf="isExpired(slot.firstDate, slot.startTime)"
+              class="matching-expired"
+            >
+              פג תוקף
+            </span>
+
+            <strong class="matching-detail-total">
+              {{ slot.candidates.length }} ילדים מתאימים
+            </strong>
+          </div>
+        </div>
+
+        <div
+          class="matching-existing"
+          *ngIf="slot.slotKind === 'existing_group'"
+        >
+          <strong>משתתפים קיימים בקבוצה</strong>
+
+          <p *ngIf="slot.participants.length === 0">
+            לא נמצאו פרטי משתתפים להצגה.
+          </p>
+
+          <div
+            *ngIf="slot.participants.length > 0"
+            class="matching-participant-list"
+          >
+            <span *ngFor="let child of slot.participants">
+              {{ child.first_name }} {{ child.last_name }}
+
+              <small *ngIf="child.age !== null"> · גיל {{ child.age }} </small>
+
+              <small *ngIf="child.gender"> · {{ child.gender }} </small>
+            </span>
+          </div>
+        </div>
+
+        <app-matching-skips
+  [candidates]="slot.candidates"
+  scope="slot"
+></app-matching-skips>
+
+<div class="matching-children-title">
+  ילדים שניתן לשייך למשבצת
+</div>
+        <div class="matching-child-list">
+          <article
+            class="matching-child"
+            *ngFor="let candidate of slot.candidates; trackBy: trackCandidate"
+            [class.is-child-search-match]="matchesChildSearch(candidate)"
+          >
+            <div class="matching-child-head">
+              <div class="matching-child-name">
+                <strong>{{ childName(candidate) }}</strong>
+                <span>
+                  {{
+                    candidate.request_source === "external"
+                      ? "בקשה חיצונית"
+                      : "בקשה פנימית"
+                  }}
+                  · עדיפות {{ priorityName(candidate.priority) }} · מקום
+                  {{ queuePosition(candidate) ?? "—" }}
+                </span>
+
+                <span
+                  *ngIf="
+                    wasDeclined(candidate) &&
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    )
+                  "
+                  class="matching-declined-notice"
+                >
+                  נדחה בעבר – ניתן לשלוח שוב
+                </span>
+              </div>
+            </div>
+
+            <div class="matching-child-footer">
+              <div class="matching-child-actions">
+                <button
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    !parentOfferStatuses()[candidate.request_id] &&
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    ) &&
+                    !isRunStale()
+                  "
+                  type="button"
+                  class="matching-booking-btn"
+                  [disabled]="
+                    creatingOfferCandidateId() !== null ||
+                    bookingCandidateId() !== null ||
+                    checkingFreshness() ||
+                    loadingParentOffers() ||
+                    parentOffersLoadFailed() ||
+                    runId() === null ||
+                    loading() ||
+                    searching()
+                  "
+                  [attr.aria-label]="
+                    creatingOfferCandidateId() === candidate.request_id
+                      ? 'שולחים הצעה'
+                      : 'שליחת הצעה'
+                  "
+                  [attr.aria-busy]="
+                    creatingOfferCandidateId() === candidate.request_id
+                  "
+                  (click)="createParentOffer(candidate)"
+                >
+                  <app-button-loading-content
+                    label="שליחת הצעה"
+                    [busy]="creatingOfferCandidateId() === candidate.request_id"
+                  >
+                  </app-button-loading-content>
+                </button>
+
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOfferStatuses()[candidate.request_id] === 'pending'
+                  "
+                  class="slot-kind is-existing"
+                >
+                  ממתין לתשובת ההורה
+                </span>
+
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOfferStatuses()[candidate.request_id] === 'accepted'
+                  "
+                  class="slot-kind"
+                >
+                  ההורה אישר – ממתין לטיפול
+                </span>
+
+                <span
+                  *ngIf="
+                    candidate.request_source === 'internal' &&
+                    parentOffersLoadFailed()
+                  "
+                  class="matching-expired"
+                >
+                  לא ניתן לטעון סטטוס הצעה
+                </span>
+
+                <button
+                  *ngIf="
+                    !isExpired(
+                      candidate.series_start_date,
+                      candidate.start_time
+                    )
+                  "
+                  type="button"
+                  class="matching-booking-btn"
+                  [disabled]="
+                    bookingCandidateId() !== null ||
+                    runId() === null ||
+                    loading() ||
+                    searching()
+                  "
+                  [attr.aria-label]="
+                    bookingCheckingCandidateId() === candidate.request_id
+                      ? 'בודקים התאמה'
+                      : 'שיבוץ'
+                  "
+                  [attr.aria-busy]="
+                    bookingCheckingCandidateId() === candidate.request_id
+                  "
+                  (click)="openMatchingBooking(candidate)"
+                >
+                  <app-button-loading-content
+                    label="שיבוץ"
+                    [busy]="
+                      bookingCheckingCandidateId() === candidate.request_id
+                    "
+                  >
+                  </app-button-loading-content>
+                </button>
+              </div>
+            </div>
+
+            <app-matching-skips
+  [candidates]="slot.candidates"
+  [candidate]="candidate"
+  scope="child"
+></app-matching-skips>
+          </article>
+        </div>
+      </section>
+    </ng-template>
+  </ng-container>
+</section>

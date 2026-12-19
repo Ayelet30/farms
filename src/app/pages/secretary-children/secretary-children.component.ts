@@ -8,9 +8,9 @@ import {
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
-import { RequestMatchingDialogHostComponent } from '../../shared/components/request-matching-dialog/request-matching-dialog-host.component';
-import type { RequestMatchingDialogData } from '../../shared/components/request-matching-dialog/request-matching-dialog.component';
-import { WaitingListDialog } from '../../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { RequestMatchingDialogHostComponent } from '../../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
+import type { RequestMatchingDialogData } from '../../waitlist/components/request-matching-dialog/request-matching-dialog.component';
+import { WaitingListDialog } from '../../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 import {
   onTenantChange,
   ensureTenantContextReady,

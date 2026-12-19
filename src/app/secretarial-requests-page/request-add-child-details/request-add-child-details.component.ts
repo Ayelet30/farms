@@ -12,7 +12,7 @@ import { getAuth } from 'firebase/auth';
 import { requireTenant } from '../../services/supabaseClient.service';
 import { Output, EventEmitter } from '@angular/core';
 import { MatIcon } from "@angular/material/icon";
-import { WaitingListDialog, NewWaitlistMatchingData } from '../../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { WaitingListDialog, NewWaitlistMatchingData } from '../../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 
 import { CurrentUserService } from '../../core/auth/current-user.service';
 

@@ -16,12 +16,9 @@
 
     <!-- side-menu.html -->
     <ul>
-      <li *ngFor="let item of menuItems"
-        [class.menu-section]="item.section"
-        [class.active]="!item.section && item.path && isActive(item.path)"
-        [class.disabled]="item.disabled"
-        [attr.title]="collapsed && !item.section ? item.label : null"
-        (click)="!item.section && navigateToItem(item)">
+      <li *ngFor="let item of menuItems" [class.menu-section]="item.section"
+        [class.active]="!item.section && item.path && isActive(item.path)" [class.disabled]="item.disabled"
+        [attr.title]="collapsed && !item.section ? item.label : null" (click)="!item.section && navigateToItem(item)">
 
         <ng-container *ngIf="item.section; else menuLink">
           <span class="section-title">{{ item.label }}</span>
@@ -38,6 +35,13 @@
 
             <div class="menu-badge" *ngIf="item.path?.includes('/requests') && badgeService.pendingCount() > 0">
               {{ badgeService.pendingCount() }}
+            </div>
+
+            <div class="menu-badge" *ngIf="
+    item.path === 'secretary/parent-offers' &&
+    offersBadgeService.pendingTreatmentCount() > 0
+  ">
+              {{ offersBadgeService.pendingTreatmentCount() }}
             </div>
           </div>
         </ng-template>

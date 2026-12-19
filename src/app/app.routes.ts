@@ -250,6 +250,12 @@ export const routes: Routes = [
             .then(m => m.WaitlistBoardPage)
       },
       {
+        path: 'parent-offers',
+        loadComponent: () =>
+          import('./pages/secretary-offers-management/secretary-offers-management')
+            .then(m => m.SecretaryOffersManagement)
+      },
+      {
         path: 'monthly-summary',
         loadComponent: () =>
           import('./pages/monthly-summary/monthly-summary')

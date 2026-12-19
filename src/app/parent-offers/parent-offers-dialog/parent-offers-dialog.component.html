@@ -1,0 +1,121 @@
+<section class="parent-offers-dialog" dir="rtl">
+  <!-- כותרת קבועה -->
+  <header class="offers-header">
+    <h2>הצעות שיעורים לילדיך</h2>
+
+    <p>
+      יש לך {{ offers().length }}
+      {{ offers().length === 1 ? "הצעה שממתינה" : "הצעות שממתינות" }}
+      לתשובה
+    </p>
+  </header>
+
+  <!-- תוכן נגלל -->
+  <div class="offers-content">
+    <p *ngIf="errorMessage()" class="offers-error" role="alert">
+      {{ errorMessage() }}
+    </p>
+
+    <div class="offers-list">
+      <article
+        class="offer-card"
+        *ngFor="let offer of offers(); trackBy: trackOffer"
+        [attr.aria-busy]="respondingOfferId() === offer.id"
+      >
+        <!-- כותרת ההצעה -->
+        <div class="offer-card-heading">
+          <strong>{{ childName(offer) }}</strong>
+
+          <span class="offer-status"> ממתינה לתשובה </span>
+        </div>
+
+        <!-- פרטי ההצעה -->
+        <div class="offer-details">
+          <!-- תאריך -->
+          <div class="offer-detail">
+            <span class="ui-icon offer-detail-icon" aria-hidden="true">calendar_month</span>
+
+            <span>
+              {{ lessonDateLabel(offer.series_start_date) }}
+            </span>
+          </div>
+
+          <!-- שעות -->
+          <div class="offer-detail">
+            <span class="ui-icon offer-detail-icon" aria-hidden="true">schedule</span>
+
+            <bdi dir="ltr">
+              {{ shortTime(offer.start_time) }}–{{ shortTime(offer.end_time) }}
+            </bdi>
+          </div>
+
+          <!-- מדריך -->
+          <div class="offer-detail">
+            <span class="ui-icon offer-detail-icon" aria-hidden="true">person</span>
+
+            <span> מדריך/ה: {{ instructorName(offer) }} </span>
+          </div>
+        </div>
+
+        <div
+          class="offer-schedule-warnings"
+          *ngIf="offer.parent_warnings?.length"
+        >
+          <strong class="offer-warning-title">
+            <span class="ui-icon offer-warning-icon" aria-hidden="true">warning</span>
+
+            מידע חשוב בנוגע למועדי השיעורים
+          </strong>
+
+          <p *ngFor="let warning of offer.parent_warnings">
+            ייתכן שלא יתקיים שיעור בתאריך
+            {{ dateLabel(warning.date) }}
+            עקב {{ warning.reason }}.
+          </p>
+
+          <p>
+            ניתן לברר את הפרטים מול מזכירות החווה. מועדי השיעורים הסופיים ייקבעו
+            בעת השיבוץ.
+          </p>
+        </div>
+
+        <!-- פעולות -->
+        <div class="offer-actions">
+          <button
+            type="button"
+            class="offer-decline"
+            [disabled]="respondingOfferId() !== null"
+            (click)="respond(offer, 'declined')"
+          >
+            {{
+              respondingOfferId() === offer.id &&
+              respondingAction() === "declined"
+                ? "שומרים..."
+                : "דחייה"
+            }}
+          </button>
+
+          <button
+            type="button"
+            class="offer-accept"
+            [disabled]="respondingOfferId() !== null"
+            (click)="respond(offer, 'accepted')"
+          >
+            {{
+              respondingOfferId() === offer.id &&
+              respondingAction() === "accepted"
+                ? "שומרים..."
+                : "אישור"
+            }}
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- הבהרה קבועה בתחתית -->
+  <footer class="offers-footer">
+    אישור הצעה אינו מהווה שיבוץ סופי או שמירת מקום. השיבוץ כפוף לאישור המזכירות
+    ולבדיקת זמינות נוספת.
+  </footer>
+</section>

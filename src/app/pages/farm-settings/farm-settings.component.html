@@ -306,6 +306,191 @@
         </div>
       </section>
 
+      <!-- התאמות והצעות אוטומטיות -->
+      <section class="settings-card" [hidden]="activeTopic().id !== 'matching'">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <h2>התאמות והצעות אוטומטיות</h2>
+            <span class="section-subtitle">
+              הגדרת מועדי חיפוש התאמות ושליחת הצעות להורים
+            </span>
+          </div>
+        </div>
+
+        <div
+          class="form-grid"
+          [class.cols-3]="s.auto_matching_frequency === 'daily'"
+          [class.cols-4]="s.auto_matching_frequency !== 'daily'"
+        >
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> הפעלת חיפוש התאמות אוטומטי </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_matching_enabled"
+                  name="auto_matching_enabled"
+                  (ngModelChange)="onAutoMatchingToggle(s)"
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint">
+              הרצת חיפוש התאמות גם כאשר אין משתמש מחובר
+            </small>
+          </label>
+
+          <label class="field-card">
+            <span class="field-label">תדירות ההרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_frequency"
+              name="auto_matching_frequency"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option value="daily">פעם ביום</option>
+              <option value="twice_daily">פעמיים ביום</option>
+              <option value="weekly">פעם בשבוע</option>
+            </select>
+          </label>
+
+          <label class="field-card">
+            <span class="field-label">שעת הרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_time"
+              name="auto_matching_time"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option
+                *ngFor="let hour of autoMatchingHourOptions"
+                [value]="hour"
+              >
+                {{ hour }}
+              </option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_time"
+            >
+              {{ settingsErrors().auto_matching_time }}
+            </small>
+
+            <small class="field-hint"> לפי אזור הזמן של החווה </small>
+          </label>
+
+          <label
+            class="field-card"
+            *ngIf="s.auto_matching_frequency === 'twice_daily'"
+          >
+            <span class="field-label">שעת הרצה נוספת</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_second_time"
+              name="auto_matching_second_time"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option
+                *ngFor="let hour of autoMatchingHourOptions"
+                [value]="hour"
+              >
+                {{ hour }}
+              </option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_second_time"
+            >
+              {{ settingsErrors().auto_matching_second_time }}
+            </small>
+            <small class="field-hint"> לפי אזור הזמן של החווה </small>
+          </label>
+
+          <label
+            class="field-card"
+            *ngIf="s.auto_matching_frequency === 'weekly'"
+          >
+            <span class="field-label">יום ההרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_weekday"
+              name="auto_matching_weekday"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option [ngValue]="1">יום ראשון</option>
+              <option [ngValue]="2">יום שני</option>
+              <option [ngValue]="3">יום שלישי</option>
+              <option [ngValue]="4">יום רביעי</option>
+              <option [ngValue]="5">יום חמישי</option>
+              <option [ngValue]="6">יום שישי</option>
+              <option [ngValue]="7">שבת</option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_weekday"
+            >
+              {{ settingsErrors().auto_matching_weekday }}
+            </small>
+          </label>
+        </div>
+
+        <div class="form-grid cols-2">
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> שליחת הצעות אוטומטיות להורים </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_offers_enabled"
+                  name="auto_offers_enabled"
+                  [disabled]="!s.auto_matching_enabled"
+                  (ngModelChange)="onAutoOffersToggle(s)"
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint">
+              יצירת הצעה עבור ההתאמה הראשונה הפנויה לכל ילד
+            </small>
+          </label>
+
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> שליחת מייל אוטומטי להורים </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_offer_email_enabled"
+                  name="auto_offer_email_enabled"
+                  [disabled]="
+                    !s.auto_matching_enabled || !s.auto_offers_enabled
+                  "
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint"> בהתאם להעדפות ההתראות של ההורה </small>
+          </label>
+        </div>
+      </section>
+
       <!-- ביטולים / השלמות / נוכחות -->
       <section class="settings-card" [hidden]="activeTopic().id !== 'cancellations'">
         <div class="section-head">

@@ -300,6 +300,10 @@ button:focus-visible, input:focus-visible + .switch-ui {
   &.cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  &.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* field cards */
@@ -383,7 +387,10 @@ button:focus-visible, input:focus-visible + .switch-ui {
   font: inherit;
   font-size: 15px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
 
   &::placeholder {
     color: var(--color-primary-400);
@@ -476,6 +483,10 @@ input[type="time"],
     box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary-900) 14%, transparent);
     transition: 0.18s ease;
   }
+}
+.switch input:disabled + .switch-ui {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .switch input:checked + .switch-ui {
@@ -1181,7 +1192,7 @@ input[type="time"],
     .row-title { font-size: 16px; }
   }
   .plan-label { display: block; color: var(--color-text-muted); font-size: 13px; }
-  .form-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid.cols-3, .form-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container panel (max-width: 790px) {
@@ -1201,7 +1212,7 @@ input[type="time"],
   .section-title-wrap h2 { font-size: 20px; }
   .section-head { margin-bottom: 14px; padding-bottom: 12px; }
   .settings-card { padding: 14px; }
-  .form-grid.cols-2, .form-grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .form-grid.cols-2, .form-grid.cols-3, .form-grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
   .field-head { flex-wrap: wrap; }
   .short-input { max-width: none; }
   .special-day-card { flex-direction: column; align-items: stretch; }

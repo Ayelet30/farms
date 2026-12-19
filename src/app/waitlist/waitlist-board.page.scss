@@ -297,6 +297,7 @@
 .wl-filter-actions {
   display: flex;
   align-items: flex-end;
+  gap: 13px;
 }
 
 .wl-clear-btn {
@@ -322,12 +323,6 @@
   background: var(--color-danger-100);
   border: 1px solid var(--color-danger-200);
   color: var(--color-danger-700);
-}
-
-.wl-loading {
-  background: var(--color-primary-50);
-  border: 1px solid var(--color-primary-300);
-  color: var(--color-primary-700);
 }
 
 /* =========================================
@@ -1163,27 +1158,33 @@
 }
 
 /* גוף החלון */
+/* עיצוב בסיס משותף לחלונות */
 .wl-picker-modal {
   display: flex;
   flex-direction: column;
 
-  width: min(620px, 100%);
-  height: min(80vh, calc(100dvh - 124px));
-  max-height: calc(100dvh - 124px);
   min-height: 0;
 
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 
-  background: var(--color-white);
-  border: 1px solid var(--color-white);
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-border);
   border-radius: 18px;
 
   box-shadow: 0 20px 60px color-mix(in srgb, var(--color-shadow) 20%, transparent);
 
   direction: rtl;
   overflow: hidden;
+  align-self: center;
+}
+
+/* מידות חלון בחירת ילד מילדי החווה */
+.wl-child-picker-modal {
+  width: min(760px, 100%);
+  height: auto;
+  max-height: 100%;
 }
 
 /* כותרת קבועה */
@@ -1210,7 +1211,7 @@
   p {
     margin: 0;
     font-size: 14px;
-    color: var(--color-neutral-500);
+    color: var(--color-neutral-600);
   }
 }
 
@@ -1255,6 +1256,10 @@
 
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.wl-child-picker-content {
+  background: var(--color-white);
 }
 
 /* חיפוש שנשאר קבוע למעלה */
@@ -1427,10 +1432,15 @@
   }
 
   .wl-picker-modal {
-    width: 100%;
-    height: calc(100dvh - 116px);
-    max-height: calc(100dvh - 116px);
     border-radius: 14px;
+  }
+
+  .wl-child-picker-modal {
+    width: 100%;
+  }
+
+  .wl-external-close-modal {
+    width: min(460px, 100%);
   }
 
   .wl-picker-header,
@@ -1538,15 +1548,80 @@
 
 /* התאמת חלון בחירת הילד לשימוש כטופס סגירת בקשה */
 .wl-external-close-modal {
+  width: min(460px, 100%);
+  height: auto;
+  max-height: min(90dvh, 100%);
+  background: var(--color-white);
+
+  .wl-picker-header p {
+    color: var(--color-neutral-600);
+  }
 
   .wl-picker-content {
+    flex: 0 1 auto;
     overflow-y: auto;
-    gap: 16px;
+    gap: 12px;
+    background: var(--color-white);
+    padding: 16px 20px;
+
+    >p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--color-neutral-700);
+    }
   }
 
   .wl-picker-footer {
     gap: 10px;
   }
+
+  .waiting-notes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .waiting-notes-label {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-neutral-600);
+  }
+
+  .waiting-notes-optional {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--color-neutral-600);
+  }
+
+  .waiting-notes-textarea {
+    width: 100%;
+    min-height: 90px;
+    box-sizing: border-box;
+    padding: 12px;
+
+    border: 1px solid var(--color-primary-300);
+    border-radius: 11px;
+
+    background: var(--color-white);
+    color: var(--color-primary-900);
+
+    font: inherit;
+    outline: none;
+    box-shadow: none;
+    resize: vertical;
+
+    &:focus {
+      border-color: var(--color-primary-500);
+      outline: none;
+      box-shadow: none;
+    }
+
+    &::placeholder {
+      color: var(--color-neutral-400);
+    }
+  }
+
 
   /* הודעות תקינות מתחת לשדה סיבת הסגירה */
   .wl-picker-error {
@@ -1584,7 +1659,7 @@
   inline-size: 100%;
   gap: clamp(4px, 0.65vw, 9px);
 
-  > .wl-icon-action {
+  >.wl-icon-action {
     display: grid;
     place-items: center;
     inline-size: 100%;
@@ -1606,11 +1681,12 @@
   }
 }
 
-.wl-picker-modal.wl-request-matching-modal {
-  width: min(760px, 100%);
-  height: auto;
-  max-height: 100%;
-  background: var(--color-neutral-50);
-  border-color: var(--color-border);
-  align-self: center;
+
+.wl-main-btn.wl-sync-btn {
+  width: 45px;
+  min-width: 45px;
+  min-height: 45px;
+  height: 45px;
+  padding: 0;
+  justify-content: center;
 }

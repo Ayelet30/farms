@@ -1,0 +1,177 @@
+:host {
+    display: block;
+}
+
+.offer-date-dialog {
+    padding: 24px;
+    background: var(--color-secondary-50);
+    color: var(--olive-800, var(--color-neutral-700));
+}
+
+h2 {
+    margin: 0 0 16px;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+/* אזהרה על סדרה קיימת */
+
+.warning {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--color-secondary-400);
+    border-radius: 10px;
+    background: var(--color-warning-50);
+    color: var(--color-secondary-700);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.warning-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+
+    .ui-icon {
+        flex-shrink: 0;
+        font-size: 18px;
+    }
+
+    strong {
+        font-weight: 700;
+    }
+}
+
+.warning p {
+    margin: 4px 0;
+}
+
+/* בחירת תאריך */
+
+.date-field {
+    margin-block: 16px;
+}
+
+.date-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.date-field input {
+    width: 200px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid var(--color-primary-300);
+    border-radius: 8px;
+    background: var(--color-white);
+    color: inherit;
+    font: inherit;
+
+    &:focus {
+        outline: none;
+        border-color: var(--color-primary-500);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-500) 12%, transparent);
+    }
+}
+
+/* הודעת שגיאה */
+.waiting-validation-error {
+  color: var(--color-danger-600);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  margin: 10px 0 0;
+  text-align: right;
+}
+
+/* כפתורי פעולות */
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.main-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.actions button {
+    min-height: 40px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.main-actions button {
+    flex: 1 1 145px;
+    padding-inline: 10px;
+}
+
+/* כפתור ראשי */
+
+.primary {
+    background-color: var(--color-primary-600);
+    border: 1px solid var(--color-primary-600);
+    color: var(--color-white);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-primary-700);
+        border-color: var(--color-primary-700);
+    }
+
+    &:active:not(:disabled) {
+        background-color: var(--color-primary-700);
+        border-color: var(--color-primary-700);
+    }
+
+    &:disabled {
+        background-color: var(--color-primary-300);
+        border-color: var(--color-primary-300);
+        color: var(--color-white);
+        cursor: not-allowed;
+    }
+}
+
+/* כפתורים משניים */
+
+.secondary,
+.cancel {
+    background-color: var(--color-primary-50);
+    border: 1px solid var(--color-primary-300);
+    color: var(--color-primary-800);
+
+    &:hover {
+        background-color: var(--color-primary-200);
+        border-color: var(--color-primary-400);
+        color: var(--color-primary-800);
+    }
+
+    &:active {
+        background-color: var(--color-primary-300);
+    }
+}
+
+/* כפתור ביטול ברוחב מלא */
+
+.actions .cancel {
+    width: 100%;
+}

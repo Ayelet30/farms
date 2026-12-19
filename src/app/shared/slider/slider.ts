@@ -13,6 +13,7 @@ import {
   getCurrentFarmMetaSync,
 } from '../../services/legacy-compat';
 import { RequestBadgeService } from '../../services/request-badge.service';
+import { ParentOffersManagementService } from '../../services/parent-offers-management.service';
 
 type FarmFeature =
   | 'therapeutic_core'
@@ -84,6 +85,7 @@ export class SliderComponent implements OnInit, OnDestroy {
   private requestsRealtimeChannel: any = null;
 
   badgeService = inject(RequestBadgeService);
+  offersBadgeService = inject(ParentOffersManagementService);
 
   async ngOnInit() {
     await this.cu.waitUntilReady();
@@ -98,6 +100,10 @@ export class SliderComponent implements OnInit, OnDestroy {
         this.role = roleKey;
         await this.loadEnabledFeatures();
         this.setMenuItemsByRole();
+
+        if (roleKey === 'secretary') {
+          await this.offersBadgeService.refreshTenant();
+        }
       }
     });
 
@@ -108,6 +114,10 @@ export class SliderComponent implements OnInit, OnDestroy {
     this.syncBreakpoint();
 
     await this.badgeService.refreshTenant();
+
+    if (this.role === 'secretary') {
+      await this.offersBadgeService.refreshTenant();
+    }
 
     this.setMenuItemsByRole();
   }
@@ -127,15 +137,15 @@ export class SliderComponent implements OnInit, OnDestroy {
   }
 
   @HostListener('window:schedule-fullscreen-change', ['$event'])
-onScheduleFullscreenChange(event: Event): void {
-  const customEvent = event as CustomEvent<{
-    fullscreen: boolean;
-  }>;
+  onScheduleFullscreenChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      fullscreen: boolean;
+    }>;
 
-  if (customEvent.detail?.fullscreen) {
-    this.toggleMenu(true);
+    if (customEvent.detail?.fullscreen) {
+      this.toggleMenu(true);
+    }
   }
-}
 
   /** בונה את התפריט לפי תפקיד המשתמש */
   // slider.ts
@@ -187,6 +197,7 @@ onScheduleFullscreenChange(event: Event): void {
 
           { path: 'secretary/intakes', label: 'אינטקים', icon: 'intake', featureKey: 'therapeutic_core' },
           { path: 'secretary/waitlist', label: 'רשימת המתנה', icon: 'waitlist', featureKey: 'therapeutic_core' },
+          { path: 'secretary/parent-offers', label: 'ניהול הצעות', icon: 'checklist', featureKey: 'therapeutic_core' },
           { path: 'secretary/messages', label: 'יצירת קשר', icon: 'messages', featureKey: 'communications' },
           { path: 'secretary/monthly-summary', label: 'סיכום וגרפים', icon: 'bar_chart', featureKey: 'farm_operations_advanced' },
 

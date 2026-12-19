@@ -1,0 +1,342 @@
+<div class="request-matching-dialog" dir="rtl">
+  <header class="matching-header">
+    <div>
+      <h2 id="request-matching-title" class="matching-title">
+        התאמות עבור {{ data.childName }}
+      </h2>
+
+      <p class="matching-last-run" *ngIf="run() as currentRun">
+        עודכן לאחרונה
+        <bdi>{{ currentRun.completed_at | date: "dd/MM/yyyy HH:mm" }}</bdi>
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="matching-close"
+      cdkFocusInitial
+      (click)="closed.emit()"
+      aria-label="סגירה"
+      title="סגירה"
+    >
+      ×
+    </button>
+  </header>
+
+  <div class="matching-content">
+    <app-loading-panel
+      *ngIf="loading(); else results"
+      [message]="
+        checkingSavedRun()
+          ? 'טוענים את ההתאמות השמורות…'
+          : 'המערכת מחפשת התאמות…'
+      "
+      [description]="
+        searching() && !checkingSavedRun()
+          ? 'בודקים זמינות, מדריכים, סוגי רכיבה וסדרות שבועיות.'
+          : ''
+      "
+    >
+    </app-loading-panel>
+
+    <ng-template #results>
+      <p *ngIf="error() as message" class="matching-error" role="alert">
+        {{ message }}
+      </p>
+
+      <p *ngIf="parentOffersError()" class="matching-error" role="alert">
+        לא ניתן לטעון את סטטוס ההצעות. יצירת הצעה מושבתת עד לרענון.
+      </p>
+
+      <p
+        *ngIf="activeOffer() as offer"
+        class="matching-offer-notice"
+        role="status"
+      >
+        {{
+          offer.status === "accepted"
+            ? "קיימת הצעה מאושרת שממתינה לטיפול. ניתן לחפש ולשבץ, אך לא להחליף את ההצעה."
+            : "קיימת הצעה שממתינה לתשובת ההורה. יצירת הצעה חדשה תחליף את ההצעה הקודמת."
+        }}
+      </p>
+
+      <ng-container *ngIf="run() as currentRun">
+        <section
+          *ngIf="selectedCandidate() as selected; else candidateList"
+          class="matching-detail"
+        >
+          <button
+            type="button"
+            class="matching-back"
+            (click)="selectedCandidate.set(null)"
+          >
+            <span class="ui-icon" aria-hidden="true">arrow_forward</span> חזרה לכל ההתאמות
+          </button>
+
+          <div class="matching-detail-heading">
+            <div>
+              <span class="matching-slot-tags">
+                <span
+                  class="matching-slot-kind"
+                  [class.existing-group]="
+                    selected.initial_slot_kind === 'existing_group'
+                  "
+                >
+                  {{
+                    selected.initial_slot_kind === "existing_group"
+                      ? "קבוצה קיימת"
+                      : "סדרה חדשה"
+                  }}
+                </span>
+              </span>
+
+              <h3>
+                יום {{ dayName(selected.day_of_week) }} ·
+                <bdi dir="ltr"
+                  >{{ selected.start_time.slice(0, 5) }}–{{
+                    selected.end_time.slice(0, 5)
+                  }}</bdi
+                >
+              </h3>
+
+              <p>
+                {{ instructorName(selected.instructor_id) }} ·
+                {{ selected.riding_type }} · תאריך התחלה
+                <bdi>{{ selected.series_start_date | date: "dd/MM/yyyy" }}</bdi>
+              </p>
+
+              <p
+                *ngIf="
+                  wasDeclined(selected) &&
+                  !isExpired(selected.series_start_date, selected.start_time)
+                "
+                class="matching-declined-notice"
+              >
+                נדחה בעבר – ניתן לשלוח שוב
+              </p>
+            </div>
+          </div>
+
+          <div
+            *ngIf="selected.initial_slot_kind === 'existing_group'"
+            class="matching-existing"
+          >
+            <strong>משתתפים קיימים בקבוצה</strong>
+
+            <p *ngIf="selected.group_participants.length === 0">
+              לא נמצאו פרטי משתתפים להצגה.
+            </p>
+
+            <div
+              *ngIf="selected.group_participants.length > 0"
+              class="matching-participant-list"
+            >
+              <span *ngFor="let child of selected.group_participants">
+                {{ child.first_name }} {{ child.last_name }}
+
+                <small *ngIf="child.age !== null">
+                  · גיל {{ child.age }}
+                </small>
+
+                <small *ngIf="child.gender"> · {{ child.gender }} </small>
+              </span>
+            </div>
+          </div>
+
+          <div class="matching-booking-row">
+            <div class="matching-booking-actions">
+              <button
+                *ngIf="
+                  !isExpired(selected.series_start_date, selected.start_time) &&
+                  activeOffer()?.status !== 'accepted'
+                "
+                type="button"
+                class="matching-booking-btn"
+                [disabled]="
+                  creatingOffer() ||
+                  loadingParentOffers() ||
+                  parentOffersError() ||
+                  bookingInProgress
+                "
+                [attr.aria-label]="
+                  creatingOffer()
+                    ? 'שולחים הצעה'
+                    : activeOffer()?.status === 'pending'
+                      ? 'החלפת הצעה'
+                      : 'שליחת הצעה'
+                "
+                [attr.aria-busy]="creatingOffer()"
+                (click)="createOffer(selected)"
+              >
+                <app-button-loading-content
+                  [label]="
+                    activeOffer()?.status === 'pending'
+                      ? 'החלפת הצעה'
+                      : 'שליחת הצעה'
+                  "
+                  [busy]="creatingOffer()"
+                >
+                </app-button-loading-content>
+              </button>
+
+              <button
+                #bookingButton
+                *ngIf="
+                  !isExpired(selected.series_start_date, selected.start_time)
+                "
+                type="button"
+                class="matching-booking-btn"
+                [disabled]="bookingInProgress"
+                [attr.aria-label]="bookingChecking ? 'בודקים התאמה' : 'שיבוץ'"
+                [attr.aria-busy]="bookingChecking"
+                (click)="
+                  bookingRequested.emit({
+                    candidate: selected,
+                    button: bookingButton,
+                  })
+                "
+              >
+                <app-button-loading-content
+                  label="שיבוץ"
+                  [busy]="bookingChecking"
+                >
+                </app-button-loading-content>
+              </button>
+            </div>
+
+            <span
+              *ngIf="isExpired(selected.series_start_date, selected.start_time)"
+              class="matching-expired"
+            >
+              פג תוקף
+            </span>
+          </div>
+
+          <app-matching-skips [candidate]="selected"></app-matching-skips>
+        </section>
+
+        <ng-template #candidateList>
+          <p *ngIf="currentRun.candidates.length === 0" class="matching-empty">
+            לא נמצאו התאמות לבקשה.
+          </p>
+
+          <p *ngIf="currentRun.candidates.length === 1" class="matching-count">
+            נמצאה התאמה אחת
+          </p>
+
+          <p *ngIf="currentRun.candidates.length > 1" class="matching-count">
+            נמצאו {{ currentRun.candidates.length }} התאמות
+          </p>
+
+          <ul *ngIf="currentRun.candidates.length > 0" class="matching-grid">
+            <li *ngFor="let candidate of currentRun.candidates">
+              <button
+                type="button"
+                class="matching-card matching-card-button"
+                (click)="selectedCandidate.set(candidate)"
+              >
+                <ng-container
+                  *ngTemplateOutlet="
+                    candidateSummary;
+                    context: { $implicit: candidate }
+                  "
+                >
+                </ng-container>
+              </button>
+            </li>
+          </ul>
+        </ng-template>
+
+        <ng-template #candidateSummary let-candidate>
+          <span class="matching-card-meta">
+            <span class="matching-slot-tags">
+              <span
+                class="matching-slot-kind"
+                [class.existing-group]="
+                  candidate.initial_slot_kind === 'existing_group'
+                "
+              >
+                {{
+                  candidate.initial_slot_kind === "existing_group"
+                    ? "קבוצה קיימת"
+                    : "סדרה חדשה"
+                }}
+              </span>
+            </span>
+
+            <span class="matching-card-date">
+              החל מ־<bdi>{{
+                candidate.series_start_date | date: "dd/MM/yyyy"
+              }}</bdi>
+            </span>
+          </span>
+
+          <strong class="matching-card-title">
+            יום {{ dayName(candidate.day_of_week) }} ·
+            <bdi dir="ltr"
+              >{{ candidate.start_time.slice(0, 5) }}–{{
+                candidate.end_time.slice(0, 5)
+              }}</bdi
+            >
+          </strong>
+
+          <span class="matching-card-details-row">
+            <span class="matching-card-instructor">
+              {{ instructorName(candidate.instructor_id) }} ·
+              {{ candidate.riding_type }}
+            </span>
+
+            <span class="matching-card-badges">
+              <app-matching-skips
+                [candidate]="candidate"
+                [compact]="true"
+              ></app-matching-skips>
+
+              <span
+                *ngIf="
+                  isExpired(candidate.series_start_date, candidate.start_time)
+                "
+                class="matching-expired"
+              >
+                פג תוקף
+              </span>
+
+              <span
+                *ngIf="
+                  wasDeclined(candidate) &&
+                  !isExpired(candidate.series_start_date, candidate.start_time)
+                "
+                class="matching-expired"
+              >
+                נדחה בעבר
+              </span>
+            </span>
+          </span>
+        </ng-template>
+      </ng-container>
+    </ng-template>
+  </div>
+
+  <footer class="matching-footer">
+    <button
+      *ngIf="run() || error()"
+      type="button"
+      class="matching-search"
+      [disabled]="loading()"
+      [attr.aria-label]="loading() ? 'מחפשים התאמות' : 'חיפוש מחדש'"
+      [attr.aria-busy]="loading()"
+      (click)="loadRun(run() !== null)"
+    >
+      <app-button-loading-content
+        label="חיפוש מחדש"
+        [showRefreshIcon]="true"
+        [busy]="loading()"
+      >
+      </app-button-loading-content>
+    </button>
+
+    <button type="button" class="matching-cancel" (click)="closed.emit()">
+      ביטול
+    </button>
+  </footer>
+</div>

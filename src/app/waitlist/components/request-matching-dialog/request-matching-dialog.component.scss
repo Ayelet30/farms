@@ -87,8 +87,12 @@
 }
 
 .matching-search {
-  border-color: var(--color-primary-700);
-  background: var(--color-primary-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-color: var(--color-primary-500);
+  background: var(--color-primary-500);
   color: var(--color-white);
   font-weight: 700;
 
@@ -119,12 +123,6 @@
   p {
     margin: 0;
   }
-
-  .matching-warning {
-    margin-top: 8px;
-    color: var(--color-secondary-800);
-    font-size: 0.875rem;
-  }
 }
 
 .matching-card-meta {
@@ -135,6 +133,44 @@
   gap: 6px;
   color: var(--color-neutral-600);
   font-size: 0.8rem;
+}
+
+.matching-card-date {
+  white-space: nowrap;
+}
+
+.matching-card-details-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.matching-card-instructor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.matching-card-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+
+  app-matching-skips,
+  .matching-expired {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.matching-card-badges:not(
+  :has(.matching-expired, app-matching-skips:not(:empty))
+) {
+  display: none;
 }
 
 .matching-slot-kind {
@@ -150,39 +186,6 @@
   }
 }
 
-.matching-loading {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid var(--color-primary-300);
-  border-radius: 16px;
-  background: var(--color-primary-50);
-  text-align: center;
-
-  p {
-    margin: 0;
-    color: var(--color-neutral-600);
-  }
-}
-
-.matching-hourglass {
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border: 1px solid var(--color-primary-300);
-  border-radius: 12px;
-  background: var(--color-neutral-50);
-  font-size: 24px;
-}
-
-.matching-progress {
-  inline-size: min(240px, 100%);
-  block-size: 5px;
-  border-radius: 999px;
-  background: var(--color-primary-200);
-}
 
 .matching-count,
 .matching-empty,
@@ -235,11 +238,6 @@
   margin: 10px 0 4px;
 }
 
-.matching-card-button .matching-warning {
-  display: block;
-}
-
-
 .matching-detail {
   display: grid;
   gap: 16px;
@@ -278,7 +276,7 @@
     font-size: 20px;
   }
 
-  p {
+  p:not(.matching-declined-notice) {
     margin: 0;
     color: var(--color-neutral-600);
     font-size: 13px;
@@ -314,49 +312,87 @@
   }
 }
 
-.matching-week-summary {
-  margin: 0;
-  color: var(--color-neutral-600);
-  font-size: 12px;
-}
-
-.matching-warning-details {
-  padding-top: 10px;
-  border-top: 1px solid var(--color-secondary-200);
-  font-size: 12px;
-
-  summary {
-    width: fit-content;
-    color: var(--color-secondary-700);
-    cursor: pointer;
-    font-weight: 700;
-  }
-}
-
-.matching-warning-item {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-inline-start: 3px solid var(--color-secondary-500);
-  border-radius: 7px;
-  background: var(--color-secondary-100);
-
-  &.is-skipped {
-    border-inline-start-color: var(--color-primary-400);
-    background: var(--color-neutral-100);
-  }
-
-  p {
-    margin: 5px 0 0;
-  }
-}
 .matching-booking-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
 
+
 .matching-booking-btn {
-  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 120px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-primary-300);
+  border-radius: 10px;
+  background: var(--color-neutral-100);
+  color: var(--color-primary-800);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-100);
+  }
+}
+
+.matching-booking-btn:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+.matching-offer-notice {
+  color: var(--color-danger-600);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: right;
+  margin: 0 0 8px;
+}
+
+.matching-declined-notice {
+  margin: 4px 0 0;
+  color: var(--color-danger-600);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.matching-detail:has(.matching-declined-notice) {
+  row-gap: 4px;
+
+  .matching-back {
+    margin-bottom: 12px;
+  }
+
+  .matching-booking-row {
+    align-items: flex-start;
+  }
+
+    .matching-existing {
+    margin-top: 12px;
+  }
+}
+
+
+.matching-booking-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.matching-participant-list small {
+  white-space: nowrap;
 }

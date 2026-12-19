@@ -1,6 +1,6 @@
-<div class="qa-backdrop" (click)="dismiss()">
+<div class="qa-backdrop" (click)="!replacingOffer && dismiss()">
   <div class="qa-modal" role="dialog" aria-modal="true" aria-labelledby="quick-title" dir="rtl" (click)="$event.stopPropagation()">
-    <button type="button" class="qa-close" aria-label="סגירה" (click)="dismiss()">×</button>
+    <button type="button" class="qa-close" aria-label="סגירה" [disabled]="replacingOffer" (click)="dismiss()">×</button>
 
     <div class="qa-header">
       <h3 id="quick-title">{{ bookingMode === 'makeup' ? 'שיבוץ שיעור השלמה' : 'זימון מהיר' }}</h3>
@@ -8,10 +8,140 @@
         {{ date | date:'dd/MM/yyyy' }} · <bdi>{{ startTime | slice:0:5 }}–{{ displayEndTime | slice:0:5 }}</bdi> · {{ instructorName || instructorId }}
       </div>
 
+      <ng-container *ngIf="matchingPrefill?.requiresStartDateChange">
+        <div class="qa-warnings">
+          <div class="qa-warning-item">
+            <div class="qa-warning-icon">
+              <span class="ui-icon" aria-hidden="true">warning</span>
+            </div>
+
+            <div class="qa-warning-content">
+              <div class="qa-warning-title">קיימת סדרת שיעורים פעילה</div>
+
+              <div class="qa-warning-extra">
+                הסדרה הקיימת מסתיימת בתאריך
+                {{
+                  matchingPrefill?.existingSeriesEndDate | date: "dd.MM.yyyy"
+                }}.
+              </div>
+
+              <div class="qa-warning-extra">
+                ניתן להתחיל סדרה חדשה החל מתאריך
+                {{ earliestMatchingStartDate | date: "dd.MM.yyyy" }}, בכפוף
+                לבדיקת התאמה.
+              </div>
+              <div class="qa-warning-extra">
+                יש לבחור תאריך באותו יום בשבוע.
+              </div>
+              <div class="qa-warning-extra">
+                לשיבוץ בתאריך המקורי ({{
+                  matchingPrefill?.originalStartDate | date: "dd.MM.yyyy"
+                }}) למרות החפיפה, יש לסגור את החלון ולבחור ב״זימון מהיר״ מתוך
+                הלו״ז.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="qa-field qa-matching-date-field">
+          <label>תאריך התחלת הסדרה</label>
+
+          <div class="qa-matching-date-row">
+            <input
+              type="date"
+              [ngModel]="matchingStartDate"
+              [min]="earliestMatchingStartDate"
+              (ngModelChange)="onMatchingStartDateChange($event)"
+              [disabled]="
+                loading ||
+                loadingSlotInfo ||
+                validatingMatchingStartDate ||
+                replacingOffer ||
+                confirmingOffer ||
+                !matchingReady
+              "
+            />
+
+            <div class="qa-matching-date-status" aria-live="polite">
+              <div
+                class="qa-matching-validation"
+                *ngIf="validatingMatchingStartDate || replacingOffer"
+              >
+                <span class="qa-matching-spinner"></span>
+
+                <span>
+                  {{
+                    replacingOffer
+                      ? "בודקים התאמה ושולחים הצעה חדשה..."
+                      : "בודקים התאמה לאורך הסדרה..."
+                  }}
+                </span>
+              </div>
+
+              <small
+                class="qa-error"
+                *ngIf="matchingStartDateError && !validatingMatchingStartDate"
+              >
+                {{ matchingStartDateError }}
+              </small>
+
+              <small
+                class="qa-success"
+                *ngIf="
+                  matchingStartDateValidated && !validatingMatchingStartDate
+                "
+              >
+                <span class="ui-icon" aria-hidden="true">check</span> נמצאה התאמה בתאריך שנבחר.
+              </small>
+            </div>
+          </div>
+        </div>
+        <div class="qa-offer-date-actions" *ngIf="!matchingStartDateValidated">
+          <div class="qa-actions">
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!canChooseOfferDateAction"
+              (click)="continueOfferBooking()"
+            >
+              {{
+                validatingMatchingStartDate
+                  ? "בודקים התאמה..."
+                  : "שיבוץ בתאריך החדש"
+              }}
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              *ngIf="matchingPrefill?.offerId"
+              [disabled]="!canChooseOfferDateAction"
+              (click)="replaceOfferWithNewDate()"
+            >
+              {{ replacingOffer ? "שולחים הצעה..." : "שליחת הצעה חדשה" }}
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="
+                loading ||
+                replacingOffer ||
+                confirmingOffer ||
+                validatingMatchingStartDate
+              "
+              (click)="dismiss()"
+            >
+              ביטול
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
       <div class="qa-loading" *ngIf="loadingSlotInfo">
         בודקים את זמינות השעה…
       </div>
-      <div class="qa-blocked-state" *ngIf="isSlotUnavailable">
+      <div class="qa-blocked-state" *ngIf="isSlotUnavailable && (!matchingPrefill?.requiresStartDateChange || matchingStartDateValidated || (!matchingReady && slotInfoError))">
         <div class="qa-blocked-icon"><span class="ui-icon" aria-hidden="true">warning</span></div>
 
         <div>
@@ -22,7 +152,7 @@
         </div>
       </div>
 
-      <ng-container *ngIf="slotInfo as s">
+      <ng-container *ngIf="(!matchingPrefill?.requiresStartDateChange || matchingStartDateValidated ? slotInfo : null) as s">
         <div class="qa-info-card">
           <div class="qa-info-row">
             <div class="k">סוג שיעור מהזמינות</div>
@@ -104,6 +234,42 @@
           </div>
         </div>
 
+        <div class="qa-warnings" *ngIf="plannedSkips.length" role="status">
+          <div class="qa-warning-item">
+            <div class="qa-warning-icon">
+              <span class="ui-icon" aria-hidden="true">warning</span>
+            </div>
+
+            <div class="qa-warning-content">
+              <div class="qa-warning-title">
+                {{
+                  plannedSkips.length === 1
+                    ? "מועד שבו לא יתקיים שיעור"
+                    : "מועדים שבהם לא יתקיימו שיעורים"
+                }}
+              </div>
+
+              <div class="qa-warning-extra" *ngFor="let skip of plannedSkips">
+                <strong>
+                  {{ skip.date | date: "dd.MM.yyyy" }}
+                </strong>
+
+                — {{ skip.reason }}
+
+                <strong *ngIf="skip.date === date"> (המפגש הראשון) </strong>
+              </div>
+
+              <div class="qa-warning-extra">
+                {{
+                  plannedSkips.length === 1
+                    ? "המפגש יופיע בלו״ז כמבוטל, ללא חיוב וללא זכאות להשלמה."
+                    : "המפגשים יופיעו בלו״ז כמבוטלים, ללא חיוב וללא זכאות להשלמה."
+                }}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="qa-participants" *ngIf="s.existing_participants && s.existing_participants.length">
           <div class="qa-participants-title">ילדים שכבר משובצים בשעה זו</div>
 
@@ -136,6 +302,7 @@
             (click)="showMakeups()">השלמות פתוחות</button>
         </div>
       }
+      <ng-container *ngIf="!matchingPrefill?.requiresStartDateChange || matchingStartDateValidated">
       <fieldset class="qa-form-fieldset" [disabled]="!canEditAppointment || loading" *ngIf="bookingMode !== 'makeup'">
         <div class="qa-grid">
           <div class="qa-field qa-field-child-picker">
@@ -345,13 +512,14 @@
           </tbody>
         </table>
       </div>
+      </ng-container>
 
       <p class="qa-error" role="status" *ngIf="pendingIntake && !loading">
         השיעור כבר נוצר. אפשר לנסות שוב לשמור את סימון האינטק.
       </p>
 
-      <div class="qa-actions">
-        <button type="button" class="secondary" (click)="dismiss()" [disabled]="loading">
+      <div class="qa-actions" *ngIf="!matchingPrefill?.requiresStartDateChange || matchingStartDateValidated">
+        <button type="button" class="secondary" (click)="dismiss()" [disabled]="loading || replacingOffer">
           {{ pendingIntake || saveCompleted ? 'סגירה' : 'ביטול' }}
         </button>
 
@@ -363,3 +531,4 @@
       </div>
     </div>
   </div>
+</div>

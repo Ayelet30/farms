@@ -65,6 +65,15 @@ interface SpecialCharge {
   sort_order: number;
 }
 interface FarmSettings {
+  // Fields for automated lesson matching runs
+  auto_matching_enabled: boolean;
+  auto_matching_frequency: 'daily' | 'twice_daily' | 'weekly';
+  auto_matching_time: string;
+  auto_matching_second_time: string;
+  auto_matching_weekday: number;
+  auto_offers_enabled: boolean;
+  auto_offer_email_enabled: boolean;
+
   availability_days_ahead?: number | null;
   id?: UUID;
   leave_buffer_minutes?: number | null;
@@ -234,6 +243,9 @@ interface FarmWorkingHours {
   office_end: string | null;
 }
 type SettingsErrors = {
+  auto_matching_time?: string;
+  auto_matching_second_time?: string;
+  auto_matching_weekday?: string;
   lesson_duration_minutes?: string;
   availability_days_ahead?: string;
   default_lessons_per_series?: string;
@@ -262,6 +274,7 @@ const settingsGroups = [
       { id: 'hours', title: 'שעות פעילות', icon: 'schedule', keywords: 'ימי עבודה חווה משרד פתיחה סגירה שבת' },
       { id: 'days', title: 'ימים מיוחדים', icon: 'event', keywords: 'חגים חופשות יום חופש השבתה' },
       { id: 'lessons', title: 'הגדרות שיעורים', icon: 'school', keywords: 'מחיר שיעור סדרה משך אורך קבוצות גודל זמינות זימון הורים הזמנה קביעה' },
+      { id: 'matching', title: 'התאמות והצעות אוטומטיות', icon: 'auto_awesome', keywords: 'רשימת המתנה התאמה חיפוש הצעה הצעות הורים מייל אוטומטי תדירות הרצה' },
       { id: 'cancellations', title: 'ביטולים והשלמות', icon: 'event_busy', keywords: 'ביטול השלמה נוכחות איחור חיוב הורה מדריך' },
       { id: 'riding', title: 'סוגי רכיבה', icon: 'category', keywords: 'שיעורים משתתפים מחיר משך' },
       { id: 'services', title: 'שירותים לרוכבים עצמאיים', icon: 'pets', keywords: 'פנסיון חיסונים פרזול טיפולים' },
@@ -313,7 +326,7 @@ export class FarmSettingsComponent implements OnInit {
   });
 
   // These topics share one farm_settings record. Hours and list items save independently.
-  readonly generalTopics: TopicId[] = ['lessons', 'cancellations', 'billing', 'reminders', 'notifications'];
+  readonly generalTopics: TopicId[] = ['lessons', 'matching', 'cancellations', 'billing', 'reminders', 'notifications'];
   readonly dirtyTopics = signal(new Set<TopicId>());
   readonly changedSettings = computed(() => topics
     .filter(item => this.generalTopics.includes(item.id) && this.dirtyTopics().has(item.id))
@@ -346,12 +359,17 @@ export class FarmSettingsComponent implements OnInit {
     else if (!field) return null;
     else if (field === 'reminder_hours_before') id = 'reminders';
     else if (field === 'notify_before_farm_closure_hours') id = 'notifications';
+    else if (field.startsWith('auto_matching')) id = 'matching';
     else if (/makeup|cancel/.test(field)) id = 'cancellations';
     else id = 'lessons';
     return topics.find(topic => topic.id === id);
   });
 
   private readonly SETTINGS_SINGLETON_ID = '00000000-0000-0000-0000-000000000001';
+  readonly autoMatchingHourOptions = Array.from(
+    { length: 24 },
+    (_, hour) => `${String(hour).padStart(2, '0')}:00`
+  );
   readonly specialChargeFrequencyOptions = [
     { value: 1, label: 'פעם בשנה' },
     { value: 2, label: 'פעמיים בשנה - כל 6 חודשים' },
@@ -1526,6 +1544,27 @@ export class FarmSettingsComponent implements OnInit {
     if (data) {
       const s: FarmSettings = {
         ...data,
+        auto_matching_enabled:
+          data.auto_matching_enabled ?? false,
+
+        auto_matching_frequency:
+          data.auto_matching_frequency ?? 'daily',
+
+        auto_matching_time:
+          this.t5(data.auto_matching_time) ?? '08:00',
+
+        auto_matching_second_time:
+          this.t5(data.auto_matching_second_time) ?? '16:00',
+
+        auto_matching_weekday:
+          data.auto_matching_weekday ?? 1,
+
+        auto_offers_enabled:
+          data.auto_offers_enabled ?? false,
+
+        auto_offer_email_enabled:
+          data.auto_offer_email_enabled ?? false,
+
         availability_days_ahead: data.availability_days_ahead ?? 30,
 
         default_lessons_per_series:
@@ -1583,6 +1622,13 @@ export class FarmSettingsComponent implements OnInit {
     }
 
     this.settings.set({
+      auto_matching_enabled: false,
+      auto_matching_frequency: 'daily',
+      auto_matching_time: '08:00',
+      auto_matching_second_time: '16:00',
+      auto_matching_weekday: 1,
+      auto_offers_enabled: false,
+      auto_offer_email_enabled: false,
       operating_hours_start: '08:00',
       operating_hours_end: '20:00',
       leave_buffer_minutes: 0,
@@ -1646,8 +1692,63 @@ export class FarmSettingsComponent implements OnInit {
 
     });
   }
+  onAutoMatchingToggle(s: FarmSettings): void {
+    if (!s.auto_matching_enabled) {
+      s.auto_offers_enabled = false;
+      s.auto_offer_email_enabled = false;
+    }
+
+    this.validateSettingsFields(s);
+  }
+
+  onAutoOffersToggle(s: FarmSettings): void {
+    if (!s.auto_offers_enabled) {
+      s.auto_offer_email_enabled = false;
+    }
+  }
   validateSettingsFields(s: FarmSettings): void {
     const errors: SettingsErrors = {};
+    if (
+      !this.autoMatchingHourOptions.includes(s.auto_matching_time)
+    ) {
+      errors.auto_matching_time =
+        'יש לבחור שעת הרצה עגולה';
+    }
+
+    if (
+      !this.autoMatchingHourOptions.includes(s.auto_matching_second_time)
+    ) {
+      errors.auto_matching_second_time =
+        'יש לבחור שעת הרצה נוספת עגולה';
+    }
+    if (!s.auto_matching_time) {
+      errors.auto_matching_time =
+        'חובה לבחור שעת הרצה';
+    }
+
+    if (s.auto_matching_frequency === 'twice_daily') {
+      if (!s.auto_matching_second_time) {
+        errors.auto_matching_second_time =
+          'חובה לבחור שעת הרצה נוספת';
+      } else if (
+        s.auto_matching_second_time <= s.auto_matching_time
+      ) {
+        errors.auto_matching_second_time =
+          'שעת ההרצה השנייה חייבת להיות מאוחרת מהראשונה';
+      }
+    }
+
+    if (
+      s.auto_matching_frequency === 'weekly' &&
+      (
+        !Number.isInteger(s.auto_matching_weekday) ||
+        s.auto_matching_weekday < 1 ||
+        s.auto_matching_weekday > 7
+      )
+    ) {
+      errors.auto_matching_weekday =
+        'חובה לבחור יום להרצה';
+    }
     if (
       s.default_lesson_price != null &&
       (s.default_lesson_price < 0 || s.default_lesson_price > 1000)
@@ -1842,6 +1943,13 @@ export class FarmSettingsComponent implements OnInit {
     payload.min_time_between_cancellations = this.timeToDb(payload.min_time_between_cancellations);
     payload.quiet_hours_start = this.timeToDb(payload.quiet_hours_start);
     payload.quiet_hours_end = this.timeToDb(payload.quiet_hours_end);
+    payload.auto_matching_time =
+      this.timeToDb(payload.auto_matching_time);
+
+    payload.auto_matching_second_time =
+      this.timeToDb(
+        payload.auto_matching_second_time || '16:00'
+      );
 
     const { data, error } = await this.supabase
       .from('farm_settings')
@@ -1863,6 +1971,8 @@ export class FarmSettingsComponent implements OnInit {
 
     const s: FarmSettings = {
       ...data,
+      auto_matching_time: this.t5(data.auto_matching_time) ?? '08:00',
+      auto_matching_second_time: this.t5(data.auto_matching_second_time) ?? '16:00',
       operating_hours_start: this.t5(data.operating_hours_start),
       operating_hours_end: this.t5(data.operating_hours_end),
       office_hours_start: this.t5(data.office_hours_start),
