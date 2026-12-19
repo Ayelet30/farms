@@ -1,3 +1,4 @@
+import { getAuth } from 'firebase/auth';
 // app/secretary/billing/secretary-payments.component.ts
 import {
   Component,
@@ -278,6 +279,7 @@ private loadRequestId = 0;
           method: 'POST',
 
           headers: {
+            Authorization: 'Bearer ' + await getAuth().currentUser?.getIdToken(),
             'Content-Type': 'application/json',
           },
 
@@ -407,6 +409,7 @@ private loadRequestId = 0;
           method: 'POST',
 
           headers: {
+            Authorization: 'Bearer ' + await getAuth().currentUser?.getIdToken(),
             'Content-Type': 'application/json',
           },
 

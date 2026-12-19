@@ -1,8 +1,11 @@
+import { cancellationMessages } from './farm-cancellation-mail';
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { insertFarmCancellations, prepareFarmCancellations } from './farm-cancellation';
 
 import { SUPABASE_URL_S, SUPABASE_KEY_S } from './gmail/email-core';
 import { notifyUserInternal } from './notify-user-client';
@@ -58,25 +61,10 @@ function isInternalCall(req: any): boolean {
   return !!(secret && got && timingSafeEq(got, secret));
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
 }
-
-type OccRow = {
-  lesson_id: string;
-  occur_date: string;
-  start_time: string;
-  end_time: string;
-  child_id: string | null;
-  instructor_id: string | null;
-};
 
 export const deactivateInstructorAndCancelFutureLessons = onRequest(
   {
@@ -90,14 +78,12 @@ export const deactivateInstructorAndCancelFutureLessons = onRequest(
         return void res.status(405).json({ error: 'Method not allowed' });
       }
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const instructorIdNumber = String(body.instructorIdNumber || '').trim();
       const fromDate = String(
@@ -137,37 +123,11 @@ export const deactivateInstructorAndCancelFutureLessons = onRequest(
         fullName((inst as any).first_name, (inst as any).last_name) ?? 'המדריך/ה';
       const instructorUid = (inst as any).uid ?? null;
 
-      // 2) occurrences עתידיים
-      const { data: occs, error: occErr } = await sbTenant
-        .from('lessons_occurrences')
-        .select('lesson_id, occur_date, start_time, end_time, child_id, instructor_id')
-        .eq('instructor_id', instructorIdNumber)
-        .gte('occur_date', fromDate);
-
-      if (occErr) throw occErr;
-
-      const affected = (occs ?? []) as OccRow[];
-
-      // 3) upsert ל-exceptions
-      for (const x of affected) {
-        const { error: upErr } = await sbTenant
-          .from('lesson_occurrence_exceptions')
-          .upsert(
-            {
-              lesson_id: x.lesson_id,
-              occur_date: String(x.occur_date).slice(0, 10),
-              status: 'בוטל',
-              note:
-                decisionNote?.trim() || 'בוטל עקב הפיכת מדריך ללא פעיל',
-              canceller_role: 'secretary',
-              cancelled_at: new Date().toISOString(),
-              is_makeup_allowed: true,
-            } as any,
-            { onConflict: 'lesson_id,occur_date' }
-          );
-
-        if (upErr) throw upErr;
-      }
+      const { defaults, occurrences } = await prepareFarmCancellations(sbTenant, {
+        instructorId: instructorIdNumber, fromDate,
+      });
+      const affected = await insertFarmCancellations(sbTenant, occurrences, defaults,
+        'secretary', decisionNote?.trim() || 'בוטל עקב הפיכת מדריך ללא פעיל');
 
       // 4) להפוך מדריך ל-Inactive
       const { error: updInstErr } = await sbTenant
@@ -220,7 +180,8 @@ export const deactivateInstructorAndCancelFutureLessons = onRequest(
         }
       }
 
-      type ParentItem = {
+      const cancellationMessage = await cancellationMessages(sbTenant, affected);
+      type ParentItem = { decision: string;
         occur_date: string;
         start_time: string;
         end_time: string;
@@ -235,6 +196,7 @@ export const deactivateInstructorAndCancelFutureLessons = onRequest(
         if (!meta?.parent_uid) continue;
 
         const item: ParentItem = {
+          decision: cancellationMessage(row),
           occur_date: String(row.occur_date).slice(0, 10),
           start_time: String(row.start_time ?? '').slice(0, 5),
           end_time: String(row.end_time ?? '').slice(0, 5),
@@ -348,6 +310,7 @@ try {
                 return d !== 0 ? d : a.start_time.localeCompare(b.start_time);
               })
               .map((x) => ({
+                decision: x.decision,
                 occurDate: x.occur_date,
                 startTime: x.start_time,
                 endTime: x.end_time,

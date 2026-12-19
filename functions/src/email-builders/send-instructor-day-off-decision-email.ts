@@ -1,3 +1,4 @@
+import { cancellationText } from '../farm-cancellation-mail';
 function esc(s: any) {
   return String(s ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -9,7 +10,7 @@ function fmtDateIL(d: string) {
   try { return new Date(d).toLocaleDateString('he-IL'); } catch { return d; }
 }
 
-type CancelItem = { occurDate: string; startTime?: string; endTime?: string; childName: string };
+type CancelItem = { decision: string; occurDate: string; startTime?: string; endTime?: string; childName: string };
 
 type Args =
   | {
@@ -91,17 +92,13 @@ export function buildInstructorDayOffDecisionEmail(args: Args) {
 
     return (
       `הטיפול של ${item.childName}, שנקבע לתאריך ` +
-      `${fmtDateIL(item.occurDate)}${timeText}, מבוטל ואינו מחויב.`
+      `${fmtDateIL(item.occurDate)}${timeText}, מבוטל. ${item.decision || cancellationText({})}`
     );
   });
 
   const scopeText =
     `הביטול תקף לתאריכים ולשעות המצוינים בלבד ` +
     `ולמטופלים של המדריך/ה ${args.instructorName} בלבד.`;
-
-  const alternativeText =
-    'ככל שיתאפשר ובהתאם לזמינות הקיימת במערכת, ' +
-    'החווה תיצור עמכם קשר לצורך הצעת מועד חלופי.';
 
   const html = `
     <div dir="rtl"
@@ -120,10 +117,6 @@ export function buildInstructorDayOffDecisionEmail(args: Args) {
 
       <p>הביטול נובע עקב היעדרות המדריך/ה המטפל/ת.</p>
 
-      <p>${esc(alternativeText)}</p>
-
-      <p><strong>טיפול חלופי שיתקיים יחויב כרגיל.</strong></p>
-
       <p>בברכה,<br>${farmName} 🐴🌿</p>
     </div>
   `.trim();
@@ -138,10 +131,6 @@ export function buildInstructorDayOffDecisionEmail(args: Args) {
     'טיפולים אצל מדריכים אחרים מתקיימים כרגיל.',
     '',
     'הביטול נובע עקב היעדרות המדריך/ה המטפל/ת.',
-    '',
-    alternativeText,
-    '',
-    'טיפול חלופי שיתקיים יחויב כרגיל.',
     '',
     'בברכה,',
     `${args.farmName} 🐴🌿`,

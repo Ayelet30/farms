@@ -1,3 +1,5 @@
+import { requirePlatformAdmin, platformSessionAction } from './platform-admin';
+import { platformBillingRead, platformReceipt, privateReceipt, receiptPath } from './platform-billing-data';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
@@ -35,16 +37,20 @@ function getPublicBaseUrl() {
 
 type BillingPaymentType = 'setup' | 'monthly' | 'one_time' | 'credit';
 
-function requireAdmin(request: any) {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'חובה להתחבר');
-  }
+const platformOptions = { region: 'us-central1', secrets: [SUPABASE_URL_S, SUPABASE_KEY_S] };
 
-  // אם יש custom claims:
-  // if (request.auth.token.role !== 'admin') {
-  //   throw new HttpsError('permission-denied', 'אין הרשאת מנהל');
-  // }
-}
+export const platformAdminSession = onCall(platformOptions, request =>
+  platformSessionAction(request, getSupabase));
+
+export const readFarmBilling = onCall(platformOptions, async request => {
+  const {db} = await requirePlatformAdmin(request, getSupabase);
+  return platformBillingRead(db, request.data);
+});
+
+export const accessFarmBillingReceipt = onCall(platformOptions, async request => {
+  const {db} = await requirePlatformAdmin(request, getSupabase);
+  return platformReceipt(db, request.data);
+});
 
 function assertPositiveAmount(amount: any) {
   const n = Number(amount);
@@ -79,7 +85,9 @@ async function getOrCreateCustomer(params: {
   business_id?: string | null;
 }) {
   if (params.customer_id) {
-    return await getCustomerById(params.customer_id);
+    const customer = await getCustomerById(params.customer_id);
+    if (customer.farm_id !== params.farm_id) throw new HttpsError('invalid-argument', 'הלקוח אינו שייך לחווה');
+    return customer;
   }
   const supabase = getSupabase();
 
@@ -128,7 +136,7 @@ export const upsertFarmBillingCustomer = onCall(
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const {
       farm_id,
@@ -212,7 +220,7 @@ export const createFarmBillingPaymentLink = onCall(
     ],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const {
       farm_id,
@@ -307,7 +315,7 @@ export const markFarmBillingPaidManually = onCall(
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const {
       farm_id,
@@ -332,6 +340,7 @@ export const markFarmBillingPaidManually = onCall(
 
     const amount = assertPositiveAmount(amount_agorot);
 
+    const path = privateReceipt(receipt_url, farm_id);
     const customer = await getOrCreateCustomer({
       farm_id,
       customer_id: customer_id || null,
@@ -351,7 +360,7 @@ export const markFarmBillingPaidManually = onCall(
         status: 'paid',
         paid_manually: true,
         manual_payment_method: manual_payment_method || 'אחר',
-        receipt_url: receipt_url || null,
+        receipt_url: path,
         receipt_file_name: receipt_file_name || null,
         paid_at: new Date().toISOString(),
       })
@@ -372,7 +381,7 @@ export const setFarmBillingStopped = onCall(
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const { farm_id, customer_id, stop, reason } = request.data || {};
 
@@ -405,7 +414,7 @@ export const cancelFarmBillingPayment = onCall(
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const { paymentId } = request.data || {};
 
@@ -498,7 +507,7 @@ export const sendFarmBillingReceipt = onCall(
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
   },
   async (request) => {
-    requireAdmin(request);
+    await requirePlatformAdmin(request, getSupabase);
 
     const { paymentId } = request.data || {};
 
@@ -531,7 +540,7 @@ export const sendFarmBillingReceipt = onCall(
       );
     }
 
-    const fakeDocumentUrl = payment.receipt_url || null;
+    const privateDocumentPath = receiptPath(payment.receipt_url);
 
     const { error: docError } = await supabase
       .from('farm_billing_documents')
@@ -539,7 +548,7 @@ export const sendFarmBillingReceipt = onCall(
         farm_id: payment.farm_id,
         payment_id: paymentId,
         document_type: 'receipt',
-        document_url: fakeDocumentUrl,
+        document_url: privateDocumentPath,
         sent_to_email: payment.farm_billing_customers?.email || null,
         sent_at: new Date().toISOString(),
         status: 'sent',

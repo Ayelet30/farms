@@ -151,7 +151,7 @@
         <div class="tab-wrap" (click)="onTabClick('makeup')">
           <button type="button" class="appt-tab" [class.active]="selectedTab === 'makeup'"
             [class.tab-disabled]="tabsLocked"
-            matTooltip="שיעורים הזכאים להשלמה בעקבות ביטול שיעור ע״י הורה, בהתאם להגדרות הזכאות במערכת."
+            matTooltip="שיעורים עם זכאות להשלמה, בכפוף לזמינות ולתנאי השיבוץ."
             matTooltipPosition="above" matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
             שיעור השלמה
           </button>
@@ -266,7 +266,7 @@
         <ng-container *ngIf="cancelbeforehours != null">
           <br />
           <small style="color:#666;">
-            ניתן לבטל עד {{ cancelbeforehours }} שעות לפני תחילת השיעור
+            מועד הביטול הקובע הוא {{ cancelbeforehours }} שעות לפני השיעור. החיוב והזכאות להשלמה נקבעים לפי מדיניות החווה.
           </small>
         </ng-container>
         <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
@@ -810,17 +810,22 @@
     </ng-container>
 
     <p class="empty-text" *ngIf="!loadingMakeupCandidates && !makeupCandidates.length">
-      אין כרגע שיעורים שניתן להשלים.
+      לא נמצאו שיעורים להשלמה בחיפוש הנוכחי.
     </p>
 
     <p class="error" *ngIf="makeupError">{{ makeupError }}</p>
   </div>
 
   <!-- חורים פנויים עבור השיעור שנבחר -->
-  <div class="slots-list" *ngIf="selectedMakeupCandidate && candidateSlots.length > 0">
-    <h4>חורים פנויים להשלמה עבור {{ selectedMakeupCandidate.occur_date }}</h4>
+  <div class="slots-list" *ngIf="selectedMakeupCandidate">
+    <div *ngIf="isSecretary">
+      <label>חיפוש מתאריך <input type="date" [(ngModel)]="makeupSearchFromDate"></label>
+      <label>עד תאריך <input type="date" [(ngModel)]="makeupSearchToDate"></label>
+      <button type="button" class="appt-cta" (click)="loadCandidateSlots()" [disabled]="loadingCandidateSlots">חיפוש מועדים</button>
+    </div>
+    <h4>מועדים להשלמה עבור {{ selectedMakeupCandidate.occur_date }}</h4>
 
-    <table class="appt-table">
+    <table *ngIf="candidateSlots.length" class="appt-table">
       <thead>
         <tr>
           <th>תאריך</th>
@@ -857,7 +862,7 @@
       </tbody>
     </table>
 
-    <p *ngIf="loadingCandidateSlots">טוען חורים פנויים...</p>
+    <p *ngIf="loadingCandidateSlots">מחפש מועדים פנויים...</p>
     <p class="error" *ngIf="candidateSlotsError">{{ candidateSlotsError }}</p>
   </div>
   <ng-template #confirmMakeupDialogSecretary let-dialogRef="dialogRef">
@@ -901,7 +906,7 @@
         בשעות <b>{{ confirmData.oldStart }}–{{ confirmData.oldEnd }}</b>?
         עם המדריך/ה <b>{{ confirmData.oldInstructorName }}</b>?
 
-        ניתן לבטל שיעור עד {{ cancelbeforehours }} שעות לפני מועד השיעור ללא חיוב.
+        במקרה של ביטול, החיוב והזכאות להשלמה ייקבעו לפי מדיניות החווה והחלטת המזכירות.
       </p>
 
       <div style="display:flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">

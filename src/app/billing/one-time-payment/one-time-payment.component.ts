@@ -67,6 +67,7 @@ export class OneTimePaymentComponent implements OnInit, AfterViewInit {
     | null;
 
   parentEmail = this.cu.current?.email ?? '';
+  private terminalName: string | null = null;
   thtk: string | null = null;
 
   private readonly allProducts: Product[] = [
@@ -116,12 +117,17 @@ export class OneTimePaymentComponent implements OnInit, AfterViewInit {
 
   async ngAfterViewInit(): Promise<void> {
     try {
-      const { thtk } = await this.tranzila.getHandshakeToken(this.tenantSchema || '');
+      if (!this.tenantSchema) throw new Error('חסרים פרטי חווה לתשלום.');
+      const { thtk, terminal_name } = await this.tranzila.getHandshakeToken(this.tenantSchema, 'one_time');
+      if (!thtk || !terminal_name) throw new Error('פרטי מסוף התשלום חסרים.');
+      this.terminalName = terminal_name;
       this.thtk = thtk;
       this.initHostedFields();
     } catch (e: any) {
       console.error('[one-time] handshake error', e);
-      this.error.set(e?.message ?? 'שגיאה באתחול תשלום');
+      this.error.set([401, 403].includes(e?.status)
+        ? 'התשלום החד־פעמי זמין כרגע דרך מזכירות החווה בלבד.'
+        : 'לא ניתן לאתחל את התשלום. יש לפנות למזכירות.');
     }
   }
 
@@ -180,17 +186,18 @@ export class OneTimePaymentComponent implements OnInit, AfterViewInit {
   }
 
     async charge() {
+    if (this.busy() || this.successTx) return;
     if (!this.hfFields) {
       this.error.set('שדות התשלום לא מוכנים');
       return;
     }
-    if (!this.thtk) {
+    if (!this.thtk || !this.terminalName || !this.tenantSchema) {
       this.error.set('אסימון תשלום (thtk) חסר');
       return;
     }
 
     const amount = this.amountNis;
-    const terminalName = 'moachapp';
+    const terminalName = this.terminalName;
 
 
     try {
@@ -230,28 +237,22 @@ export class OneTimePaymentComponent implements OnInit, AfterViewInit {
     // ✅ עדכון UI – הצגת חיווי הצלחה
     this.successTx = tx;
 
-    // ✅ שליחת התשלום ל-DB
-   try {
-  const parentUid = this.cu.current?.uid ?? null;
-
-  if (!this.tenantSchema) {
-    console.error('[one-time] missing tenantSchema – לא יודעים לאיזו חווה לשמור');
-  } else {
-    const email = this.booking?.email || this.parentEmail || null;
-    const fullName = this.booking?.fullName || this.booking?.productName || null;
-
-    await this.tranzila.recordOneTimePayment({
-      parentUid,
-      tenantSchema: this.tenantSchema,     
-      amountAgorot: this.amountAgorot,
-      tx,
-      email,
-      fullName,
-    });
-  }
-} catch (saveErr) {
-  console.error('[one-time] failed to save payment in DB', saveErr);
-}
+    try {
+      if (!this.tenantSchema) throw new Error('Missing payment tenant');
+      await this.tranzila.recordOneTimePayment({
+        parentUid: this.cu.current?.uid ?? null,
+        tenantSchema: this.tenantSchema,
+        amountAgorot: this.amountAgorot,
+        tx,
+        email: this.booking?.email || this.parentEmail || null,
+        fullName: this.booking?.fullName || this.booking?.productName || null,
+      });
+    } catch {
+      this.busy.set(false);
+      this.error.set('העסקה אושרה במסוף אך שמירתה לא אומתה. אין לשלם שוב. יש לפנות למזכירות עם אסמכתא ' +
+        (tx.transaction_id || tx.auth_number || 'מהמסוף'));
+      return;
+    }
 
     this.busy.set(false);
 

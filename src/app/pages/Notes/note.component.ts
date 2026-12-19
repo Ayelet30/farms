@@ -29,6 +29,7 @@ import {
 } from '@angular/platform-browser';
 
 import { dbTenant, getCurrentUserDetails } from '../../services/legacy-compat';
+import { flagColumns, saveOccurrenceFlag, type ExceptionFlags } from '../../services/occurrence-flags';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 
 import { Router } from '@angular/router';
@@ -65,19 +66,9 @@ interface ReadyNote {
 }
 
 export interface CancellationFlags {
-  is_makeup_allowed: boolean;
-  is_billable: boolean;
-}
-
-interface CancellationRecord {
-  id: string;
-  occur_date: string;
-  status: string;
   is_makeup_allowed: boolean | null;
   is_billable: boolean | null;
 }
-
-const CANCELLATION_COLUMNS = 'id,occur_date,status,is_makeup_allowed,is_billable';
 
 interface LessonDetails {
   lesson_id: string;
@@ -92,7 +83,7 @@ interface LessonDetails {
 
   is_makeup_allowed?: boolean | null;
   is_billable?: boolean | null;
-  cancellation?: CancellationRecord | null;
+  cancellation?: ExceptionFlags | null;
   isCancelled?: boolean;
 
     appointment_kind?: string | null;
@@ -395,7 +386,7 @@ async ngOnChanges(changes: SimpleChanges) {
 
 get isCancelledLesson(): boolean {
   // מקור אמת: occurrence.isCancelled (כמו שאת כבר משתמשת)
-  if (this.occurrence?.isCancelled === true) return true;
+  if (this.occurrence?.isCancelled === true || this.occurrence?.is_cancellation === true) return true;
 
   // גיבוי: status מגיע לפעמים מ-lessons או occurrence
   const st = (this.lessonDetails?.status ?? this.occurrence?.status ?? '').toString().trim();
@@ -897,7 +888,7 @@ const actualEndTime =
   ) ??
   lesson.end_time;
 
-  const isCancelled = this.occurrence?.isCancelled === true ||
+  const isCancelled = this.occurrence?.isCancelled === true || this.occurrence?.is_cancellation === true ||
     ['בוטל', 'מבוטל'].includes(this.occurrence?.status ?? lesson.status);
 
   // A moved session may have its cancellation on the original series date.
@@ -906,7 +897,7 @@ const actualEndTime =
   const dates = originalDate && originalDate !== occurDate ? [originalDate, occurDate] : [occurDate];
   const { data: exception, error: excError } = await this.dbc
     .from('lesson_occurrence_exceptions')
-    .select(CANCELLATION_COLUMNS)
+    .select(flagColumns)
     .eq('lesson_id', lessonId)
     .in('occur_date', dates)
     .maybeSingle();
@@ -949,8 +940,8 @@ if (isCancelled) {
     arena_id: null,
     arena_name: null,
     cancellation: exception,
-    is_makeup_allowed: exception?.is_makeup_allowed ?? this.occurrence?.is_makeup_allowed ?? false,
-    is_billable: exception?.is_billable ?? this.occurrence?.is_billable ?? true,
+    is_makeup_allowed: exception?.is_makeup_allowed ?? this.occurrence?.is_makeup_allowed ?? null,
+    is_billable: exception?.is_billable ?? this.occurrence?.is_billable ?? null,
     appointment_kind: lesson.appointment_kind,
 repeat_weeks: lesson.repeat_weeks,
 is_open_ended: lesson.is_open_ended,
@@ -992,8 +983,8 @@ series_total: lesson.is_open_ended ? null : lesson.repeat_weeks,
   horse_name: horseName,
   arena_id: resources?.arena_id ?? null,
   arena_name: arenaName,
-  is_makeup_allowed: exception?.is_makeup_allowed ?? false,
-  is_billable: exception?.is_billable ?? true,
+  is_makeup_allowed: exception?.is_makeup_allowed ?? this.occurrence?.is_makeup_allowed ?? null,
+  is_billable: exception?.is_billable ?? this.occurrence?.is_billable ?? null,
   appointment_kind: lesson.appointment_kind,
   repeat_weeks: lesson.repeat_weeks,
   is_open_ended: lesson.is_open_ended,
@@ -1037,6 +1028,7 @@ async changeCancellationFlag(field: keyof CancellationFlags, event: Event): Prom
   const details = this.lessonDetails;
   // Keep the checkbox and label at their last confirmed values until the write returns.
   input.checked = !!details[field];
+  input.indeterminate = details[field] == null;
   const permitted = field === 'is_makeup_allowed' ? this.canEditMakeupAllowed : this.canEditBillingFlag;
   const lessonId = this.occurrence?.lesson_id;
   const date = this.getOccurDateForDb();
@@ -1049,63 +1041,16 @@ async changeCancellationFlag(field: keyof CancellationFlags, event: Event): Prom
   this.flagsSaved = false;
 
   try {
-    // Farm closures take precedence over individual overrides in lessons_occurrences.
-    const off = await this.dbc.from('farm_days_off')
-      .select('day_type,start_time,end_time').eq('is_active', true)
-      .lte('start_date', date).gte('end_date', date);
-    if (off.error) throw off.error;
+    const data = await saveOccurrenceFlag(this.dbc, {
+      lesson_id: lessonId, occur_date: date, status: 'בוטל',
+      original_occur_date: this.extractDate(this.occurrence?.original_occur_date),
+    }, childId, details.cancellation ?? null, field, value,
+      () => details === this.lessonDetails && this.occurrence?.lesson_id === lessonId &&
+        this.getOccurDateForDb() === date && this.child?.child_uuid === childId);
     if (details !== this.lessonDetails) return;
-    if (off.data?.some((day: { day_type: string; start_time: string; end_time: string }) =>
-      day.day_type === 'FULL_DAY' || (['HALF_DAY', 'HOURS'].includes(day.day_type) &&
-        details.start_time && details.end_time &&
-        details.start_time < day.end_time && details.end_time > day.start_time))) {
-      this.flagsError = 'השיעור חל בחופשת חווה. הזכאות והחיוב נקבעים לפי הגדרות החופשה.';
-      this.flagsUnavailable = true;
-      return;
-    }
-
-    const previous = details.cancellation;
-    const table = this.dbc.from('lesson_occurrence_exceptions');
-    let write;
-    if (previous) {
-      // Do not overwrite the other flag, the cancellation reason or its author.
-      const update = table.update({ [field]: value })
-        .eq('id', previous.id).eq('lesson_id', lessonId)
-        .eq('occur_date', previous.occur_date).eq('status', 'בוטל');
-      write = previous[field] == null ? update.is(field, null) : update.eq(field, previous[field]);
-    } else {
-      // A cancelled base lesson can have no per-date exception yet. Recheck it
-      // before inserting so a stale card cannot cancel a restored lesson.
-      const current = await this.dbc.from('lessons_occurrences')
-        .select('status,original_occur_date,is_makeup_allowed,is_billable')
-        .eq('lesson_id', lessonId).eq('child_id', childId).eq('occur_date', date).maybeSingle();
-      if (current.error) throw current.error;
-      if (details !== this.lessonDetails) return;
-      if (current.data?.status !== 'בוטל') {
-        this.flagsError = 'לא נמצא ביטול פעיל לשיעור. יש לרענן את הלוח.';
-        return;
-      }
-      write = table.insert({
-        lesson_id: lessonId,
-        occur_date: this.extractDate(current.data.original_occur_date) ?? date,
-        status: 'בוטל',
-        is_makeup_allowed: current.data.is_makeup_allowed ?? details.is_makeup_allowed,
-        is_billable: current.data.is_billable ?? details.is_billable,
-        [field]: value,
-      });
-    }
-
-    const { data, error } = await write.select(CANCELLATION_COLUMNS).maybeSingle();
-    if (error) throw error;
-    if (details !== this.lessonDetails) return;
-    if (!data || data[field] !== value || data.status !== 'בוטל') {
-      this.flagsError = 'השינוי לא אושר. יש לפתוח מחדש את הכרטיס ולבדוק את מצב הביטול.';
-      return;
-    }
-
     const flags: CancellationFlags = {
-      is_makeup_allowed: data.is_makeup_allowed ?? false,
-      is_billable: data.is_billable ?? true,
+      is_makeup_allowed: data.is_makeup_allowed ?? details.is_makeup_allowed ?? null,
+      is_billable: data.is_billable ?? details.is_billable ?? null,
     };
     Object.assign(details, flags, { cancellation: data });
     this.flagsSaved = true;

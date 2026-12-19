@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
@@ -67,12 +68,6 @@ function looksLikeEmail(s: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new HttpsError('unauthenticated', 'Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function timingSafeEq(a: string, b: string) {
   const ba = Buffer.from(a);
@@ -110,16 +105,13 @@ export const sendEmailGmail = onRequest(
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
       // auth / internal
-      let decoded: any = null;
-      if (!isInternalCall(req)) {
-        decoded = await requireAuth(req);
-      } else {
-        decoded = { uid: 'INTERNAL' };
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decoded = access;
 
       const body = req.body || {};
 
-      const tenantSchema = normStr(body.tenantSchema, 120);
+      const tenantSchema = access.schema;
       if (!tenantSchema) return void res.status(400).json({ error: 'Missing "tenantSchema"' });
 
       const to = asArray(body.to).map(s => s.trim()).filter(Boolean);

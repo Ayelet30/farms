@@ -4,6 +4,7 @@ import { CurrentUserService } from '../../core/auth/current-user.service';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
 import { SecretaryScheduleComponent } from '../schedule/secretary-schedule/secretary-schedule';
 import { NoteComponent } from './note.component';
+import { SecretaryChildrenComponent } from '../secretary-children/secretary-children.component';
 
 describe('NoteComponent cancellation flags', () => {
   const date = '2026-03-10';
@@ -20,7 +21,7 @@ describe('NoteComponent cancellation flags', () => {
   let writes: Record<string, any>[];
   let currentStatus: string;
   let denied: boolean;
-  let closure: boolean;
+  let movedFrom: string | null;
   let emitted: jasmine.Spy;
 
   function from(table: string) {
@@ -34,13 +35,15 @@ describe('NoteComponent cancellation flags', () => {
       is(key: string, value: null) { return this.eq(key, value); },
       in(key: string, values: string[]) { expect(key).toBe('occur_date'); dates = values; return this; },
       lte() { return this; },
-      gte() { return { data: closure ? [{ day_type: 'FULL_DAY' }] : [] }; },
+      gte() { return this; },
       update(value: Record<string, unknown>) { patch = value; return this; },
       insert(value: Record<string, unknown>) { patch = value; insert = true; return this; },
       async maybeSingle() {
         if (table === 'lesson_occurrence_metadata') return { data: null };
         if (table === 'lessons') return { data: { id: 'series', status: 'אושר' } };
-        if (table === 'lessons_occurrences') return { data: { status: currentStatus, is_billable: false } };
+        if (table === 'lessons_occurrences') return { data: {
+          status: currentStatus, original_occur_date: movedFrom, is_billable: false, is_makeup_allowed: true,
+        } };
         if (table !== 'lesson_occurrence_exceptions') throw new Error(table);
         const matches = rows.filter(row =>
           (!dates.length || dates.includes(row['occur_date'])) &&
@@ -64,7 +67,8 @@ describe('NoteComponent cancellation flags', () => {
     rows = [{ ...cancellation }];
     writes = [];
     currentStatus = 'בוטל';
-    denied = closure = false;
+    denied = false;
+    movedFrom = null;
     spyOn(SupabaseTenantService.prototype, 'db').and.returnValue({ from });
     await TestBed.configureTestingModule({
       imports: [NoteComponent],
@@ -92,6 +96,49 @@ describe('NoteComponent cancellation flags', () => {
     render();
     return fixture.nativeElement.querySelectorAll('.st-actions input') as NodeListOf<HTMLInputElement>;
   }
+
+  it('keeps parent cancellation defaults for an ordinary secretary cancellation', async () => {
+    const query = { select() { return this; }, order() { return this; }, limit() { return this; },
+      async maybeSingle() { return { data: {
+        farm_cancel_is_billable: false, farm_max_makeups_in_period: 3,
+        parent_cancel_charge_before_deadline: true, suggest_makeup_on_cancel: false,
+      } }; } };
+    (SupabaseTenantService.prototype.db as jasmine.Spy).and.returnValue({ from: () => query });
+    const schedule = Object.assign(Object.create(SecretaryScheduleComponent.prototype), {
+      cancellationSchema: () => 'farm',
+      cancelLessonModal: { open: true, schema: 'farm', occurDate: '2099-01-01', startTime: '15:00', childId: 'a' },
+      cdr: { detectChanges() {} },
+    });
+    await schedule.loadSecretaryCancelDefaults();
+    expect(schedule.cancelLessonModal.ready).toBeTrue();
+    expect(schedule.cancelLessonModal.isBillable).toBeTrue();
+    expect(schedule.cancelLessonModal.isMakeupAllowed).toBeFalse();
+  });
+
+  it('blocks submit while loading and ignores a response for a replaced dialog', async () => {
+    let resolve!: (s: any) => void;
+    const pending = new Promise(r => resolve = r);
+    const query = { select() { return this; }, order() { return this; }, limit() { return this; },
+      maybeSingle: () => pending };
+    (SupabaseTenantService.prototype.db as jasmine.Spy).and.returnValue({ from: () => query });
+    const modal = { open: true, ready: false, schema: 'farm', childId: 'a', lessonId: 'lesson',
+      occurDate: '2099-01-01', startTime: '12:00', isBillable: false, isMakeupAllowed: true };
+    const screen = Object.assign(Object.create(SecretaryScheduleComponent.prototype), {
+      cancellationSchema: () => 'farm', cancelLessonModal: modal,
+    });
+    const loading = screen.loadSecretaryCancelDefaults();
+    await screen.confirmCancelLesson();
+    expect(screen.cancelLessonModal.saving).toBeFalsy();
+    screen.cancelLessonModal = { ...modal, childId: 'b' };
+    resolve({ data: { parent_cancel_charge_before_deadline: true, parent_cancel_makeup_allowed: false } });
+    await loading;
+    expect(screen.cancelLessonModal).toEqual({ ...modal, childId: 'b' });
+    Object.assign(screen.cancelLessonModal, { manualBilling: true, manualMakeup: true });
+    await screen.loadSecretaryCancelDefaults();
+    expect(screen.cancelLessonModal.ready).toBeTrue();
+    expect(screen.cancelLessonModal.isBillable).toBeFalse();
+    expect(screen.cancelLessonModal.isMakeupAllowed).toBeTrue();
+  });
 
   it('persists the check on reopen, then unchecks it without changing billing or attribution', fakeAsync(() => {
     const [makeup, billable] = Array.from(open());
@@ -138,6 +185,7 @@ describe('NoteComponent cancellation flags', () => {
 
   it('updates the original cancellation of a moved session and preserves a parallel billing edit', fakeAsync(() => {
     rows[0]['occur_date'] = original;
+    movedFrom = original;
     const [makeup, billing] = Array.from(open({ original_occur_date: original }));
     rows[0]['is_billable'] = false;
     makeup.click();
@@ -203,13 +251,60 @@ describe('NoteComponent cancellation flags', () => {
     expect(card.flagsError).toBeTruthy();
   }));
 
-  it('explains a farm closure instead of giving a false success', fakeAsync(() => {
-    closure = true;
+  it('saves a farm closure override and reloads it even if the view keeps returning its defaults', fakeAsync(() => {
+    rows = [];
+    const [, billing] = Array.from(open({ is_cancellation: true, is_billable: false, is_makeup_allowed: true }));
+    billing.click();
+    render();
+    expect(writes).toEqual([{ lesson_id: 'series', occur_date: date, status: 'בוטל',
+      is_billable: true, is_makeup_allowed: true }]);
+    fixture.destroy();
+    const [makeup, reopened] = Array.from(open({ is_cancellation: true, is_billable: false }));
+    expect(reopened.checked).toBeTrue();
+    makeup.click();
+    render();
+    expect(writes[1]).toEqual({ is_makeup_allowed: false });
+    expect(rows[0]['is_billable']).toBeTrue();
+  }));
+
+  it('refuses a stale cancellation when the same field was changed concurrently', fakeAsync(() => {
+    const [, billing] = Array.from(open());
+    rows[0]['is_billable'] = false;
+    billing.click();
+    render();
+    expect(writes).toEqual([]);
+    expect(card.flagsError).toBeTruthy();
+  }));
+
+  it('refuses an occurrence whose original date changed since opening', fakeAsync(() => {
     const [makeup] = Array.from(open());
+    movedFrom = original;
     makeup.click();
     render();
     expect(writes).toEqual([]);
-    expect(card.flagsError).toContain('חופשת חווה');
-    expect(emitted).not.toHaveBeenCalled();
+    expect(card.flagsError).toBeTruthy();
   }));
+
+  it('saves history edits against the displayed snapshot and preserves a concurrent edit of the other flag', async () => {
+    const row = {
+      lessonId: 'series', childId: 'a', occurDate: date, exceptionDate: date,
+      isCancellation: true, rawStatus: 'בוטל', isBillable: true, isMakeupAllowed: false,
+      cancellation: { ...cancellation },
+    };
+    const history = Object.assign(Object.create(SecretaryChildrenComponent.prototype), {
+      historyBusy: {}, lessonsHistory: [row], dbc: async () => ({ from }),
+    });
+    history.toggleHistoryRowEdit(row);
+    rows[0]['is_makeup_allowed'] = true;
+    await history.saveHistoryFlag(row, 'is_billable', false);
+    expect(writes).toEqual([{ is_billable: false }]);
+    expect(row.isMakeupAllowed).toBeTrue();
+    await history.saveHistoryFlag(row, 'is_makeup_allowed', false);
+    expect(writes[1]).toEqual({ is_makeup_allowed: false });
+    expect(row.isBillable).toBeFalse();
+    rows[0]['status'] = 'הושלם';
+    await history.saveHistoryFlag(row, 'is_makeup_allowed', true);
+    expect(history.historyEditError).toBeTruthy();
+    expect(rows[0]['is_makeup_allowed']).toBeFalse();
+  });
 });

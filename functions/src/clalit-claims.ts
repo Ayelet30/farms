@@ -1,3 +1,4 @@
+import { resolveTenantAccess } from './tenant-access';
 import axios from 'axios';
 import { XMLParser } from 'fast-xml-parser';
 import { defineSecret } from 'firebase-functions/params';
@@ -318,6 +319,9 @@ export const openClaimsClalit = functions.onCall(
         throw new functions.HttpsError('invalid-argument', 'schema/items required');
       }
 
+      if (!req.auth || !await resolveTenantAccess(req.auth, schema, req.data?.tenantId, { permission: 'claims' })) {
+        throw new functions.HttpsError('permission-denied', 'אין הרשאה לדווח בחווה זו');
+      }
       logger.info('openClaimsClalit called', { schema, itemsCount: items?.length });
 
       const sb = supabaseForSchema(schema);

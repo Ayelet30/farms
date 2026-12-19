@@ -1,145 +1,32 @@
 // services/supabase-tenant.service.ts
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { getAuth, signOut } from 'firebase/auth';
-import { runtime } from './runtime';
-
-export type FarmMeta = { id: string; name: string; schema_name: string; logo_url?: string | null };
-export type TenantContext = { id: string; schema: string; accessToken?: string };
-export type RoleInTenant = 'parent' | 'instructor' | 'secretary' | 'manager' | 'admin' | 'coordinator';
-export type Membership = { tenant_id: string; role_in_tenant: RoleInTenant; farm: FarmMeta | null };
-
-type BootstrapResp = { access_token: string; farm: FarmMeta; role_in_tenant: RoleInTenant };
-
-const SUPABASE_URL = runtime('SUPABASE_URL');
-const SUPABASE_ANON_KEY = runtime('SUPABASE_ANON_KEY');
-const LOGIN_BOOTSTRAP_URL = runtime('LOGIN_BOOTSTRAP_URL') ?? '/api/loginBootstrap';
-
-type TenantListener = (ctx: TenantContext | null) => void;
+import { getAuth } from 'firebase/auth';
+import * as session from './supabaseClient.service';
+import type { FarmMeta, TenantContext, RoleInTenant, Membership } from './supabaseClient.service';
+export type { FarmMeta, TenantContext, RoleInTenant, Membership } from './supabaseClient.service';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseTenantService {
-  private supabase: SupabaseClient | null = null;
-  private authBearer: string | null = null;
-  private currentTenant: TenantContext | null = null;
-  private currentFarmMeta: FarmMeta | null = null;
-  private currentRoleInTenant: RoleInTenant | null = null;
-  private refreshTimer: any = null;
-
-  private baseClientRef: SupabaseClient | null = null;
-  private schemaClients: Record<string, any> = {};
-
-  private tenantListeners = new Set<TenantListener>();
-  private ctxLock: Promise<void> | null = null;
-
-  private membershipsCache: Membership[] = [];
+  // The header and Firebase login select the session in supabaseClient.service.
+  // All injected and legacy callers must see that same token, role and schema.
   private userCache: { key: string; data: any; expires: number } | null = null;
 
-  // ---------- public API (זה מה שנקרא מתוך legacy-compat) ----------
-
-  getSupabaseClient(): SupabaseClient {
-    if (!this.supabase) this.supabase = this.makeClient();
-    return this.supabase;
-  }
-
-  requireTenant(): TenantContext {
-    if (!this.currentTenant?.schema) throw new Error('Tenant context is not set. Call setTenantContext() first.');
-    return this.currentTenant;
-  }
-
-  db(schema?: string) {
-    const base = this.getSupabaseClient();
-    if (this.baseClientRef !== base) { this.baseClientRef = base; this.schemaClients = {}; }
-    const effectiveSchema = schema ?? this.requireTenant().schema;
-    if (!this.schemaClients[effectiveSchema]) this.schemaClients[effectiveSchema] = base.schema(effectiveSchema);
-    return this.schemaClients[effectiveSchema];
-  }
+  getSupabaseClient() { return session.getSupabaseClient(); }
+  requireTenant() { return session.requireTenant(); }
+  db(schema?: string) { return session.db(schema); }
   dbTenant = () => this.db();
   dbPublic = () => this.db('public');
-  clearDbCache() { this.schemaClients = {}; }
-
-  onTenantChange(cb: TenantListener): () => void {
-    this.tenantListeners.add(cb);
-    return () => this.tenantListeners.delete(cb);
+  clearDbCache() { session.clearDbCache(); }
+  onTenantChange(cb: (ctx: TenantContext | null) => void) { return session.onTenantChange(cb); }
+  setTenantContext(ctx: TenantContext) { return session.setTenantContext(ctx); }
+  clearTenantContext() { this.userCache = null; return session.clearTenantContext(); }
+  logout() { this.userCache = null; return session.logout(); }
+  bootstrapSupabaseSession(tenantId?: string, roleInTenant?: RoleInTenant) {
+    return session.bootstrapSupabaseSession(tenantId, roleInTenant);
   }
-
-  async setTenantContext(ctx: TenantContext) {
-    const run = async () => {
-      this.currentTenant = { ...ctx };
-      this.authBearer = ctx.accessToken ?? null;
-      this.supabase = this.makeClient();
-      this.clearDbCache();
-      clearTimeout(this.refreshTimer);
-      if (this.authBearer) this.scheduleTokenRefresh(this.authBearer);
-      this.notifyTenantChange();
-    };
-    this.ctxLock = (this.ctxLock ?? Promise.resolve()).then(run);
-    await this.ctxLock;
-  }
-
-  async clearTenantContext() {
-    this.currentTenant = null;
-    this.authBearer = null;
-    clearTimeout(this.refreshTimer);
-    this.refreshTimer = null;
-    this.supabase = this.makeClient();
-    this.clearDbCache();
-    try { await this.supabase.auth.signOut(); } catch { }
-    this.notifyTenantChange();
-  }
-
-  async logout(): Promise<void> {
-    await this.clearTenantContext();
-    await signOut(getAuth());
-  }
-
-  // ---------- bootstrap / refresh ----------
-
-  async bootstrapSupabaseSession(tenantId?: string, roleInTenant?: RoleInTenant): Promise<BootstrapResp> {
-    const user = getAuth().currentUser;
-    if (!user) throw new Error('No Firebase user');
-    const idToken = await user.getIdToken();
-    const qs = new URLSearchParams();
-    if (tenantId) { qs.set('tenantId', tenantId); qs.set('tenant_id', tenantId); }
-    if (roleInTenant) { qs.set('role', roleInTenant); qs.set('role_in_tenant', roleInTenant); }
-
-    const url = qs.toString() ? `${LOGIN_BOOTSTRAP_URL}?${qs}` : LOGIN_BOOTSTRAP_URL;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
-    const raw = await res.text();
-    let parsed: any = null; try { parsed = JSON.parse(raw); } catch { }
-    if (!res.ok) throw new Error(parsed?.error || `loginBootstrap failed: ${res.status}`);
-
-    const data = parsed as BootstrapResp;
-    this.currentRoleInTenant = (data?.role_in_tenant as RoleInTenant) ?? roleInTenant ?? null;
-
-    if (tenantId || !this.currentTenant) {
-      await this.setTenantContext({ id: data.farm.id, schema: data.farm.schema_name, accessToken: data.access_token });
-      this.currentFarmMeta = data.farm;
-    }
-    // טיפה ניקוי קאש כדי למנוע ערבוב
-    this.userCache = null;
-    this.membershipsCache = [];
-    localStorage.setItem('selectedTenant', data.farm.id);
-    return data;
-  }
-
-  async ensureTenantContextReady(): Promise<void> {
-    if (this.currentTenant?.schema) return;
-    const stored = localStorage.getItem('selectedTenant');
-    if (stored) { await this.bootstrapSupabaseSession(stored, this.currentRoleInTenant ?? undefined as any); return; }
-    const list = await this.listMembershipsForCurrentUser(true);
-    if (!list.length) throw new Error('No memberships for current user');
-    await this.selectMembership(list[0].tenant_id, list[0].role_in_tenant);
-  }
-
-  // ---------- meta / farms ----------
-  getCurrentFarmMetaSync(): FarmMeta | null { return this.currentFarmMeta; }
-
-  async getCurrentFarmMeta(opts?: { refresh?: boolean }): Promise<FarmMeta | null> {
-    const tenant = this.requireTenant();
-    if (!this.currentFarmMeta || opts?.refresh) this.currentFarmMeta = await this.getFarmMetaById(tenant.id);
-    return this.currentFarmMeta;
-  }
+  ensureTenantContextReady() { return session.ensureTenantContextReady(); }
+  getCurrentFarmMetaSync() { return session.getCurrentFarmMetaSync(); }
+  getCurrentFarmMeta(opts?: { refresh?: boolean }) { return session.getCurrentFarmMeta(opts); }
   async getCurrentFarmName(opts?: { refresh?: boolean }): Promise<string | null> {
     const meta = await this.getCurrentFarmMeta(opts); return meta?.name ?? null;
   }
@@ -178,90 +65,12 @@ export class SupabaseTenantService {
   }
 
   // ---------- memberships ----------
-  clearMembershipCache() { this.membershipsCache = []; }
-
-  async listMembershipsForCurrentUser(force = false): Promise<Membership[]> {
-    const fb = getAuth().currentUser;
-    if (!fb) throw new Error('No Firebase user');
-    if (!force && this.membershipsCache.length) return this.membershipsCache;
-
-    const { data, error } = await this.dbPublic()
-      .from('tenant_users')
-      .select('tenant_id, role_in_tenant')
-      .eq('uid', fb.uid)
-      .eq('is_active', true);
-
-    if (error) throw error;
-    type RowTU = { tenant_id: string; role_in_tenant: RoleInTenant | null };
-    const rows: RowTU[] = (data ?? []) as RowTU[];
-
-    const metaById = new Map<string, FarmMeta | null>();
-    await Promise.all(rows.map(async (r) => {
-      const meta = await this.getFarmMetaById(r.tenant_id);
-      metaById.set(r.tenant_id, meta);
-    }));
-
-    this.membershipsCache = rows.map((r) => ({
-      tenant_id: r.tenant_id,
-      role_in_tenant: (r.role_in_tenant as RoleInTenant) ?? 'parent',
-      farm: metaById.get(r.tenant_id) ?? null,
-    }));
-    return this.membershipsCache;
+  clearMembershipCache() { session.clearMembershipCache(); }
+  listMembershipsForCurrentUser(force = false) { return session.listMembershipsForCurrentUser(force); }
+  getSelectedMembershipSync(): Membership | null { return session.getSelectedMembershipSync(); }
+  selectMembership(tenantId: string, roleInTenant?: RoleInTenant) {
+    return session.selectMembership(tenantId, roleInTenant);
   }
-
-  getSelectedMembershipSync(): Membership | null {
-    if (!this.currentTenant) return null;
-    const found = (this.membershipsCache ?? []).find(m => m.tenant_id === this.currentTenant!.id);
-    return found ?? (this.currentFarmMeta ? { tenant_id: this.currentTenant.id, role_in_tenant: 'parent', farm: this.currentFarmMeta } : null);
-  }
-
-  async selectMembership(tenantId: string, roleInTenant?: RoleInTenant): Promise<Membership> {
-    const list = await this.listMembershipsForCurrentUser(true);
-
-    // ❌ היה:
-    // const chosen = list.find(m => m.tenant_id === tenantId) ?? list[0];
-
-    // ✅ אותו רעיון – tenant + role
-    const chosen =
-      list.find(m =>
-        m.tenant_id === tenantId &&
-        (!roleInTenant || m.role_in_tenant === roleInTenant)
-      ) ??
-      list.find(m => m.tenant_id === tenantId) ??
-      list[0];
-
-    if (!chosen) throw new Error('No memberships');
-
-    let boot = await this.bootstrapSupabaseSession(tenantId, roleInTenant ?? chosen.role_in_tenant);
-
-    if (boot?.farm?.id !== tenantId) {
-      boot = await this.bootstrapSupabaseSession(tenantId, roleInTenant ?? chosen.role_in_tenant);
-    }
-
-    const normalized: Membership = {
-      tenant_id: boot.farm.id,
-      role_in_tenant: (boot.role_in_tenant as RoleInTenant) ?? chosen.role_in_tenant,
-      farm: boot.farm,
-    };
-
-    this.clearDbCache();
-    this.userCache = null;
-    this.clearMembershipCache();
-
-    this.currentFarmMeta = boot.farm;
-
-    // ✅ לעדכן רק את אותו membership
-    this.membershipsCache = list.map(m =>
-      m.tenant_id === chosen.tenant_id &&
-        m.role_in_tenant === chosen.role_in_tenant
-        ? normalized
-        : m
-    );
-
-    localStorage.setItem('selectedTenant', normalized.tenant_id);
-    return normalized;
-  }
-
 
   // ---------- user details (כולל בחירה דטרמיניסטית) ----------
   async getCurrentUserData(): Promise<any> {
@@ -286,7 +95,6 @@ export class SupabaseTenantService {
     if (wantedTenantId) q = q.eq('tenant_id', wantedTenantId);
     if (wantedRole) q = q.eq('role_in_tenant', wantedRole as any);
 
-    const firstTry = await q.maybeSingle();
     let tu: any | null = null;
 
 if (wantedRole) {
@@ -364,7 +172,7 @@ if (wantedRole) {
     const fbUser = getAuth().currentUser;
     if (!fbUser) throw new Error('No Firebase user is logged in.');
 
-    const roleInTenant = this.currentRoleInTenant;
+    const roleInTenant = session.getCurrentRoleInTenantSync();
     const ttl = options?.cacheMs ?? 60_000;
    const cacheKey = `${tenant.id}|${tenant.schema}|${fbUser.uid}|${roleInTenant ?? ''}|${select}`;
     if (this.userCache && this.userCache.key === cacheKey && this.userCache.expires > Date.now()) return this.userCache.data;
@@ -595,57 +403,4 @@ if (wantedRole) {
     return { message: msg as any, recipients: parentUids.length };
   }
 
-  // ---------- private helpers ----------
-
-  private makeClient(): SupabaseClient {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('Missing Supabase runtime config');
-    const storageKey = `sb-${this.currentTenant?.id ?? 'neutral'}-auth`;
-    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        storageKey,
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        lock: async (_n, _t, fn) => await fn(),
-      },
-      global: {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          ...(this.authBearer ? { Authorization: `Bearer ${this.authBearer}` } : {}),
-        },
-      },
-    });
-  }
-
-  private notifyTenantChange() {
-    for (const cb of this.tenantListeners) { try { cb(this.currentTenant); } catch { } }
-  }
-
-  private scheduleTokenRefresh(jwt: string) {
-    try {
-      const body = jwt.split('.')[1] || '';
-      const base64Decode = (b64: string) => {
-        if (typeof atob === 'function') return atob(b64);
-        if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64').toString('utf-8');
-        throw new Error('No base64 decoder available');
-      };
-      const parsed = JSON.parse(base64Decode(body));
-      const exp = Number(parsed?.exp);
-      if (!exp || Number.isNaN(exp)) return;
-
-      const msLeft = exp * 1000 - Date.now();
-      const delay = Math.max(msLeft - 60_000, 10_000);
-      clearTimeout(this.refreshTimer);
-      this.refreshTimer = setTimeout(async () => {
-        try {
-          const tId = this.currentTenant?.id ?? localStorage.getItem('selectedTenant') ?? undefined;
-          await this.bootstrapSupabaseSession(tId as any, this.currentRoleInTenant ?? undefined as any);
-        } catch (e) {
-          console.warn('token refresh failed', e);
-        }
-      }, delay);
-    } catch (e) {
-      console.debug('scheduleTokenRefresh skipped:', (e as any)?.message ?? e);
-    }
-  }
 }

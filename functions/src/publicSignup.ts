@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
@@ -393,29 +394,6 @@ function genTempPassword(len = 8): string {
   return out;
 }
 
-async function requireSecretary(req: any, sb: any, tenant_id: string | null) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new HttpsError('unauthenticated', 'Missing Bearer token');
-
-  const decoded = await admin.auth().verifyIdToken(m[1]);
-  const uid = decoded.uid;
-
-  if (!tenant_id) throw new HttpsError('invalid-argument', 'Missing tenant_id');
-
-  const { data, error } = await sb
-    .from('tenant_users')
-    .select('role_in_tenant,is_active')
-    .eq('tenant_id', tenant_id)
-    .eq('uid', uid)
-    .in('role_in_tenant', ['secretary', 'admin'])
-    .maybeSingle();
-
-  if (error) throw new Error(`tenant_users lookup failed: ${error.message}`);
-  if (!data?.is_active) throw new HttpsError('permission-denied', 'Forbidden');
-
-  return decoded;
-}
 
 async function sendMail(to: string, subject: string, html: string, text?: string) {
   const transporter = nodemailer.createTransport({
@@ -506,9 +484,11 @@ export const approveParentSignupRequest = onRequest(
       });
 
       const tenant_id = normStr(req.body?.tenant_id, 80) || null;
-      const decidedBy = await requireSecretary(req, sb, tenant_id);
+      if (!tenant_id) return void res.status(400).json({ error: 'Missing tenant_id' });
+      const decidedBy = await authorizeTenant(req, res, req.body?.schema);
+      if (!decidedBy) return;
 
-      const schema = normStr(req.body?.schema, 60);
+      const schema = decidedBy.schema;
       const requestId = normStr(req.body?.requestId, 80);
       if (!schema || !requestId) {
         res.status(400).json({ error: 'Missing schema/requestId' });
@@ -727,9 +707,11 @@ export const rejectParentSignupRequest = onRequest(
       });
 
       const tenant_id = normStr(req.body?.tenant_id, 80) || null;
-      const decidedBy = await requireSecretary(req, sb, tenant_id);
+      if (!tenant_id) return void res.status(400).json({ error: 'Missing tenant_id' });
+      const decidedBy = await authorizeTenant(req, res, req.body?.schema);
+      if (!decidedBy) return;
 
-      const schema = normStr(req.body?.schema, 60);
+      const schema = decidedBy.schema;
       const requestId = normStr(req.body?.requestId, 80);
       const decisionNote = normStr(req.body?.decisionNote, 300) || null;
 
@@ -860,9 +842,11 @@ export const approveIndependentSignupRequest = onRequest(
       );
 
       const tenant_id = normStr(req.body?.tenant_id, 80) || null;
-      const decidedBy = await requireSecretary(req, sb, tenant_id);
+      if (!tenant_id) return void res.status(400).json({ error: 'Missing tenant_id' });
+      const decidedBy = await authorizeTenant(req, res, req.body?.schema);
+      if (!decidedBy) return;
 
-      const schema = normStr(req.body?.schema, 60);
+      const schema = decidedBy.schema;
       const requestId = normStr(req.body?.requestId, 80);
 
       if (!schema || !requestId) {
@@ -1193,9 +1177,11 @@ export const rejectIndependentSignupRequest = onRequest(
       );
 
       const tenant_id = normStr(req.body?.tenant_id, 80) || null;
-      const decidedBy = await requireSecretary(req, sb, tenant_id);
+      if (!tenant_id) return void res.status(400).json({ error: 'Missing tenant_id' });
+      const decidedBy = await authorizeTenant(req, res, req.body?.schema);
+      if (!decidedBy) return;
 
-      const schema = normStr(req.body?.schema, 60);
+      const schema = decidedBy.schema;
       const requestId = normStr(req.body?.requestId, 80);
       const decisionNote =
         normStr(req.body?.decisionNote, 300) || null;

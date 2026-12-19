@@ -1,25 +1,27 @@
 import {
   Component,
   OnInit,
-  ViewChild,
+  OnDestroy,
   HostListener,
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatIconModule } from '@angular/material/icon';
+import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
 import { RequestMatchingDialogHostComponent } from '../../shared/components/request-matching-dialog/request-matching-dialog-host.component';
 import type { RequestMatchingDialogData } from '../../shared/components/request-matching-dialog/request-matching-dialog.component';
 import { WaitingListDialog } from '../../shared/components/waiting-list-dialog/waiting-list-dialog';
 import {
+  onTenantChange,
   ensureTenantContextReady,
   dbTenant,
   getSupabaseClient,
   getCurrentFarmMetaSync,
 } from '../../services/legacy-compat';
+import { loadCancellationOverrides, saveOccurrenceFlag, type ExceptionFlags } from '../../services/occurrence-flags';
 import type { ChildRow } from '../../Types/detailes.model';
 import { UiDialogService } from '../../services/ui-dialog.service';
 import { WaitlistMatchingNavigationService } from '../../services/waitlist-matching-navigation.service';
-import { Router, RouterModule } from '@angular/router';
 import { ACTIVE_CHILD_UPDATE } from '../../services/child-activation';
 import {
   MatDialog,
@@ -28,6 +30,7 @@ import {
 } from '@angular/material/dialog';
 import {
   FormsModule,
+  type NgModel,
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
@@ -103,6 +106,7 @@ type ChildLessonHistoryRow = {
   childId: string;
   exceptionDate: string;
   rawStatus: string;
+  cancellation?: ExceptionFlags;
 
   makeupLessonText: string | null;
   intakeType: IntakeType;
@@ -209,17 +213,16 @@ type HelmetFilter =
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    MatSidenavModule,
+    MatIconModule,
     MatDialogModule,
     AddChildWizardComponent,
-    RouterModule,
     WaitingListDialog,
     RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretary-children.component.html',
-  styleUrls: ['./secretary-children.component.css'],
+  styleUrls: ['./secretary-children.component.css', './child-workspace.css'],
 })
-export class SecretaryChildrenComponent implements OnInit {
+export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   readonly MAX_NAME_LEN = 20;
   readonly MAX_MEDICAL_NOTES = 300;
   readonly MAX_BEHAVIOR_NOTES = 300;
@@ -338,7 +341,6 @@ export class SecretaryChildrenComponent implements OnInit {
   isLoading = true;
   error: string | null = null;
 
-  @ViewChild('drawer') drawer!: MatSidenav;
 
   childDocsLoading = false;
   childDocsError: string | null = null;
@@ -361,7 +363,6 @@ export class SecretaryChildrenComponent implements OnInit {
   parentFilter: 'all' | 'withParent' | 'withoutParent' = 'all';
   showSearchPanel = false;
   showColumnsPanel = false;
-  panelFocus: 'search' | 'filter' = 'search';
   showAddChildWizard = false;
   showWaitingListDialog = false;
   horses: HorseLite[] = [];
@@ -377,7 +378,6 @@ export class SecretaryChildrenComponent implements OnInit {
   seriesDocsError: string | null = null;
   seriesDocs: SeriesDocRow[] = [];
 
-  showLessonsHistory = false;
   lessonsHistoryLoading = false;
   lessonsHistoryError: string | null = null;
 
@@ -403,22 +403,49 @@ export class SecretaryChildrenComponent implements OnInit {
     private fb: FormBuilder,
     private dialog: MatDialog,
     private sanitizer: DomSanitizer,
-    private router: Router,
     private route: ActivatedRoute,
   ) { }
 
   async ngOnInit(): Promise<void> {
     try {
       this.loadTablePrefs();
-      this.loadHistoryColumnPrefs();
+      const init = this.tenantVersion;
       await ensureTenantContextReady();
+      if (init !== this.tenantVersion) return;
+      this.loadHistoryColumnPrefs();
+      let schema = getCurrentFarmMetaSync()?.schema_name;
+      this.stopTenantListener = onTenantChange(ctx => {
+        if (ctx?.schema === schema) return;
+        schema = ctx?.schema;
+        this.tenantVersion++;
+        this.closeDetails();
+        this.children = [];
+        this.parentsByUid = {};
+        this.requestMatching = null;
+        this.searchText = '';
+        this.healthFunds = [];
+        this.paymentPlanOptions = [];
+        this.horses = [];
+        this.childHorses = {};
+        this.lessonMetaByChild = {};
+        this.termsByChild = {};
+        this.intakeByChild = {};
+        this.updateStats();
+        if (schema) {
+          this.loadHistoryColumnPrefs();
+          void this.loadFundingSources();
+          void this.loadPaymentPlanOptions();
+          void this.loadChildren();
+        }
+      });
       await this.loadFundingSources();
       await this.loadPaymentPlanOptions();
       await this.loadChildren();
+      if (init !== this.tenantVersion) return;
       this.loadSavedFilters();
       const childId = this.route.snapshot.queryParamMap.get('childId');
       if (childId) {
-        setTimeout(() => this.openDetails(childId), 0);
+        void this.openDetails(childId);
       }
       this.updateStats();
     } catch (e: any) {
@@ -503,20 +530,197 @@ export class SecretaryChildrenComponent implements OnInit {
     return String(status ?? '').toLowerCase() === 'active';
   }
 
-  async goToChildLessonsHistory(): Promise<void> {
-    if (!this.drawerChild?.child_uuid) {
-      await this.ui.alert('לא ניתן לפתוח את השיעורים – ילד לא מזוהה', 'שיעורים');
-      return;
+  readonly tabs = [
+    { key: 'lessons', icon: 'event_available', label: 'שיעורים ונוכחות' },
+    { key: 'invoices', icon: 'receipt_long', label: 'תשלומים וחשבוניות' },
+    { key: 'profile', icon: 'person_outline', label: 'פרטי הילד' },
+    { key: 'series', icon: 'date_range', label: 'סדרות והפניות' },
+    { key: 'docs', icon: 'folder_open', label: 'מסמכים ואינטייק' },
+  ];
+  tab = 'lessons';
+  childSearch = '';
+  ledger: ChildLedger | null = null;
+  ledgerLoading = false;
+  invoiceSearch = '';
+  invoiceMonth = '';
+  expandedInvoice: ChildInvoice | null = null;
+  previewLoading = false;
+  previewError = '';
+  attendanceFilter = 'all';
+  paymentFilter = 'all';
+  private cardVersion = 0;
+  private tenantVersion = 0;
+  private stopTenantListener?: () => void;
+  private closePreview?: () => void;
+
+  ngOnDestroy(): void {
+    this.stopTenantListener?.();
+    this.closePreview?.();
+    this.tenantVersion++;
+    this.cardVersion++;
+  }
+
+  get cardBusy(): boolean {
+    return this.editMode || this.savingEdit || this.historyRowBusy() || this.uploadingChildDoc ||
+      !!this.uploadingSeriesDocLessonId || this.seriesEndEditor.saving || this.seriesPaymentPlanEditor.saving ||
+      this.historyNoteEditor.open || Object.values(this.intakeSaving).some(Boolean) ||
+      Object.values(this.savingChildHorses).some(Boolean);
+  }
+
+  get pendingChildren(): number {
+    return this.children.filter(c => c.status?.toLowerCase().includes('pending')).length;
+  }
+
+  setLessonFilter(filter: 'all' | 'present' | 'paid' | 'open'): void {
+    this.lessonsHistoryStatus = 'all';
+    this.attendanceFilter = filter === 'present' ? 'נכח/ה' : 'all';
+    this.paymentFilter = filter === 'present' ? 'all' : filter;
+  }
+
+  get pickerResults(): ChildRow[] {
+    const term = this.childSearch.trim().toLowerCase();
+    if (!term) return [];
+    return this.children.filter((c: any) => c.child_uuid !== this.selectedId &&
+      [c.first_name + ' ' + c.last_name, c.gov_id].some(v => String(v || '').toLowerCase().includes(term))
+    ).slice(0, 8);
+  }
+
+  get neighbours() {
+    const rows = this.filteredChildren;
+    const index = rows.findIndex(c => c.child_uuid === this.selectedId);
+    return { previous: rows[index - 1], next: index >= 0 ? rows[index + 1] : undefined, index, total: rows.length };
+  }
+
+  childStatus(status?: string | null): string {
+    if (this.isActiveStatus(status)) return 'פעיל';
+    if (status?.toLowerCase().includes('pending')) return 'ממתין לאישור';
+    return 'לא פעיל';
+  }
+
+  selectPeriod(period: 'month' | 'previous' | 'all' | 'around'): void {
+    const [year, month] = this.todayDate().split('-').map(Number);
+    const day = (offset: number, d: number) => new Date(Date.UTC(year, month - 1 + offset, d)).toISOString().slice(0, 10);
+    this.lessonsHistoryFrom = period === 'all' ? '' : day(period === 'month' ? 0 : -1, 1);
+    this.lessonsHistoryTo = period === 'all' ? '' : day(period === 'around' ? 2 : period === 'previous' ? 0 : 1, 0);
+  }
+
+  get invalidRange(): boolean {
+    return !!this.lessonsHistoryTo && this.lessonsHistoryFrom > this.lessonsHistoryTo;
+  }
+
+  get datedLessons() {
+    return this.lessonsHistory.filter(l => (!this.lessonsHistoryFrom || l.occurDate >= this.lessonsHistoryFrom)
+      && (!this.lessonsHistoryTo || l.occurDate <= this.lessonsHistoryTo));
+  }
+
+  get lessonSummary() {
+    const rows = this.datedLessons;
+    return {
+      count: rows.length,
+      attended: rows.filter(l => this.lessonAttendanceLabel(l.attendanceStatus) === 'נכח/ה').length,
+      paid: rows.filter(l => this.payment(l).state === 'paid').length,
+      open: rows.filter(l => this.payment(l).state === 'open').length,
+    };
+  }
+
+  displayStatus(lesson: ChildLessonHistoryRow): string {
+    if (['בוטל', 'הושלם', 'הועבר'].includes(lesson.status)) return lesson.status;
+    if (this.lessonAttendanceLabel(lesson.attendanceStatus) === 'נכח/ה') return 'התקיים';
+    return lesson.status;
+  }
+
+  payment(lesson: ChildLessonHistoryRow): LessonPayment {
+    const line = this.ledger?.byOccurrence.get(lesson.lessonId + '_' + lesson.occurDate);
+    if (line) return line;
+    const unknown = !this.ledger || this.ledger.itemsError;
+    return {
+      label: this.ledgerLoading ? 'טוען…' : unknown ? 'לא ידוע' : lesson.isBillable === false ? 'ללא חיוב' : 'אין שורת חיוב',
+      state: unknown ? 'review' : 'none', amount: null, invoices: [],
+    };
+  }
+
+  async loadLedger(): Promise<void> {
+    const id = this.drawerChild?.child_uuid;
+    if (!id || this.ledgerLoading) return;
+    const version = this.cardVersion;
+    this.ledgerLoading = true;
+    this.ledger = null;
+    this.expandedInvoice = null;
+    this.previewError = '';
+    try {
+      const ledger = await readChildLedger(await this.dbc(), id);
+      if (version === this.cardVersion) this.ledger = ledger;
+    } catch {
+      if (version === this.cardVersion) this.ledger = new ChildLedger(id, [], [], [], true, true, true);
+    } finally {
+      if (version === this.cardVersion) this.ledgerLoading = false;
     }
-
-    this.showLessonsHistory = true;
-    await this.loadChildLessonsHistory();
   }
 
-  closeChildLessonsHistory(): void {
-    this.showLessonsHistory = false;
-    this.lessonsHistoryError = null;
+  paymentMethod(method: string | null): string {
+    switch (method) {
+      case 'cash': return 'מזומן';
+      case 'credit_card': return 'כרטיס אשראי';
+      case 'bank_transfer': return 'העברה בנקאית';
+      case 'check': return 'צ׳ק';
+      default: return method || 'אמצעי תשלום לא ידוע';
+    }
   }
+
+  get filteredInvoices(): ChildInvoice[] {
+    const term = this.invoiceSearch.trim();
+    return (this.ledger?.invoices ?? []).filter(i =>
+      (!this.invoiceMonth || this.invoiceDate(i).startsWith(this.invoiceMonth)) &&
+      (!term || i.document_number?.includes(term) || this.ledger?.byCharge.get(i.charge_id)?.some(line =>
+        line.occur_date.split('-').reverse().join('/').includes(term))));
+  }
+
+  invoiceDate(invoice: ChildInvoice): string {
+    return this.localDate.format(new Date(invoice.created_at));
+  }
+
+  showInvoice(invoice: ChildInvoice): void {
+    this.invoiceSearch = this.invoiceMonth = this.previewError = '';
+    this.tab = 'invoices';
+    this.expandedInvoice = invoice;
+    setTimeout(() => document.querySelector<HTMLElement>('.invoice-focus')?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  invoiceLink(invoice: ChildInvoice): string | null {
+    return [invoice.invoice_url, invoice.tranzila_pdf_url].find(url => url?.startsWith('https://')) || null;
+  }
+
+  async previewInvoice(invoice: ChildInvoice): Promise<void> {
+    if (this.previewLoading || invoice.child_id !== this.selectedId || !this.ledger?.invoices.includes(invoice)) return;
+    this.previewError = '';
+    this.previewLoading = true;
+    const version = this.cardVersion;
+    try {
+      const path = invoice.invoice_storage_path ?? '';
+      const parts = path.split('/');
+      if (invoice.invoice_storage_bucket !== 'payments-invoices' || parts.length !== 5 ||
+          parts[0] !== getCurrentFarmMetaSync()?.schema_name || parts[1] !== 'invoices' ||
+          !/^[\d_-]+$/.test(parts[2]) || parts[3] !== invoice.payment_id || parts[4] !== invoice.child_id + '.pdf') throw Error();
+      const { data, error } = await getSupabaseClient().storage.from('payments-invoices').download(path);
+      if (error || !data || await data.slice(0, 5).text() !== '%PDF-') throw Error();
+      if (version !== this.cardVersion) return;
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      const dialog = this.dialog.open(TermsPdfDialogComponent, {
+        width: '960px', maxWidth: '96vw', height: '90vh',
+        data: { title: 'חשבונית ' + (invoice.document_number || ''), url: this.sanitizer.bypassSecurityTrustResourceUrl(url) },
+      });
+      this.closePreview = () => dialog.close();
+      dialog.afterClosed().subscribe(() => {
+        URL.revokeObjectURL(url);
+        if (version === this.cardVersion) this.closePreview = undefined;
+      });
+    } catch {
+      if (version === this.cardVersion) this.previewError = 'התצוגה המקדימה אינה זמינה. אפשר לנסות לפתוח את הקובץ בקישור.';
+    } finally {
+      if (version === this.cardVersion) this.previewLoading = false;
+    }
+  }
+
 
   private async loadPaymentPlanOptions(): Promise<void> {
     try {
@@ -543,48 +747,29 @@ export class SecretaryChildrenComponent implements OnInit {
   async loadChildLessonsHistory(): Promise<void> {
     const childId = this.drawerChild?.child_uuid;
     if (!childId || this.lessonsHistoryLoading) return;
+    const version = this.cardVersion;
 
+    this.historyRowEditing = null;
+    this.historyEditError = '';
     this.lessonsHistoryLoading = true;
     this.lessonsHistoryError = null;
 
     try {
       const db = await this.dbc();
 
-      let query = db
-        .from('lessons_occurrences')
-        .select('*')
-        .eq('child_id', childId)
-        .order('occur_date', { ascending: false });
-
-      if (this.lessonsHistoryFrom) {
-        query = query.gte('occur_date', this.lessonsHistoryFrom);
-      }
-
-      if (this.lessonsHistoryTo) {
-        query = query.lte('occur_date', this.lessonsHistoryTo);
-      }
-
-      const { data, error } = await query.limit(1000);
-      if (error) throw error;
-
-      const rawRows = data ?? [];
-      const attendanceRows: any[] = [];
-      const noteRows: any[] = [];
-      for (const table of ['lesson_attendance', 'lesson_notes_simple']) {
-        let offset = 0;
-        while (true) {
-          let q = db.from(table).select('*').eq('child_id', childId);
-          q = table === 'lesson_attendance'
-            ? q.order('lesson_id').order('occur_date')
-            : q.order('id');
-          const result = await q.range(offset, offset + 99);
-          if (result.error) throw result.error;
-          const page = result.data ?? [];
-          (table === 'lesson_attendance' ? attendanceRows : noteRows).push(...page);
-          if (page.length < 100) break;
-          offset += page.length;
-        }
-      }
+      const rawRows = await readAllPages<any>(() => db.from('lessons_occurrences')
+        .select('*', { count: 'exact' }).eq('child_id', childId)
+        .order('occur_date', { ascending: false }).order('lesson_id').order('start_time'));
+      if (version !== this.cardVersion) return;
+      const [overrides, attendanceRows, noteRows] = await Promise.all([
+        loadCancellationOverrides(db, rawRows),
+        readAllPages<any>(() => db.from('lesson_attendance')
+          .select('lesson_id,occur_date,attendance_status', { count: 'exact' })
+          .eq('child_id', childId).order('lesson_id').order('occur_date')),
+        readAllPages<any>(() => db.from('lesson_notes_simple')
+          .select('*', { count: 'exact' }).eq('child_id', childId).order('id')),
+      ]);
+      if (version !== this.cardVersion) return;
       this.historyNoteRows = noteRows;
       const attendanceMap = new Map<string, string>(attendanceRows.map((r: any) =>
         [`${r.lesson_id}_${String(r.occur_date).slice(0, 10)}`, r.attendance_status]
@@ -619,20 +804,6 @@ export class SecretaryChildrenComponent implements OnInit {
             .in('lesson_id', batch)
             .order('lesson_id')
             .order('occur_date');
-
-          if (this.lessonsHistoryFrom) {
-            metadataQuery = metadataQuery.gte(
-              'occur_date',
-              this.lessonsHistoryFrom
-            );
-          }
-
-          if (this.lessonsHistoryTo) {
-            metadataQuery = metadataQuery.lte(
-              'occur_date',
-              this.lessonsHistoryTo
-            );
-          }
 
           const {
             data: metadata,
@@ -689,6 +860,7 @@ export class SecretaryChildrenComponent implements OnInit {
         );
       }
 
+      if (version !== this.cardVersion) return;
       this.lessonsHistory = rawRows.map(
         (row: any): ChildLessonHistoryRow => {
           const lessonId = String(row.lesson_id ?? row.id ?? '');
@@ -719,6 +891,7 @@ export class SecretaryChildrenComponent implements OnInit {
             childId,
             exceptionDate: String(row.original_occur_date ?? occurDate).slice(0, 10),
             rawStatus: String(row.status ?? ''),
+            cancellation: overrides.get(row),
             instructorNotes: notesText(lessonId, occurDate, false),
             dayOfWeek: row.day_of_week ?? null,
             startTime: row.start_time ?? null,
@@ -761,12 +934,13 @@ export class SecretaryChildrenComponent implements OnInit {
         }
       );
     } catch (e: any) {
+      if (version !== this.cardVersion) return;
       console.error('loadChildLessonsHistory error:', e);
       this.lessonsHistory = [];
       this.lessonsHistoryError =
         e?.message ?? 'שגיאה בטעינת היסטוריית השיעורים';
     } finally {
-      this.lessonsHistoryLoading = false;
+      if (version === this.cardVersion) this.lessonsHistoryLoading = false;
     }
   }
 
@@ -830,10 +1004,10 @@ export class SecretaryChildrenComponent implements OnInit {
     { key: 'type', label: 'סוג שיעור', visible: true },
     { key: 'status', label: 'סטטוס', visible: true },
     { key: 'attendance', label: 'נוכחות', visible: true },
-    { key: 'billable', label: 'מחויב', visible: true },
-    { key: 'makeup', label: 'ניתן להשלמה', visible: true },
-    { key: 'instructorNotes', label: 'הערות מדריך', visible: true },
-    { key: 'officeNotes', label: 'הערת משרד', visible: true },
+    { key: 'billable', label: 'מחויב', visible: false },
+    { key: 'makeup', label: 'ניתן להשלמה', visible: false },
+    { key: 'instructorNotes', label: 'הערות מדריך', visible: false },
+    { key: 'officeNotes', label: 'הערת משרד', visible: false },
   ];
   historyRowEditing: string | null = null;
   historyColumnsOpen = false;
@@ -861,6 +1035,7 @@ export class SecretaryChildrenComponent implements OnInit {
   } = { open: false, saving: false, error: '', row: null, office: false, entries: [], newNote: '' };
 
   historyColumnVisible(key: string): boolean {
+    if (this.historyRowEditing && ['billable', 'makeup', 'officeNotes', 'instructorNotes'].includes(key)) return true;
     return this.historyColumnDefs.find(c => c.key === key)?.visible !== false;
   }
   private historyPrefsKey(): string {
@@ -908,7 +1083,8 @@ export class SecretaryChildrenComponent implements OnInit {
       this.historyEditError = 'שמירת הנוכחות נכשלה: ' + (e?.message ?? e);
     } finally { this.historyBusy[key] = false; }
   }
-  async saveHistoryFlag(row: ChildLessonHistoryRow, field: 'is_billable' | 'is_makeup_allowed', value: boolean): Promise<void> {
+  async saveHistoryFlag(row: ChildLessonHistoryRow, field: 'is_billable' | 'is_makeup_allowed',
+    value: boolean, editor?: NgModel): Promise<void> {
     if (!this.isHistoryRowEditing(row)) return;
     const key = this.historySaveKey(row, 'flags');
     if (this.historyBusy[key]) return;
@@ -916,45 +1092,22 @@ export class SecretaryChildrenComponent implements OnInit {
     this.historyEditError = '';
     try {
       const db = await this.dbc();
-      // Farm closures override these fields in the view. Do not claim a successful override.
-      const off = await db.from('farm_days_off')
-        .select('day_type,start_time,end_time').eq('is_active', true)
-        .lte('start_date', row.occurDate).gte('end_date', row.occurDate);
-      if (off.error) throw off.error;
-      if ((off.data ?? []).some((d: any) => d.day_type === 'FULL_DAY' ||
-        (['HALF_DAY', 'HOURS'].includes(d.day_type) && row.startTime && row.endTime &&
-          row.startTime < d.end_time && row.endTime > d.start_time))) {
-        throw new Error('בחופשת חווה ערכים אלה נקבעים על ידי חופשת החווה ולא ניתן לשנותם כאן.');
-      }
-      const existing = await db.from('lesson_occurrence_exceptions')
-        .select('id,status,is_billable,is_makeup_allowed')
-        .eq('lesson_id', row.lessonId).eq('occur_date', row.exceptionDate).maybeSingle();
-      if (existing.error) throw existing.error;
-      if (existing.data) {
-        const result = await db.from('lesson_occurrence_exceptions')
-          .update({ [field]: value }).eq('id', existing.data.id)
-          .eq(field, existing.data[field]).select('id').maybeSingle();
-        if (result.error) throw result.error;
-        if (!result.data) throw new Error('הנתונים השתנו במקביל. רענני את הרשימה ונסי שוב.');
-      } else {
-        const base = await db.from('lessons').select('status').eq('id', row.lessonId).single();
-        if (base.error) throw base.error;
-        const allowed = ['ממתין לאישור', 'אושר', 'בוטל', 'הושלם', 'נשלחה בקשה להשלמה', 'נשלחה בקשה למילוי מקום'];
-        if (!allowed.includes(String(base.data.status))) throw new Error('סטטוס השיעור אינו נתמך לעריכת חריג.');
-        const result = await db.from('lesson_occurrence_exceptions').insert({
-          lesson_id: row.lessonId, occur_date: row.exceptionDate,
-          status: base.data.status,
-          is_billable: row.isBillable ?? true,
-          is_makeup_allowed: row.isMakeupAllowed ?? false,
-          [field]: value,
-        }).select('id').single();
-        if (result.error) throw result.error;
-      }
-      if (field === 'is_billable') row.isBillable = value;
-      else row.isMakeupAllowed = value;
+      const saved = await saveOccurrenceFlag(db, {
+        lesson_id: row.lessonId, occur_date: row.occurDate, original_occur_date: row.exceptionDate,
+        status: row.rawStatus, is_cancellation: row.isCancellation,
+        is_billable: row.isBillable, is_makeup_allowed: row.isMakeupAllowed,
+      }, row.childId, row.cancellation ?? null, field, value,
+        () => this.isHistoryRowEditing(row) && this.lessonsHistory.includes(row));
+      row.cancellation = saved;
+      row.isBillable = saved.is_billable;
+      row.isMakeupAllowed = saved.is_makeup_allowed;
     } catch (e: any) {
       this.historyEditError = 'שמירת השינוי נכשלה: ' + (e?.message ?? e);
-    } finally { this.historyBusy[key] = false; }
+    } finally {
+      editor?.control.setValue(field === 'is_billable' ? row.isBillable : row.isMakeupAllowed,
+        { emitViewToModelChange: false });
+      this.historyBusy[key] = false;
+    }
   }
   openHistoryNotes(row: ChildLessonHistoryRow, office: boolean): void {
     if (!this.isHistoryRowEditing(row)) return;
@@ -1013,13 +1166,14 @@ export class SecretaryChildrenComponent implements OnInit {
   }
 
   get filteredLessonsHistory(): ChildLessonHistoryRow[] {
-    let rows = [...this.lessonsHistory];
-
-    if (this.lessonsHistoryStatus !== 'all') {
-      rows = rows.filter(
-        row => row.status === this.lessonsHistoryStatus
-      );
-    }
+    const today = this.todayDate();
+    const rows = this.datedLessons.filter(row =>
+      (this.lessonsHistoryStatus === 'all' || this.displayStatus(row) === this.lessonsHistoryStatus) &&
+      (!this.attendanceFilter || this.attendanceFilter === 'all' || (this.attendanceFilter === 'missing'
+        ? row.occurDate < today && !row.isCancellation && !['הועבר','הושלם'].includes(row.status) &&
+          this.lessonAttendanceLabel(row.attendanceStatus) === 'לא דווח'
+        : this.lessonAttendanceLabel(row.attendanceStatus) === this.attendanceFilter)) &&
+      (this.paymentFilter === 'all' || this.payment(row).state === this.paymentFilter));
 
     rows.sort((a, b) => {
       const aDate = a.occurDate ?? '';
@@ -1039,22 +1193,33 @@ export class SecretaryChildrenComponent implements OnInit {
 
   private getLessonHistoryStatus(row: any, isCancellation: boolean): string {
     if (isCancellation) return 'בוטל';
-    if (row.completed_by_lesson_id || row.makeup_completed_at) return 'הושלם';
+    if (row.status === 'הושלם' || row.completed_by_lesson_id || row.makeup_completed_at) return 'הושלם';
     if (row.moved_to_date || row.is_moved) return 'הועבר';
 
     const raw = String(row.lesson_status ?? row.status ?? '').toLowerCase();
     if (['done', 'completed', 'התקיים'].includes(raw)) return 'התקיים';
-    if (['approved', 'אושר'].includes(raw)) return 'מאושר';
+    if (['approved', 'אושר', 'מאושר'].includes(raw)) return 'מאושר';
     if (['pending', 'ממתין'].includes(raw)) return 'ממתין';
 
     const occurDate = String(row.occur_date ?? row.occurrence_date ?? row.lesson_date ?? '');
-    return occurDate && occurDate < this.todayDate() ? 'התקיים' : 'עתידי';
+    return occurDate > this.todayDate() ? 'עתידי' : 'ללא אישור קיום';
+  }
+
+  attendanceCode(value: string | null): string {
+    switch (this.lessonAttendanceLabel(value)) {
+      case 'נכח/ה': return 'present';
+      case 'לא נכח/ה': return 'absent';
+      case 'היעדרות מוצדקת': return 'excused';
+      default: return 'unknown';
+    }
   }
 
   lessonAttendanceLabel(value: string | null): string {
-    const normalized = String(value ?? '').toUpperCase();
-    if (['V', 'PRESENT', 'ATTENDED', 'נוכח'].includes(normalized)) return 'נכח/ה';
-    if (['X', 'ABSENT', 'לא נוכח'].includes(normalized)) return 'לא נכח/ה';
+    const normalized = String(value ?? '').trim().toUpperCase();
+    if (['V', 'PRESENT', 'ATTENDED', 'נוכח', 'הגיע'].includes(normalized)) return 'נכח/ה';
+    if (['X', 'ABSENT', 'לא נוכח', 'לא הגיע'].includes(normalized)) return 'לא נכח/ה';
+    if (normalized === 'EXCUSED') return 'היעדרות מוצדקת';
+    if (normalized === 'UNKNOWN') return 'לא דווח';
     return value || 'לא דווח';
   }
 
@@ -1072,7 +1237,10 @@ export class SecretaryChildrenComponent implements OnInit {
       'שעה': `${this.formatTimeShort(row.startTime)}–${this.formatTimeShort(row.endTime)}`,
       'מדריך': row.instructorName ?? '—',
       'סוג שיעור': row.lessonType ?? '—',
-      'סטטוס': row.status,
+      'סטטוס': this.displayStatus(row),
+      'מצב חיוב': this.payment(row).label,
+      'סכום שורת חיוב': this.payment(row).amount ?? '',
+      'חשבוניות': this.payment(row).invoices.map(i => i.document_number).join(', '),
       'נוכחות': this.lessonAttendanceLabel(row.attendanceStatus),
       'מחויב': this.yesNoUnknown(row.isBillable),
       'ניתן להשלמה': this.yesNoUnknown(row.isMakeupAllowed),
@@ -1091,20 +1259,6 @@ export class SecretaryChildrenComponent implements OnInit {
     saveAs(new Blob([file]), `שיעורים-${childName || 'ילד'}.xlsx`);
   }
 
-  goToParentPaymentsFromChild() {
-    const parentUid = this.drawerChild?.parent_uid;
-    if (!parentUid) {
-      this.ui.alert(
-        'לילד הזה אין הורה משויך, לכן אין אפשרות לסנן תשלומים.',
-        'תשלומים'
-      );
-      return;
-    }
-
-    this.router.navigate(['/secretary/payments'], {
-      queryParams: { parentUid },
-    });
-  }
 
   private async dbc() {
     await ensureTenantContextReady();
@@ -1114,6 +1268,7 @@ export class SecretaryChildrenComponent implements OnInit {
   }
 
   async loadChildren(): Promise<void> {
+    const tenant = this.tenantVersion;
     this.isLoading = true;
     this.error = null;
 
@@ -1155,8 +1310,10 @@ export class SecretaryChildrenComponent implements OnInit {
         offset += page.length;
       }
 
+      if (tenant !== this.tenantVersion) return;
       this.children = children;
       await this.loadParentsForChildren();
+      if (tenant !== this.tenantVersion) return;
       try {
         await this.loadFilterLookups();
       } catch (lookupError) {
@@ -1165,10 +1322,12 @@ export class SecretaryChildrenComponent implements OnInit {
       }
       this.updateStats();
     } catch (e: any) {
+      if (tenant !== this.tenantVersion) return;
       this.error = e?.message ?? 'Failed to fetch children.';
       this.children = [];
       console.error(e);
     } finally {
+      if (tenant !== this.tenantVersion) return;
       this.isLoading = false;
       await this.loadHorsesAndChildMapping();
     }
@@ -1571,7 +1730,7 @@ export class SecretaryChildrenComponent implements OnInit {
         const q = raw.toLowerCase();
         rows = rows.filter((c: any) => {
           const hay = `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase();
-          return hay.includes(q);
+          return hay.includes(q) || (/^\d+$/.test(q) && String(c.gov_id || '').startsWith(q));
         });
       } else {
         const qId = raw.replace(/\s/g, '');
@@ -2038,22 +2197,8 @@ export class SecretaryChildrenComponent implements OnInit {
     this.onFiltersChanged();
   }
 
-  toggleSearchPanelFromBar() {
-    this.panelFocus = 'search';
-    this.showColumnsPanel = false;
-    this.showSearchPanel = !this.showSearchPanel;
-  }
-
-  toggleFromSearchIcon(event: MouseEvent) {
-    event.stopPropagation();
-    this.panelFocus = 'search';
-    this.showColumnsPanel = false;
-    this.showSearchPanel = !this.showSearchPanel;
-  }
-
   toggleFromFilterIcon(event: MouseEvent) {
     event.stopPropagation();
-    this.panelFocus = 'filter';
     this.showColumnsPanel = false;
     this.showSearchPanel = !this.showSearchPanel;
   }
@@ -2223,25 +2368,52 @@ export class SecretaryChildrenComponent implements OnInit {
   }
 
   async openDetails(id?: string): Promise<void> {
-    if (!id) return;
+    if (!id || this.cardBusy) return;
+    await this.displayChild(id);
+  }
 
-    // אם עברנו לילד אחר - סוגרים טפסים פתוחים
-    if (this.selectedId !== id) {
-      // יציאה ממצב עריכה
-      this.editMode = false;
-      this.closeWaitingListDialog();
+  private async displayChild(id: string): Promise<void> {
+    const first = !this.selectedId;
+    this.closeDetails();
+    if (first) {
+      this.tab = 'lessons';
+      this.selectPeriod('around');
     }
-
-    // הצגת הילד החדש
     this.selectedId = id;
-    this.drawer.open();
-
+    this.closePanelsOnOutsideClick();
+    setTimeout(() => document.getElementById('child-workspace')?.scrollIntoView({ block: 'start' }));
     await this.loadDrawerData(id);
   }
 
+  returnToList(): void {
+    if (this.cardBusy) return;
+    const id = this.selectedId;
+    this.closeDetails();
+    setTimeout(() => document.getElementById('child-row-' + id)?.focus());
+  }
+
   closeDetails() {
-    this.drawer.close();
+    this.cardVersion++;
+    this.closePreview?.();
+    this.closePreview = undefined;
+    this.closeWaitingListDialog();
+    this.closeSeriesEndEditor();
+    this.seriesPaymentPlanEditor.lessonId = null;
     this.selectedId = null;
+    this.childSearch = this.invoiceSearch = this.invoiceMonth = this.previewError = '';
+    this.previewLoading = this.ledgerLoading = this.lessonsHistoryLoading = false;
+    this.ledger = this.expandedInvoice = null;
+    this.attendanceFilter = this.paymentFilter = this.lessonsHistoryStatus = 'all';
+    this.historyRowEditing = null;
+    this.historyColumnsOpen = this.historyNoteEditor.open = false;
+    this.historyNoteRows = [];
+    this.historyNoteEditor.row = null;
+    this.historyNoteEditor.entries = [];
+    this.historyNoteEditor.newNote = '';
+    this.historyEditError = '';
+    this.childDocs = [];
+    this.allChildDocs = [];
+    this.newChildDocName = '';
     this.drawerChild = null;
     this.editMode = false;
     this.childForm = null;
@@ -2254,7 +2426,6 @@ export class SecretaryChildrenComponent implements OnInit {
     this.seriesDocs = [];
     this.seriesDocsLoading = false;
     this.seriesDocsError = null;
-    this.showLessonsHistory = false;
     this.lessonsHistory = [];
     this.lessonsHistoryError = null;
   }
@@ -2327,6 +2498,7 @@ refreshChildAfterMatchingBooking(childId: string): void {
     return age >= 0 ? age : null;
   }
   private async loadDrawerData(id: string) {
+    const version = this.cardVersion;
     this.drawerLoading = true;
 
     this.termsBucket = null;
@@ -2372,21 +2544,26 @@ scheduled_deletion_at,deletion_note
         if (!pErr && p) parent = p as ParentBrief;
       }
 
+      if (version !== this.cardVersion) return;
       this.drawerChild = { ...(c as ChildDetails), parent, child_uuid: id };
       this.buildChildForm(this.drawerChild);
 
-      await this.loadChildTermsSignature(id);
-      await this.loadChildSeriesDocs(id);
-      await this.loadChildDocuments(id);
+      void this.loadChildLessonsHistory();
+      void this.loadLedger();
+      void this.loadChildTermsSignature(id);
+      void this.loadChildSeriesDocs(id);
+      void this.loadChildDocuments(id);
     } catch (e) {
+      if (version !== this.cardVersion) return;
       console.error('loadDrawerData error:', e);
       this.drawerChild = null;
     } finally {
-      this.drawerLoading = false;
+      if (version === this.cardVersion) this.drawerLoading = false;
     }
   }
 
   private async loadChildDocuments(childId: string): Promise<void> {
+    const version = this.cardVersion;
     this.childDocsLoading = true;
     this.childDocsError = null;
     this.childDocs = [];
@@ -2426,6 +2603,7 @@ scheduled_deletion_at,deletion_note
         createdAt: row.created_at,
       }));
 
+      if (version !== this.cardVersion) return;
       this.allChildDocs = docs;
 
 
@@ -2443,10 +2621,11 @@ scheduled_deletion_at,deletion_note
       this.updateStats();
 
     } catch (e: any) {
+      if (version !== this.cardVersion) return;
       console.error('loadChildDocuments error:', e);
       this.childDocsError = e?.message ?? 'שגיאה בטעינת מסמכי הילד';
     } finally {
-      this.childDocsLoading = false;
+      if (version === this.cardVersion) this.childDocsLoading = false;
     }
   }
 
@@ -2613,6 +2792,7 @@ scheduled_deletion_at,deletion_note
   }
 
   private async loadChildTermsSignature(childId: string) {
+    const version = this.cardVersion;
     this.termsLoading = true;
     try {
       const db = await this.dbc();
@@ -2630,20 +2810,23 @@ scheduled_deletion_at,deletion_note
       if (error) throw error;
 
       const row = (data ?? null) as TermsSignatureRow | null;
+      if (version !== this.cardVersion) return;
       this.termsBucket = row?.signed_pdf_bucket ?? null;
       this.termsPath = row?.signed_pdf_path ?? null;
       this.termsCreatedAt = row?.created_at ?? null;
     } catch (e) {
+      if (version !== this.cardVersion) return;
       console.error('loadChildTermsSignature error:', e);
       this.termsBucket = null;
       this.termsPath = null;
       this.termsCreatedAt = null;
     } finally {
-      this.termsLoading = false;
+      if (version === this.cardVersion) this.termsLoading = false;
     }
   }
 
   private async loadChildSeriesDocs(childId: string): Promise<void> {
+    const version = this.cardVersion;
     this.seriesDocsLoading = true;
     this.seriesDocsError = null;
     this.seriesDocs = [];
@@ -2779,6 +2962,7 @@ scheduled_deletion_at,deletion_note
       // בניית הסדרות למסך
       // -----------------------------
 
+      if (version !== this.cardVersion) return;
       this.seriesDocs = rows.map((row: any) => {
         const paymentPlanData = Array.isArray(row.payment_plans)
           ? row.payment_plans[0]
@@ -2869,6 +3053,7 @@ scheduled_deletion_at,deletion_note
       });
 
     } catch (e: any) {
+      if (version !== this.cardVersion) return;
       console.error('loadChildSeriesDocs error:', e);
 
       this.seriesDocsError =
@@ -2877,7 +3062,7 @@ scheduled_deletion_at,deletion_note
 
       this.seriesDocs = [];
     } finally {
-      this.seriesDocsLoading = false;
+      if (version === this.cardVersion) this.seriesDocsLoading = false;
     }
   }
 
@@ -3776,7 +3961,7 @@ scheduled_deletion_at,deletion_note
         if (error) throw error;
 
         await this.loadChildren();
-        await this.openDetails(this.selectedId);
+        if (this.selectedId) await this.displayChild(this.selectedId);
 
         this.editMode = false;
 
@@ -3972,21 +4157,9 @@ scheduled_deletion_at,deletion_note
 
     return `${years}.${months}`;
   }
-  goToParentCard(): void {
-    const parentUid = this.drawerChild?.parent_uid;
-
-    if (!parentUid) {
-      return;
-    }
-
-    this.router.navigate(['/secretary/parents'], {
-      queryParams: {
-        parentUid,
-      },
-    });
-  }
+  private readonly localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem' });
   todayDate(): string {
-    return new Date().toISOString().slice(0, 10);
+    return this.localDate.format(new Date());
   }
   async cancelScheduledChildDeletion(): Promise<void> {
     if (!this.selectedId) return;
@@ -4011,7 +4184,7 @@ scheduled_deletion_at,deletion_note
       if (error) throw error;
 
       await this.loadChildren();
-      await this.openDetails(this.selectedId);
+      if (this.selectedId) await this.displayChild(this.selectedId);
 
       await this.ui.alert('המחיקה העתידית בוטלה בהצלחה.', 'בוצע');
     } catch (e: any) {

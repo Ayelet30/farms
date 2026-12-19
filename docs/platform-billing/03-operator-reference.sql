@@ -1,0 +1,18 @@
+-- OPERATOR REFERENCE ONLY. Intentionally inert, not part of a migration.
+-- Use a privileged database owner connection. Do not send these statements to browsers.
+-- After independent verification in the correct Firebase project, bind $1 to the
+-- exact Firebase UID and $2 to an approved ticket/reason including operator identity.
+-- No default values, email lookup, tenant role or automatic grant.
+--
+-- insert into public.platform_admins(uid,grant_reason)
+-- values ($1,$2)
+-- returning id,uid,granted_at,granted_by,is_active;
+--
+-- For revocation use a separate approval. Bind $1 to UID, $2 to the revocation
+-- reason including operator identity, and $3 to the exact grant UUID to revoke.
+--
+-- update public.platform_admins set is_active=false,revoke_reason=$2
+-- where uid=$1 and id=$3 and is_active
+-- returning id,uid,revoked_at,revoked_by,is_active;
+--
+-- Verify exactly one returned row. Regrant only via a fresh approved insert.

@@ -1,3 +1,4 @@
+import { platformGuard } from './admin/platform-access';
 import { Routes } from '@angular/router';
 import { RoleGuard } from './shared/guards/role-guard';
 import { TenantReadyGuard } from './shared/guards/tenant-ready.guard';
@@ -11,6 +12,10 @@ import { ParentHomeComponent } from './parent-home/parent-home';
 export const routes: Routes = [
 
   { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'platform/login', loadComponent: () => import('./admin/platform-login').then(m => m.PlatformLogin) },
+  { path: 'platform/billing', canActivate: [platformGuard],
+    loadComponent: () => import('./admin/admin-billing/admin-billing').then(m => m.AdminBillingComponent) },
+  { path: 'admin/billing', redirectTo: 'platform/billing', pathMatch: 'full' },
 
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent) },
   {
@@ -295,12 +300,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('../admin-hmo/admin-hmo-integrations.page').then(m => m.AdminHmoIntegrationsPage)
       },
-      {
-        path: 'billing',
-        loadComponent: () =>
-          import('./admin/admin-billing/admin-billing')
-            .then(m => m.AdminBillingComponent)
-      }
+
       // {
       //   path: 'addChildren',
       //   loadComponent: () =>

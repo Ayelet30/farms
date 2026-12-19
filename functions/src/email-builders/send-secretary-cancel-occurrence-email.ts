@@ -12,6 +12,8 @@ type BuildSecretaryCancelOccurrenceEmailArgs = {
   note: string | null;
   isMakeupAllowed: boolean;
   isBillable: boolean;
+  deferred?: boolean;
+  makeupBillable?: boolean | null;
 };
 
 function escapeHtml(value: any): string {
@@ -51,13 +53,14 @@ export function buildSecretaryCancelOccurrenceEmail(args: BuildSecretaryCancelOc
   const occurDate = escapeHtml(formatDateHeb(args.occurDate));
   const hours = escapeHtml(timeRange(args.startTime, args.endTime));
 
-  const makeupText = args.isMakeupAllowed
-    ? 'השיעור סומן כזכאי להשלמה.'
-    : 'השיעור לא סומן כזכאי להשלמה.';
+  const makeupText = args.isMakeupAllowed === true
+    ? 'השיעור סומן כזכאי להשלמה.' + (typeof args.makeupBillable !== 'boolean' ? ''
+      : args.makeupBillable ? ' שיעור ההשלמה מחויב בתשלום.' : ' שיעור ההשלמה אינו מחויב בתשלום.')
+    : '';
 
   const billableText = args.isBillable
     ? 'השיעור סומן כנדרש לחיוב.'
-    : 'השיעור לא סומן כנדרש לחיוב.';
+    : args.deferred ? 'חיוב השיעור המקורי נדחה בהתאם למדיניות החווה.' : 'השיעור לא סומן כנדרש לחיוב.';
 
   const subject =
     args.recipientType === 'parent'
@@ -93,7 +96,7 @@ export function buildSecretaryCancelOccurrenceEmail(args: BuildSecretaryCancelOc
   <p><strong>סיבת ביטול:</strong> ${note}</p>
 
   <div style="background:#f3f6e9; border:1px solid #dbe3cc; border-radius:14px; padding:12px 14px; margin-top:16px;">
-    <p style="margin:0 0 6px;">${escapeHtml(makeupText)}</p>
+    ${makeupText ? `<p style="margin:0 0 6px;">${escapeHtml(makeupText)}</p>` : ''}
     <p style="margin:0;">${escapeHtml(billableText)}</p>
   </div>
 
@@ -118,7 +121,7 @@ export function buildSecretaryCancelOccurrenceEmail(args: BuildSecretaryCancelOc
     '',
     `סיבת ביטול: ${args.note || 'לא צוינה סיבה'}`,
     '',
-    makeupText,
+    ...(makeupText ? [makeupText] : []),
     billableText,
   ].join('\n');
 

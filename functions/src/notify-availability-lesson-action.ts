@@ -1,3 +1,5 @@
+import { cancellationMessages } from './farm-cancellation-mail';
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { createClient } from '@supabase/supabase-js';
@@ -39,14 +41,6 @@ function applyCors(req: any, res: any): boolean {
   return false;
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-
-  if (!m) throw new Error('Missing Bearer token');
-
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function envOrSecret(s: any, name: string): string {
   return s.value() || process.env[name] || '';
@@ -77,11 +71,12 @@ export const notifyAvailabilityLessonAction = onRequest(
         return void res.status(405).json({ error: 'Method not allowed' });
       }
 
-      await requireAuth(req);
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema);
+      if (!access) return;
 
       const body = req.body || {};
 
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
 
       const actionType = String(body.actionType || '').trim() as ActionType;
@@ -200,11 +195,15 @@ export const notifyAvailabilityLessonAction = onRequest(
 
       
 
+      const source = { lesson_id: lessonId, occur_date: originalDate ?? undefined };
+      const cancellationDecision = actionType === 'cancel_lesson_with_makeup'
+        ? (await cancellationMessages(sbTenant, [source]))(source) : undefined;
       // מייל להורה
       try {
         if (parentUid) {
          const { subject, html, text } = buildAvailabilityLessonActionEmail({
   kind: 'parent',
+  cancellationDecision,
   farmName,
   parentName,
   instructorName,

@@ -1,100 +1,49 @@
 import { Injectable } from '@angular/core';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { dbPublic, getSupabaseClient } from './legacy-compat';
+import { PlatformAccess } from '../admin/platform-access';
 
 export type BillingPaymentType = 'setup' | 'monthly' | 'one_time' | 'credit';
 
 @Injectable({ providedIn: 'root' })
 export class AdminBillingService {
-  private functions = getFunctions();
+  constructor(private access: PlatformAccess) {}
 
-  async getFarmBillingRows() {
-    const { data, error } = await dbPublic()
-      .from('v_farm_billing_dashboard')
-      .select('*')
-      .order('farm_created_at', { ascending: false });
-
-    if (error) throw error;
-    return data || [];
+  getFarmBillingRows() {
+    return this.access.call<any[]>('readFarmBilling',{action:'dashboard'});
   }
 
-  async getPayments(filters?: {
-    farmId?: string;
-    status?: string;
-    type?: string;
-    month?: string;
-  }) {
-    let q = dbPublic()
-      .from('farm_billing_payments')
-      .select(`
-        *,
-        farm_billing_customers (
-          contact_name,
-          email,
-          phone,
-          business_id
-        ),
-        farms:farm_id (
-          name,
-          schema_name
-        )
-      `)
-      .order('created_at', { ascending: false })
-      .limit(300);
+  getPayments(filters: {farmId?:string; status?:string; type?:string; month?:string} = {}) {
+    return this.access.call<any[]>('readFarmBilling',{...filters,action:'payments'});
+  }
 
-    if (filters?.farmId) q = q.eq('farm_id', filters.farmId);
-    if (filters?.status) q = q.eq('status', filters.status);
-    if (filters?.type) q = q.eq('payment_type', filters.type);
+  getHistory(farmId: string) {
+    return this.access.call<any[]>('readFarmBilling',{action:'history',farmId});
+  }
 
-    if (filters?.month) {
-      const from = `${filters.month}-01`;
-      const to = new Date(`${filters.month}-01T00:00:00`);
-      to.setMonth(to.getMonth() + 1);
-      q = q.gte('created_at', from).lt('created_at', to.toISOString().slice(0, 10));
+  async uploadReceiptFile(file: File, farmId: string) {
+    if (!file.size || file.size > 4*1024*1024 || file.type !== 'application/pdf') {
+      throw new Error('יש לבחור קובץ PDF עד 4 מגה־בייט');
     }
-
-    const { data, error } = await q;
-    if (error) throw error;
-    return data || [];
+    const content = await new Promise<string>((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('קריאת הקובץ נכשלה'));
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.readAsDataURL(file);
+    });
+    return this.access.call<{storagePath:string}>('accessFarmBillingReceipt',{action:'upload',farmId,content});
   }
 
-  async getHistory(farmId: string) {
-    const { data, error } = await dbPublic()
-      .from('farm_billing_payments')
-      .select('*')
-      .eq('farm_id', farmId)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return data || [];
-  }
-
-  async uploadReceiptFile(file: File, farmId: string, paymentId?: string) {
-    const supabase = getSupabaseClient();
-    const ext = file.name.split('.').pop() || 'pdf';
-    const path = `${farmId}/${paymentId || 'manual'}-${Date.now()}.${ext}`;
-
-    const { error } = await supabase.storage
-      .from('farm-billing-receipts')
-      .upload(path, file, { upsert: true });
-
-    if (error) throw error;
-
-    const { data } = supabase.storage
-      .from('farm-billing-receipts')
-      .getPublicUrl(path);
-
-    return {
-      storagePath: path,
-      publicUrl: data.publicUrl,
-      fileName: file.name,
-    };
+  async downloadReceipt(path: string) {
+    const {content} = await this.access.call<{content:string}>('accessFarmBillingReceipt',{action:'download',path});
+    const bytes = Uint8Array.from(atob(content), c => c.charCodeAt(0));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    link.download = path.split('/').pop() || 'receipt.pdf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   async upsertCustomer(payload: any) {
-    const fn = httpsCallable(this.functions, 'upsertFarmBillingCustomer');
-    const res: any = await fn(payload);
-    return res.data;
+    return this.access.call<any>('upsertFarmBillingCustomer',payload);
   }
 
   async createPaymentLink(payload: {
@@ -105,15 +54,11 @@ export class AdminBillingService {
     payment_type: BillingPaymentType;
     billing_day?: number;
   }) {
-    const fn = httpsCallable(this.functions, 'createFarmBillingPaymentLink');
-    const res: any = await fn(payload);
-    return res.data;
+    return this.access.call<any>('createFarmBillingPaymentLink',payload);
   }
 
   async markPaidManually(payload: any) {
-    const fn = httpsCallable(this.functions, 'markFarmBillingPaidManually');
-    const res: any = await fn(payload);
-    return res.data;
+    return this.access.call<any>('markFarmBillingPaidManually',payload);
   }
 
   async stopBilling(payload: {
@@ -122,20 +67,14 @@ export class AdminBillingService {
     stop: boolean;
     reason?: string;
   }) {
-    const fn = httpsCallable(this.functions, 'setFarmBillingStopped');
-    const res: any = await fn(payload);
-    return res.data;
+    return this.access.call<any>('setFarmBillingStopped',payload);
   }
 
   async cancelPayment(paymentId: string) {
-    const fn = httpsCallable(this.functions, 'cancelFarmBillingPayment');
-    const res: any = await fn({ paymentId });
-    return res.data;
+    return this.access.call<any>('cancelFarmBillingPayment',{ paymentId });
   }
 
   async resendReceipt(paymentId: string) {
-    const fn = httpsCallable(this.functions, 'sendFarmBillingReceipt');
-    const res: any = await fn({ paymentId });
-    return res.data;
+    return this.access.call<any>('sendFarmBillingReceipt',{ paymentId });
   }
 }

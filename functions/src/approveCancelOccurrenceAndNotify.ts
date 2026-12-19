@@ -1,3 +1,5 @@
+import { authorizeTenant } from './tenant-access';
+import { loadParentDecision } from './parent-cancellation';
 // functions/src/approve-cancel-occurrence-and-notify.ts
 
 import { onRequest } from 'firebase-functions/v2/https';
@@ -50,12 +52,6 @@ function isInternalCall(req: any): boolean {
   const got = String(req.headers['x-internal-secret'] || req.headers['X-Internal-Secret'] || '');
   return !!(secret && got && timingSafeEq(got, secret));
 }
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
 }
@@ -73,9 +69,6 @@ function fmtTime(t: any) {
   if (!s) return null;
   return s.length >= 5 ? s.slice(0, 5) : s;
 }
-function toDateOnlyString(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 export const approveCancelOccurrenceAndNotify = onRequest(
   { region: 'us-central1', secrets: [SUPABASE_URL_S, SUPABASE_KEY_S, INTERNAL_CALL_SECRET_S] },
   async (req, res) => {
@@ -83,14 +76,12 @@ export const approveCancelOccurrenceAndNotify = onRequest(
       if (applyCors(req, res)) return;
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const requestId = String(body.requestId || '').trim();
       const decisionNote = body.decisionNote == null ? null : String(body.decisionNote).trim();
@@ -107,7 +98,7 @@ export const approveCancelOccurrenceAndNotify = onRequest(
       // 1) בקשה
       const { data: reqRow, error: reqErr } = await sbTenant
         .from('secretarial_requests')
-        .select('id,status,request_type,child_id,lesson_occ_id,from_date,to_date,payload')
+        .select('id,status,request_type,child_id,lesson_occ_id,from_date,to_date,payload,created_at')
         .eq('id', requestId)
         .maybeSingle();
       if (reqErr) throw reqErr;
@@ -145,8 +136,9 @@ export const approveCancelOccurrenceAndNotify = onRequest(
 
       const { data: occRow, error: occErr } = await sbTenant
         .from('lessons_occurrences')
-        .select('lesson_id, occur_date, start_time, end_time, instructor_id')
+        .select('lesson_id, occur_date, start_time, end_time, instructor_id, status, original_occur_date, is_cancellation')
         .eq('lesson_id', lessonId)
+        .eq('child_id', childId)
         .eq('occur_date', cancelDate)
         .maybeSingle();
 
@@ -154,124 +146,25 @@ export const approveCancelOccurrenceAndNotify = onRequest(
       if (!occRow) {
         return void res.status(400).json({ ok: false, message: `No occurrence found for lesson_id=${lessonId} on ${cancelDate}` });
       }
-      // 2.1) farm settings לצורך זכאות להשלמה
-      const { data: farmSettings, error: fsErr } = await sbTenant
-        .from('farm_settings')
-        .select(`
-          cancel_before_hours,
-          suggest_makeup_on_cancel,
-          max_makeups_in_period,
-          makeups_period_days,
-          parent_cancel_charge_before_deadline,
-          parent_cancel_charge_after_deadline,
-          parent_cancel_charge_timing,
-          parent_makeup_is_billable
-        `)
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (fsErr) throw fsErr;
-      if (!farmSettings) {
-        return void res.status(400).json({ ok: false, message: 'Missing farm settings' });
+      if (occRow.is_cancellation || !['אושר', 'ממתין לאישור'].includes(occRow.status) ||
+          (occRow.original_occur_date && occRow.original_occur_date !== cancelDate)) {
+        return void res.status(409).json({ message: 'השיעור בוטל, הוזז או השתנה. יש לבדוק את המופע.' });
       }
-
-      // 2.2) האם הביטול בוצע בזמן לפי cancel_before_hours
-      const lessonStart = new Date(`${cancelDate}T${String(occRow.start_time).slice(0, 8)}`);
-      const now = new Date();
-
-      const timeDiffMs = lessonStart.getTime() - now.getTime();
-      const timeDiffHours = timeDiffMs / (1000 * 60 * 60);
-
-      const cancelBeforeHours = Number(farmSettings.cancel_before_hours ?? 0);
-      const isBeforeCancelDeadline = timeDiffHours >= cancelBeforeHours;
-
-      // 2.3) שליפת כל ה-lessons של הילד כדי לספור ביטולים קודמים שזוכו להשלמה
-      const { data: childLessons, error: childLessonsErr } = await sbTenant
-        .from('lessons')
-        .select('id')
-        .eq('child_id', childId);
-
-      if (childLessonsErr) throw childLessonsErr;
-
-      const childLessonIds = (childLessons || [])
-        .map((r: any) => r.id)
-        .filter(Boolean);
-
-      // 2.4) ספירת ביטולים קודמים שזוכו להשלמה בתוך הטווח
-      let usedMakeupsInPeriod = 0;
-
-      if (
-        childLessonIds.length > 0 &&
-        farmSettings.max_makeups_in_period != null &&
-        farmSettings.makeups_period_days != null
-      ) {
-        const fromDate = new Date();
-        fromDate.setDate(fromDate.getDate() - Number(farmSettings.makeups_period_days));
-        const fromDateStr = toDateOnlyString(fromDate);
-
-        const { count, error: countErr } = await sbTenant
-          .from('lesson_occurrence_exceptions')
-          .select('*', { count: 'exact', head: true })
-          .in('lesson_id', childLessonIds)
-          .eq('is_makeup_allowed', true)
-          .gte('occur_date', fromDateStr);
-
-        if (countErr) throw countErr;
-        usedMakeupsInPeriod = count || 0;
-      }
-
-      // 2.5) החלטה סופית - האם השיעור זכאי להשלמה
-      const suggestMakeup = farmSettings.suggest_makeup_on_cancel === true;
-
-      let underQuota = true;
-      if (
-        farmSettings.max_makeups_in_period != null &&
-        farmSettings.makeups_period_days != null
-      ) {
-        underQuota = usedMakeupsInPeriod < Number(farmSettings.max_makeups_in_period);
-      }
-
-      const isMakeupAllowed = suggestMakeup && isBeforeCancelDeadline && underQuota;
-      const chargeEnabled = isBeforeCancelDeadline
-        ? farmSettings.parent_cancel_charge_before_deadline === true
-        : farmSettings.parent_cancel_charge_after_deadline === true;
-      const chargeAtCancellation = String(farmSettings.parent_cancel_charge_timing || 'at_cancel') === 'at_cancel';
-      const isBillable = chargeEnabled && chargeAtCancellation;
-
-      console.log('cancel billing decision', {
-        cancelDate,
-        lessonStart: lessonStart.toISOString(),
-        now: now.toISOString(),
-        timeDiffHours,
-        cancelBeforeHours,
-        isBeforeCancelDeadline,
-        parent_cancel_charge_before_deadline: farmSettings.parent_cancel_charge_before_deadline,
-        parent_cancel_charge_after_deadline: farmSettings.parent_cancel_charge_after_deadline,
-        parent_cancel_charge_timing: farmSettings.parent_cancel_charge_timing,
-        isBillable,
-      });
-      // 3) שמירת הביטול ושליפת הערכים שנשמרו למייל
-      const { data: savedException, error: upExErr } = await sbTenant
+      if (!reqRow.created_at) throw new Error('Missing cancellation request time');
+      const decision = await loadParentDecision(sbTenant, childId, cancelDate, occRow.start_time,
+        new Date(reqRow.created_at));
+      const farmSettings = decision.settings;
+      const { data: savedException, error: insertError } = await sbTenant
         .from('lesson_occurrence_exceptions')
-        .upsert(
-          {
-            lesson_id: lessonId,
-            occur_date: cancelDate,
-            status: 'בוטל',
-            note: noteText,
-            canceller_role: 'parent',
-            cancelled_at: new Date().toISOString(),
-            is_makeup_allowed: isMakeupAllowed,
-
-
-            is_billable: isBillable,
-          } as any,
-          { onConflict: 'lesson_id,occur_date' }
-        )
-        .select('is_billable,is_makeup_allowed')
-        .single();
-      if (upExErr) throw upExErr;
+        .insert({
+          lesson_id: lessonId, occur_date: cancelDate, status: 'בוטל', note: noteText,
+          canceller_role: 'parent', cancelled_at: decision.cancelledAt,
+          is_makeup_allowed: decision.allowed, is_billable: decision.billable,
+        }).select('is_billable,is_makeup_allowed').single();
+      if (insertError?.code === '23505') return void res.status(409).json({ message: 'כבר קיימת חריגה למופע. יש לרענן.' });
+      if (insertError) throw insertError;
+      const isMakeupAllowed = savedException.is_makeup_allowed;
+      const isBillable = savedException.is_billable;
 
       // 4) update request -> APPROVED
       const updPayload: any = {
@@ -361,9 +254,10 @@ export const approveCancelOccurrenceAndNotify = onRequest(
         decisionNote,
         cancellationReason: cancelReason,
         // Deferred billing does not justify promising a full exemption.
-        isBillable: chargeEnabled && !chargeAtCancellation && savedException.is_billable === false
+        isBillable: decision.deferred && savedException.is_billable === false
           ? null
           : savedException.is_billable,
+        deferred: decision.deferred && !isBillable,
         isMakeupAllowed: savedException.is_makeup_allowed,
         isMakeupBillable: farmSettings.parent_makeup_is_billable,
       });

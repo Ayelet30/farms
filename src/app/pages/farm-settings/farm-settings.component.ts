@@ -128,6 +128,8 @@ interface FarmSettings {
   parent_makeup_is_billable?: boolean | null;
   farm_max_makeups_in_period?: number | null;
   farm_makeups_period_days?: number | null;
+  parent_cancel_makeup_allowed?: boolean | null;
+  farm_cancel_makeup_allowed?: boolean | null;
   farm_cancel_is_billable?: boolean | null;
   farm_makeup_is_billable?: boolean | null;
   is_special_day?: boolean;
@@ -1504,19 +1506,23 @@ export class FarmSettingsComponent implements OnInit {
   // =============================
   // Farm Settings
   // =============================
+  private settingsSchema = '';
   async loadSettings(): Promise<void> {
+    const schema = this.tenantSvc.requireTenant().schema;
     const { data, error } = await this.supabase
       .from('farm_settings')
       .select('*')
       .eq('id', this.SETTINGS_SINGLETON_ID)
       .maybeSingle();
 
+    if (schema !== this.tenantSvc.requireTenant().schema) return;
     if (error) {
       console.error('load farm_settings error', error);
       this.error.set('לא ניתן לטעון את הגדרות החווה.');
       return;
     }
 
+    this.settingsSchema = schema;
     if (data) {
       const s: FarmSettings = {
         ...data,
@@ -1790,6 +1796,10 @@ export class FarmSettingsComponent implements OnInit {
     this.settingsErrors.set({});
     const current = this.settings();
     if (!current) return;
+    if (this.settingsSchema !== this.tenantSvc.requireTenant().schema) {
+      this.error.set('החווה הפעילה השתנתה. יש לטעון מחדש את ההגדרות.');
+      return;
+    }
     this.validateSettingsFields(current);
 
     if (Object.keys(this.settingsErrors()).length > 0) {
@@ -1821,6 +1831,10 @@ export class FarmSettingsComponent implements OnInit {
       id: current.id ?? this.SETTINGS_SINGLETON_ID,
     };
 
+    // A missing column stays absent on older schemas. NULL is an explicit legacy choice.
+    for (const key of ['parent_cancel_makeup_allowed', 'farm_cancel_makeup_allowed'] as const) {
+      if (current[key] === undefined) delete payload[key];
+    }
     payload.operating_hours_start = this.timeToDb(payload.operating_hours_start);
     payload.operating_hours_end = this.timeToDb(payload.operating_hours_end);
     payload.office_hours_start = this.timeToDb(payload.office_hours_start);
@@ -1835,6 +1849,10 @@ export class FarmSettingsComponent implements OnInit {
       .select()
       .single();
 
+    if (this.settingsSchema !== this.tenantSvc.requireTenant().schema || current !== this.settings()) {
+      this.saving.set(false);
+      return;
+    }
     if (error) {
       console.error('save farm_settings error', error);
       await this.ui.alert('שמירת ההגדרות נכשלה. נסה/י שוב.', 'שגיאה');

@@ -1,3 +1,4 @@
+import { addCalendarDays } from '../../../functions/src/parent-cancellation';
 import { Component, Input, OnInit, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -460,7 +461,6 @@ export class AppointmentSchedulerComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     // 1) קריאת פרמטרים מה-URL
     const qp = this.route.snapshot.queryParamMap;
-    await this.loadInstructorNamesIndex();
 
     const needApproveParam = qp.get('needApprove');
     this.needApprove = needApproveParam === 'true';
@@ -475,38 +475,63 @@ export class AppointmentSchedulerComponent implements OnInit {
       this.selectedChildId = null;
     }
 
-    // 2) טעינות שאינן תלויות בילדים
-    await this.loadFarmSettings();
-    if (!this.isSecretary && !this.allowOnlineBooking) {
-      return;
-    }
-    await this.loadPaymentPlans();
-
-    // 3) האזנה להחלפת membership/role (טעינה מחדש + איפוס)
-    this.unsubTenant = onTenantChange(async () => {
-      // איפוס כדי למנוע מצב שיש childId ישן שלא קיים ברול החדש
+    this.unsubTenant = onTenantChange(async tenant => {
       this.selectedChildId = null;
       this.children = [];
       this.filteredChildren = [];
+      this.filteredInstructors = [];
       this.childSearchTerm = '';
-      if (!this.isSecretary && !this.allowOnlineBooking) {
-        return;
-      }
-      await this.loadChildrenFromCurrentUser();
+      this.user = this.currentUser.current;
+      await this.reloadTenant(!!tenant);
     });
+    await this.reloadTenant(true);
+  }
 
-    // 4) טעינה ראשונית של ילדים (פעם אחת בלבד)
-    await this.loadChildrenFromCurrentUser();
-
-    // 5) בניית קלנדר אחרי שיש לנו ילדים/בחירה (אם אצלך זה תלוי בזה)
-    this.buildSeriesCalendar(this.currentCalendarYear, this.currentCalendarMonth);
+  private tenantVersion = 0;
+  private slotVersion = 0;
+  private async reloadTenant(active: boolean): Promise<void> {
+    const version = ++this.tenantVersion;
+    ++this.slotVersion;
+    this.onlineBookingChecked = false;
+    this.allowOnlineBooking = false;
+    this.paymentPlans = [];
+    this.instructorNameById.clear();
+    this.instructorNameByUid.clear();
+    this.cancelbeforehours = this.displayedMakeupLessonsCount = null;
+    this.timeRangeOccupancyRateDays = this.seriesSearchHorizonDays = this.childDeletionGraceDays = 0;
+    this.seriesLessonCount = null;
+    this.isOpenEndedSeries = false;
+    this.loadingInstructorNames = this.loadingInstructors = false;
+    this.existingSeriesGate = { kind: 'none' };
+    this.makeupCandidatesAll = [];
+    this.makeupSearchFromDate = this.makeupSearchToDate = null;
+    this.loadingCandidateSlots = this.loadingMakeupCandidates = this.childrenLoading = false;
+    if (!this.selectedChildId) await this.onChildChange();
+    if (!active || version !== this.tenantVersion) return;
+    try {
+      if (!await this.loadFarmSettings(version) || version !== this.tenantVersion) return;
+      if (!this.isSecretary && !this.allowOnlineBooking) return;
+      await Promise.all([this.loadPaymentPlans(), this.loadInstructorNamesIndex()]);
+      if (version !== this.tenantVersion) return;
+      await this.loadChildrenFromCurrentUser();
+      if (version === this.tenantVersion) this.buildSeriesCalendar(this.currentCalendarYear, this.currentCalendarMonth);
+    } catch (error) {
+      if (version !== this.tenantVersion) return;
+      this.onlineBookingChecked = true;
+      this.allowOnlineBooking = false;
+      this.childrenError = 'טעינת נתוני החווה נכשלה. יש לרענן את המסך.';
+      console.error('Scheduler tenant load failed', error);
+    }
   }
 
   ngOnDestroy() {
+    ++this.tenantVersion;
+    ++this.slotVersion;
     this.unsubTenant?.();
   }
 
   private async loadPaymentPlans(): Promise<void> {
+    const version = this.tenantVersion;
     const supa = dbTenant();
     const { data, error } = await supa
       .from('payment_plans')
@@ -527,6 +552,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 `).eq('is_active', true)
       .order('name', { ascending: true });
 
+    if (version !== this.tenantVersion) return;
     if (error) {
       console.error('loadPaymentPlans error', error);
       return;
@@ -560,7 +586,6 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     // טווח חיפוש לחורים (אפשר לשנות לימים אחרים אם תרצי)
     this.makeupSearchFromDate = c.occur_date;
-    this.makeupSearchFromDate = c.occur_date;
     this.makeupSearchToDate = this.addDays(
       c.occur_date,
       this.timeRangeOccupancyRateDays
@@ -568,8 +593,13 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     await this.loadCandidateSlots();
   }
-  private async loadCandidateSlots(): Promise<void> {
-    if (!this.makeupSearchFromDate || !this.makeupSearchToDate) {
+  async loadCandidateSlots(): Promise<void> {
+    const slotVersion = ++this.slotVersion;
+    this.candidateSlots = [];
+    this.loadingCandidateSlots = false;
+    if (!this.selectedMakeupCandidate || !this.selectedChildId) return;
+    if (!this.makeupSearchFromDate || !this.makeupSearchToDate || this.makeupSearchFromDate > this.makeupSearchToDate) {
+      this.candidateSlotsError = 'יש לבחור טווח תאריכים תקין.';
       return;
     }
 
@@ -594,6 +624,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         p_to_date: this.makeupSearchToDate,
       });
 
+      if (slotVersion !== this.slotVersion) return;
       if (error) {
         console.error('find_makeup_slots_for_lesson_by_id_number error', error);
         this.candidateSlots = [];
@@ -623,7 +654,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
 
     } finally {
-      this.loadingCandidateSlots = false;
+      if (slotVersion === this.slotVersion) this.loadingCandidateSlots = false;
     }
   }
   private getSelectedInstructorIdNumberOrNull(): string | null {
@@ -676,7 +707,7 @@ export class AppointmentSchedulerComponent implements OnInit {
     }
   }
 
-  private async loadFarmSettings(): Promise<void> {
+  private async loadFarmSettings(version: number): Promise<boolean> {
     const supa = dbTenant();
 
     const { data, error } = await supa
@@ -691,18 +722,14 @@ export class AppointmentSchedulerComponent implements OnInit {
   allow_online_booking
 `)
 
+      .order('updated_at', { ascending: false })
       .limit(1)
       .single();
 
+    if (version !== this.tenantVersion) return false;
     this.onlineBookingChecked = true;
 
-    if (error) {
-      console.error('loadFarmSettings error', error);
-
-      // fallback בטוח – אם לא הצלחנו לטעון, עדיף לא לאפשר להורה לראות
-      this.allowOnlineBooking = false;
-      return;
-    }
+    if (error || !data) throw error ?? new Error('Missing farm settings');
     this.allowOnlineBooking = data?.allow_online_booking ?? true;
     this.displayedMakeupLessonsCount = data?.displayed_makeup_lessons_count ?? null;
     this.cancelbeforehours = data?.cancel_before_hours ?? null;
@@ -713,7 +740,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     this.seriesLessonCount = data?.default_lessons_per_series ?? null;
     this.isOpenEndedSeries = data?.default_lessons_per_series == null;
-
+    return true;
 
   }
 
@@ -826,6 +853,7 @@ export class AppointmentSchedulerComponent implements OnInit {
   //   }
   // }
   private async loadChildrenFromCurrentUser(): Promise<void> {
+    const version = this.tenantVersion;
     if (!this.user) return;
 
     this.childrenLoading = true;
@@ -845,6 +873,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         ? await fetchMyChildren(selectWithStatus)
         : await fetchActiveChildrenForTenant(selectWithStatus);
 
+    if (version !== this.tenantVersion) return;
     this.childrenLoading = false;
 
     if (!res.ok) {
@@ -996,6 +1025,7 @@ export class AppointmentSchedulerComponent implements OnInit {
   // this.instructorsError = null;
   // }
   private async loadInstructorsForChild(childId: string): Promise<void> {
+    const version = this.tenantVersion;
     this.instructorsError = null;
     this.loadingInstructors = true;
     this.instructors = [];
@@ -1041,6 +1071,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         error: any;
       };
 
+    if (version !== this.tenantVersion) return;
     if (error) {
       console.error('loadInstructorsForChild error', error);
       this.loadingInstructors = false;
@@ -1208,6 +1239,10 @@ export class AppointmentSchedulerComponent implements OnInit {
   //  שינוי ילד – טוען אישורים ומנקה מצבים
   // =========================================
   async onChildChange(): Promise<void> {
+    ++this.slotVersion;
+    this.loadingCandidateSlots = false;
+    this.makeupCandidatesAll = [];
+    const version = this.tenantVersion;
     // איפוס הודעות ומצבים ישנים
     this.clearUiHint('child');
     this.clearUiHint('instructor');
@@ -1270,11 +1305,14 @@ export class AppointmentSchedulerComponent implements OnInit {
       return;
     }
     await this.loadExistingSeriesGateForChild(this.selectedChildId);
+    if (version !== this.tenantVersion) return;
     // טוענים מדריכים מתאימים לילד שנבחר
     await this.loadInstructorsForChild(this.selectedChildId);
+    if (version !== this.tenantVersion) return;
 
     // טוענים שיעורים שניתן להשלים עבור הילד
     await this.loadMakeupCandidatesForChild();
+    if (version !== this.tenantVersion) return;
     await this.loadOccupancyCandidatesForChild();   // 👈 חדש
 
 
@@ -1308,6 +1346,7 @@ export class AppointmentSchedulerComponent implements OnInit {
   }
 
   private async loadMakeupCandidatesForChild(): Promise<void> {
+    const version = this.tenantVersion;
     if (!this.selectedChildId) return;
 
     this.loadingMakeupCandidates = true;
@@ -1322,6 +1361,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
 
 
+      if (version !== this.tenantVersion) return;
       if (error) {
         console.error('get_child_makeup_candidates error', error);
         this.makeupError = 'שגיאה בטעינת שיעורים שניתן להשלים';
@@ -1333,10 +1373,11 @@ export class AppointmentSchedulerComponent implements OnInit {
 
 
     } finally {
-      this.loadingMakeupCandidates = false;
+      if (version === this.tenantVersion) this.loadingMakeupCandidates = false;
     }
   }
   private async loadOccupancyCandidatesForChild(): Promise<void> {
+    const version = this.tenantVersion;
     if (!this.selectedChildId) return;
 
     this.loadingOccupancyCandidates = true;
@@ -1350,6 +1391,7 @@ export class AppointmentSchedulerComponent implements OnInit {
       );
 
 
+      if (version !== this.tenantVersion) return;
       if (error) {
         console.error('get_child_occupancy_candidates error', error);
         this.occupancyError = 'שגיאה בטעינת שיעורים למילוי מקום';
@@ -1371,7 +1413,7 @@ export class AppointmentSchedulerComponent implements OnInit {
       this.applyInstructorFilterToLists();
 
     } finally {
-      this.loadingOccupancyCandidates = false;
+      if (version === this.tenantVersion) this.loadingOccupancyCandidates = false;
     }
   }
   getInstructorNameById(id: string | null | undefined): string {
@@ -1440,7 +1482,7 @@ export class AppointmentSchedulerComponent implements OnInit {
     }
 
     const today = new Date();
-    let fromDate = today.toISOString().slice(0, 10);
+    let fromDate = this.formatLocalDate(today);
 
     // ✅ אם יש סדרה רגילה פעילה – מתחילים מה-end_date שלה
     if (!isSingle && this.existingSeriesGate.kind === 'regular') {
@@ -1451,11 +1493,11 @@ export class AppointmentSchedulerComponent implements OnInit {
     if (useOpenEndedSearch) {
       const to = new Date();
       to.setDate(to.getDate() + (this.seriesSearchHorizonDays ?? 90));
-      toDate = to.toISOString().slice(0, 10);
+      toDate = this.formatLocalDate(to);
     } else {
       const to = new Date();
       to.setMonth(to.getMonth() + 3);
-      toDate = to.toISOString().slice(0, 10);
+      toDate = this.formatLocalDate(to);
     }
     const payload = {
       p_child_id: child.child_uuid,
@@ -1940,7 +1982,9 @@ export class AppointmentSchedulerComponent implements OnInit {
       data: {},
     });
 
+    const dialogTenant = this.tenantVersion;
     dialogRef.afterClosed().subscribe(async confirmed => {
+      if (dialogTenant !== this.tenantVersion) return;
       if (!confirmed) return;
 
       if (!this.selectedMakeupCandidate) {
@@ -2059,7 +2103,9 @@ export class AppointmentSchedulerComponent implements OnInit {
       data: {},
     });
 
+    const dialogTenant = this.tenantVersion;
     dialogRef.afterClosed().subscribe(async confirmed => {
+      if (dialogTenant !== this.tenantVersion) return;
       if (!confirmed) return;
 
       this.makeupError = null;
@@ -2103,36 +2149,18 @@ export class AppointmentSchedulerComponent implements OnInit {
         return;
       }
 
-      const excId = this.selectedMakeupCandidate!.lesson_occ_exception_id;
-
-      const { error: updErr } = await supa
+      const { data: marked, error: updErr } = await supa
         .from('lesson_occurrence_exceptions')
         .update({ status: 'נשלחה בקשה להשלמה' })
-        .eq('id', excId);
+        .eq('id', payload.base_lesson_uid).eq('lesson_id', lessonOccId)
+        .eq('status', 'בוטל').eq('is_makeup_allowed', true).select('id').maybeSingle();
 
-      if (updErr) {
-        console.error('lesson_occurrence_exceptions update error (MAKEUP)', updErr);
+      if (dialogTenant !== this.tenantVersion || payload.base_lesson_uid !== this.selectedMakeupCandidate?.lesson_occ_exception_id) return;
+      if (updErr || !marked) {
+        this.makeupError = 'הבקשה נשלחה אך מצב שיעור המקור לא אושר. יש לפנות למזכירות לפני ניסיון נוסף.';
+        this.showErrorToast(this.makeupError);
+        return;
       }
-
-      // יום בשבוע לפי תאריך ההשלמה
-      const dayLabel = this.dayOfWeekLabelFromDate(slot.occur_date);
-
-      // בחירת ת"ז מדריך: אם נבחר מדריך ספציפי – לקחת ממנו את ה-id_number,
-      // אם לא – להשתמש ב-id שמגיע מה-slot (כמו מה-RPC)
-      const instructorIdNumber =
-        this.selectedInstructorId === 'any'
-          ? slot.instructor_id
-          : (
-            this.instructors.find(i =>
-              i.instructor_uid === this.selectedInstructorId ||  // uid
-              i.instructor_id === this.selectedInstructorId     // כבר ת"ז
-            )?.instructor_id ?? slot.instructor_id               // fallback
-          );
-
-      // לפי הדרישה שלך: anchor_week_start = תאריך השיעור עצמו
-      const anchorDate = slot.occur_date;
-      const baseLessonUid = this.selectedMakeupCandidate!.lesson_occ_exception_id ?? null;
-
 
       this.showSuccessToast('בקשת ההשלמה נשלחה למזכירה ✔️');
       this.makeupCreatedMessage = null; // אם את עדיין מציגה אותו איפשהו
@@ -2178,7 +2206,9 @@ export class AppointmentSchedulerComponent implements OnInit {
       data: {},
     });
 
+    const dialogTenant = this.tenantVersion;
     dialogRef.afterClosed().subscribe(async confirmed => {
+      if (dialogTenant !== this.tenantVersion) return;
       if (!confirmed) return;
 
       this.seriesError = null;
@@ -2707,19 +2737,10 @@ export class AppointmentSchedulerComponent implements OnInit {
    * anchor_week_start = יום ראשון של השבוע של lesson_date
    */
   private calcAnchorWeekStart(dateStr: string): string {
-    const d = new Date(dateStr + 'T00:00:00');
-    const dow = d.getUTCDay(); // 0=Sunday
-    const sunday = new Date(d);
-    sunday.setUTCDate(d.getUTCDate() - dow); // לחזור לראשון
-    const yyyy = sunday.getUTCFullYear();
-    const mm = String(sunday.getUTCMonth() + 1).padStart(2, '0');
-    const dd = String(sunday.getUTCDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
+    return this.startOfWeekSunday(dateStr);
   }
   private addDays(dateStr: string, days: number): string {
-    const d = new Date(dateStr + 'T00:00:00');
-    d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return addCalendarDays(dateStr, days);
   }
   private getChildBookingCutoff(childId: string): string | null {
     const c = this.children.find(x => x.child_uuid === childId);
@@ -2862,6 +2883,7 @@ export class AppointmentSchedulerComponent implements OnInit {
   }
 
   async openOccupancySlotsForCandidate(c: OccupancyCandidate): Promise<void> {
+    const version = this.tenantVersion;
 
     if (!this.selectedChildId) {
       this.occupancyError = 'יש לבחור ילד';
@@ -2894,6 +2916,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         }
       );
 
+      if (version !== this.tenantVersion) return;
       const rangeDays = this.timeRangeOccupancyRateDays ?? 30;
 
 
@@ -2915,27 +2938,9 @@ export class AppointmentSchedulerComponent implements OnInit {
       this.occupancySlots = slots;
 
       if (!slots.length) {
-        const { error: updateError } = await dbTenant()
-          .from('lesson_occurrence_exceptions')
-          .update({ is_makeup_allowed: false })
-          .eq('id', c.lesson_occ_exception_id);
-
-        if (updateError) {
-          console.error('failed to disable makeup option', updateError);
-        }
-
-        this.occupancyCandidates = this.occupancyCandidates.filter(
-          x => x.lesson_occ_exception_id !== c.lesson_occ_exception_id
-        );
-
-        this.occupancyCandidatesAll = this.occupancyCandidatesAll.filter(
-          x => x.lesson_occ_exception_id !== c.lesson_occ_exception_id
-        );
-
-        this.selectedOccupancyCandidate = null;
-
+        // A filtered search cannot establish that the child's entitlement expired.
         this.occupancySlotsError =
-          'לא ניתן להשלים שיעור זה, מאחר שטווח הזמן המוגדר להשלמה עבר. השיעור הוסר מרשימת השיעורים שניתן להשלים.';
+          'לא נמצאו מועדים פנויים בחיפוש הנוכחי. ניתן לנסות מועד או מדריך אחר.';
 
         this.showErrorToast(this.occupancySlotsError);
 
@@ -2944,7 +2949,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
       this.occupancySlotsError = null;
     } finally {
-      this.loadingOccupancySlots = false;
+      if (version === this.tenantVersion) this.loadingOccupancySlots = false;
     }
   }
   private sameCandidate(a: { lesson_id: string; occur_date: string }, b: { lesson_id: string; occur_date: string }) {
@@ -2965,7 +2970,7 @@ export class AppointmentSchedulerComponent implements OnInit {
     const dt = this.toDateOnly(d);
     const dow = dt.getDay(); // 0=Sun
     dt.setDate(dt.getDate() - dow); // חזרה ליום ראשון
-    return dt.toISOString().slice(0, 10); // YYYY-MM-DD
+    return [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, '0'), String(dt.getDate()).padStart(2, '0')].join('-');
   }
 
 
@@ -3006,7 +3011,9 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     const dialogRef = this.openOccupancyConfirmDialog(false);
 
+    const dialogTenant = this.tenantVersion;
     dialogRef.afterClosed().subscribe(async confirmed => {
+      if (dialogTenant !== this.tenantVersion) return;
       if (!confirmed) return;
 
       this.occupancyError = null;
@@ -3052,17 +3059,17 @@ export class AppointmentSchedulerComponent implements OnInit {
           return;
         }
 
-        // 2) עדכון החריגה של השיעור המקורי
-        const excId = this.selectedOccupancyCandidate!.lesson_occ_exception_id;
-
-        const { error: updErr } = await supa
+        const { data: marked, error: updErr } = await supa
           .from('lesson_occurrence_exceptions')
           .update({ status: 'נשלחה בקשה למילוי מקום' })
-          .eq('id', excId);
+          .eq('id', payload.base_lesson_uid).eq('lesson_id', lessonOccId)
+          .eq('status', 'בוטל').eq('is_makeup_allowed', true).select('id').maybeSingle();
 
-        if (updErr) {
-          console.error('lesson_occurrence_exceptions update error (FILL_IN)', updErr);
-          // לא מפיל את כל הפעולה—הבקשה כבר נשלחה
+        if (dialogTenant !== this.tenantVersion || payload.base_lesson_uid !== this.selectedOccupancyCandidate?.lesson_occ_exception_id) return;
+        if (updErr || !marked) {
+          this.occupancyError = 'הבקשה נשלחה אך מצב שיעור המקור לא אושר. יש לפנות למזכירות לפני ניסיון נוסף.';
+          this.showErrorToast(this.occupancyError);
+          return;
         }
 
         // 3) UI
@@ -3122,7 +3129,9 @@ export class AppointmentSchedulerComponent implements OnInit {
     const dialogRef = this.openOccupancyConfirmDialog(true);
 
 
+    const dialogTenant = this.tenantVersion;
     dialogRef.afterClosed().subscribe(async (confirmed: boolean) => {
+      if (dialogTenant !== this.tenantVersion) return;
       if (!confirmed) return;
 
       this.occupancyError = null;
@@ -3923,6 +3932,7 @@ export class AppointmentSchedulerComponent implements OnInit {
     return this.hasSeriesCountOrOpenEnded;
   }
   private async loadInstructorNamesIndex(): Promise<void> {
+    const version = this.tenantVersion;
     this.loadingInstructorNames = true;
 
     try {
@@ -3931,6 +3941,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         .select('id_number, uid, first_name, last_name')
         .eq('status', 'Active');
 
+      if (version !== this.tenantVersion) return;
       if (error) {
         console.error('loadInstructorNamesIndex error', error);
         return;
@@ -3947,7 +3958,7 @@ export class AppointmentSchedulerComponent implements OnInit {
         if (r.uid) this.instructorNameByUid.set(String(r.uid), full);
       }
     } finally {
-      this.loadingInstructorNames = false;
+      if (version === this.tenantVersion) this.loadingInstructorNames = false;
     }
   }
   getInstructorDisplayName(idOrUid: string | null | undefined): string {
@@ -3960,10 +3971,11 @@ export class AppointmentSchedulerComponent implements OnInit {
     );
   }
   private async loadExistingSeriesGateForChild(childId: string): Promise<void> {
+    const version = this.tenantVersion;
     this.existingSeriesGate = { kind: 'none' };
     this.seriesGateMessage = null;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = this.formatLocalDate(new Date());
     // 1) קודם בודקים אם כבר יש בקשה פתוחה לסדרה
     const { data: reqData, error: reqError } = await dbTenant()
       .from('v_secretarial_requests')
@@ -3980,6 +3992,7 @@ export class AppointmentSchedulerComponent implements OnInit {
       .order('created_at', { ascending: false })
       .limit(1);
 
+    if (version !== this.tenantVersion) return;
     if (reqError) {
       console.error('loadExistingSeriesGateForChild request check error', reqError);
       return;
@@ -4012,6 +4025,7 @@ export class AppointmentSchedulerComponent implements OnInit {
       .order('anchor_week_start', { ascending: false })
       .limit(50);
 
+    if (version !== this.tenantVersion) return;
     if (error) {
       console.error('loadExistingSeriesGateForChild error', error);
       return;
@@ -4078,15 +4092,7 @@ export class AppointmentSchedulerComponent implements OnInit {
   }
 
   private addDaysLocal(dateStr: string, days: number): string {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    dt.setDate(dt.getDate() + days);
-
-    const yy = dt.getFullYear();
-    const mm = String(dt.getMonth() + 1).padStart(2, '0');
-    const dd = String(dt.getDate()).padStart(2, '0');
-
-    return `${yy}-${mm}-${dd}`;
+    return addCalendarDays(dateStr, days);
   }
 }
 const isTaughtChildGender = (v: any): v is TaughtChildGender =>

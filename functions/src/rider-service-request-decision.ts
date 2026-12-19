@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -56,12 +57,6 @@ function isInternalCall(req: any): boolean {
     return !!(secret && got && timingSafeEq(got, secret));
 }
 
-async function requireAuth(req: any) {
-    const auth = req.headers.authorization || '';
-    const m = auth.match(/^Bearer (.+)$/);
-    if (!m) throw new Error('Missing Bearer token');
-    return admin.auth().verifyIdToken(m[1]);
-}
 
 function parsePayload(p: any) {
     try {
@@ -93,15 +88,12 @@ async function handleRiderServiceDecision(req: any, res: any, status: 'APPROVED'
             return void res.status(405).json({ error: 'Method not allowed' });
         }
 
-        let decidedByUid: string | null = null;
-
-        if (!isInternalCall(req)) {
-            const decoded = await requireAuth(req);
-            decidedByUid = decoded?.uid ?? null;
-        }
+        const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+        if (!access) return;
+        const decidedByUid = isInternalCall(req) ? null : access.uid;
 
         const body = req.body || {};
-        const tenantSchema = String(body.tenantSchema || '').trim();
+        const tenantSchema = access.schema;
         const tenantId = String(body.tenantId || '').trim();
         const decisionNote = body.decisionNote == null ? null : String(body.decisionNote).trim();
         const source = String(body.source || 'request_approval').trim();

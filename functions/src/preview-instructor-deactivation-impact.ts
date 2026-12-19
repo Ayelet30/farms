@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -56,12 +57,6 @@ function isInternalCall(req: any): boolean {
   return !!(secret && got && timingSafeEq(got, secret));
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
@@ -88,12 +83,11 @@ export const previewInstructorDeactivationImpact = onRequest(
         return void res.status(405).json({ error: 'Method not allowed' });
       }
 
-      if (!isInternalCall(req)) {
-        await requireAuth(req);
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const instructorIdNumber = String(body.instructorIdNumber || '').trim();
       const fromDate = String(
         body.fromDate || new Date().toISOString().slice(0, 10)

@@ -30,6 +30,7 @@ export type CancelOccurrenceDecisionEmailArgs = {
   // Pass the effective values from the server after approving the cancellation.
   isBillable?: boolean | null;
   isMakeupAllowed?: boolean | null;
+  deferred?: boolean;
   isMakeupBillable?: boolean | null;
 };
 
@@ -42,7 +43,7 @@ function buildApprovedEmail(a: CancelOccurrenceDecisionEmailArgs) {
   const start = a.startTime?.trim();
   const end = a.endTime?.trim();
   const time = start && end ? `${fmtTime(start)}–${fmtTime(end)}` : fmtTime(start || end || null);
-  const billing = a.isBillable === false ? ' ואינו מחויב' : '';
+  const billing = !a.deferred && a.isBillable === false ? ' ואינו מחויב' : '';
   const treatment = `הטיפול של ${a.childName}, שנקבע לתאריך ${date}${start ? ` בשעה ${fmtTime(start)}` : ''}, מבוטל${billing}.`;
   const reason = a.cancellationReason?.trim();
   const note = a.decisionNote?.trim();
@@ -57,18 +58,12 @@ function buildApprovedEmail(a: CancelOccurrenceDecisionEmailArgs) {
   ];
 
   const policy: string[] = [];
+  if (a.isBillable === true) policy.push('הטיפול המקורי מחויב בתשלום.');
+  else if (a.deferred) policy.push('חיוב הטיפול המקורי נדחה בהתאם למדיניות החווה.');
   if (a.isMakeupAllowed === true) {
-    policy.push('אפשר לתאם טיפול חלופי מול החווה, בהתאם לזמינות.');
-  } else if (a.isMakeupAllowed === false) {
-    policy.push('הטיפול אינו מזכה בשיעור השלמה.');
-  }
-  if (a.isBillable === true) {
-    policy.push('הטיפול יחויב בהתאם לכללי הביטול של החווה.');
-  }
-  if (a.isMakeupAllowed === true && a.isMakeupBillable === true) {
-    policy.push('טיפול חלופי שיתקיים יחויב כרגיל.');
-  } else if (a.isMakeupAllowed === true && a.isMakeupBillable === false) {
-    policy.push('טיפול חלופי שיתקיים לא יחויב.');
+    policy.push('ניתן לתאם שיעור השלמה בכפוף לזמינות.');
+    if (a.isMakeupBillable === true) policy.push('שיעור ההשלמה מחויב בתשלום.');
+    if (a.isMakeupBillable === false) policy.push('שיעור ההשלמה אינו מחויב בתשלום.');
   }
 
   const detailsHtml = details.map(([label, value]) => {

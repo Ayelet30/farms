@@ -1,5 +1,7 @@
+import { PlatformAccess } from '../platform-access';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminBillingService } from '../../services/admin-billing';
 
@@ -12,7 +14,7 @@ type PaymentType = 'one_time' | 'monthly' | 'credit';
   templateUrl: './admin-billing.html',
   styleUrl: './admin-billing.css',
 })
-export class AdminBillingComponent implements OnInit {
+export class AdminBillingComponent implements OnInit, OnDestroy {
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
@@ -45,8 +47,6 @@ export class AdminBillingComponent implements OnInit {
   description: '',
   payment_type: 'setup' as 'setup' | 'one_time' | 'monthly' | 'credit',
   manual_payment_method: 'העברה בנקאית',
-  receipt_url: '',
-  receipt_file_name: '',
 };
 
 showManualPaymentForm = false;
@@ -59,7 +59,26 @@ showManualPaymentForm = false;
     billing_day: 1,
   };
 
-  constructor(private billing: AdminBillingService) {}
+  receiptFile?: File;
+
+  constructor(private billing: AdminBillingService, private access: PlatformAccess, private router: Router) {}
+
+  ngOnDestroy() {
+    this.farmRows.set([]);
+    this.payments.set([]);
+    this.customers.set([]);
+    this.receiptFile = undefined;
+    void this.access.close();
+  }
+
+  exit() {
+    void this.router.navigateByUrl('/platform/login', {replaceUrl:true});
+  }
+
+  async download(path: string) {
+    try { await this.billing.downloadReceipt(path); }
+    catch { this.error.set('הורדת הקבלה נכשלה'); }
+  }
 
   async ngOnInit() {
     await this.loadData();
@@ -201,6 +220,7 @@ showManualPaymentForm = false;
   }
 
   openManualPayment(row: any, type: 'setup' | 'one_time' | 'monthly' | 'credit' = 'setup') {
+  this.receiptFile = undefined;
   this.showManualPaymentForm = true;
 
   this.manualPaymentForm = {
@@ -214,8 +234,6 @@ showManualPaymentForm = false;
       : `תשלום ידני - ${row.farm_name}`,
     payment_type: type,
     manual_payment_method: 'העברה בנקאית',
-    receipt_url: '',
-    receipt_file_name: '',
   };
 }
 
@@ -225,6 +243,10 @@ async markPaidManually() {
   this.success.set(null);
 
   try {
+    const file = this.receiptFile;
+    const farm = this.manualPaymentForm.farm_id;
+    const receipt = file ? await this.billing.uploadReceiptFile(file,farm) : null;
+    if (this.manualPaymentForm.farm_id !== farm) throw new Error('בחירת החווה השתנתה');
     await this.billing.markPaidManually({
       farm_id: this.manualPaymentForm.farm_id,
       customer_id: this.manualPaymentForm.customer_id || null,
@@ -234,8 +256,8 @@ async markPaidManually() {
       description: this.manualPaymentForm.description,
       payment_type: this.manualPaymentForm.payment_type,
       manual_payment_method: this.manualPaymentForm.manual_payment_method,
-      receipt_url: this.manualPaymentForm.receipt_url || null,
-      receipt_file_name: this.manualPaymentForm.receipt_file_name || null,
+      receipt_url: receipt?.storagePath ?? null,
+      receipt_file_name: file?.name ?? null,
     });
 
     this.success.set('התשלום סומן כשולם ידנית');
@@ -315,8 +337,8 @@ async markPaidManually() {
     this.success.set(null);
 
     try {
-      await this.billing.resendReceipt(paymentId);
-      this.success.set('הקבלה נשלחה שוב בהצלחה');
+      const result = await this.billing.resendReceipt(paymentId);
+      this.success.set(result.message);
     } catch (e: any) {
       this.error.set(e.message || 'שגיאה בשליחת קבלה');
     } finally {

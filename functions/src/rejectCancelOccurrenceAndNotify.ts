@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 // functions/src/reject-cancel-occurrence-and-notify.ts
 
 import { onRequest } from 'firebase-functions/v2/https';
@@ -49,12 +50,6 @@ function isInternalCall(req: any): boolean {
   const got = String(req.headers['x-internal-secret'] || req.headers['X-Internal-Secret'] || '');
   return !!(secret && got && timingSafeEq(got, secret));
 }
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
 }
@@ -71,14 +66,12 @@ export const rejectCancelOccurrenceAndNotify = onRequest(
       if (applyCors(req, res)) return;
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const requestId = String(body.requestId || '').trim();
       const decisionNote = body.decisionNote == null ? null : String(body.decisionNote).trim();

@@ -1,3 +1,6 @@
+import { cancellationMessages } from './farm-cancellation-mail';
+import { createClient } from '@supabase/supabase-js';
+import { authorizeTenant } from './tenant-access';
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -65,12 +68,6 @@ function isInternalCall(req: any): boolean {
   return !!(got && timingSafeEq(got, secret));
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new HttpsError('unauthenticated', 'Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function normStr(x: any, max = 5000) {
   const s = String(x ?? '').trim();
@@ -146,15 +143,12 @@ export const sendFarmDayOffCancellationEmails = onRequest(
       if (!internalSecret) {
         throw new Error('Missing INTERNAL_CALL_SECRET');
       }
-      let decoded: any = null;
-      if (!isInternalCall(req)) {
-        decoded = await requireAuth(req);
-      } else {
-        decoded = { uid: 'INTERNAL' };
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decoded = access;
 
       const body = req.body || {};
-      const tenantSchema = normStr(body.tenantSchema, 120);
+      const tenantSchema = access.schema;
       const reason = normStr(body.reason, 300);
       const impactedLessons: ImpactedLesson[] = Array.isArray(body.impactedLessons)
         ? body.impactedLessons
@@ -178,6 +172,8 @@ export const sendFarmDayOffCancellationEmails = onRequest(
         });
       }
 
+      const db = createClient(SUPABASE_URL_S.value(), SUPABASE_KEY_S.value(), { db: { schema: tenantSchema } });
+      const cancellationMessage = await cancellationMessages(db, impactedLessons);
       const grouped = new Map<string, ImpactedLesson[]>();
 
       for (const row of impactedLessons) {
@@ -233,17 +229,13 @@ const treatmentLines = rows.map(row => {
 
   return (
     `הטיפול של ${childName}, שנקבע לתאריך ${occurDate}, ` +
-    'מבוטל ואינו מחויב.'
+    'מבוטל. ' + cancellationMessage(row)
   );
 });
 
 const reasonText = `הביטול נובע עקב יום מיוחד: ${reason}`;
 
-const alternativeText =
-  'ככל שיתאפשר ובהתאם לזמינות הקיימת במערכת, ' +
-  'החווה תיצור עמכם קשר לצורך הצעת מועד חלופי.';
-
-const subject = 'הודעה חשובה מחוות בראשית';
+const subject = 'עדכון מהחווה על ביטול שיעורים';
 
 const html = `
   <div dir="rtl"
@@ -256,11 +248,7 @@ const html = `
 
     <p>${escapeHtml(reasonText)}</p>
 
-    <p>${escapeHtml(alternativeText)}</p>
-
-    <p><strong>טיפול חלופי שיתקיים יחויב כרגיל.</strong></p>
-
-    <p>בברכה,<br>חוות בראשית 🐴🌿</p>
+    <p>בברכה,<br>צוות החווה</p>
   </div>
 `.trim();
 
@@ -271,12 +259,8 @@ const text = [
   '',
   reasonText,
   '',
-  alternativeText,
-  '',
-  'טיפול חלופי שיתקיים יחויב כרגיל.',
-  '',
   'בברכה,',
-  'חוות בראשית 🐴🌿',
+  'צוות החווה',
 ].join('\n');
 
         try {

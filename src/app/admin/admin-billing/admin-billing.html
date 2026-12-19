@@ -6,6 +6,7 @@
     </div>
 
     <div class="header-actions">
+      <button class="secondary" (click)="exit()">יציאה מניהול הפלטפורמה</button>
       <button class="secondary" (click)="loadData()" [disabled]="loading()">רענון</button>
 
       <button (click)="showCustomerForm = !showCustomerForm">
@@ -149,19 +150,9 @@
       </label>
 
       <label>
-        קישור לקבלה
-        <input
-          [(ngModel)]="manualPaymentForm.receipt_url"
-          placeholder="https://..."
-        />
-      </label>
-
-      <label>
-        שם קובץ קבלה
-        <input
-          [(ngModel)]="manualPaymentForm.receipt_file_name"
-          placeholder="receipt.pdf"
-        />
+        קבלה פרטית (PDF עד 4 מגה־בייט)
+        <input type="file" accept="application/pdf" [disabled]="loading()"
+          (change)="receiptFile = $any($event.target).files?.[0]" />
       </label>
     </div>
 
@@ -235,15 +226,7 @@
                 שולם בדרך אחרת
               </div>
 
-              <a
-                *ngIf="row.setup_receipt_url"
-                class="receipt-link"
-                [href]="row.setup_receipt_url"
-                target="_blank"
-                rel="noopener"
-              >
-                צפייה בקבלה
-              </a>
+              <button type="button" class="receipt-link" *ngIf="row.setup_receipt_url" (click)="download(row.setup_receipt_url)">הורדת קבלה</button>
             </td>
 
             <td>
@@ -295,15 +278,7 @@
                   שולם בדרך אחרת
                 </div>
 
-                <a
-                  *ngIf="row.last_receipt_url"
-                  class="receipt-link"
-                  [href]="row.last_receipt_url"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  קבלה
-                </a>
+                <button type="button" class="receipt-link" *ngIf="row.last_receipt_url" (click)="download(row.last_receipt_url)">הורדת קבלה</button>
               </ng-container>
 
               <ng-template #noLastPayment>
@@ -391,18 +366,10 @@
             <td>{{ p.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
 
             <td>
-              <a
-                *ngIf="p.receipt_url"
-                class="receipt-link"
-                [href]="p.receipt_url"
-                target="_blank"
-                rel="noopener"
-              >
-                צפייה
-              </a>
+              <button type="button" class="receipt-link" *ngIf="p.receipt_url" (click)="download(p.receipt_url)">הורדת קבלה</button>
 
               <button *ngIf="p.status === 'paid'" (click)="resendReceipt(p.id)">
-                שלח שוב
+                סימון קבלה כנשלחה
               </button>
             </td>
           </tr>

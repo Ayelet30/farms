@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { createClient } from '@supabase/supabase-js';
@@ -50,7 +51,7 @@ export const autoRejectRequestAndNotify = onRequest(
     try {
       if (req.method !== 'POST') { res.status(405).send('Method Not Allowed'); return; }
 
-      const { tenantSchema, requestId, reason, decidedByUid } = req.body as {
+      const { tenantSchema, requestId, reason } = req.body as {
         tenantSchema: string;
         requestId: string;
         reason: string;
@@ -62,19 +63,26 @@ export const autoRejectRequestAndNotify = onRequest(
         return;
       }
 
+      const access = await authorizeTenant(req, res, tenantSchema);
+      if (!access) return;
       const sb = createClient(SUPABASE_URL_S.value(), SUPABASE_KEY_S.value(), {
         db: { schema: tenantSchema },
       });
 
       const { data: reqRow, error: rErr } = await sb
         .from('secretarial_requests')
-        .select('id,status,requested_by_uid,requested_by_role,payload')
+        .select('id,status,request_type,requested_by_uid,requested_by_role,payload')
         .eq('id', requestId)
         .maybeSingle();
 
       if (rErr) throw rErr;
       if (!reqRow) { res.status(404).json({ ok: false, error: 'request not found' }); return; }
 
+      // A replacement rejection must also release the specific pending source.
+      if (['MAKEUP_LESSON', 'FILL_IN'].includes(reqRow.request_type)) {
+        res.status(409).json({ ok: false, error: 'Use the dedicated replacement rejection handler' });
+        return;
+      }
       if (reqRow.status !== 'PENDING') {
         res.json({ ok: true, skipped: true, status: reqRow.status });
         return;
@@ -85,7 +93,7 @@ export const autoRejectRequestAndNotify = onRequest(
         .update({
           status: 'REJECTED_BY_SYSTEM',
           decision_note: String(reason).trim(),
-          decided_by_uid: null,
+          decided_by_uid: access.uid,
           decided_at: new Date().toISOString(),
         })
         .eq('id', requestId)

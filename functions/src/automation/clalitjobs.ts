@@ -1,9 +1,9 @@
+import { authorizeTenant } from '../tenant-access';
 import { checkIdentity, refreshedResult, sameBatch, seriesReferral } from './clalit-job-data';
 import { correctClaims, loadStages, ClaimChange } from './clalit-corrections';
 import { Correction, reportingStage, resumeFields, validClaimNumber } from './clalit-stage';
 import { createHash } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { createClient } from '@supabase/supabase-js';
@@ -172,31 +172,9 @@ export const createClalitAutomationJob = onRequest({
 }, async (req, res) => {
   try {
     if (req.method !== 'POST') fail(405, 'Method not allowed');
-    const token = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1];
-    if (!token) fail(401, 'Firebase authentication required');
-    const user = await getAuth().verifyIdToken(token);
     const body = req.body as RequestBody;
-    if (!body?.schema || !/^[a-z][a-z0-9_]{1,62}$/.test(body.schema)) {
-      fail(400, 'Invalid farm schema');
-    }
-    // loginBootstrap stores authorization in public.tenant_users, not Firebase claims.
-    const publicDb = createClient(SUPABASE_URL.value(), SUPABASE_SERVICE_KEY.value(), {
-      db: { schema: 'public' }, auth: { persistSession: false },
-    });
-    const { data: memberships, error: membershipError } = await publicDb
-      .from('tenant_users').select('tenant_id,role_in_tenant')
-      .eq('uid', user.uid).eq('is_active', true);
-    if (membershipError) throw membershipError;
-    const allowedTenantIds = [...new Set((memberships ?? [])
-      .filter((membership: any) => ['secretary', 'manager', 'admin']
-        .includes(String(membership.role_in_tenant ?? '').toLowerCase()))
-      .map((membership: any) => String(membership.tenant_id)))];
-    if (!allowedTenantIds.length) fail(403, 'Not authorized for this farm');
-    const { data: farms, error: farmError } = await publicDb
-      .from('farms').select('id,schema_name')
-      .in('id', allowedTenantIds).eq('schema_name', body.schema);
-    if (farmError) throw farmError;
-    if (!farms?.length) fail(403, 'Not authorized for this farm');
+    const user = await authorizeTenant(req, res, body?.schema, { permission: 'claims' });
+    if (!user) return;
     if (body.kind === 'clalit_rejections_v1') {
   const maintenanceDb = createClient(
     SUPABASE_URL.value(),

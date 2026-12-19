@@ -1,3 +1,4 @@
+import { selectActiveMembership } from './tenant-access';
 import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp, getApps } from "firebase-admin/app";
@@ -166,30 +167,14 @@ export const loginBootstrap = onRequest(
         return;
       }
 
-      // ===== choose membership according to request =====
-      let chosen = memberships[0];
-
-      if (askedTenantId) {
-        const found = memberships.find(m => m.tenant_id === askedTenantId);
-        if (!found) {
-          logger.warn("requested tenant not in memberships", { reqId, uid, askedTenantId });
-          sendJson(res, 403, { error: "no-membership-for-tenant", tenantId: askedTenantId }, { reqId, stage: "tenant_not_allowed" });
-          return;
-        }
-        chosen = found;
+      const chosen = selectActiveMembership(memberships, askedTenantId, askedRole);
+      if (!chosen || (req.query.tenant_id != null && req.query.tenant_id !== chosen.tenant_id) ||
+          (req.query.role_in_tenant != null && req.query.role_in_tenant !== chosen.role_in_tenant)) {
+        sendJson(res, 403, { error: "no-membership-for-tenant-role" }, { reqId, stage: "tenant_not_allowed" });
+        return;
       }
-
-      if (askedRole) {
-        const sameTenantSameRole = memberships.find(
-          m => m.tenant_id === chosen.tenant_id && m.role_in_tenant === askedRole
-        );
-        if (sameTenantSameRole) {
-          chosen = sameTenantSameRole;
-        }
-      }
-
       const farmId = chosen.tenant_id;
-      const role_in_tenant = askedRole || chosen.role_in_tenant;
+      const role_in_tenant = chosen.role_in_tenant;
       logger.debug("selected membership (effective)", { reqId, farmId, role_in_tenant });
 
       // ===== farms =====
@@ -234,7 +219,7 @@ export const loginBootstrap = onRequest(
 // ==== token verification wrapper ====
 async function verifyIdTokenOr401(idToken: string, reqId: string) {
   try {
-    return await getAuth().verifyIdToken(idToken);
+    return await getAuth().verifyIdToken(idToken, true);
   } catch (e: any) {
     const code = e?.code || e?.errorInfo?.code || "auth/verify-failed";
     logger.warn("verifyIdToken failed", { reqId, code, message: e?.message });

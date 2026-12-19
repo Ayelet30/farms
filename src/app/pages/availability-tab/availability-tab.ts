@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { dbTenant } from '../../services/supabaseClient.service';
+import { insertFarmCancellations, prepareFarmCancellations } from '../../../../functions/src/farm-cancellation';
 import { getAuth } from 'firebase/auth';
 import { FarmSettingsService } from '../../services/farm-settings.service';
 import { ensureTenantContextReady } from '../../services/legacy-compat';
@@ -1221,45 +1222,36 @@ export class AvailabilityTabComponent implements OnInit {
     lesson.handledAction = action;
   }
   async cancelImpactLessonWithMakeup(lesson: ImpactedLesson): Promise<void> {
-    if (!lesson.lessonId || !lesson.occurDate) {
+    if (!lesson.lessonId || !lesson.occurDate || !this.instructorIdNumber) {
       this.toast('חסר תאריך מופע לשיעור הזה');
       return;
     }
     if (this.isBusy()) return;
     this.setBusy('cancel_lesson');
     lesson.handling = true;
-    const { data: farmSettings } = await dbTenant()
-      .from('farm_settings')
-      .select('farm_cancel_charge_target')
-      .single();
-
-    const isBillable =
-      farmSettings?.farm_cancel_charge_target === 'cancelled_lesson';
-
     try {
-      const { error } = await dbTenant()
-        .from('lesson_occurrence_exceptions')
-        .upsert(
-          {
-            lesson_id: lesson.lessonId,
-            occur_date: lesson.occurDate,
-            status: 'בוטל',
-            is_makeup_allowed: true,
-            is_billable: isBillable,
-            canceller_role: 'secretary',
-            cancelled_at: new Date().toISOString(),
-            note: 'בוטל בעקבות שינוי זמינות מדריך',
-          },
-          { onConflict: 'lesson_id,occur_date' }
-        );
-
-      if (error) throw error;
+      const db = dbTenant();
+      const { defaults, occurrences } = await prepareFarmCancellations(db, {
+        instructorId: this.instructorIdNumber, lessonId: lesson.lessonId, childId: lesson.childId,
+        fromDate: lesson.occurDate, toDate: lesson.occurDate,
+      });
+      if (dbTenant() !== db || occurrences.length !== 1 || occurrences[0].instructor_id !== this.instructorIdNumber) {
+        this.toast('לא ניתן לזהות את המופע. יש לרענן את הרשימה');
+        return;
+      }
+      const saved = await insertFarmCancellations(db, occurrences, defaults,
+        'secretary', 'בוטל בעקבות שינוי זמינות מדריך');
+      if (!saved.length) {
+        this.toast('המופע כבר טופל או שאינו זמין לביטול. יש לרענן את הרשימה');
+        return;
+      }
       await this.notifyAvailabilityLessonAction({
         actionType: 'cancel_lesson_with_makeup',
+        expectedDb: db,
         lesson,
       });
       this.markImpactLessonHandled(lesson, 'cancelled_with_makeup');
-      this.toast('השיעור בוטל עם אפשרות השלמה');
+      this.toast(defaults.is_makeup_allowed ? 'השיעור בוטל עם אפשרות השלמה' : 'השיעור בוטל ללא אפשרות השלמה');
     } catch (e) {
       console.error('cancelImpactLessonWithMakeup failed', e);
       this.toast('שגיאה בביטול השיעור');
@@ -1515,6 +1507,7 @@ export class AvailabilityTabComponent implements OnInit {
     return days[date.getDay()];
   }
   private async notifyAvailabilityLessonAction(payload: {
+    expectedDb?: ReturnType<typeof dbTenant>;
     actionType: 'move_lesson' | 'cancel_lesson_with_makeup' | 'end_series';
     lesson: ImpactedLesson;
     newDate?: string | null;
@@ -1524,6 +1517,7 @@ export class AvailabilityTabComponent implements OnInit {
     try {
       const token = await (await import('firebase/auth')).getAuth().currentUser?.getIdToken();
       await ensureTenantContextReady();
+      if (payload.expectedDb && payload.expectedDb !== dbTenant()) return;
 
       const tenant = requireTenant();
 

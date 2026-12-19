@@ -1,3 +1,4 @@
+import { authorizeTenant } from '../tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 
@@ -27,7 +28,9 @@ export const createMaccabiAutomationJob = onRequest(
     }
 
     try {
-      const schema = String(req.body?.schema ?? '').trim();
+      const access = await authorizeTenant(req, res, req.body?.schema, { permission: 'claims' });
+      if (!access) return;
+      const { schema } = access;
       const action = String(
   req.body?.action ?? 'create'
 )

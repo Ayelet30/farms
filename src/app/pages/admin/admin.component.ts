@@ -22,7 +22,4 @@ export class AdminComponent {
     this.router.navigate(['/admin/hmo-integrations']);
   }
 
-  openBillingAdmin() {
-    this.router.navigate(['/admin/billing']);
-  }
 }

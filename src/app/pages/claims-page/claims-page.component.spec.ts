@@ -81,6 +81,7 @@ describe('ClaimsPageComponent', () => {
 
   it('queues Maccabi reports after a failed local health check without claiming completion', async () => {
     cmp.activeTab = 'MACCABI';
+    spyOn<any>(cmp, 'maccabiToken').and.resolveTo('mock-token');
     const tenant = TestBed.inject(SupabaseTenantService);
     Object.assign(tenant, { requireTenant: () => ({ schema: 'farm' }) });
     const request = spyOn(window, 'fetch').and.rejectWith(new Error('Local agent offline'));
@@ -96,7 +97,7 @@ describe('ClaimsPageComponent', () => {
     fixture.detectChanges();
     await cmp.reportSelectedToFundingSource();
     expect(request).toHaveBeenCalledOnceWith('/api/createMaccabiAutomationJob',
-      jasmine.objectContaining({ method: 'POST' }));
+      jasmine.objectContaining({ method: 'POST', headers: jasmine.objectContaining({ Authorization: 'Bearer mock-token' }) }));
     expect(cmp.notice).toContain('נוספו לתור הדיווח של מכבי');
     expect(cmp.selectedCount).toBe(0);
   });

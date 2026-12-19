@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 // functions/src/index.ts
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
@@ -274,6 +275,7 @@ export const createHostedPaymentUrl = onRequest(
       const tenantSchema = String(req.body.tenantSchema ?? '').trim();
       if (!tenantSchema) { res.status(400).json({ error: 'missing tenantSchema' }); return; }
 
+      if (!await authorizeTenant(req, res, req.body.tenantSchema, { permission: 'parent', owner: uid })) return;
       const cfg = await getTranzilaConfigForTenant({ tenantSchema, mode: 'prod' });
 
       const supplier = cfg.terminalName;
@@ -617,6 +619,7 @@ export const savePaymentProfileFromTx = onRequest(
         return;
       }
 
+      if (!await authorizeTenant(req, res, tenantSchema, { permission: 'parent', owner: parentUid })) return;
       const sb = getSupabaseForTenant(tenantSchema);
 
       // האם יש default פעיל?
@@ -812,6 +815,15 @@ export const tranzilaHandshake = onRequest(
       const tenantSchema = String(req.query.tenantSchema ?? '').trim();
       if (!tenantSchema) { res.status(400).json({ ok: false, error: 'missing tenantSchema' }); return; }
 
+      // Hosted fields for one-time payments must not start if the caller
+      // cannot record the result. Card setup retains its owner-based permissions.
+      const purpose = req.query.purpose ?? 'profile';
+      if (purpose !== 'profile' && purpose !== 'one_time') {
+        res.status(400).json({ error: 'Invalid payment purpose' });
+        return;
+      }
+      if (!await authorizeTenant(req, res, req.query.tenantSchema,
+        { permission: purpose === 'one_time' ? 'staff' : 'payment-setup' })) return;
       const cfg = await getTranzilaConfigForTenant({ tenantSchema, mode: 'prod' });
 
       const sum = '1';
@@ -1147,6 +1159,7 @@ export const chargeSelectedChargesForParent = onRequest(
         return;
       }
 
+      if (!await authorizeTenant(req, res, tenantSchema, { permission: 'parent', owner: parentUid })) return;
       const sb = getSupabaseForTenant(tenantSchema);
 
 
@@ -1522,6 +1535,7 @@ export const
           return;
         }
 
+        if (!await authorizeTenant(req, res, tenantSchema)) return;
         const sb = getSupabaseForTenant(tenantSchema);
 
         const { data: charge, error: chargeErr } = await sb
@@ -1709,6 +1723,7 @@ export const chargeSelectedChargesForRider = onRequest(
         return;
       }
 
+      if (!await authorizeTenant(req, res, tenantSchema)) return;
       const sb = getSupabaseForTenant(tenantSchema);
 
       const terminal = await loadDefaultBillingTerminal({
@@ -2084,6 +2099,7 @@ export const recordOneTimePayment = onRequest(
         return;
       }
 
+      if (!await authorizeTenant(req, res, tenantSchema)) return;
       const sb = getSupabaseForTenant(tenantSchema);
 
       const paymentId = await recordPaymentInDb({
@@ -2260,6 +2276,7 @@ export const savePaymentMethod = onRequest(
         return;
       }
 
+      if (!await authorizeTenant(req, res, tenantSchema, { permission: isIndependentRider ? 'independent' : 'parent', owner: ownerUid })) return;
       const sb = getSupabaseForTenant(String(tenantSchema));
 
       const tableName = isIndependentRider

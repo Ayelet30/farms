@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -68,15 +69,12 @@ export const approveRemoveChildAndNotify = onRequest(
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
       // ✅ אל תקראי requireAuth פעמיים
-      let decidedByUid: string | null = null;
-
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const childId = String(body.childId || '').trim();
       const requestId = String(body.requestId || '').trim();
       const tenantId = String(body.tenantId || '').trim();
@@ -282,10 +280,3 @@ export const approveRemoveChildAndNotify = onRequest(
     }
   }
 );
-
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}

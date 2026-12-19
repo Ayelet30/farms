@@ -52,6 +52,7 @@ export type ParentChargeRow = {
 };
 
 export type ListParentChargesOpts = {
+  chargeIds?: string[];
   parentUid?: string | null;
   onlyOpen?: boolean;
   limit?: number;
@@ -191,7 +192,10 @@ export class PaymentsService {
     )
     .order('period_start', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
+    .order('id', { ascending: true })
     .range(offset, offset + limit - 1);
+
+  if (opts.chargeIds) q = q.in('id', opts.chargeIds);
 
   if (opts.parentUid) {
     q = q.eq('parent_uid', opts.parentUid);

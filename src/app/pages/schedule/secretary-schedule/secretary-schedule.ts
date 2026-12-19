@@ -1,3 +1,4 @@
+import { loadParentDecision } from '../../../../../functions/src/parent-cancellation';
 import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, ViewChild, signal, computed, HostListener } from '@angular/core'; import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -26,6 +27,7 @@ import { Lesson } from '../../../models/lesson-schedule.model';
 import type { EventClickArg } from '@fullcalendar/core';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { NoteComponent, type CancellationFlags } from '../../Notes/note.component';
+import { loadCancellationOverrides } from '../../../services/occurrence-flags';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistMatchingNavigationService } from '../../../services/waitlist-matching-navigation.service';
 import { requireTenant, supabase } from '../../../services/supabaseClient.service';
@@ -133,6 +135,7 @@ type InstructorBreakOccurrence = {
 export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   @ViewChild(ScheduleComponent) scheduleCmp!: ScheduleComponent;
   cancelLessonModal = {
+    ready: false, schema: '', manualBilling: false, manualMakeup: false,
     open: false,
     saving: false,
     error: '',
@@ -502,6 +505,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       // במקרה של מעבר בין חוות
       this.unsubTenantChange = onTenantChange(async () => {
+        this.cancelLessonModal.open = false;
+        this.cancelLessonModal.ready = false;
         this.closeQuickBooking();
         await this.loadFarmWorkingHours();
         await this.reloadAll();
@@ -2011,6 +2016,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     }
 
     this.cancelLessonModal = {
+      ready: false, schema: requireTenant().schema, manualBilling: false, manualMakeup: false,
       open: true,
       saving: false,
       error: '',
@@ -2036,169 +2042,26 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     this.cdr.detectChanges();
   }
+  private cancellationSchema() { return requireTenant().schema; }
   private async loadSecretaryCancelDefaults(): Promise<void> {
-    const { data: settings, error } = await dbTenant()
-      .from('farm_settings')
-      .select(`
-      cancel_before_hours,
-      max_makeups_in_period,
-      makeups_period_days,
-      suggest_makeup_on_cancel,
-      parent_cancel_charge_before_deadline,
-      parent_cancel_charge_after_deadline,
-      parent_cancel_charge_timing,
-      parent_makeup_is_billable
-    `)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) {
-      console.error('load parent cancellation defaults failed', error);
-      this.cancelLessonModal.error =
-        'לא ניתן היה לטעון את הגדרות הביטול של החווה.';
-      return;
+    const modal = this.cancelLessonModal;
+    try {
+      const decision = await loadParentDecision(dbTenant(), modal.childId, modal.occurDate,
+        String(modal.startTime).match(/^\d{1,2}:\d\d(?::\d\d)?/)?.[0] ?? '', new Date());
+      if (modal !== this.cancelLessonModal || !modal.open || modal.schema !== this.cancellationSchema()) return;
+      if (!modal.manualBilling) modal.isBillable = decision.billable;
+      if (!modal.manualMakeup) modal.isMakeupAllowed = decision.allowed;
+      modal.lateCancelWarning = [
+        decision.past ? 'מועד השיעור כבר עבר.' : decision.late ? 'הביטול אחרי המועד שנקבע בחווה.' : '',
+        decision.deferred ? 'לפי ההגדרות החיוב נדחה למועד קביעת ההשלמה.' : '',
+      ].filter(Boolean).join(' ');
+      modal.makeupDefaultReason = decision.allowed ? '' : decision.quotaReached
+        ? 'מכסת ההשלמות נוצלה. אפשר לאשר חריגה ידנית.'
+        : 'אין זכאות אוטומטית. אפשר לאשר חריגה ידנית.';
+      modal.ready = true;
+    } catch {
+      modal.error = 'לא ניתן היה לטעון את הגדרות הביטול. יש לפתוח את החלון מחדש.';
     }
-
-    const childId = this.cancelLessonModal.childId;
-
-    const cancelBeforeHours =
-      settings?.cancel_before_hours == null
-        ? 0
-        : Number(settings.cancel_before_hours);
-
-    const rawStartTime =
-      String(this.cancelLessonModal.startTime || '').slice(0, 5);
-
-    const lessonStart = new Date(
-      `${this.cancelLessonModal.occurDate}T${rawStartTime}:00`
-    );
-
-    const diffHours =
-      (lessonStart.getTime() - Date.now()) / (1000 * 60 * 60);
-
-    const isPastLesson = diffHours < 0;
-
-    const isAfterDeadline =
-      isPastLesson ||
-      (
-        cancelBeforeHours > 0 &&
-        diffHours < cancelBeforeHours
-      );
-
-    /*
-     * חיוב ביטול הורה:
-     * לפני מועד הביטול – לפי parent_cancel_charge_before_deadline
-     * לאחר מועד הביטול – לפי parent_cancel_charge_after_deadline
-     */
-    this.cancelLessonModal.isBillable = isAfterDeadline
-      ? settings?.parent_cancel_charge_after_deadline === true
-      : settings?.parent_cancel_charge_before_deadline === true;
-
-    /*
-     * זכאות ראשונית להשלמה לפי הגדרות החווה.
-     * ביטול מאוחר או ביטול שיעור שכבר עבר אינם זכאים להשלמה.
-     */
-    let isMakeupAllowed =
-      settings?.suggest_makeup_on_cancel === true &&
-      !isAfterDeadline;
-
-    let makeupReason = '';
-
-    if (isPastLesson) {
-      makeupReason =
-        'לא ניתן להשלמה, משום שמועד השיעור כבר עבר.';
-    } else if (isAfterDeadline) {
-      const hoursText =
-        cancelBeforeHours === 1
-          ? 'שעה'
-          : `${cancelBeforeHours} שעות`;
-
-      makeupReason =
-        `לא ניתן להשלמה, משום שהביטול בוצע פחות מ־${hoursText} לפני השיעור.`;
-    } else if (settings?.suggest_makeup_on_cancel !== true) {
-      makeupReason =
-        'לפי הגדרות החווה, ביטול הורה אינו מזכה בשיעור השלמה.';
-    }
-
-    /*
-     * בדיקת מכסת השלמות רק כאשר קיימת זכאות בסיסית.
-     */
-    if (isMakeupAllowed && childId) {
-      const maxMakeupsInPeriod =
-        settings?.max_makeups_in_period == null
-          ? null
-          : Number(settings.max_makeups_in_period);
-
-      const makeupsPeriodDays =
-        settings?.makeups_period_days == null
-          ? null
-          : Number(settings.makeups_period_days);
-
-      if (
-        maxMakeupsInPeriod != null &&
-        makeupsPeriodDays != null &&
-        maxMakeupsInPeriod >= 0 &&
-        makeupsPeriodDays > 0
-      ) {
-        const fromDate = new Date();
-
-        fromDate.setDate(
-          fromDate.getDate() - makeupsPeriodDays
-        );
-
-        const fromDateStr =
-          fromDate.toISOString().slice(0, 10);
-
-        const { count, error: countError } = await dbTenant()
-          .from('lessons_occurrences')
-          .select('*', {
-            count: 'exact',
-            head: true,
-          })
-          .eq('child_id', childId)
-          .eq('lesson_type', 'השלמה')
-          .gte('occur_date', fromDateStr);
-
-        if (countError) {
-          console.error(
-            'parent makeup count failed',
-            countError
-          );
-        } else {
-          const usedMakeups = count ?? 0;
-
-          if (usedMakeups >= maxMakeupsInPeriod) {
-            isMakeupAllowed = false;
-
-            makeupReason =
-              `לא ניתן להשלמה: קיימים כבר ${usedMakeups} שיעורי השלמה ` +
-              `בתקופה של ${makeupsPeriodDays} ימים. ` +
-              `המכסה היא ${maxMakeupsInPeriod}.`;
-          }
-        }
-      }
-    }
-
-    this.cancelLessonModal.isMakeupAllowed =
-      isMakeupAllowed;
-
-    this.cancelLessonModal.makeupDefaultReason =
-      makeupReason;
-
-    const hoursText =
-      cancelBeforeHours === 1
-        ? 'שעה'
-        : `${cancelBeforeHours} שעות`;
-
-    this.cancelLessonModal.lateCancelWarning =
-      isPastLesson
-        ? 'לתשומת ליבך, מועד השיעור כבר עבר.'
-        : isAfterDeadline
-          ? `זהו ביטול מאוחר — פחות מ־${hoursText} לפני תחילת השיעור.`
-          : '';
-
-    this.cdr.detectChanges();
   }
   closeCancelLessonDialog(): void {
     if (this.cancelLessonModal.saving) return;
@@ -2208,6 +2071,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   async confirmCancelLesson(): Promise<void> {
+    const modal = this.cancelLessonModal;
+    if (!modal.open || !modal.ready || modal.saving) return;
     if (!this.cancelLessonModal.lessonId || !this.cancelLessonModal.occurDate) return;
 
     this.cancelLessonModal.saving = true;
@@ -2224,6 +2089,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       await ensureTenantContextReady();
       const tenant = requireTenant();
 
+      if (modal !== this.cancelLessonModal || !modal.open || tenant.schema !== modal.schema) return;
       const resp = await fetch(
         'https://us-central1-bereshit-ac5d8.cloudfunctions.net/secretaryCancelOccurrenceAndNotify',
         {
@@ -2242,6 +2108,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
             // ביטול פרטני מתוך הלו"ז הוא ביטול שהתקבל מההורה
             cancellerRole: 'parent',
 
+            childId: modal.childId,
+            manualBilling: modal.manualBilling,
+            manualMakeup: modal.manualMakeup,
             isMakeupAllowed: this.cancelLessonModal.isMakeupAllowed,
             isBillable: this.cancelLessonModal.isBillable,
           }),
@@ -2253,6 +2122,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       if (!resp.ok) {
         throw new Error(json?.message || json?.error || 'ביטול השיעור נכשל');
       }
+      if (modal !== this.cancelLessonModal || !modal.open) return;
       const noParent =
         json?.notificationStatus === 'no_parent';
       if (noParent) {
@@ -2285,9 +2155,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     } catch (e: any) {
       console.error('confirmCancelLesson failed', e);
-      this.cancelLessonModal.error = e?.message || 'שגיאה בביטול השיעור';
+      modal.error = e?.message || 'שגיאה בביטול השיעור';
     } finally {
-      this.cancelLessonModal.saving = false;
+      modal.saving = false;
       this.cdr.detectChanges();
     }
   }
@@ -3155,6 +3025,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         .order('start_datetime', { ascending: true });
 
       if (err1) throw err1;
+      await loadCancellationOverrides(dbc, occData ?? []);
 
       const occurrenceChildIds = [
         ...new Set(
@@ -3257,7 +3128,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       this.lessons = (occData ?? []).map((r: any) => {
         const finalStatus = r.status;
-        const isMakeupAllowed = r.is_makeup_allowed ?? false;
 
         const key = `${r.lesson_id}::${r.occur_date}`;
         const res = resourceByKey.get(key);
@@ -3443,13 +3313,10 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
             lesson.is_cancellation === true ||
             lesson.is_cancellation === 'true',
 
-          is_billable:
-            lesson.is_billable === true ||
-            lesson.is_billable === 'true',
-
-          is_makeup_allowed:
-            lesson.is_makeup_allowed === true ||
-            lesson.is_makeup_allowed === 'true',
+          is_billable: lesson.is_billable == null ? null :
+            lesson.is_billable === true || lesson.is_billable === 'true',
+          is_makeup_allowed: lesson.is_makeup_allowed == null ? null :
+            lesson.is_makeup_allowed === true || lesson.is_makeup_allowed === 'true',
 
           canceller_role:
             lesson.canceller_role ?? null,
@@ -4452,6 +4319,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     const rawStatus = String(meta.status ?? '').toLowerCase();
     const isCancelled =
+      meta.is_cancellation === true || ext.is_cancellation === true ||
       rawStatus.includes('בוטל') ||
       rawStatus.includes('מבוטל') ||
       rawStatus.includes('cancel');
@@ -4459,6 +4327,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     this.selectedOccurrence = {
       ...ext,
       ...meta,
+      isCancelled,
 
       lesson_id:
         lessonId,

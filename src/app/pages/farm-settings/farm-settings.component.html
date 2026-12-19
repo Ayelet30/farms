@@ -374,6 +374,18 @@
                   name="cancel_before_hours" />
                 <small class="field-error" *ngIf="settingsErrors().cancel_before_hours">{{ settingsErrors().cancel_before_hours }}</small>
               </label>
+              <label class="field-card">
+                <span class="field-label">זכאות להשלמה בביטול הורה בזמן</span>
+                <select class="form-control" *ngIf="s.parent_cancel_makeup_allowed !== undefined"
+                  [(ngModel)]="s.parent_cancel_makeup_allowed" name="parent_cancel_makeup_allowed">
+                  <option [ngValue]="null">תאימות להגדרות הקודמות</option>
+                  <option [ngValue]="true">יש זכאות</option>
+                  <option [ngValue]="false">אין זכאות</option>
+                </select>
+                <small class="field-hint">{{ s.parent_cancel_makeup_allowed === undefined
+                  ? 'ההגדרה תהיה זמינה לאחר עדכון מסד הנתונים של החווה'
+                  : 'ברירת מחדל לביטולים חדשים בלבד. ניתן לשנות בכל ביטול בנפרד.' }}</small>
+              </label>
               <div class="field-card field-toggle">
                 <div class="toggle-line">
                   <span class="field-label">הביטול מחויב כשבוצע בזמן</span>
@@ -425,6 +437,18 @@
                 <input class="form-control" type="number" min="1" max="365" [(ngModel)]="s.farm_makeups_period_days"
                   name="farm_makeups_period_days" />
                 <small class="field-error" *ngIf="settingsErrors().farm_makeups_period_days">{{ settingsErrors().farm_makeups_period_days }}</small>
+              </label>
+              <label class="field-card">
+                <span class="field-label">זכאות להשלמה בביטול חווה</span>
+                <select class="form-control" *ngIf="s.farm_cancel_makeup_allowed !== undefined"
+                  [(ngModel)]="s.farm_cancel_makeup_allowed" name="farm_cancel_makeup_allowed">
+                  <option [ngValue]="null">תאימות להגדרות הקודמות</option>
+                  <option [ngValue]="true">יש זכאות</option>
+                  <option [ngValue]="false">אין זכאות</option>
+                </select>
+                <small class="field-hint">{{ s.farm_cancel_makeup_allowed === undefined
+                  ? 'ההגדרה תהיה זמינה לאחר עדכון מסד הנתונים של החווה'
+                  : 'ברירת מחדל לביטולים חדשים בלבד. ניתן לשנות בכל ביטול בנפרד.' }}</small>
               </label>
               <div class="field-card field-toggle">
                 <div class="toggle-line">
@@ -538,12 +562,13 @@
         <div class="form-grid cols-3">
           <label class="field-card field-toggle">
             <div class="toggle-line">
-              <span class="field-label">להציע שיעור השלמה כשיש ביטול</span>
+              <span class="field-label">להציע שיעור השלמה בעת ביטול</span>
               <label class="switch">
                 <input type="checkbox" [(ngModel)]="s.suggest_makeup_on_cancel" name="suggest_makeup_on_cancel" />
                 <span class="switch-ui"></span>
               </label>
             </div>
+            <small class="field-hint">בביטול הורה, הצעה זו משמשת כברירת מחדל לזכאות רק במצב תאימות.</small>
           </label>
 
           <label class="field-card field-toggle">

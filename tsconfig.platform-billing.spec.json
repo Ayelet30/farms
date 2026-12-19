@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": [
+    "src/**/*.d.ts",
+    "src/test-setup.ts",
+    "src/app/services/admin-billing.spec.ts",
+    "src/app/admin/admin-billing/admin-billing.spec.ts"
+  ]
+}

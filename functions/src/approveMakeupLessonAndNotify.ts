@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 // functions/src/approve-makeup-lesson-and-notify.ts
 
 import { onRequest } from 'firebase-functions/v2/https';
@@ -55,12 +56,6 @@ function isInternalCall(req: any): boolean {
   const got = String(req.headers['x-internal-secret'] || req.headers['X-Internal-Secret'] || '');
   return !!(secret && got && timingSafeEq(got, secret));
 }
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
 }
@@ -75,14 +70,12 @@ export const approveMakeupLessonAndNotify = onRequest(
       if (applyCors(req, res)) return;
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const requestId = String(body.requestId || '').trim();
 
@@ -153,6 +146,7 @@ const { data: ex, error: exErr } = await sbTenant
   .from('lesson_occurrence_exceptions')
   .select('id, occur_date, lesson_id')
   .eq('id', baseExceptionId)
+  .eq('lesson_id', lessonId)
   .maybeSingle();
 if (exErr) throw exErr;
 if (!ex) throw new Error('Base exception not found');
@@ -160,12 +154,6 @@ if (!ex) throw new Error('Base exception not found');
 const originalExId = String(ex.id);
 const originalDate = String(ex.occur_date).slice(0, 10);
 
-// ואז update לפי id (לא לפי lesson_id+date+status)
-const { error: upExErr } = await sbTenant
-  .from('lesson_occurrence_exceptions')
-  .update({ status: 'הושלם', is_makeup_allowed: false })
-  .eq('id', originalExId);
-if (upExErr) throw upExErr;
 const dayOfWeekHe = hebrewDayOfWeek(requestedDate);
 
 // לקבוע מדריך לשיעור ההשלמה:
@@ -233,6 +221,19 @@ riding_type_id: requestedRidingTypeId,
 
   is_open_ended: false,
 };
+
+// Conditional consumption while the transactional booking RPC is pending review.
+if (String(originalLesson.child_id) !== String(reqRow.child_id) ||
+    (payload.original_lesson_date && payload.original_lesson_date !== ex.occur_date)) {
+  return void res.status(409).json({ message: 'הבקשה אינה תואמת למופע המקורי' });
+}
+const { data: consumed, error: consumeError } = await sbTenant.from('lesson_occurrence_exceptions')
+  .update({ status: 'הושלם', is_makeup_allowed: false })
+  .eq('id', baseExceptionId).eq('lesson_id', lessonId).eq('occur_date', ex.occur_date)
+  .eq('status', 'נשלחה בקשה להשלמה').eq('is_makeup_allowed', true)
+  .select('id').maybeSingle();
+if (consumeError) throw consumeError;
+if (!consumed) return void res.status(409).json({ message: 'הזכאות או מצב המופע השתנו. יש לרענן.' });
 
 // ליצור בפועל
 const { data: newLesson, error: insErr } = await sbTenant

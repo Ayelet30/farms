@@ -221,9 +221,9 @@
               <div class="st-txt">
                 <div class="st-title">שיעור מבוטל</div>
                 <div class="st-sub">
-                  {{ lessonDetails!.is_makeup_allowed ? 'זכאי להשלמה ' : 'אינו זכאי להשלמה ' }}
+                  {{ lessonDetails!.is_makeup_allowed == null ? 'הזכאות אינה ידועה' : lessonDetails!.is_makeup_allowed ? 'זכאי להשלמה' : 'אינו זכאי להשלמה' }}
                   <span class="sep">•</span>
-                  {{ (lessonDetails!.is_billable ?? true) ? 'מחויב בתשלום' : 'לא מחויב בתשלום' }}
+                  {{ lessonDetails!.is_billable == null ? 'מצב החיוב אינו ידוע' : lessonDetails!.is_billable ? 'מחויב בתשלום' : 'לא מחויב בתשלום' }}
                 </div>
               </div>
             </div>
@@ -231,12 +231,14 @@
             <div class="st-actions" *ngIf="canEditMakeupAllowed || canEditBillingFlag">
               <label *ngIf="canEditMakeupAllowed" class="wh-check">
                 <input type="checkbox" [checked]="lessonDetails.is_makeup_allowed"
+                  [indeterminate]="lessonDetails.is_makeup_allowed == null"
                   [disabled]="savingFlags || flagsUnavailable"
                   (change)="changeCancellationFlag('is_makeup_allowed', $event)" />
                 ניתן להשלמה
               </label>
               <label *ngIf="canEditBillingFlag" class="wh-check">
                 <input type="checkbox" [checked]="lessonDetails.is_billable"
+                  [indeterminate]="lessonDetails.is_billable == null"
                   [disabled]="savingFlags || flagsUnavailable"
                   (change)="changeCancellationFlag('is_billable', $event)" />
                 מחויב בתשלום

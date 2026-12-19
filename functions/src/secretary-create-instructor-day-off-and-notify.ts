@@ -1,7 +1,10 @@
+import { cancellationMessages } from './farm-cancellation-mail';
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
 import { createClient } from '@supabase/supabase-js';
+import { insertFarmCancellations, prepareFarmCancellations } from './farm-cancellation';
 import { SUPABASE_URL_S, SUPABASE_KEY_S } from './gmail/email-core';
 import { notifyUserInternal } from './notify-user-client';
 import { buildInstructorDayOffDecisionEmail } from './email-builders/send-instructor-day-off-decision-email';
@@ -42,12 +45,6 @@ function envOrSecret(s: ReturnType<typeof defineSecret>, name: string) {
   return s.value() || process.env[name];
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
@@ -79,16 +76,6 @@ function fmtTime(t: any) {
 function toLocalTimestamp(dateYYYYMMDD: string, timeHHMM: string) {
   return `${dateYYYYMMDD} ${timeHHMM}:00`;
 }
-// חפיפת שעות: lesson_start < window_end && lesson_end > window_start
-function overlapsTime(
-  lessonStartHHMM: string,
-  lessonEndHHMM: string,
-  winStartHHMM: string,
-  winEndHHMM: string
-): boolean {
-  return lessonStartHHMM < winEndHHMM && lessonEndHHMM > winStartHHMM;
-}
-
 function normalizeRequestType(x: any): 'HOLIDAY' | 'SICK' | 'PERSONAL' | 'OTHER' {
   const v = String(x ?? '').trim().toUpperCase();
   if (v === 'HOLIDAY' || v === 'SICK' || v === 'PERSONAL') return v;
@@ -177,15 +164,6 @@ function requestTypeLabel(type: 'HOLIDAY' | 'SICK' | 'PERSONAL' | 'OTHER') {
 //   return { subject, html, text };
 // }
 
-type OccRow = {
-  lesson_id: string;
-  occur_date: string;   // YYYY-MM-DD
-  start_time: string;   // HH:MM:SS
-  end_time: string;     // HH:MM:SS
-  child_id: string | null;
-  instructor_id: string | null;
-};
-
 export const secretaryCreateInstructorDayOffAndNotify = onRequest(
   {
     region: 'us-central1',
@@ -198,12 +176,13 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
         return void res.status(405).json({ error: 'Method not allowed' });
       }
 
-      const decoded = await requireAuth(req);
-      const decidedByUid = decoded?.uid ?? null;
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema);
+      if (!access) return;
+      const decidedByUid = access.uid;
 
       const body = req.body || {};
 
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
 
       const instructorId = String(body.instructorId || '').trim();
@@ -276,26 +255,9 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
           ? null
           : String(body.medicalCertificateUrl).trim();
 
-          const { data: settings, error: settingsError } = await sbTenant
-  .from('farm_settings')
-  .select(
-    'farm_cancel_is_billable, farm_cancel_charge_target'
-  )
-  .order('updated_at', { ascending: false })
-  .limit(1)
-  .maybeSingle();
-
-if (settingsError) throw settingsError;
-
-if (!settings) {
-  throw new Error('לא נמצאו הגדרות חווה; לא ניתן לקבוע מדיניות חיוב');
-}
-
-// אותה קדימות שקיימת במסך הגדרות החווה.
-// false מפורש נשמר ואינו מוחלף בערך הגיבוי.
-const cancellationIsBillable =
-  settings.farm_cancel_is_billable ??
-  (settings.farm_cancel_charge_target === 'cancelled_lesson');
+      const { defaults, occurrences } = await prepareFarmCancellations(sbTenant, {
+        instructorId, fromDate, toDate, hours: allDay ? null : { start: startTime!, end: endTime! },
+      });
 
       const { error: unErr } = await sbTenant
         .from('instructor_unavailability')
@@ -313,46 +275,8 @@ const cancellationIsBillable =
         } as any);
       if (unErr) throw unErr;
 
-      // 2) occurrences בטווח
-      const { data: occs, error: occErr } = await sbTenant
-        .from('lessons_occurrences')
-        .select('lesson_id, occur_date, start_time, end_time, child_id, instructor_id')
-        .eq('instructor_id', instructorId)
-        .gte('occur_date', fromDate)
-        .lte('occur_date', toDate);
-
-      if (occErr) throw occErr;
-
-      let affected = (occs ?? []) as OccRow[];
-
-      if (!allDay) {
-        affected = affected.filter(o => {
-          const s = String(o.start_time ?? '').slice(0, 5);
-          const e = String(o.end_time ?? '').slice(0, 5);
-          return overlapsTime(s, e, startTime!, endTime!);
-        });
-      }
-
-      // 3) ביטול occurrences מושפעים
-      for (const x of affected) {
-        const { error: upErr } = await sbTenant
-          .from('lesson_occurrence_exceptions')
-          .upsert(
-            {
-              lesson_id: x.lesson_id,
-              occur_date: String(x.occur_date).slice(0, 10),
-              status: 'בוטל',
-              note: decisionNote?.trim() || 'בוטל עקב היעדרות מדריך',
-              canceller_role: 'secretary',
-              cancelled_at: new Date().toISOString(),
-              is_makeup_allowed: true,
-              is_billable: cancellationIsBillable,
-            } as any,
-            { onConflict: 'lesson_id,occur_date' }
-          );
-
-        if (upErr) throw upErr;
-      }
+      const affected = await insertFarmCancellations(sbTenant, occurrences, defaults,
+        'secretary', decisionNote?.trim() || 'בוטל עקב היעדרות מדריך');
 
       // 4) מידע עזר למיילים
       const { data: farmRow, error: farmErr } = await sbPublic
@@ -409,7 +333,8 @@ const cancellationIsBillable =
         }
       }
 
-      type ParentItem = {
+      const cancellationMessage = await cancellationMessages(sbTenant, affected);
+      type ParentItem = { decision: string;
         occur_date: string;
         start_time: string;
         end_time: string;
@@ -424,6 +349,7 @@ const cancellationIsBillable =
         if (!meta?.parent_uid) continue;
 
         const item: ParentItem = {
+          decision: cancellationMessage(row),
           occur_date: String(row.occur_date).slice(0, 10),
           start_time: String(row.start_time ?? '').slice(0, 5),
           end_time: String(row.end_time ?? '').slice(0, 5),
@@ -516,6 +442,7 @@ const cancellationIsBillable =
                     a.occur_date.localeCompare(b.occur_date)
                   )
                   .map(x => ({
+                    decision: x.decision,
                     occurDate: x.occur_date,
                     startTime: x.start_time,
                     endTime: x.end_time,

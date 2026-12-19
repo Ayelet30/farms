@@ -8,7 +8,7 @@ import { createParentCredit, getCurrentFarmMetaSync } from '../../services/supab
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { CreditDialogComponent } from './credit-dialog.component';
-import { Component, OnInit, signal, computed, inject, Inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, signal, computed, inject, Inject, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {
   PaymentsService,
@@ -17,17 +17,10 @@ import {
 import { TranzilaService } from '../../services/tranzila.service';
 import { AdditionalChargeDialogComponent } from './additional-charge-dialog.component';
 import { MailService } from '../../services/mail.service';
-import { dbTenant, dbPublic } from '../../services/supabaseClient.service';
+import { dbTenant, dbPublic, onTenantChange, requireTenant } from '../../services/supabaseClient.service';
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
 import { billingPeriod, israelBillingDate, runParentBilling } from '../../../../functions/src/parent-billing-run';
-type ChargeWithPaymentStatus = ParentChargeRow & {
-  hasPaymentMethod?: boolean;
-  hasExpiredPaymentMethod?: boolean;
-  paymentBlockReason?: string | null;
-
-  collectedPaymentMethod?: string | null;
-  failure_reason?: string | null;
-};
+import { readBillingRows, readChargeChildren, type BillingRow as ChargeWithPaymentStatus } from './billing-list';
 type ParentChildEmailInfo = {
   first_name: string | null;
   last_name: string | null;
@@ -49,15 +42,6 @@ type PaymentRunReportRow = {
 
 export class SecretaryParentBillingComponent implements OnInit {
 
-  chargesSummary = signal({
-    totalCharges: 0,
-    openCharges: 0,
-    totalAgorot: 0,
-    paidAgorot: 0,
-    creditsAgorot: 0,
-    remainingAgorot: 0,
-  });
-
   private dialog = inject(MatDialog);
   private tranzila = inject(TranzilaService);
 
@@ -76,20 +60,34 @@ export class SecretaryParentBillingComponent implements OnInit {
   // בחירת חיובים לסליקה
   selectedChargeIds = signal<Set<string>>(new Set());
   recalculatingChargeIds = signal<Set<string>>(new Set());
-  failedPaymentParentUids = signal<Set<string>>(new Set());
-  // טאב פעיל: 'open' | 'all'
-  activeTab = signal<'open' | 'all'>('open');
-
+  failedChargeIds = signal<Set<string>>(new Set());
+  activeTab = signal<'open' | 'all' | 'selected'>('open');
+  private returnTab: 'open' | 'all' = 'open';
+  private returnPage = 0;
+  quick = signal<'ready' | 'blocked' | 'notes' | 'failed' | ''>('');
+  statusFilter = signal('');
+  cardFilter = signal('');
+  methodFilter = signal('');
+  creditsOnly = signal(false);
+  minimumDue = signal<number | null>(null);
+  sortBy = signal('period');
+  childFilter = signal('');
+  childrenByCharge = signal<Map<string, string> | null>(null);
+  loadingChildren = signal(false);
+  childError = signal(false);
+  filtersExpanded = signal(false);
   billingToolsOpen = signal(false);
-  onlyOfficeNotes = signal(false);
-
-  collectionRate = computed(() => {
-    const { totalAgorot, paidAgorot, creditsAgorot } = this.chargesSummary();
-    const total = Number(totalAgorot ?? 0);
-    return total > 0
-      ? Math.min(100, Math.max(0, Math.round((Number(paidAgorot ?? 0) + Number(creditsAgorot ?? 0)) / total * 100)))
-      : 0;
-  });
+  reviewing = signal(false);
+  busy = computed(() => this.loading() || this.billingRunning() || this.paymentProcessing() ||
+    this.paymentReportOpen() || this.reviewing() || this.recalculatingChargeIds().size > 0);
+  extraCount = computed(() => [this.childFilter().trim(), this.cardFilter(), this.methodFilter(),
+    this.creditsOnly(), this.minimumDue()].filter(Boolean).length);
+  private generation = 0;
+  private loadedSchema = '';
+  private unsubscribeTenant?: () => void;
+  private reviewRef?: MatDialogRef<CollectPaymentsDialogComponent>;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly listTop = viewChild<ElementRef>('listTop');
 
 removingDraftItem = signal<string | null>(null);
 
@@ -187,22 +185,6 @@ private async changeDraftItem(
     return count > 0 && count < rows.length;
   });
 
-  blockedChargesCount = computed(() =>
-    this.charges().filter((charge) => this.remainingAgorot(charge) > 0 && !!charge.paymentBlockReason).length
-  );
-
-  failedChargesCount = computed(() =>
-    this.charges().filter((charge) => charge.status === 'failed' || this.isParentPaymentFailed(charge.parent_uid)).length
-  );
-
-  officeNotesCount = computed(() =>
-    this.charges().filter((charge) => this.hasOfficeNote(charge)).length
-  );
-
-  selectedParentsCount = computed(() => new Set(
-    this.charges().filter((charge) => this.selectedChargeIds().has(charge.id)).map((charge) => charge.parent_uid)
-  ).size);
-
   visiblePeriodLabel = computed(() => {
     const from = this.dateFrom();
     const to = this.dateTo();
@@ -239,7 +221,6 @@ private async changeDraftItem(
   detailsPayments = signal<any[]>([]); // credits/payments
 
   detailsCredits = signal<any[]>([]);
-  private thtk: string | null = null;
   invoiceExtraLinesByChild = signal<Record<string, string>>({});
   billingRunDate = signal(israelBillingDate());
   billingRunning = signal(false);
@@ -254,9 +235,7 @@ private async changeDraftItem(
 
   pageSize = signal<number>(50);
   pageIndex = signal<number>(0);
-  totalChargesCount = signal<number>(0);
-  openChargesCount = signal<number>(0);
-  allChargesCount = signal<number>(0);
+  totalChargesCount = computed(() => this.filteredCharges().length);
 
   totalPages = computed(() =>
     Math.max(Math.ceil(this.totalChargesCount() / this.pageSize()), 1)
@@ -284,56 +263,102 @@ private async changeDraftItem(
   remainingAgorot(c: ParentChargeRow): number {
     return this.realRemainingAgorot(c);
   }
-  /** חיובים פתוחים (יתרה > 0, לא בוטל) */
-  openCharges = computed(() => {
-    return this.charges().filter((c) => {
-      const remaining = this.remainingAgorot(c);
-      return remaining > 0 && c.status !== 'cancelled';
-    });
-  });
+  openCharges = computed(() => this.charges().filter(c => this.canSelectForPayment(c)));
+  selectedRows = computed(() => this.openCharges().filter(c => this.selectedChargeIds().has(c.id)));
+  selectedParentsCount = computed(() => new Set(this.selectedRows().map(c => c.parent_uid)).size);
+  selectedTotal = computed(() => this.selectedRows().reduce((sum, c) => sum + this.remainingAgorot(c), 0));
+  selectedOffPage = computed(() => this.selectedRows().length -
+    this.visibleCharges().filter(c => this.isSelected(c.id)).length);
 
-  /** Visible rows are scoped to the currently loaded server page. */
-  visibleCharges = computed(() => {
-    const base = this.activeTab() === 'open' ? this.openCharges() : this.charges();
-    const filter = this.parentNameFilter().toLowerCase().trim();
-
-    return base.filter((charge) => {
-      const name = (charge.parent_name || `${charge.first_name ?? ''} ${charge.last_name ?? ''}`)
-        .toLowerCase().trim();
-      return (!filter || name.includes(filter)) &&
-        (!this.onlyOfficeNotes() || this.hasOfficeNote(charge));
-    });
-  });
-  /** סכום חיובים נבחרים */
-  selectedTotalShekels = computed(() => {
-    const ids = this.selectedChargeIds();
-    let sum = 0;
-    for (const c of this.openCharges()) {
-      if (ids.has(c.id)) {
-        const remaining = this.remainingAgorot(c);
-        if (remaining > 0) sum += remaining / 100;
-      }
+  private matchesQuick(c: ChargeWithPaymentStatus, key: string) {
+    switch (key) {
+      case 'notes': return this.hasOfficeNote(c);
+      case 'failed': return this.canSelectForPayment(c) && this.displayStatus(c) === 'failed';
+      case 'blocked': return this.canSelectForPayment(c) && !!c.paymentBlockReason;
+      case 'ready': return this.canSelectForPayment(c) && !c.paymentBlockReason;
+      default: return true;
     }
-    return sum;
+  }
+
+  quickOptions = computed(() => {
+    const base = this.activeTab() === 'all' ? this.charges() : this.openCharges();
+    return ([
+      ['ready','פתוחים עם כרטיס','credit_card'],
+      ['blocked','ללא כרטיס בתוקף','credit_card_off'],
+      ['failed','גבייה נכשלה','error_outline'],
+      ['notes','עם הערת משרד','sticky_note_2'],
+    ] as const).map(([key, title, icon]) => ({
+      key, title, icon, count: base.filter(c => this.matchesQuick(c, key)).length,
+    }));
   });
 
-  /** האם יש בחירה כלשהי */
-  anySelected(): boolean {
-    return this.selectedChargeIds().size > 0;
-  }
+  filteredCharges = computed(() => {
+    if (this.activeTab() === 'selected') return this.selectedRows();
+    const base = this.activeTab() === 'open' ? this.openCharges() : this.charges();
+    const words = this.parentNameFilter().trim().toLowerCase().split(/\s+/);
+    const child = this.childFilter().trim().toLowerCase();
+    const min = Math.round((this.minimumDue() ?? 0) * 100);
+    const result = base.filter(c => {
+      const text = [this.chargeParentName(c), c.description, this.officeNotePreview(c)].join(' ').toLowerCase();
+      const card = !c.hasPaymentMethod ? 'missing' : c.hasExpiredPaymentMethod ? 'expired' : 'valid';
+      return words.every(word => text.includes(word)) &&
+        (!child || this.childrenByCharge()?.get(c.id)?.toLowerCase().includes(child)) &&
+        this.matchesQuick(c, this.quick()) &&
+        (!this.statusFilter() || this.statusFilter() === this.displayStatus(c)) &&
+        (!this.cardFilter() || this.cardFilter() === card) &&
+        (!this.methodFilter() || this.methodFilter() === c.collectedPaymentMethod) &&
+        (!this.creditsOnly() || this.creditsAgorot(c) > 0) && this.remainingAgorot(c) >= min;
+    });
+    switch (this.sortBy()) {
+      case 'name': return result.sort((a,b) => this.chargeParentName(a).localeCompare(this.chargeParentName(b), 'he'));
+      case 'balance': return result.sort((a,b) => this.remainingAgorot(b) - this.remainingAgorot(a));
+      case 'created': return result.sort((a,b) => b.created_at.localeCompare(a.created_at));
+      default: return result;
+    }
+  });
 
+  visibleCharges = computed(() => {
+    const start = this.pageIndex() * this.pageSize();
+    return this.filteredCharges().slice(start, start + this.pageSize());
+  });
 
-  toggleBillingTools(): void {
-    this.billingToolsOpen.update((open) => !open);
-  }
+  chargesSummary = computed(() => this.filteredCharges().reduce((totals, c) => {
+    if (c.status !== 'cancelled') {
+      totals.total += this.chargeTotalAgorot(c);
+      totals.paid += this.paidAgorot(c);
+      totals.credits += this.creditsAgorot(c);
+      totals.balance += this.remainingAgorot(c);
+    }
+    return totals;
+  }, { total: 0, paid: 0, credits: 0, balance: 0 }));
 
-  clearSelection(): void {
+  collectionRate = computed(() => {
+    const { total, paid, credits } = this.chargesSummary();
+    return total > 0 ? Math.min(100, Math.round((paid + credits) / total * 100)) : 0;
+  });
+
+  anySelected() { return this.selectedRows().length > 0; }
+
+  clearSelection() {
     this.selectedChargeIds.set(new Set());
+    if (this.activeTab() === 'selected') this.returnToList();
   }
 
-  toggleOfficeNotesFilter(): void {
-    this.onlyOfficeNotes.update((enabled) => !enabled);
-    this.clearSelection();
+  async searchChildren(value: string) {
+    this.childFilter.set(value);
+    this.pageIndex.set(0);
+    if (!value.trim() || this.childrenByCharge() || this.loadingChildren()) return;
+    const generation = this.generation;
+    this.loadingChildren.set(true);
+    this.childError.set(false);
+    try {
+      const index = await readChargeChildren(dbTenant(), this.charges().map(c => c.id));
+      if (generation === this.generation) this.childrenByCharge.set(index);
+    } catch {
+      if (generation === this.generation) this.childError.set(true);
+    } finally {
+      if (generation === this.generation) this.loadingChildren.set(false);
+    }
   }
 
   hasOfficeNote(charge: ParentChargeRow): boolean {
@@ -356,56 +381,12 @@ private async changeDraftItem(
       [charge.first_name, charge.last_name].filter(Boolean).join(' ').trim() || 'הורה ללא שם';
   }
 
-  chargeStatusClass(charge: ChargeWithPaymentStatus): string {
-    if (charge.status === 'cancelled') {
-      return 'status-cancelled';
-    }
-
-    const remaining = this.realRemainingAgorot(charge);
-    const total = this.chargeTotalAgorot(charge);
-
-    // חשוב: תשלום קודם לחוסר אמצעי תשלום
-    if (remaining <= 0 && total > 0) {
-      return 'status-paid';
-    }
-
-    if (
-      charge.status === 'failed' ||
-      this.isParentPaymentFailed(charge.parent_uid)
-    ) {
-      return 'status-failed';
-    }
-
-    if (charge.paymentBlockReason) {
-      return 'status-blocked';
-    }
-
-    return this.paidAgorot(charge) > 0
-      ? 'status-partial'
-      : 'status-open';
-  }
-
-  chargeStatusLabel(charge: ChargeWithPaymentStatus): string {
-    const remaining = this.realRemainingAgorot(charge);
-    const total = this.chargeTotalAgorot(charge);
-
-    // חשוב: אם אין יתרה - הוא שולם,
-    // גם אם להורה עדיין אין כרטיס שמור
-    if (remaining <= 0 && total > 0) {
-      return this.formatStatus(charge);
-    }
-
-    if (this.isParentPaymentFailed(charge.parent_uid)) {
-      return 'סליקה נכשלה';
-    }
-
-    if (charge.paymentBlockReason) {
-      return charge.hasExpiredPaymentMethod
-        ? 'כרטיס פג תוקף'
-        : 'חסר אמצעי תשלום';
-    }
-
-    return this.formatStatus(charge);
+  displayStatus(c: ParentChargeRow): ParentChargeRow['status'] {
+    if (c.status === 'cancelled' || c.status === 'paid') return c.status;
+    if (!this.remainingAgorot(c) && this.chargeTotalAgorot(c) > 0) return 'paid';
+    if (c.status === 'failed' || this.failedChargeIds().has(c.id)) return 'failed';
+    if (c.status === 'pending') return 'pending';
+    return this.paidAgorot(c) > 0 ? 'partial' : c.status;
   }
 
   closeChargeDetails(): void {
@@ -422,152 +403,80 @@ private async changeDraftItem(
 
   // === lifecycle ===
 
+  private currentSchema() { return requireTenant().schema; }
+
+  private async changeFarm(schema?: string) {
+    if (schema === this.loadedSchema) return;
+    this.generation++;
+    this.loadedSchema = '';
+    this.reviewRef?.close();
+    this.clearSelection();
+    this.closeChargeDetails();
+    this.charges.set([]);
+    this.childrenByCharge.set(null);
+    this.invoiceExtraLinesByChild.set({});
+    this.failedChargeIds.set(new Set());
+    this.billingResult.set(null);
+    this.successMessage.set(null);
+    this.resetFilters();
+    if (schema) await this.loadCharges();
+  }
+
   async ngOnInit() {
+    this.unsubscribeTenant = onTenantChange(tenant => void this.changeFarm(tenant?.schema));
+    this.destroyRef.onDestroy(() => {
+      this.generation++;
+      this.unsubscribeTenant?.();
+      this.reviewRef?.close();
+    });
     await this.loadCharges();
   }
 
-  async loadCharges(preserveSelection = false) {
-    const farm = getCurrentFarmMetaSync();
-    const tenantSchema = farm?.schema_name ?? null;
-
+  async loadCharges(preserveUntilReport = false) {
+    const generation = ++this.generation;
+    this.loading.set(true);
+    this.loadingChildren.set(false);
+    this.childrenByCharge.set(null);
+    this.childError.set(false);
+    this.error.set(null);
     try {
-      this.loading.set(true);
-      this.error.set(null);
-
-      const { thtk } = await this.tranzila.getHandshakeToken(tenantSchema ?? 'public');
-      this.thtk = thtk;
-
-      const { rows, count } = await this.payments.listParentCharges({
-        limit: this.pageSize(),
-        offset: this.pageIndex() * this.pageSize(),
-        onlyOpen: this.activeTab() === 'open',
-        parentName: this.parentNameFilter(),
-        dateFrom: this.dateFrom(),
-        dateTo: this.dateTo(),
-      });
-      const [openResult, allResult] = await Promise.all([
-        this.payments.listParentCharges({
-          limit: 1,
-          offset: 0,
-          onlyOpen: true,
-          parentName: this.parentNameFilter(),
-          dateFrom: this.dateFrom(),
-          dateTo: this.dateTo(),
-        }),
-
-        this.payments.listParentCharges({
-          limit: 1,
-          offset: 0,
-          onlyOpen: false,
-          parentName: this.parentNameFilter(),
-          dateFrom: this.dateFrom(),
-          dateTo: this.dateTo(),
-        }),
-      ]);
-
-      this.openChargesCount.set(openResult.count ?? 0);
-      this.allChargesCount.set(allResult.count ?? 0);
-
-this.totalChargesCount.set(count ?? 0);
-
-      const summary = await this.payments.getParentChargesSummary({
-        onlyOpen: this.activeTab() === 'open',
-        parentName: this.parentNameFilter(),
-        dateFrom: this.dateFrom(),
-        dateTo: this.dateTo(),
-      });
-
-      this.chargesSummary.set(summary);
-
-      const parentUids = Array.from(
-        new Set((rows ?? []).map((c: any) => c.parent_uid).filter(Boolean))
-      );
-
-      const profilesByParent = new Map<string, any[]>();
-
-      if (parentUids.length) {
-        const { data: profiles, error: profilesErr } = await dbTenant()
-          .from('payment_profiles')
-          .select('parent_uid, active, is_default, expiry_month, expiry_year, last4, brand')
-          .in('parent_uid', parentUids)
-          .eq('active', true);
-
-        if (profilesErr) throw profilesErr;
-
-        for (const p of profiles ?? []) {
-          const arr = profilesByParent.get(p.parent_uid) ?? [];
-          arr.push(p);
-          profilesByParent.set(p.parent_uid, arr);
-        }
-      }
-      const chargeIds = (rows ?? [])
-        .map((c: any) => c.id)
-        .filter(Boolean);
-
-      const paymentMethodByCharge = new Map<string, string>();
-
-      if (chargeIds.length) {
-        const { data: paymentRows, error: paymentsErr } = await dbTenant()
-          .from('payments')
-          .select(`
-      id,
-      charge_id,
-      payment_method,
-      method,
-      date
-    `)
-          .in('charge_id', chargeIds)
-          .order('date', { ascending: false });
-
-        if (paymentsErr) {
-          throw paymentsErr;
-        }
-
-        for (const payment of paymentRows ?? []) {
-          if (!payment.charge_id) continue;
-
-          // בגלל שהשאילתה מסודרת DESC,
-          // הרשומה הראשונה היא התשלום האחרון
-          if (!paymentMethodByCharge.has(payment.charge_id)) {
-            paymentMethodByCharge.set(
-              payment.charge_id,
-              payment.payment_method || payment.method || ''
-            );
-          }
-        }
-      }
-      const rowsWithPaymentStatus = (rows ?? []).map((c: any) => {
-        const profiles = profilesByParent.get(c.parent_uid) ?? [];
-
-        const hasPaymentMethod = profiles.length > 0;
-        const hasValidPaymentMethod =
-          profiles.some((p) => !this.isCardExpired(p));
-
-        const hasExpiredPaymentMethod =
-          hasPaymentMethod && !hasValidPaymentMethod;
-
-      return {
-        ...c,
-        hasPaymentMethod,
-        hasExpiredPaymentMethod,
-        paymentBlockReason: !hasPaymentMethod
-          ? 'אין להורה אמצעי תשלום פעיל'
-          : hasExpiredPaymentMethod
-            ? 'כל אמצעי התשלום של ההורה פגי תוקף'
-            : null,
-      };
-    });
-
-      this.charges.set(rowsWithPaymentStatus);
-      if (!preserveSelection) this.selectedChargeIds.set(new Set());
-      this.hasLoadedOnce.set(true);
+      this.loadedSchema = this.currentSchema();
+      const rows = await readBillingRows(this.payments, dbTenant(), {
+        dateFrom: this.dateFrom(), dateTo: this.dateTo(),
+      }, profile => this.isCardExpired(profile));
+      if (generation !== this.generation) return;
+      this.charges.set(rows);
+      if (!preserveUntilReport) this.reconcileSelection();
+      this.clampPage();
+      if (this.childFilter()) void this.searchChildren(this.childFilter());
     } catch (e: any) {
-      console.error('[ParentBilling] load error', e);
+      if (generation !== this.generation) return;
+      this.charges.set([]);
       this.error.set(e?.message ?? 'שגיאה בטעינת החיובים');
-      this.hasLoadedOnce.set(true);
     } finally {
-      this.loading.set(false);
+      if (generation === this.generation) {
+        this.hasLoadedOnce.set(true);
+        this.loading.set(false);
+      }
     }
+  }
+
+  private reconcileSelection() {
+    const valid = new Set(this.selectedRows().map(c => c.id));
+    if (valid.size !== this.selectedChargeIds().size) {
+      this.selectedChargeIds.set(valid);
+      if (!valid.size && this.activeTab() === 'selected') this.returnToList();
+    }
+  }
+
+  private clampPage() {
+    this.pageIndex.set(Math.min(this.pageIndex(), this.totalPages() - 1));
+  }
+
+  private updateSelection(ids: Set<string>) {
+    this.selectedChargeIds.set(ids);
+    if (!ids.size && this.activeTab() === 'selected') this.returnToList();
+    this.clampPage();
   }
 
   // === בחירת חיובים ===
@@ -575,21 +484,23 @@ this.totalChargesCount.set(count ?? 0);
   toggleChargeSelection(chargeId: string, checked: boolean) {
     const next = new Set(this.selectedChargeIds());
 
-    if (checked) {
+    if (this.busy()) return;
+    if (checked && this.openCharges().some(c => c.id === chargeId)) {
       next.add(chargeId);
     } else {
       next.delete(chargeId);
     }
 
-    this.selectedChargeIds.set(next);
+    this.updateSelection(next);
   }
   toggleSelectAllVisible(checked: boolean) {
+    if (this.busy()) return;
     const next = new Set(this.selectedChargeIds());
     for (const charge of this.selectableVisibleCharges()) {
       if (checked) next.add(charge.id);
       else next.delete(charge.id);
     }
-    this.selectedChargeIds.set(next);
+    this.updateSelection(next);
   }
 
   isSelected(chargeId: string): boolean {
@@ -716,9 +627,7 @@ this.totalChargesCount.set(count ?? 0);
           console.error('[ParentBilling] charge failed for parent', parentUid, e);
           failures.push(parentUid);
 
-          const nextFailed = new Set(this.failedPaymentParentUids());
-          nextFailed.add(parentUid);
-          this.failedPaymentParentUids.set(nextFailed);
+          this.failedChargeIds.update(ids => new Set([...ids, ...chargeIds]));
 
           const parentCharge = this.openCharges().find(c => c.parent_uid === parentUid);
           const parentName =
@@ -807,9 +716,11 @@ this.totalChargesCount.set(count ?? 0);
 
   // === תצוגה ===
 
+  private readonly money = new Intl.NumberFormat('he-IL', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
   formatShekelsFromAgorot(agorot: number | null | undefined): string {
-    const val = this.shekelsFromAgorot(agorot);
-    return `${val.toFixed(2)} ₪`;
+    return this.money.format(this.shekelsFromAgorot(agorot)) + ' ₪';
   }
   formatPeriod(c: ParentChargeRow): string {
     if (!c.period_start && !c.period_end) return '';
@@ -837,22 +748,19 @@ this.totalChargesCount.set(count ?? 0);
     const total = this.chargeTotalAgorot(c);
     const paid = this.paidAgorot(c);
     const credits = this.creditsAgorot(c);
-    const remaining = this.realRemainingAgorot(c);
-
-    if (c.status === 'cancelled') return 'בוטל';
-    if (c.status === 'paid' && total === 0) {
-       return 'סגור ללא חיוב';
-    }
-    if (c.status === 'failed') return 'נכשל';
-    if (c.status === 'pending') return 'ממתין לחיוב';
-
-    if (remaining <= 0 && total > 0) {
+    const status = this.displayStatus(c);
+    if (status === 'cancelled') return 'בוטל';
+    if (status === 'failed') return 'נכשל';
+    if (status === 'pending') return 'ממתין לחיוב';
+    if (status === 'open') return 'פתוח';
+    if (status === 'paid') {
+      if (total === 0) return 'סגור ללא חיוב';
       if (paid > 0 && credits > 0) return 'שולם עם זיכוי';
       if (credits > 0 && paid === 0) return 'נסגר בזיכוי';
       return 'שולם';
     }
 
-    if (paid > 0 && remaining > 0) return 'שולם חלקית';
+    if (status === 'partial') return 'שולם חלקית';
 
     return 'טיוטה';
   }
@@ -932,6 +840,8 @@ this.charges.update(rows =>
       : charge
   )
 );
+this.reconcileSelection();
+this.clampPage();
 
 const excludedItems: any[] = Array.isArray(
   chargeData.excluded_draft_items
@@ -1065,12 +975,7 @@ const allDetailItems = [
   async showPreviousBillingMonth() {
     const result = this.billingResult();
     if (!result) return;
-    this.dateFrom.set(result.period.previousStart);
-    this.dateTo.set(result.period.previousEnd);
-    this.activeTab.set('all');
-    this.parentNameFilter.set('');
-    this.onlyOfficeNotes.set(false);
-    await this.applyFilters();
+    await this.setPeriod(result.period.previousStart, result.period.previousEnd, true);
   }
 
   private getSelectedChargesGroupedByParent(): Record<string, string[]> {
@@ -1245,37 +1150,53 @@ const allDetailItems = [
   canSelectForPayment(c: ChargeWithPaymentStatus): boolean {
     return (
       this.remainingAgorot(c) > 0 &&
-      c.status !== 'cancelled'
+      c.status !== 'cancelled' && c.status !== 'paid'
     );
   }
   async openChargeSelectedDialog() {
-    if (this.paymentProcessing() || this.paymentReportOpen() || this.loading()) return;
-    const selected = this.openCharges()
-      .filter(c => this.selectedChargeIds().has(c.id))
-      .map(c => ({
-        chargeId: c.id,
-        parentUid: c.parent_uid,
-        parentName: c.parent_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
-        amountAgorot: this.realRemainingAgorot(c),
-        hasPaymentMethod: c.hasPaymentMethod,
+    const selected = this.selectedRows();
+    if (this.busy() || !selected.length) return;
+    const generation = this.generation;
+    this.reviewing.set(true);
+    this.error.set(null);
+    try {
+      // Balances and card availability may have changed while moving through the list.
+      const rows = await readBillingRows(this.payments, dbTenant(),
+        { chargeIds: selected.map(c => c.id) }, profile => this.isCardExpired(profile));
+      if (generation !== this.generation || this.loadedSchema !== this.currentSchema()) return;
+      const latest = new Map(rows.map(c => [c.id, c]));
+      const changed = selected.some(c => {
+        const now = latest.get(c.id);
+        return !now || !this.canSelectForPayment(now) || now.parent_uid !== c.parent_uid ||
+          now.status !== c.status || this.remainingAgorot(now) !== this.remainingAgorot(c) ||
+          now.paymentBlockReason !== c.paymentBlockReason || now.office_note !== c.office_note;
+      });
+      if (changed) {
+        await this.loadCharges();
+        this.error.set('פרטי חיוב השתנו מאז הבחירה. יש לבדוק את הרשימה המעודכנת לפני הגבייה.');
+        return;
+      }
+      const charges = selected.map(c => ({
+        chargeId: c.id, parentUid: c.parent_uid, parentName: this.chargeParentName(c),
+        period: this.formatChargeMainTitle(c), officeNote: this.hasOfficeNote(c),
+        amountAgorot: this.remainingAgorot(c), hasPaymentMethod: c.hasPaymentMethod,
         hasExpiredPaymentMethod: c.hasExpiredPaymentMethod,
       }));
-
-    if (!selected.length) return;
-
-    const ref = this.dialog.open(CollectPaymentsDialogComponent, {
-      width: '820px',
-      maxWidth: '96vw',
-      maxHeight: '90vh',
-      autoFocus: false,
-      panelClass: 'collect-payments-dialog-panel',
-      data: { charges: selected },
-    });
-
-    ref.afterClosed().subscribe(async result => {
-      if (!result?.confirmed || !Array.isArray(result.rows)) return;
+      const ref = this.dialog.open(CollectPaymentsDialogComponent, {
+        width: '820px', maxWidth: '96vw', maxHeight: '90vh', autoFocus: false,
+        panelClass: 'collect-payments-dialog-panel', data: { charges },
+      });
+      this.reviewRef = ref;
+      const result = await firstValueFrom(ref.afterClosed());
+      if (generation !== this.generation || this.loadedSchema !== this.currentSchema() ||
+          !result?.confirmed || !Array.isArray(result.rows)) return;
       await this.collectSelectedPayments(result.rows);
-    });
+    } catch (e: any) {
+      this.error.set(e?.message ?? 'לא ניתן לאמת את החיובים שנבחרו. נסו לרענן.');
+    } finally {
+      this.reviewing.set(false);
+      this.reviewRef = undefined;
+    }
   }
   async collectSelectedPayments(rows: any[]): Promise<void> {
     // The guard is set synchronously, before the first await.
@@ -1287,8 +1208,8 @@ const allDetailItems = [
     const reportRows: PaymentRunReportRow[] = [];
 
     try {
-      const farm = getCurrentFarmMetaSync();
-      const schema = farm?.schema_name ?? 'public';
+      const schema = this.currentSchema();
+      if (schema !== this.loadedSchema) throw new Error('החווה השתנתה. יש לרענן את הרשימה.');
 
       // Continue with the remaining rows when one payment fails.
       for (const row of rows) {
@@ -1321,11 +1242,7 @@ const allDetailItems = [
           });
         } catch (rowError: any) {
           console.error('[collectSelectedPayments] charge failed:', row, rowError);
-          if (row.parentUid) {
-            const failed = new Set(this.failedPaymentParentUids());
-            failed.add(row.parentUid);
-            this.failedPaymentParentUids.set(failed);
-          }
+          this.failedChargeIds.update(ids => new Set([...ids, row.chargeId]));
           reportRows.push({
             parentName: row.parentName || row.parentUid || 'הורה לא ידוע',
             amountAgorot: Number(row.amountAgorot ?? 0),
@@ -1369,9 +1286,6 @@ const allDetailItems = [
     }
   }
 
-  isParentPaymentFailed(parentUid: string): boolean {
-    return this.failedPaymentParentUids().has(parentUid);
-  }
   private buildPaymentFailedEmail(args: {
     parentName: string;
     parentUid: string;
@@ -1574,48 +1488,88 @@ const allDetailItems = [
     return billingPeriod(israelBillingDate()).end;
   }
 
-  async applyFilters() {
+  resetFilters() {
+    this.parentNameFilter.set('');
+    this.statusFilter.set('');
+    this.cardFilter.set('');
+    this.methodFilter.set('');
+    this.childFilter.set('');
+    this.creditsOnly.set(false);
+    this.minimumDue.set(null);
+    this.quick.set('');
+    this.sortBy.set('period');
     this.pageIndex.set(0);
-    this.detailsOpenFor.set(null);
+  }
+
+  monthValue = computed(() => {
+    if (!this.dateFrom()) return '';
+    const period = billingPeriod(this.dateFrom());
+    return this.dateFrom() === period.start && this.dateTo() === period.end ? period.start.slice(0, 7) : '';
+  });
+  datePanel = signal(false);
+  rangeStart = '';
+  rangeEnd = '';
+
+  openRange() {
+    this.rangeStart = this.dateFrom();
+    this.rangeEnd = this.dateTo();
+    this.datePanel.update(v => !v);
+  }
+
+  setMonth(month: string) {
+    if (!/^\d{4}-\d\d$/.test(month)) return;
+    const { start, end } = billingPeriod(month + '-01');
+    return this.setPeriod(start, end);
+  }
+
+  async setPeriod(from: string, to: string, showAll = false) {
+    if (this.busy() || (from && to && from > to)) return;
+    const changed = from !== this.dateFrom() || to !== this.dateTo();
+    if (changed && this.anySelected() &&
+        !window.confirm('שינוי התקופה ינקה את הבחירה של ' + this.selectedRows().length + ' חיובים. להמשיך?')) return;
+    if (changed) this.clearSelection();
+    if (showAll) {
+      this.activeTab.set('all');
+      this.resetFilters();
+    }
+    this.datePanel.set(false);
+    if (!changed) return;
+    this.dateFrom.set(from);
+    this.dateTo.set(to);
+    this.pageIndex.set(0);
+    this.successMessage.set(null);
+    this.closeChargeDetails();
     await this.loadCharges();
   }
 
-  async clearDateFilterToCurrentMonth() {
-    this.dateFrom.set(this.getCurrentMonthStart());
-    this.dateTo.set(this.getCurrentMonthEnd());
-    await this.applyFilters();
-  }
+  currentMonth() { return this.setMonth(israelBillingDate().slice(0, 7)); }
 
-  async goToPage(page: number) {
-    if (page < 0 || page >= this.totalPages()) return;
-
+  goToPage(page: number) {
+    if (page < 0 || page >= this.totalPages() || this.busy()) return;
     this.pageIndex.set(page);
-    this.detailsOpenFor.set(null);
-    await this.loadCharges();
+    const top = this.listTop()?.nativeElement;
+    if (top && top.getBoundingClientRect().top < 70) top.scrollIntoView({ block: 'start' });
   }
 
-  async nextPage() {
-    await this.goToPage(this.pageIndex() + 1);
-  }
-
-  async prevPage() {
-    await this.goToPage(this.pageIndex() - 1);
-  }
-
-  async onPageSizeChange(size: string | number) {
+  onPageSizeChange(size: number) {
     this.pageSize.set(Number(size));
     this.pageIndex.set(0);
-    await this.loadCharges();
   }
 
-  async onParentNameFilterChange(name: string) {
-    this.parentNameFilter.set(name);
-    await this.applyFilters();
-  }
-
-  async onTabChange(tab: 'open' | 'all') {
+  onTabChange(tab: 'open' | 'all' | 'selected') {
+    const previous = this.activeTab();
+    if (tab === 'selected' && previous !== 'selected') {
+      this.returnTab = previous;
+      this.returnPage = this.pageIndex();
+    }
     this.activeTab.set(tab);
-    await this.applyFilters();
+    this.pageIndex.set(0);
+    if (tab === 'open' && ['paid', 'cancelled'].includes(this.statusFilter())) this.statusFilter.set('');
+  }
+
+  returnToList() {
+    this.onTabChange(this.returnTab);
+    this.pageIndex.set(Math.min(this.returnPage, this.totalPages() - 1));
   }
 
   // === UX helpers: grouping charges by billing month ===
@@ -1647,50 +1601,6 @@ const allDetailItems = [
     const month = this.formatMonthTitle(this.getChargeMonthKey(c));
     const desc = c.description?.trim();
     return desc ? `${desc} · ${month}` : `חיוב ${month}`;
-  }
-
-  visibleChargeGroups = computed(() => {
-    const map = new Map<string, ChargeWithPaymentStatus[]>();
-
-    for (const c of this.visibleCharges()) {
-      const key = this.getChargeMonthKey(c);
-      const arr = map.get(key) ?? [];
-      arr.push(c);
-      map.set(key, arr);
-    }
-
-    return Array.from(map.entries())
-      .sort(([a], [b]) => b.localeCompare(a))
-      .map(([monthKey, rows]) => {
-        const totalAgorot = rows.reduce((sum, c) => sum + this.chargeTotalAgorot(c), 0);
-        const remainingAgorot = rows.reduce((sum, c) => sum + this.realRemainingAgorot(c), 0);
-        const paidAgorot = rows.reduce((sum, c) => sum + this.paidAgorot(c), 0);
-        const creditsAgorot = rows.reduce((sum, c) => sum + this.creditsAgorot(c), 0);
-        const selectedCount = rows.filter(c => this.isSelected(c.id)).length;
-        const openCount = rows.filter(c => this.remainingAgorot(c) > 0 && c.status !== 'cancelled').length;
-
-        return {
-          monthKey,
-          title: this.formatMonthTitle(monthKey),
-          rows,
-          totalAgorot,
-          remainingAgorot,
-          paidAgorot,
-          creditsAgorot,
-          selectedCount,
-          openCount,
-        };
-      });
-  });
-
-  getChargeCardClass(c: ParentChargeRow): string {
-    const remaining = this.realRemainingAgorot(c);
-
-    if (c.status === 'cancelled') return 'charge-card cancelled';
-    if (c.status === 'failed') return 'charge-card failed';
-    if (remaining <= 0 && this.chargeTotalAgorot(c) > 0) return 'charge-card paid';
-    if (c.status === 'pending') return 'charge-card pending';
-    return 'charge-card draft';
   }
 
   shortPeriod(c: ParentChargeRow): string {

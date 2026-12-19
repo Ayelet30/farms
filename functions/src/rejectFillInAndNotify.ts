@@ -1,3 +1,5 @@
+import { authorizeTenant } from './tenant-access';
+import { releaseReplacement } from './replacement-request';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -54,12 +56,6 @@ function isInternalCall(req: any): boolean {
   const got = String(req.headers['x-internal-secret'] || req.headers['X-Internal-Secret'] || '');
   return !!(secret && got && timingSafeEq(got, secret));
 }
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 export const rejectFillInAndNotify = onRequest(
   {
@@ -71,14 +67,12 @@ export const rejectFillInAndNotify = onRequest(
       if (applyCors(req, res)) return;
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const requestId = String(body.requestId || '').trim();
       const decisionNote = body.decisionNote == null ? null : String(body.decisionNote).trim();
@@ -104,7 +98,7 @@ export const rejectFillInAndNotify = onRequest(
       // fetch request
       const { data: reqRow, error: reqErr } = await sbTenant
         .from('secretarial_requests')
-        .select('id,status,request_type,child_id,lesson_occ_id')
+        .select('id,status,request_type,child_id,lesson_occ_id,payload')
         .eq('id', requestId)
         .maybeSingle();
       if (reqErr) throw reqErr;
@@ -120,29 +114,10 @@ export const rejectFillInAndNotify = onRequest(
       const lessonId = String((reqRow as any).lesson_occ_id ?? '').trim();
       if (!lessonId) return void res.status(400).json({ ok: false, message: 'Missing lesson_occ_id on request' });
 
-      // find occur_date
-      const { data: exRow, error: exErr } = await sbTenant
-        .from('lesson_occurrence_exceptions')
-        .select('occur_date')
-        .eq('lesson_id', lessonId)
-        .eq('status', 'נשלחה בקשה למילוי מקום')
-        .order('occur_date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (exErr) throw exErr;
+      const payload = typeof reqRow.payload === 'string' ? JSON.parse(reqRow.payload) : reqRow.payload;
+      const occurDate = await releaseReplacement(sbTenant, lessonId, reqRow.child_id, payload, 'נשלחה בקשה למילוי מקום');
+      if (!occurDate) return void res.status(409).json({ message: 'אין התאמה לחריגת המקור הממתינה. יש לבדוק את הבקשה.' });
 
-      const occurDate = exRow?.occur_date ? String(exRow.occur_date) : null;
-      if (!occurDate) {
-        return void res.status(400).json({ ok: false, message: 'לא נמצא שיעור יעד למילוי מקום (lesson_occurrence_exceptions).' });
-      }
-
-      // ✅ rejection: status "בוטל" + is_makeup_allowed TRUE
-      const { error: exUpErr } = await sbTenant
-        .from('lesson_occurrence_exceptions')
-        .update({ status: 'בוטל', is_makeup_allowed: true })
-        .eq('lesson_id', lessonId)
-        .eq('occur_date', occurDate);
-      if (exUpErr) throw exUpErr;
 const source = String(body.source || '').trim();
 const statusToSet = source === 'system' ? 'REJECTED_BY_SYSTEM' : 'REJECTED';
       // update request rejected

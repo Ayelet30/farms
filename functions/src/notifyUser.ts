@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -120,7 +121,9 @@ export const notifyUser = onRequest(
 
       const body = req.body || {};
 
-      const tenantSchema = normStr(body.tenantSchema, 120);
+      const access = await authorizeTenant(req, res, body.tenantSchema, { internal: true });
+      if (!access) return;
+      const tenantSchema = access.schema;
       const userType = String(body.userType || '').trim() as UserType;
       const uid = String(body.uid || '').trim();
 

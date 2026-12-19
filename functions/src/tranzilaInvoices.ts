@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
@@ -472,6 +473,7 @@ export const ensureTranzilaInvoiceForRiderPayment = onRequest(
         paymentId?: string;
       };
 
+      if (!await authorizeTenant(req, res, tenantSchema)) return;
       if (!tenantSchema || !paymentId) {
         res.status(400).json({
           ok: false,
@@ -818,6 +820,7 @@ export const ensureTranzilaInvoiceForPayment = onRequest(
         paymentId?: string;
         invoiceExtraLinesByChild?: Record<string, string>;
       };
+      if (!await authorizeTenant(req, res, tenantSchema)) return;
       if (!tenantSchema || !paymentId) {
         res.status(400).json({ ok: false, error: "missing tenantSchema/paymentId" });
         return;
@@ -1537,6 +1540,7 @@ export const resendParentInvoiceEmails = onRequest(
         req.body?.tenantSchema || ""
       ).trim();
 
+      if (!await authorizeTenant(req, res, req.body?.tenantSchema)) return;
       const dryRun = req.body?.dryRun !== false;
 
       if (!tenantSchema) {

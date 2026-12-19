@@ -5,7 +5,8 @@ import { from, Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 export const AuthInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<any>> => {
-  if (!req.url.startsWith('/api')) return next(req);
+  const paymentEndpoint = /^https:\/\/us-central1-bereshit-ac5d8\.cloudfunctions\.net\/(chargeSelectedChargesForRider|createManualPaymentAndInvoice)$/;
+  if (!req.url.startsWith('/api/') && !paymentEndpoint.test(req.url)) return next(req);
 
   const auth = inject(Auth);
   const user = auth.currentUser;

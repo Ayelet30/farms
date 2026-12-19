@@ -11,16 +11,23 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="dialog" dir="rtl">
-      <h2>גביית חיובים</h2>
+      <h2>בדיקת החיובים לפני גבייה</h2>
+      <div class="overview">
+        <span>{{ rows.length }} חיובים מכל העמודים · {{ parentCount }} הורים</span>
+        <strong>סה״כ {{ total / 100 | number:'1.2-2' }} ₪</strong>
+      </div>
+      <p *ngIf="manualCount">ל־{{ manualCount }} חיובים אין כרטיס בתוקף. מזומן נבחר עבורם מראש. יש לוודא שהתשלום התקבל לפני האישור.</p>
 <div class="rows-scroll">
 
       <div class="row" *ngFor="let row of rows">
         <div class="info">
           <b>{{ row.parentName }}</b>
+          <small>{{ row.period }}</small>
+          <small class="warning" *ngIf="row.officeNote">קיימת הערת משרד</small>
           <span>{{ row.amountAgorot / 100 | number:'1.2-2' }} ₪</span>
         </div>
 
-        <select [(ngModel)]="row.paymentMethod">
+        <select [(ngModel)]="row.paymentMethod" [attr.aria-label]="'אמצעי תשלום עבור ' + row.parentName">
           <option value="credit_card" [disabled]="!row.hasPaymentMethod || row.hasExpiredPaymentMethod">
             אשראי
           </option>
@@ -53,7 +60,7 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
 
       <div class="actions">
         <button type="button" (click)="close()">ביטול</button>
-        <button type="button" class="primary" (click)="confirm()">בצע גבייה</button>
+        <button type="button" class="primary" (click)="confirm()">אישור גבייה של {{ total / 100 | number:'1.2-2' }} ₪</button>
       </div>
     </div>
   `,
@@ -70,12 +77,18 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
 }
 
     h2 {
-      margin: 0 0 18px;
+      margin: 0 0 12px;
+      color:#213d30;
     }
+    .overview { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; background:#e7f1e7; color:#214f37; padding:12px; border-radius:12px; }
+    small { color:#56695f; }
+    .warning,p { color:#865513; }
+    p { font-size:14px; margin:8px 0; }
 
     .row {
       display: grid;
-grid-template-columns: 1.3fr 1fr 180px 1fr;      gap: 10px;
+      grid-template-columns: minmax(120px,1fr) 144px 155px auto;
+      gap:10px;
       align-items: center;
       padding: 12px 0;
       border-bottom: 1px solid #eee;
@@ -97,10 +110,10 @@ grid-template-columns: 1.3fr 1fr 180px 1fr;      gap: 10px;
       min-width: 0;
     }
 .reference-input {
-  width: 180px;
-  min-width: 180px;
+  width: 100%;
 }
     .invoice-check {
+      grid-column:4;
       display: flex;
       gap: 6px;
       align-items: center;
@@ -123,14 +136,17 @@ grid-template-columns: 1.3fr 1fr 180px 1fr;      gap: 10px;
 
     button {
       border-radius: 8px;
-      border: 1px solid #333;
+      background:white;
+      border:1px solid #cbd8cd;
+      font:inherit;
+      color:#2b6247;
       padding: 8px 16px;
       font-weight: 700;
       cursor: pointer;
     }
 
     .primary {
-      background: #333;
+      background:#2b6247;
       color: white;
     }
 .rows-scroll {
@@ -147,11 +163,22 @@ grid-template-columns: 1.3fr 1fr 180px 1fr;      gap: 10px;
       color: #b42318;
       font-weight: 700;
     }
+    @media (max-width:760px) {
+      .dialog { padding:14px; }
+      .row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+      .info { overflow-wrap:anywhere; }
+      .invoice-check { grid-column:1/-1; }
+      .reference-input { grid-column:1/-1; }
+      .actions { flex-wrap:wrap; }
+    }
   `],
 })
 export class CollectPaymentsDialogComponent {
   error = signal<string | null>(null);
   rows: any[];
+  readonly total: number;
+  readonly parentCount: number;
+  readonly manualCount: number;
 
   constructor(
     private ref: MatDialogRef<CollectPaymentsDialogComponent>,
@@ -164,6 +191,9 @@ export class CollectPaymentsDialogComponent {
       checkNumber: '',
       shouldCreateInvoice: true,
     }));
+    this.total = this.rows.reduce((sum, row) => sum + row.amountAgorot, 0);
+    this.parentCount = new Set(this.rows.map(row => row.parentUid)).size;
+    this.manualCount = this.rows.filter(row => row.paymentMethod === 'cash').length;
   }
 
   close() {

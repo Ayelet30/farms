@@ -57,7 +57,7 @@ export class HeaderComponent implements OnInit {
     instructor: 'מדריך',
     parent: 'הורה',
     secretary: 'מזכירות',
-    admin: 'מנהל מערכת',
+    admin: 'מנהל חווה',
     manager: 'מנהל',
     coordinator: 'רכזת',
     independent: 'רוכב עצמאי',
@@ -134,6 +134,7 @@ export class HeaderComponent implements OnInit {
     this.cu.user$.subscribe((u) => {
       this.memberships = u?.memberships ?? [];
       this.selected =
+        this.memberships.find(m => m.tenant_id === u?.selectedTenantId && m.role_in_tenant === u?.role) ||
         this.memberships.find(m => m.tenant_id === u?.selectedTenantId) ||
         this.memberships[0];
 

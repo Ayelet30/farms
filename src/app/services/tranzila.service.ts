@@ -146,11 +146,11 @@ export class TranzilaService {
     );
   }
 
-  getHandshakeToken(tenantSchema: string) {
+  getHandshakeToken(tenantSchema: string, purpose: 'profile' | 'one_time' = 'profile') {
     return firstValueFrom(
       this.http.get<{ thtk: string; terminal_name: string }>(
         `${this.base}/tranzilaHandshake`,
-        { params: { tenantSchema } }
+        { params: { tenantSchema, purpose } }
       )
     );
   }

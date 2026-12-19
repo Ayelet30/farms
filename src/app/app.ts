@@ -19,7 +19,7 @@ export class App implements OnInit {
       path.startsWith('register/') ||
       path.startsWith('register-independent/');
 
-    if (isPublicSignup) return;
+    if (isPublicSignup || path.startsWith('platform/') || path === 'admin/billing') return;
 
     this.router.navigateByUrl('/', { replaceUrl: true });
   }

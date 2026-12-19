@@ -3,9 +3,13 @@
   "include": [
     "src/**/*.d.ts",
     "src/test-setup.ts",
+    "src/app/services/payment-access.spec.ts",
+    "src/app/pages/secretary-children/child-card.spec.ts",
+    "src/app/services/farm-settings.service.spec.ts",
     "src/app/pages/secretary/secretary.component.spec.ts",
     "src/app/pages/secretary/secretary-navigation.spec.ts",
     "src/app/pages/claims-page/claims-page.component.spec.ts",
+    "src/app/pages/secretary-parent-billing/secretary-parent-billing.component.spec.ts",
     "src/app/pages/Notes/note.component.spec.ts",
     "src/app/pages/schedule/secretary-schedule/staff-overview.spec.ts",
     "src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.spec.ts",

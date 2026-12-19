@@ -50,7 +50,7 @@ const LOGIN_BOOTSTRAP_URL = runtime('LOGIN_BOOTSTRAP_URL') ?? '/api/loginBootstr
 export type FarmMeta = { id: string; name: string; schema_name: string; logo_url?: string | null };
 export type TenantContext = { id: string; schema: string; accessToken?: string };
 
-export type RoleInTenant = 'parent' | 'instructor' | 'secretary' | 'manager' | 'admin' | 'coordinator';
+export type RoleInTenant = 'parent' | 'instructor' | 'secretary' | 'manager' | 'admin' | 'coordinator' | 'independent';
 export type Membership = { tenant_id: string; role_in_tenant: RoleInTenant; farm: FarmMeta | null };
 
 const farmMetaCache = new Map<string, FarmMeta | null>();
@@ -69,7 +69,7 @@ let currentFarmMeta: FarmMeta | null = null;
 let refreshTimer: any = null;
 
 let currentRoleInTenant: string | null = null;
-
+let sessionVersion = 0;
 // מאזינים לשינוי טננט (למשל כדי לרענן UI/ראוטרים)
 type TenantListener = (ctx: TenantContext | null) => void;
 const tenantListeners = new Set<TenantListener>();
@@ -166,6 +166,12 @@ export async function setTenantContext(ctx: TenantContext) {
 }
 
 export async function clearTenantContext() {
+  sessionVersion++;
+  currentRoleInTenant = null;
+  currentFarmMeta = null;
+  _lastBootstrap = {};
+  clearMembershipCache();
+  userCache = null;
   currentTenant = null;
   authBearer = null;
   clearTimeout(refreshTimer);
@@ -235,6 +241,7 @@ export async function getCurrentFarmMeta(opts?: { refresh?: boolean }): Promise<
 
   if (!currentFarmMeta || opts?.refresh || !currentFarmMeta.name) {
     const fromDb = await getFarmMetaById(tenant.id);
+    if (currentTenant?.id !== tenant.id) return null;
     if (fromDb) {
       currentFarmMeta = { ...(currentFarmMeta ?? {}), ...fromDb };
     } else {
@@ -481,6 +488,8 @@ export async function getFarmLogoUrl(farmIdOrSchema: string): Promise<string | n
 
 /** ===================== BOOTSTRAP + TOKEN REFRESH ===================== **/
 export async function bootstrapSupabaseSession(tenantId?: string, roleInTenant?: string): Promise<BootstrapResp> {
+  const version = sessionVersion;
+  const originalContext = currentTenant;
   const user = getAuth().currentUser;
   if (!user) throw new Error('No Firebase user');
   const idToken = await user.getIdToken(true);
@@ -498,15 +507,19 @@ export async function bootstrapSupabaseSession(tenantId?: string, roleInTenant?:
 
   const data = parsed as BootstrapResp;
 
-  // נעדכן role אחרון והקשר רענון
-  currentRoleInTenant = (data?.role_in_tenant as any) ?? roleInTenant ?? null;
-  _lastBootstrap = { tenantId: data?.farm?.id ?? tenantId, roleInTenant: currentRoleInTenant };
-
-  // קביעת קונטקסט אם ביקשנו טננט (או אם אין עדיין)
-  if (tenantId || !currentTenant) {
-    await setTenantContext({ id: data.farm.id, schema: data.farm.schema_name, accessToken: data.access_token });
-    currentFarmMeta = data.farm;
+  if (version !== sessionVersion || (originalContext && originalContext !== currentTenant &&
+      (tenantId !== currentTenant?.id || roleInTenant !== currentRoleInTenant)) || getAuth().currentUser?.uid !== user.uid) {
+    throw new Error('ההתחברות השתנתה בזמן טעינת החווה');
   }
+  if (!data?.access_token || !data.farm?.schema_name || !data.farm.id || !data.role_in_tenant ||
+      (tenantId && data.farm.id !== tenantId) || (roleInTenant && data.role_in_tenant !== roleInTenant)) {
+    throw new Error('החווה או התפקיד אינם תואמים לבחירה');
+  }
+  currentRoleInTenant = data.role_in_tenant;
+  currentFarmMeta = data.farm;
+  _lastBootstrap = { tenantId: data.farm.id, roleInTenant: currentRoleInTenant };
+  userCache = null;
+  await setTenantContext({ id: data.farm.id, schema: data.farm.schema_name, accessToken: data.access_token });
   return data;
 }
 
@@ -527,6 +540,7 @@ function scheduleTokenRefresh(jwt: string) {
 
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(async () => {
+      if (jwt !== authBearer) return;
       try {
         const tId =
           _lastBootstrap.tenantId ??
@@ -564,7 +578,7 @@ export async function listMembershipsForCurrentUser(force = false): Promise<Memb
 
   // הקלדנו את המערך כדי למנוע any/unknown
   type RowTU = { tenant_id: string; role_in_tenant: RoleInTenant | null };
-  const rows: RowTU[] = (data ?? []) as RowTU[];
+  const rows = ((data ?? []) as RowTU[]).filter(r => !!r.role_in_tenant);
 
   // במקום metas[i] – נבנה מפה לפי tenant_id (בטוח יותר מהסתמכות על אינדקס)
   const metaById = new Map<string, FarmMeta | null>();
@@ -575,9 +589,10 @@ export async function listMembershipsForCurrentUser(force = false): Promise<Memb
     })
   );
 
+  if (getAuth().currentUser?.uid !== fb.uid) throw new Error('המשתמש התחלף');
   membershipsCache = rows.map((r) => ({
     tenant_id: r.tenant_id,
-    role_in_tenant: (r.role_in_tenant as RoleInTenant) ?? 'parent',
+    role_in_tenant: r.role_in_tenant!,
     farm: metaById.get(r.tenant_id) ?? null,
   }));
 
@@ -586,32 +601,27 @@ export async function listMembershipsForCurrentUser(force = false): Promise<Memb
 
 
 
+export function selectedMembership(memberships: Membership[], tenant: TenantContext | null,
+    role: RoleInTenant | null, farm: FarmMeta | null): Membership | null {
+  if (!tenant || !role) return null;
+  return memberships.find(m => m.tenant_id === tenant.id && m.role_in_tenant === role)
+    ?? (farm?.id === tenant.id && farm.schema_name === tenant.schema
+      ? { tenant_id: tenant.id, role_in_tenant: role, farm } : null);
+}
+
 export function getSelectedMembershipSync(): Membership | null {
-  if (!currentTenant) return null;
-  const found = (membershipsCache ?? []).find(m => m.tenant_id === currentTenant!.id);
-  return found ?? (currentFarmMeta ? { tenant_id: currentTenant.id, role_in_tenant: 'parent' as RoleInTenant, farm: currentFarmMeta } : null);
+  return selectedMembership(membershipsCache, currentTenant, getCurrentRoleInTenantSync(), currentFarmMeta);
 }
 
 export async function selectMembership(tenantId: string, roleInTenant?: string): Promise<Membership> {
+  const version = ++sessionVersion;
   const list = await listMembershipsForCurrentUser(true);
+  if (version !== sessionVersion) throw new Error('בחירת החווה השתנתה');
+  const chosen = list.find(m => m.tenant_id === tenantId && (!roleInTenant || m.role_in_tenant === roleInTenant));
+  if (!chosen) throw new Error('אין הרשאה לתפקיד בחווה שנבחרה');
 
-  // ✅ תקני: לבחור לפי tenant + role אם אפשר
-  const chosen =
-    list.find(m =>
-      m.tenant_id === tenantId &&
-      (!roleInTenant || m.role_in_tenant === roleInTenant as any)
-    ) ??
-    list.find(m => m.tenant_id === tenantId) ??
-    list[0];
-
-  if (!chosen) throw new Error('No memberships');
-
-  let boot = await bootstrapSupabaseSession(tenantId, roleInTenant ?? chosen.role_in_tenant);
-
-  if (boot?.farm?.id !== tenantId) {
-    console.warn('server returned different tenant; retrying once...', { asked: tenantId, got: boot?.farm?.id });
-    boot = await bootstrapSupabaseSession(tenantId, roleInTenant ?? chosen.role_in_tenant);
-  }
+  const boot = await bootstrapSupabaseSession(tenantId, chosen.role_in_tenant);
+  if (version !== sessionVersion) throw new Error('בחירת החווה השתנתה');
 
   const normalized: Membership = {
     tenant_id: boot.farm.id,

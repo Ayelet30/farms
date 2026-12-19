@@ -34,6 +34,12 @@ export interface FarmSettings {
   late_payment_fee?: number | null;
   interest_percent_monthly?: number | null;
 
+  parent_cancel_makeup_allowed?: boolean | null;
+  farm_cancel_makeup_allowed?: boolean | null;
+  parent_cancel_charge_before_deadline?: boolean | null;
+  parent_cancel_charge_after_deadline?: boolean | null;
+  parent_cancel_charge_timing?: 'at_cancel' | 'at_makeup' | null;
+  parent_makeup_is_billable?: boolean | null;
   farm_cancel_is_billable?: boolean | null;
   farm_makeup_is_billable?: boolean | null;
   farm_cancel_charge_target?:
@@ -47,37 +53,33 @@ export interface FarmSettings {
 @Injectable({ providedIn: 'root' })
 export class FarmSettingsService {
 
-  private cache: FarmSettings | null = null;
-  private loadingPromise: Promise<FarmSettings | null> | null = null;
+  // dbTenant() returns a stable client per schema and authentication context.
+  private requests = new WeakMap<object, Promise<FarmSettings | null>>();
 
   async loadSettings(forceReload = false): Promise<FarmSettings | null> {
-    if (this.cache && !forceReload) {
-      return this.cache;
+    const db = dbTenant();
+    let request = this.requests.get(db);
+    if (!request || forceReload) {
+      request = this.readSettings(db);
+      this.requests.set(db, request);
     }
-
-    if (this.loadingPromise && !forceReload) {
-      return this.loadingPromise;
-    }
-
-    this.loadingPromise = (async () => {
-      const dbc = dbTenant();
-
-      const { data, error } = await dbc
-        .from('farm_settings')
-        .select('*')
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('FarmSettingsService.loadSettings failed', error);
-        throw error;
+    try {
+      const settings = await request;
+      if (dbTenant() !== db || this.requests.get(db) !== request) {
+        throw new Error('החווה או הגדרותיה השתנו במהלך הטעינה');
       }
+      return settings;
+    } catch (error) {
+      if (this.requests.get(db) === request) this.requests.delete(db);
+      throw error;
+    }
+  }
 
-      this.cache = data ?? null;
-      return this.cache;
-    })();
-
-    return this.loadingPromise;
+  private async readSettings(db: ReturnType<typeof dbTenant>): Promise<FarmSettings | null> {
+    const { data, error } = await db.from('farm_settings').select('*')
+      .order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return data ?? null;
   }
 
   /**
@@ -94,8 +96,7 @@ export class FarmSettingsService {
   } 
 
   clearCache() {
-    this.cache = null;
-    this.loadingPromise = null;
+    this.requests = new WeakMap();
   }
 
   

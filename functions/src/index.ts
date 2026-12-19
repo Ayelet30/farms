@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 /**
  * Import function triggers from their respective submodules:
  *
@@ -80,6 +81,9 @@ export { maccabiAgentApi, } from './maccabi-agent-api';
 export { bereshitPayrollApi } from './bereshit-payroll';
 
 export {
+  platformAdminSession,
+  readFarmBilling,
+  accessFarmBillingReceipt,
   upsertFarmBillingCustomer,
   createFarmBillingPaymentLink,
   markFarmBillingPaidManually,
@@ -132,7 +136,7 @@ export const testOpenMaccabi = onRequest(
   async (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (req.method === 'OPTIONS') {
       res.status(204).send('');
@@ -140,9 +144,9 @@ export const testOpenMaccabi = onRequest(
     }
 
     try {
-      console.log('Received request to testOpenMaccabi with body:', req.body);
-      const schema =
-        String(req.query.schema || req.body?.schema || 'bereshit_farm').trim();
+      const access = await authorizeTenant(req, res, req.query.schema ?? req.body?.schema, { permission: 'admin' });
+      if (!access) return;
+      const { schema } = access;
 
       const { openMaccabiSite } = await import('./automation/maccabiAutomation');
       console.log(`Testing openMaccabiSite with schema: ${schema}`);

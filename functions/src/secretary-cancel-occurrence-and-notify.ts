@@ -1,3 +1,5 @@
+import { authorizeTenant } from './tenant-access';
+import { loadParentDecision } from './parent-cancellation';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -40,14 +42,6 @@ function applyCors(req: any, res: any): boolean {
   return false;
 }
 
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-
-  if (!m) throw new Error('Missing Bearer token');
-
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function envOrSecret(s: ReturnType<typeof defineSecret>, name: string) {
   return s.value() || process.env[name];
@@ -76,11 +70,13 @@ export const secretaryCancelOccurrenceAndNotify = onRequest(
         return void res.status(405).json({ error: 'Method not allowed' });
       }
 
-      await requireAuth(req);
+      const cancellationTime = new Date();
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema);
+      if (!access) return;
 
       const body = req.body || {};
 
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const lessonId = String(body.lessonId || '').trim();
       const occurDate = String(body.occurDate || '').slice(0, 10);
@@ -89,9 +85,6 @@ export const secretaryCancelOccurrenceAndNotify = onRequest(
         body.note == null || String(body.note).trim() === ''
           ? 'בוטל על ידי המזכירות'
           : String(body.note).trim();
-
-      const isMakeupAllowed = body.isMakeupAllowed === true;
-      const isBillable = body.isBillable === true;
 
       if (!tenantSchema) return void res.status(400).json({ error: 'Missing tenantSchema' });
       if (!tenantId) return void res.status(400).json({ error: 'Missing tenantId' });
@@ -112,7 +105,7 @@ export const secretaryCancelOccurrenceAndNotify = onRequest(
           occur_date,
           start_time,
           end_time,
-          instructor_id,
+          instructor_id, original_occur_date, is_cancellation,
           status
         `)
         .eq('lesson_id', lessonId)
@@ -141,29 +134,27 @@ export const secretaryCancelOccurrenceAndNotify = onRequest(
 
       if (!childId) throw new Error('Occurrence missing child_id');
 
-      const cancellerRole =
-        req.body?.cancellerRole === 'parent'
-          ? 'parent'
-          : 'secretary';
-
-
-      const { error: upsertErr } = await sbTenant
-        .from('lesson_occurrence_exceptions')
-        .upsert(
-          {
-            lesson_id: lessonId,
-            occur_date: occurDate,
-            status: 'בוטל',
-            note,
-            canceller_role: cancellerRole,
-            cancelled_at: new Date().toISOString(),
-            is_makeup_allowed: isMakeupAllowed,
-            is_billable: isBillable,
-          } as any,
-          { onConflict: 'lesson_id,occur_date' }
-        );
-
-      if (upsertErr) throw upsertErr;
+      if (occRow.is_cancellation || !['אושר', 'ממתין לאישור'].includes(rawStatus) ||
+          (occRow.original_occur_date && occRow.original_occur_date !== occurDate) ||
+          (body.childId && body.childId !== childId)) {
+        return void res.status(409).json({ message: 'השיעור הוזז או השתנה. יש לרענן.' });
+      }
+      const decision = await loadParentDecision(sbTenant, childId, occurDate, occRow.start_time, cancellationTime);
+      if (typeof body.isBillable !== 'boolean' || typeof body.isMakeupAllowed !== 'boolean' ||
+          (body.manualBilling !== true && body.isBillable !== decision.billable) ||
+          (body.manualMakeup !== true && body.isMakeupAllowed !== decision.allowed)) {
+        return void res.status(409).json({ message: 'ברירת המחדל השתנתה. יש לפתוח שוב את חלון הביטול.' });
+      }
+      const { data: saved, error: insertError } = await sbTenant.from('lesson_occurrence_exceptions')
+        .insert({
+          lesson_id: lessonId, occur_date: occurDate, status: 'בוטל', note,
+          canceller_role: 'parent', cancelled_at: decision.cancelledAt,
+          is_makeup_allowed: body.isMakeupAllowed, is_billable: body.isBillable,
+        }).select('is_billable,is_makeup_allowed').single();
+      if (insertError?.code === '23505') return void res.status(409).json({ message: 'כבר קיימת חריגה למופע. יש לרענן.' });
+      if (insertError) throw insertError;
+      const isMakeupAllowed = saved.is_makeup_allowed;
+      const isBillable = saved.is_billable;
       const { data: childRow, error: childErr } = await sbTenant
         .from('children')
         .select('parent_uid, first_name, last_name')
@@ -230,6 +221,8 @@ export const secretaryCancelOccurrenceAndNotify = onRequest(
         endTime: fmtTime((occRow as any).end_time),
         instructorName,
         note,
+        deferred: decision.deferred && !body.manualBilling && !isBillable,
+        makeupBillable: decision.settings.parent_makeup_is_billable,
         isMakeupAllowed,
         isBillable,
       };

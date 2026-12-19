@@ -1541,6 +1541,12 @@ automationClaimNumber:
     }
   }
 
+  private async maccabiToken() {
+    const user = getAuth().currentUser;
+    if (!user) throw new Error('יש להתחבר מחדש');
+    return user.getIdToken();
+  }
+
   private async reportToMaccabiAutomation(): Promise<void> {
     const tenant = this.tenantSvc.requireTenant();
 
@@ -1588,6 +1594,7 @@ automationClaimNumber:
       {
         method: 'POST',
         headers: {
+          Authorization: 'Bearer ' + await this.maccabiToken(),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

@@ -2,6 +2,7 @@ export function buildAvailabilityLessonActionEmail(args: {
   kind: 'parent' | 'instructor';
   farmName: string;
   parentName?: string;
+  cancellationDecision?: string;
   instructorName: string;
   childName: string;
   actionType: 'move_lesson' | 'cancel_lesson_with_makeup' | 'end_series';
@@ -16,7 +17,7 @@ export function buildAvailabilityLessonActionEmail(args: {
     args.actionType === 'move_lesson'
       ? 'שיעור הוזז'
       : args.actionType === 'cancel_lesson_with_makeup'
-        ? 'שיעור בוטל עם אפשרות השלמה'
+        ? 'שיעור בוטל'
         : 'סדרה הסתיימה';
 
   const subject = `עדכון מהחווה: ${actionLabel}`;
@@ -40,8 +41,8 @@ export function buildAvailabilityLessonActionEmail(args: {
       }
 
       ${
-        args.actionType === 'cancel_lesson_with_makeup'
-          ? '<p>ניתן לקבוע שיעור השלמה דרך המערכת או מול המזכירות.</p>'
+        args.actionType === 'cancel_lesson_with_makeup' && args.cancellationDecision
+          ? `<p>${args.cancellationDecision}</p>`
           : ''
       }
     </div>
@@ -51,6 +52,7 @@ export function buildAvailabilityLessonActionEmail(args: {
     `${args.farmName}\n` +
     `שלום ${args.kind === 'parent' ? args.parentName || 'הורה' : args.instructorName},\n` +
     `${actionLabel} עבור ${args.childName}.\n` +
+    (args.cancellationDecision ? args.cancellationDecision + '\n' : '') +
     (args.originalDate ? `מועד קודם: ${args.originalDate} ${args.originalStartTime || ''}-${args.originalEndTime || ''}\n` : '') +
     (args.newDate ? `מועד חדש: ${args.newDate} ${args.newStartTime || ''}-${args.newEndTime || ''}\n` : '');
 

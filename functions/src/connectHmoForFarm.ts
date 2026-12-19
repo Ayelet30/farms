@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -17,12 +18,6 @@ function supabaseForSchema(schema: string) {
   });
 }
 
-async function requireAuth(req: any) {
-  const auth = String(req.headers.authorization || '');
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new HttpsError('unauthenticated', 'Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function assertIsAdmin(decoded: any) {
   const allowed = new Set(['ayelethury@gmail.com']);
@@ -99,11 +94,13 @@ export const connectClalitForFarm = onRequest(
         return void res.status(405).json({ error: 'POST only' });
       }
 
-      const decoded = await requireAuth(req);
+      const access = await authorizeTenant(req, res, req.body?.schema, { permission: 'admin' });
+      if (!access) return;
+      const decoded = access;
       assertIsAdmin(decoded);
 
       const body = req.body || {};
-      const schema = String(body.schema || '').trim();
+      const schema = access.schema;
 
       const username = String(body.username || '').trim();
       const password = String(body.password || '').trim();
@@ -178,12 +175,14 @@ export const connectHmoForFarm = onRequest(
         return void res.status(405).json({ error: 'POST only' });
       }
 
-      const decoded = await requireAuth(req);
+      const access = await authorizeTenant(req, res, req.body?.schema, { permission: 'admin' });
+      if (!access) return;
+      const decoded = access;
       assertIsAdmin(decoded);
 
       const body = req.body || {};
 
-      const schema = String(body.schema || '').trim();
+      const schema = access.schema;
       const provider = normalizeProvider(body.provider);
 
       const username = String(body.username || '').trim();

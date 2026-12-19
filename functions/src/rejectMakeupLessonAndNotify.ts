@@ -1,3 +1,5 @@
+import { authorizeTenant } from './tenant-access';
+import { releaseReplacement } from './replacement-request';
 // functions/src/reject-makeup-lesson-and-notify.ts
 
 import { onRequest } from 'firebase-functions/v2/https';
@@ -49,12 +51,6 @@ function isInternalCall(req: any): boolean {
   const got = String(req.headers['x-internal-secret'] || req.headers['X-Internal-Secret'] || '');
   return !!(secret && got && timingSafeEq(got, secret));
 }
-async function requireAuth(req: any) {
-  const auth = req.headers.authorization || '';
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new Error('Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 function fullName(f?: string | null, l?: string | null) {
   return `${(f ?? '').trim()} ${(l ?? '').trim()}`.trim() || null;
 }
@@ -69,14 +65,12 @@ export const rejectMakeupLessonAndNotify = onRequest(
       if (applyCors(req, res)) return;
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      let decidedByUid: string | null = null;
-      if (!isInternalCall(req)) {
-        const decoded = await requireAuth(req);
-        decidedByUid = decoded?.uid ?? null;
-      }
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { internal: isInternalCall(req) });
+      if (!access) return;
+      const decidedByUid = isInternalCall(req) ? null : access.uid;
 
       const body = req.body || {};
-      const tenantSchema = String(body.tenantSchema || '').trim();
+      const tenantSchema = access.schema;
       const tenantId = String(body.tenantId || '').trim();
       const requestId = String(body.requestId || '').trim();
       const decisionNote = body.decisionNote == null ? null : String(body.decisionNote).trim();
@@ -114,28 +108,8 @@ const source = String(body.source || '').trim(); // 'system' או ריק
       const requestedStart = payload.requested_start_time ?? null;
       const requestedEnd = payload.requested_end_time ?? null;
 
-      // 2) למצוא את תאריך השיעור המקורי מתוך exceptions
-      const { data: ex, error: exErr } = await sbTenant
-        .from('lesson_occurrence_exceptions')
-        .select('occur_date')
-        .eq('lesson_id', lessonId)
-        .eq('status', 'נשלחה בקשה להשלמה')
-        .order('occur_date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (exErr) throw exErr;
-
-      const originalDate = ex?.occur_date ? String(ex.occur_date).slice(0, 10) : null;
-
-      // 3) לעדכן exception של השיעור המקורי ל"בוטל" + ✅ להחזיר is_makeup_allowed ל-TRUE
-      if (originalDate) {
-        const { error: upExErr } = await sbTenant
-          .from('lesson_occurrence_exceptions')
-          .update({ status: 'בוטל', is_makeup_allowed: true })
-          .eq('lesson_id', lessonId)
-          .eq('occur_date', originalDate);
-        if (upExErr) throw upExErr;
-      }
+      const originalDate = await releaseReplacement(sbTenant, lessonId, reqRow.child_id, payload, 'נשלחה בקשה להשלמה');
+      if (!originalDate) return void res.status(409).json({ message: 'אין התאמה לחריגת המקור הממתינה. יש לבדוק את הבקשה.' });
 
       // 4) לעדכן את הבקשה ל-REJECTED
     const statusToSet = source === 'system' ? 'REJECTED_BY_SYSTEM' : 'REJECTED';

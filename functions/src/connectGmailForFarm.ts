@@ -1,3 +1,4 @@
+import { authorizeTenant } from './tenant-access';
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
@@ -23,12 +24,6 @@ function looksLikeEmail(s: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
-async function requireAuth(req: { headers: Record<string, any> }) {
-  const auth = String(req.headers.authorization || '');
-  const m = auth.match(/^Bearer (.+)$/);
-  if (!m) throw new HttpsError('unauthenticated', 'Missing Bearer token');
-  return admin.auth().verifyIdToken(m[1]);
-}
 
 function getSupabasePublic(): SupabaseClient {
   const url = envOrSecret(SUPABASE_URL_S, 'SUPABASE_URL');
@@ -111,12 +106,14 @@ export const connectGmailForFarm = onRequest(
     try {
       if (req.method !== 'POST') return void res.status(405).json({ error: 'Method not allowed' });
 
-      const decoded = await requireAuth(req as any);
+      const access = await authorizeTenant(req, res, req.body?.tenantSchema, { permission: 'admin' });
+      if (!access) return;
+      const decoded = access;
       assertIsAdmin(decoded);
 
       const body = (req as any).body || {};
 
-      const tenantSchema = normStr(body.tenantSchema, 120);
+      const tenantSchema = access.schema;
 
       // חובה: refreshToken כדי "לרענן" חיבור
       const refreshToken = normStr(body.refreshToken, 8000);
