@@ -28,7 +28,7 @@ export type AddParentPayload = {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './add-parent-dialog.component.html',
-  styleUrls: ['./add-parent-dialog.component.css'],
+  styleUrls: ['./add-parent-dialog.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class AddParentDialogComponent implements OnInit {  // ✅ חדש: implements OnInit

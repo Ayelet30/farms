@@ -1,4 +1,5 @@
-@use '../../../styles/tokens/header.tokens' as *;
+@use 'ui' as *;
+
 
 .site-header {
   direction: rtl;
@@ -8,9 +9,9 @@
   grid-template-columns: 42px minmax(80px, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-bottom) 100%);
-  border-bottom: 1px solid var(--gold-soft);
-  color: var(--text-strong);
+  background: linear-gradient(180deg, var(--color-bg-gradient-start) 0%, var(--color-bg-gradient-end) 100%);
+  border-bottom: 1px solid var(--color-secondary-300);
+  color: var(--color-text-strong);
   position: relative;
   z-index: 1000;
   box-sizing: border-box;
@@ -23,8 +24,8 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid var(--gold-soft);
-  background-color: var(--cream-top);
+  border: 1px solid var(--color-secondary-300);
+  background-color: var(--color-bg-gradient-start);
   background-size: cover;
   background-position: center;
   display: grid;
@@ -32,13 +33,13 @@
   cursor: pointer;
   padding: 0;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-shadow) 6%, transparent);
 }
 
 .logo-initials {
   font-size: 15px;
   font-weight: 800;
-  color: var(--text-strong);
+  color: var(--color-text-strong);
 }
 
 .farm-info {
@@ -59,7 +60,7 @@
 
 .farm-note {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
@@ -80,17 +81,16 @@
   width: 28px;
   height: 28px;
   flex: 0 0 28px;
-  background: var(--text-strong);
-  mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>\
-<circle cx='12' cy='8' r='4' fill='black'/>\
-<path d='M4 20c1.8-4 4.4-6 8-6s6.2 2 8 6' fill='black'/>\
-</svg>") center / 76% no-repeat;
-  -webkit-mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>\
-<circle cx='12' cy='8' r='4' fill='black'/>\
-<path d='M4 20c1.8-4 4.4-6 8-6s6.2 2 8 6' fill='black'/>\
-</svg>") center / 76% no-repeat;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-strong);
+
+  &::before {
+    @include icon-font(26px);
+    content: "person";
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
 }
 
 .user-text {
@@ -121,29 +121,26 @@
 .user-role {
   font-size: 11px;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 /* ===== Role dropdown ===== */
 
 .role-toggle-btn {
+  @extend %btn-secondary;
   width: 26px;
   height: 26px;
-  border-radius: 999px;
-  border: 1px solid var(--gold-soft);
-  background: rgba(255, 255, 255, 0.75);
   display: grid;
   place-items: center;
   padding: 0;
-  cursor: pointer;
   flex: 0 0 26px;
 }
 
 .chevron {
   width: 8px;
   height: 8px;
-  border-inline-start: 2px solid var(--text-strong);
-  border-block-start: 2px solid var(--text-strong);
+  border-inline-start: 2px solid var(--color-text-strong);
+  border-block-start: 2px solid var(--color-text-strong);
   transform: rotate(135deg);
   transition: transform 0.15s ease;
 }
@@ -153,6 +150,7 @@
 }
 
 .role-menu {
+  @extend %menu;
   position: absolute;
   top: calc(100% + 10px);
   inset-inline-end: 0;
@@ -161,10 +159,6 @@
   padding: 6px;
   margin: 0;
   list-style: none;
-  background: var(--cream-top);
-  border: 1px solid var(--gold-soft);
-  border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.15);
   z-index: 9000;
 }
 
@@ -176,7 +170,7 @@
 
 .role-menu li:hover,
 .role-menu li.active {
-  background: var(--cream-bottom);
+  background: var(--color-bg-gradient-end);
 }
 
 .role-line {
@@ -187,47 +181,34 @@
 .farm-line {
   margin-top: 2px;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 /* ===== Auth ===== */
 
 .auth-button {
+  @extend %btn-ghost;
   height: 38px;
   min-width: 86px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  cursor: pointer;
-  font-weight: 800;
-}
-
-.auth-button:hover {
-  background: rgba(0, 0, 0, 0.04);
 }
 
 .auth-icon {
   width: 18px;
   height: 18px;
-  background: currentColor;
-  mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'>\
-<path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>\
-<polyline points='16 17 21 12 16 7'/>\
-<line x1='21' y1='12' x2='9' y2='12'/>\
-</svg>") center / contain no-repeat;
-  -webkit-mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'>\
-<path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>\
-<polyline points='16 17 21 12 16 7'/>\
-<line x1='21' y1='12' x2='9' y2='12'/>\
-</svg>") center / contain no-repeat;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+
+  &::before {
+    @include icon-font(18px);
+    content: "logout";
+  }
 }
 
 .auth-label {
@@ -235,41 +216,28 @@
 }
 
 .install-button {
+  @extend %btn-secondary;
   height: 38px;
   padding: 0 12px;
-  border: 1px solid var(--gold-soft);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.78);
-  color: var(--text-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  cursor: pointer;
-  font-weight: 850;
   white-space: nowrap;
-}
-
-.install-button:hover {
-  background: var(--cream-bottom);
 }
 
 .install-icon {
   width: 18px;
   height: 18px;
-  background: currentColor;
-  mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'>\
-<path d='M12 3v12'/>\
-<path d='M7 10l5 5 5-5'/>\
-<path d='M5 21h14'/>\
-</svg>") center / contain no-repeat;
-  -webkit-mask: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'>\
-<path d='M12 3v12'/>\
-<path d='M7 10l5 5 5-5'/>\
-<path d='M5 21h14'/>\
-</svg>") center / contain no-repeat;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+
+  &::before {
+    @include icon-font(18px);
+    content: "download";
+  }
 }
 
 .install-label {
@@ -280,7 +248,7 @@
   position: fixed;
   inset: 0;
   z-index: 20000;
-  background: rgba(15, 23, 42, 0.38);
+  background: color-mix(in srgb, var(--color-black) 38%, transparent);
   display: grid;
   place-items: center;
   padding: 18px;
@@ -288,14 +256,14 @@
 
 .install-modal {
   width: min(420px, 80vw);
-  background: var(--cream-top);
-  border: 1px solid var(--gold-soft);
+  background: var(--color-bg-gradient-start);
+  border: 1px solid var(--color-secondary-300);
   border-radius: 24px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--color-shadow) 22%, transparent);
   padding: 24px 22px 20px;
   position: relative;
   text-align: center;
-  color: var(--text-strong);
+  color: var(--color-text-strong);
 }
 
 .install-close {
@@ -306,11 +274,11 @@
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--color-white) 70%, transparent);
   cursor: pointer;
   font-size: 24px;
   line-height: 1;
-  color: var(--text-strong);
+  color: var(--color-text-strong);
 }
 
 .install-modal-icon {
@@ -320,8 +288,8 @@
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: var(--cream-bottom);
-  border: 1px solid var(--gold-soft);
+  background: var(--color-bg-gradient-end);
+  border: 1px solid var(--color-secondary-300);
   font-size: 28px;
 }
 
@@ -333,7 +301,7 @@
 
 .install-modal p {
   margin: 0 0 14px;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -343,7 +311,7 @@
   padding-inline-start: 0;
   padding-inline-end: 22px;
   text-align: right;
-  color: var(--text-strong);
+  color: var(--color-text-strong);
   line-height: 1.9;
   font-size: 14px;
 }
@@ -353,8 +321,8 @@
   height: 42px;
   border: 0;
   border-radius: 14px;
-  background: var(--text-strong);
-  color: #fff;
+  background: var(--color-text-strong);
+  color: var(--color-white);
   font-weight: 850;
   cursor: pointer;
 }
@@ -365,7 +333,6 @@
     height: 36px;
     min-width: 36px;
     padding: 0;
-    border-radius: 50%;
   }
 
   .install-label {
@@ -445,9 +412,6 @@
     height: 36px;
     min-width: 36px;
     padding: 0;
-    border-radius: 50%;
-    border: 1px solid var(--gold-soft);
-    background: rgba(255, 255, 255, 0.55);
   }
 
   .auth-label {

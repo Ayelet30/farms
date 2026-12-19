@@ -1,8 +1,10 @@
+@use 'ui' as *;
+
 .billing-page {
   padding: 24px;
-  background: #f7f4ef;
+  background: var(--color-neutral-100);
   min-height: 100%;
-  color: #1f1f1f;
+  color: var(--color-neutral-800);
 }
 
 .page-header {
@@ -20,7 +22,7 @@
 
   p {
     margin: 6px 0 0;
-    color: #666;
+    color: var(--color-neutral-600);
   }
 }
 
@@ -33,11 +35,8 @@
 }
 
 .card {
-  background: #fff;
-  border: 1px solid #e7dfd5;
-  border-radius: 18px;
+  @extend %card;
   padding: 20px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.04);
   margin-bottom: 20px;
 
   h2 {
@@ -60,17 +59,15 @@
 label {
   display: block;
   font-weight: 700;
-  color: #2c2c2c;
+  color: var(--color-neutral-800);
 }
 
 input,
 select {
+  @extend %input;
   width: 100%;
   margin-top: 6px;
   padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid #d8cfc3;
-  background: #fff;
   font-size: 15px;
   box-sizing: border-box;
 }
@@ -79,8 +76,8 @@ button {
   border: 0;
   border-radius: 999px;
   padding: 11px 18px;
-  background: #1f1f1f;
-  color: #fff;
+  background: var(--color-neutral-800);
+  color: var(--color-white);
   cursor: pointer;
   font-weight: 800;
   white-space: nowrap;
@@ -92,12 +89,12 @@ button {
 }
 
 button.secondary {
-  background: #f2eee8;
-  color: #1f1f1f;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-800);
 }
 
 button.credit {
-  background: #7a5c2e;
+  background: var(--color-secondary-700);
 }
 
 .notice {
@@ -108,18 +105,18 @@ button.credit {
 }
 
 .loading {
-  background: #fff8dd;
-  color: #856404;
+  background: var(--color-warning-50);
+  color: var(--color-secondary-700);
 }
 
 .error {
-  background: #ffe7e7;
-  color: #9d1c1c;
+  background: var(--color-danger-100);
+  color: var(--color-danger-700);
 }
 
 .success {
-  background: #e7f8ec;
-  color: #1b7b3a;
+  background: var(--color-success-100);
+  color: var(--color-success-500);
 }
 
 .table-wrap {
@@ -137,19 +134,19 @@ table {
 th,
 td {
   padding: 13px 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-neutral-100);
   text-align: right;
   vertical-align: top;
 }
 
 th {
-  background: #faf7f2;
+  background: var(--color-neutral-50);
   font-size: 14px;
-  color: #4d4d4d;
+  color: var(--color-neutral-700);
 }
 
 .muted {
-  color: #777;
+  color: var(--color-neutral-500);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -164,30 +161,30 @@ th {
   display: inline-block;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #eee;
-  color: #555;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
   font-size: 13px;
   font-weight: 800;
 }
 
 .status.paid {
-  background: #dff7e7;
-  color: #18713a;
+  background: var(--color-success-100);
+  color: var(--color-success-500);
 }
 
 .status.failed {
-  background: #ffe1e1;
-  color: #a21f1f;
+  background: var(--color-danger-100);
+  color: var(--color-danger-700);
 }
 
 .status.pending {
-  background: #fff3cd;
-  color: #856404;
+  background: var(--color-warning-100);
+  color: var(--color-secondary-700);
 }
 
 .empty {
   text-align: center;
-  color: #777;
+  color: var(--color-neutral-500);
   padding: 24px;
 }
 

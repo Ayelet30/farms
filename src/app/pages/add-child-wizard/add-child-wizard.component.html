@@ -1,7 +1,7 @@
 <!-- add-child-wizard.component.html -->
 <div class="wizard-overlay">
   <div class="wizard-dialog" dir="rtl">
-    <button class="close-btn" type="button" (click)="close()" aria-label="סגירת חלון">✕</button>
+    <button class="close-btn" type="button" (click)="close()" aria-label="סגירת חלון"><span class="ui-icon" aria-hidden="true">close</span></button>
 
     <div class="wizard-header">
       <h2>{{ headerTitle }}</h2>
@@ -129,7 +129,7 @@
             </label>
 
             <div class="warning-note" *ngIf="!c.is_required && c.warning_note && !c.selected">
-              ⚠ {{ c.warning_note }}
+              <span class="ui-icon" aria-hidden="true">warning</span> {{ c.warning_note }}
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@
 
   <ng-container *ngIf="!loadingPaymentProfile && hasSavedPaymentProfile; else paymentFormBlock">
     <div class="ok-banner saved-card-banner">
-      יש לך כבר אמצעי תשלום שמור במערכת ✅<br />
+      יש לך כבר אמצעי תשלום שמור במערכת <span class="ui-icon" aria-hidden="true">check_circle</span><br />
       הכרטיס מסתיים ב־ <b>{{ savedPaymentProfile?.last4 }}</b>
     </div>
   </ng-container>
@@ -313,7 +313,7 @@
               </div>
 
               <div *ngIf="tokenSaved" class="ok-banner">
-                אמצעי תשלום נשמר בהצלחה ✅
+                אמצעי תשלום נשמר בהצלחה <span class="ui-icon" aria-hidden="true">check_circle</span>
               </div>
 
               <div *ngIf="tokenError" class="error-banner">

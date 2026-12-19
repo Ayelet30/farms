@@ -1,28 +1,16 @@
+@use 'ui' as *;
+
 /* ===== Parent card – Olive/Cream, RTL ===== */
 :host {
   direction: rtl;
-  --panel: #fff;
-  --bg-cream: #fffcf5;
-  --ink: #2f3a28;
-  --ink-muted: #6e7462;
-  --line: #cfd7b9;
-  --olive-50: #f3f6e9;
-  --olive-100: #e8efd8;
-  --olive-300: #c7d1a9;
-  --olive-600: #748c40;
-  --olive-700: #5d7234;
-  --danger: #c84f4f;
-  font-family: "Heebo", system-ui, Arial, sans-serif;
-  color: var(--ink);
+  font-family: var(--font-family);
+  color: var(--color-text);
 }
 
 /* כרטיס הורה */
 .child-card {
-  background: var(--panel);
-  border: 1.5px solid var(--line);
-  border-radius: 18px;
+  @extend %card;
   padding: 16px 18px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .04);
 }
 
 /* כותרת + כפתורים */
@@ -38,14 +26,14 @@
   margin: 0;
   font-size: 20px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--color-text);
 }
 
 .inline-message {
   grid-column: 1 / -1;
-  background: var(--olive-50);
-  border: 1px solid var(--olive-300);
-  color: var(--ink);
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-primary-300);
+  color: var(--color-text);
   border-radius: 12px;
   padding: 8px 10px;
   font-weight: 700;
@@ -54,20 +42,20 @@
 /* מצב עריכה – כותרת ניתנת לעריכה */
 .editable-title {
   width: 100%;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--color-border);
   border-radius: 12px;
   padding: 8px 10px;
   font-weight: 800;
   font-size: 18px;
-  color: var(--ink);
-  background: #fff;
+  color: var(--color-text);
+  background: var(--color-white);
   outline: none;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .editable-title:focus {
-  border-color: var(--olive-600);
-  box-shadow: 0 0 0 3px rgba(116, 140, 64, .12);
+  border-color: var(--color-primary-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary-600) 12%, transparent);
 }
 
 /* זוגות שדה:תוכן – מיושרים יפה בשתי עמודות */
@@ -80,25 +68,15 @@
 }
 
 .child-card p strong {
-  color: var(--ink);
+  color: var(--color-text);
   font-weight: 800;
 }
 
 /* קלטים */
 .editable-input {
+  @extend %input;
   width: 80%;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
   padding: 8px 10px;
-  background: #fff;
-  color: var(--ink);
-  outline: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.editable-input:focus {
-  border-color: var(--olive-600);
-  box-shadow: 0 0 0 3px rgba(116, 140, 64, .12);
 }
 
 /* הודעות שגיאה */
@@ -106,7 +84,7 @@
   grid-column: 2 / -1;
   margin-top: 4px;
   font-size: 12px;
-  color: #b91c1c;
+  color: var(--color-danger-600);
 }
 
 /* כפתורים */
@@ -115,60 +93,44 @@
   gap: 8px;
 }
 
-.button-group .btn-edit,
-.button-group .btn-save,
+.button-group .btn-edit {
+  appearance: none;
+  padding: 8px 14px;
+}
+
+.button-group .btn-save {
+  appearance: none;
+  padding: 8px 14px;
+}
+
 .button-group .btn-cancel {
   appearance: none;
-  border-radius: 9999px;
   padding: 8px 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 
 /* ערוך – משני */
 .btn-edit {
-  border: 1.5px solid var(--line);
-  background: #fff;
-  color: var(--ink);
-}
-
-.btn-edit:hover {
-  background: var(--olive-50);
-  border-color: var(--olive-300);
+  @extend %btn-edit;
 }
 
 /* שמור – ראשי */
 .btn-save {
-  border: 1.5px solid var(--olive-600);
-  background: var(--olive-600);
-  color: #fff;
-}
-
-.btn-save:hover {
-  background: var(--olive-700);
-  border-color: var(--olive-700);
+  @extend %btn-save;
 }
 
 /* ביטול – סכנה עדינה */
 .btn-cancel {
-  border: 1.5px solid var(--danger);
-  color: #b61f1f;
-  background: #fff;
-}
-
-.btn-cancel:hover {
-  background: #fdeaea;
+  @extend %btn-cancel;
 }
 
 /* ===== רשימת ילדים ===== */
 .children-list {
   margin-top: 14px;
-  background: var(--panel);
-  border: 1.5px solid var(--line);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
   border-radius: 18px;
   padding: 14px 16px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .04);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-shadow) 4%, transparent);
 }
 
 .children-list h3 {
@@ -186,8 +148,8 @@
 }
 
 .children-list li {
-  background: var(--bg-cream);
-  border: 1px solid var(--line);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 8px 10px;
   display: flex;
@@ -201,7 +163,7 @@
 
 /* הודעה כשאין ילדים */
 :host p {
-  color: var(--ink);
+  color: var(--color-text);
 }
 
 /* ===== רספונסיביות ===== */
@@ -229,7 +191,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--color-black) 25%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,11 +199,11 @@
 }
 
 .modal-panel {
-  background: var(--panel);
+  background: var(--color-surface);
   border-radius: 16px;
   padding: 16px 18px;
-  border: 1.5px solid var(--olive-300);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+  border: 1.5px solid var(--color-primary-300);
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--color-shadow) 18%, transparent);
   max-width: 360px;
   width: 90%;
   text-align: center;
@@ -251,12 +213,12 @@
   margin: 0 0 8px;
   font-size: 18px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--color-text);
 }
 
 .modal-panel p {
   margin: 0;
-  color: var(--ink-muted);
+  color: var(--color-text-muted);
 }
 
 .modal-actions {
@@ -290,12 +252,12 @@
   padding: 4px 10px;
   border-radius: 999px;
   /* קפסולה */
-  background-color: #f7f6ef;
+  background-color: var(--color-neutral-100);
   /* שמנת בהירה */
-  border: 1px solid #c6d5b3;
+  border: 1px solid var(--color-primary-300);
   /* ירקרק עדין */
   font-size: 0.88rem;
-  color: #344023;
+  color: var(--color-primary-900);
   /* ירוק כהה – כמו שאר הטקסטים */
   white-space: nowrap;
 }
@@ -334,15 +296,15 @@
   min-height: 0;
   box-sizing: border-box;
 
-  background: #fff9e9;
-  border: 1px solid #e8d39a;
-  border-right: 4px solid #d39a2f;
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-secondary-400);
+  border-right: 4px solid var(--color-warning-400);
   border-radius: 12px;
 
   padding: 12px 16px;
   margin: 8px 0 14px;
 
-  color: #594719;
+  color: var(--color-secondary-800);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -365,6 +327,6 @@
   direction: ltr;
   unicode-bidi: isolate;
   font-weight: 700;
-  color: #293d2e;
+  color: var(--color-primary-900);
   overflow-wrap: anywhere;
 }

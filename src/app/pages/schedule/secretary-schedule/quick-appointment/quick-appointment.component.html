@@ -12,7 +12,7 @@
         בודקים את זמינות השעה…
       </div>
       <div class="qa-blocked-state" *ngIf="isSlotUnavailable">
-        <div class="qa-blocked-icon">⚠</div>
+        <div class="qa-blocked-icon"><span class="ui-icon" aria-hidden="true">warning</span></div>
 
         <div>
           <div class="qa-blocked-title">לא ניתן לזמן שיעור בשעה זו</div>
@@ -48,7 +48,7 @@
               [ngClass]="'warning-' + warning.type">
 
               <div class="qa-warning-icon">
-                ⚠
+                <span class="ui-icon" aria-hidden="true">warning</span>
               </div>
 
               <div class="qa-warning-content">
@@ -121,8 +121,8 @@
               <div class="cell c">{{ calcAge(c.birth_date) || '—' }}</div>
 
               <div class="cell notes-cell">
-                <span *ngIf="c.medical_notes">🩺 {{ c.medical_notes }}</span>
-                <span *ngIf="c.behavior_notes">⚠ {{ c.behavior_notes }}</span>
+                <span *ngIf="c.medical_notes"><span class="ui-icon" aria-hidden="true">stethoscope</span> {{ c.medical_notes }}</span>
+                <span *ngIf="c.behavior_notes"><span class="ui-icon" aria-hidden="true">warning</span> {{ c.behavior_notes }}</span>
               </div>
             </div>
           </div>
@@ -145,7 +145,7 @@
               (ngModelChange)="onChildSearchChange()" (focus)="childDropdownOpen = !matchingPrefill"
               placeholder="בחר/י ילד/ה" autocomplete="off" />
             <div class="eligibility-warning" *ngIf="instructorEligibilityWarning">
-              <span class="eligibility-warning-icon">⚠</span>
+              <span class="eligibility-warning-icon"><span class="ui-icon" aria-hidden="true">warning</span></span>
 
               <div class="eligibility-warning-content">
                 <strong>אי־התאמה למדריך</strong>

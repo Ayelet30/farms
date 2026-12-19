@@ -1,0 +1,192 @@
+// =====================================================================
+//  💬 שכבות-על: דיאלוגים, הודעות (toast / snackbar), tooltip
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// =====================================================================
+//  דיאלוגים
+// =====================================================================
+
+.ui-confirm-backdrop {
+  background: color-mix(in srgb, var(--color-overlay) 35%, transparent) !important;
+}
+
+// דיאלוג הורים
+.parent-dialog .mat-mdc-dialog-container .mdc-dialog__surface {
+  background: var(--color-secondary-50);
+  border-radius: var(--radius-xl) !important;
+  box-shadow: var(--shadow-md) !important;
+  max-height: calc(100vh - 80px);
+  overflow: hidden;
+  padding: 20px 22px 22px !important;
+}
+
+// דיאלוג אישור של המערכת
+.ui-confirm-dialog {
+  --mdc-dialog-container-color: var(--color-secondary-50);
+  direction: rtl;
+
+  .mat-mdc-dialog-surface {
+    background-color: var(--color-secondary-50);
+  }
+
+  .mat-mdc-dialog-container .mdc-dialog__surface {
+    background: var(--color-secondary-50) !important;
+    border: 2px solid var(--color-border-strong) !important;
+    border-radius: var(--radius-xl) !important;
+    box-shadow: var(--shadow-xl) !important;
+    padding: 14px 18px 12px !important;
+    direction: rtl;
+  }
+
+  .title {
+    margin: 0 0 10px;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-black);
+    color: var(--color-text-strong);
+  }
+
+  .msg {
+    margin: 0 0 18px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-muted);
+    line-height: var(--line-height-base);
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  // כפתורי Material בתוך הדיאלוג → אותה הגדרה של כפתור שמירה / ביטול
+  .btn-ok.mat-mdc-button-base {
+    @include btn-skin;
+    @include btn-primary;
+    min-width: 96px;
+    padding: 10px 18px !important;
+    border-radius: var(--radius-pill) !important;
+  }
+
+  .btn-cancel.mat-mdc-button-base {
+    @include btn-skin;
+    @include btn-secondary;
+    min-width: 96px;
+    padding: 10px 18px !important;
+    border-radius: var(--radius-pill) !important;
+  }
+}
+
+p.ui-dialog-question {
+  text-align: center;
+  font-weight: var(--font-weight-bold);
+}
+
+.ui-bulk-report-dialog {
+  .mat-mdc-dialog-container {
+    padding: 0 !important;
+    border-radius: 18px !important;
+    overflow: hidden;
+  }
+
+  .mdc-dialog__surface {
+    background: transparent !important;
+    box-shadow: var(--shadow-xl) !important;
+  }
+}
+
+.quick-booking-overlay-panel {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block;
+}
+
+// =====================================================================
+//  הודעות (toast / snackbar) — הגדרה אחת, ארבעה גוונים
+// =====================================================================
+//  success: snack-success, appt-snackbar-success, app-toast-success
+//  error:   snack-reject, app-toast-system-reject, app-toast-error
+//  warning: snack-warn
+
+@mixin _toast-tone($tone) {
+  --mdc-snackbar-container-color: var(--color-#{$tone}-50) !important;
+  --mdc-snackbar-supporting-text-color: var(--color-#{$tone}-800) !important;
+  --mat-snack-bar-button-color: var(--color-#{$tone}-700) !important;
+
+  .mat-mdc-snackbar-surface,
+  .mdc-snackbar__surface {
+    border: 1.5px solid var(--color-#{$tone}-200);
+  }
+}
+
+.snack-success,
+.appt-snackbar-success,
+.app-toast-success,
+.snack-reject,
+.app-toast-system-reject,
+.app-toast-error,
+.snack-warn {
+  direction: rtl;
+
+  .mat-mdc-snackbar-surface,
+  .mdc-snackbar__surface {
+    border-radius: var(--radius-xl) !important;
+    box-shadow: var(--shadow-lg) !important;
+    padding: 8px 20px !important;
+    min-width: 460px;
+    max-width: 90vw;
+  }
+
+  .mat-mdc-snack-bar-label,
+  .mdc-snackbar__label {
+    font-family: var(--font-family) !important;
+    font-size: var(--font-size-base) !important;
+    font-weight: var(--font-weight-black) !important;
+  }
+
+  .mat-mdc-snack-bar-action {
+    font-family: var(--font-family) !important;
+    font-size: var(--font-size-md) !important;
+    font-weight: var(--font-weight-black) !important;
+    border-radius: var(--radius-pill) !important;
+    padding: 4px 14px !important;
+  }
+}
+
+.snack-success,
+.appt-snackbar-success,
+.app-toast-success {
+  @include _toast-tone(primary);
+}
+
+.snack-reject,
+.app-toast-system-reject,
+.app-toast-error {
+  @include _toast-tone(danger);
+}
+
+.snack-warn {
+  @include _toast-tone(warning);
+}
+
+// =====================================================================
+//  Tooltip — הגדרה אחת
+// =====================================================================
+
+.custom-tooltip,
+.custom-tooltip.mdc-tooltip__surface,
+.wl-action-tooltip .mat-mdc-tooltip-surface,
+.wl-action-tooltip.mat-mdc-tooltip-surface {
+  background-color: var(--color-primary-900);
+  color: var(--color-secondary-50);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  text-align: right;
+  box-shadow: var(--shadow-md);
+}

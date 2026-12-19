@@ -1,9 +1,11 @@
-@use '../shared/components/waitlist-styles/waitlist-notes';
+@use 'ui' as *;
+
+@use 'features/waitlist-notes';
 
 :host {
   display: block;
   direction: rtl;
-  background: #fffdf8;
+  background: var(--color-neutral-50);
   min-height: 100%;
 }
 
@@ -12,10 +14,6 @@
    ========================================= */
 
 .wl-page {
-  --wl-border: #d5dcc1;
-  --wl-text: #2f3b2b;
-  --wl-olive: #879c46;
-  --wl-cream: #f7f9ef;
 
   direction: rtl;
   box-sizing: border-box;
@@ -27,8 +25,8 @@
   flex-direction: column;
   gap: 18px;
 
-  background: #fffdf8;
-  color: var(--wl-text);
+  background: var(--color-neutral-50);
+  color: var(--color-text);
 }
 
 /* =========================================
@@ -36,6 +34,7 @@
    ========================================= */
 
 .wl-hero-card {
+  @extend %card;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -45,10 +44,6 @@
   min-height: 120px;
   padding: 22px 24px;
   box-sizing: border-box;
-
-  background: #f7f9ef;
-  border: 1px solid var(--wl-border);
-  border-radius: 22px;
 }
 
 .wl-hero-text {
@@ -60,12 +55,12 @@
     margin: 0 0 8px;
     font-size: 2rem;
     font-weight: 800;
-    color: #2b3926;
+    color: var(--color-primary-900);
   }
 
   p {
     margin: 0;
-    color: #7b806e;
+    color: var(--color-neutral-600);
     font-size: 0.95rem;
   }
 }
@@ -78,16 +73,35 @@
 }
 
 .wl-main-btn,
-.wl-secondary-btn,
-.wl-danger-btn,
 .wl-clear-btn,
 .row-action-btn {
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.15s ease;
+  @extend %btn-ghost;
 }
 
-.wl-main-btn,
+.wl-secondary-btn {
+  @extend %btn-secondary;
+}
+
+.wl-danger-btn {
+  @extend %btn-danger;
+}
+
+.wl-main-btn {
+  @extend %btn-ghost;
+  height: 48px;
+  min-height: 48px;
+  box-sizing: border-box;
+
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+
+  padding: 0 18px;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
 .wl-hero-actions .wl-secondary-btn {
   height: 48px;
   min-height: 48px;
@@ -99,17 +113,12 @@
   gap: 9px;
 
   padding: 0 18px;
-  border-radius: 16px;
   white-space: nowrap;
   font-size: 0.95rem;
-  font-weight: 700;
 }
 
 .wl-main-btn {
-  border: 1px solid #879c46;
-  background: #879c46;
-  color: #fff;
-  box-shadow: 0 7px 15px rgba(96, 115, 46, 0.16);
+  @extend %btn-primary;
 
   .wl-main-btn-icon {
     width: 22px;
@@ -121,15 +130,12 @@
 
     font-size: 18px;
     line-height: 1;
-    background: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--color-white) 20%, transparent);
   }
 }
 
 .wl-secondary-btn {
-  border: 1px solid #cbd4b0;
-  background: #fff;
-  color: #61743b;
-  border-radius: 14px;
+  @extend %btn-secondary;
 
   &.side {
     width: 100%;
@@ -155,7 +161,7 @@
 
 
 .wl-matching-updated-at {
-  color: #6a765d;
+  color: var(--color-neutral-600);
   font-size: 0.82rem;
   text-align: center;
 }
@@ -182,6 +188,7 @@
 }
 
 .wl-tab {
+  @extend %tab;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -189,15 +196,8 @@
   min-height: 46px;
   padding: 8px 18px;
 
-  border: 1px solid #cbd5b3;
-  border-radius: 999px;
-  background: #fff;
-  color: #546734;
-
   font-size: 0.9rem;
-  font-weight: 700;
   white-space: nowrap;
-  cursor: pointer;
 
   .count {
     display: inline-flex;
@@ -209,26 +209,23 @@
     padding: 0 5px;
     box-sizing: border-box;
 
-    background: #edf1df;
+    background: var(--color-primary-100);
     border-radius: 999px;
-    color: #405127;
+    color: var(--color-primary-800);
   }
 
   &.active {
-    background: #879c46;
-    border-color: #879c46;
-    color: white;
 
     .count {
-      color: white;
-      background: rgba(255, 255, 255, 0.2);
+      color: var(--color-white);
+      background: color-mix(in srgb, var(--color-white) 20%, transparent);
     }
   }
 }
 
 .wl-toolbar-note {
   font-size: 0.93rem;
-  color: #828574;
+  color: var(--color-neutral-500);
 }
 
 /* =========================================
@@ -236,13 +233,10 @@
    ========================================= */
 
 .wl-filter-card {
+  @extend %card;
   box-sizing: border-box;
   min-width: 0;
   padding: 18px 20px;
-
-  border: 1px solid var(--wl-border);
-  border-radius: 20px;
-  background: #faf9f1;
 }
 
 .wl-filter-grid {
@@ -265,48 +259,37 @@
   label {
     font-weight: 700;
     font-size: 0.92rem;
-    color: #6d704a;
+    color: var(--color-neutral-600);
   }
 
   select,
   input {
+    @extend %input;
     width: 100%;
     min-width: 0;
     height: 45px;
     box-sizing: border-box;
 
     padding: 0 12px;
-    border: 1px solid #cdd4bc;
-    border-radius: 11px;
-
-    background: white;
-    color: #30402b;
-    font-family: inherit;
     font-size: 0.95rem;
-    outline: none;
-  }
-
-  select:focus,
-  input:focus {
-    border-color: #879c46;
   }
 
   input::placeholder {
-    color: #a2a590;
+    color: var(--color-neutral-400);
   }
 
-  // עיצוב שדות כאשר לא מופעל סינון
+  /* עיצוב שדות כאשר לא מופעל סינון*/
   select.wl-filter-empty {
-    color: #a2a590 !important;
-    -webkit-text-fill-color: #a2a590;
+    color: var(--color-neutral-400) !important;
+    -webkit-text-fill-color: var(--color-neutral-400);
   }
 
   input[type='date'].wl-filter-empty {
-    color: #a2a590;
+    color: var(--color-neutral-400);
   }
 
   input[type='date'].wl-filter-empty::-webkit-datetime-edit {
-    color: #a2a590;
+    color: var(--color-neutral-400);
   }
 
 }
@@ -317,17 +300,12 @@
 }
 
 .wl-clear-btn {
+  @extend %btn-secondary;
   height: 45px;
   padding: 0 15px;
 
-  border: none;
-  border-radius: 11px;
-
   white-space: nowrap;
-  background: #eef1e1;
-  color: #60703c;
   font-size: 0.9rem;
-  font-weight: 700;
 }
 
 /* =========================================
@@ -341,15 +319,15 @@
 }
 
 .wl-error {
-  background: #fdeaea;
-  border: 1px solid #edc8c8;
-  color: #9a3333;
+  background: var(--color-danger-100);
+  border: 1px solid var(--color-danger-200);
+  color: var(--color-danger-700);
 }
 
 .wl-loading {
-  background: #eff4e4;
-  border: 1px solid #d2debd;
-  color: #526b35;
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-primary-300);
+  color: var(--color-primary-700);
 }
 
 /* =========================================
@@ -365,8 +343,8 @@
   padding: 17px 19px;
 
   box-sizing: border-box;
-  background: #fffdf8;
-  border: 1px solid #d5dcc1;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-primary-300);
   border-radius: 20px;
 }
 
@@ -389,14 +367,14 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 800;
-    color: #2f3d2a;
+    color: var(--color-primary-900);
   }
 }
 
 .wl-priority-meta {
   font-size: 0.85rem;
   font-style: italic;
-  color: #858a75;
+  color: var(--color-neutral-500);
   font-weight: 400;
 }
 
@@ -404,7 +382,7 @@
 .wl-divider {
   height: 1px;
   flex: 0 0 auto;
-  background: #d7dec5;
+  background: var(--color-primary-200);
 }
 
 /* =========================================
@@ -412,13 +390,10 @@
    ========================================= */
 
 .wl-table-card {
+  @extend %card;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-
-  background: #fff;
-  border: 1px solid #d7dec6;
-  border-radius: 16px;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -453,12 +428,12 @@
   min-height: 55px;
   padding: 0 15px;
 
-  background: #f0f4e8;
-  border-bottom: 1px solid #d7dec6;
+  background: var(--color-primary-50);
+  border-bottom: 1px solid var(--color-primary-200);
 
   font-size: 0.94rem;
   font-weight: 800;
-  color: #56643b;
+  color: var(--color-primary-800);
 }
 
 .wl-table-body {
@@ -467,25 +442,25 @@
   max-height: 320px;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .wl-table-row {
   min-height: 62px;
   padding: 8px 15px;
-  border-bottom: 1px solid #e9eddf;
+  border-bottom: 1px solid var(--color-primary-50);
 
   cursor: pointer;
-  background: #fff;
+  background: var(--color-white);
   transition: background 0.15s ease;
 
   &:nth-child(odd) {
-    background: #fffdf8;
+    background: var(--color-neutral-50);
   }
 
   &:hover,
   &.selected {
-    background: #f1f6e9;
+    background: var(--color-primary-50);
   }
 
   &:last-child {
@@ -500,7 +475,7 @@
   min-width: 0;
 
   font-size: 0.91rem;
-  color: #2e3829;
+  color: var(--color-primary-900);
 }
 
 .queue-col {
@@ -515,7 +490,7 @@
   min-width: 18px;
   font-size: 19px;
   font-weight: 800;
-  color: #859e45;
+  color: var(--color-primary-500);
 
   cursor: grab;
   user-select: none;
@@ -535,8 +510,8 @@
   height: 32px;
   border-radius: 50%;
 
-  background: #eff3e3;
-  color: #5d753a;
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
   font-weight: 800;
 }
 
@@ -561,27 +536,17 @@
 }
 
 .wl-priority-select {
+  @extend %input;
   width: 100%;
   max-width: 86px;
   min-height: 36px;
   box-sizing: border-box;
 
   padding: 5px 10px;
-  border: 1px solid #d3dbbf;
-  border-radius: 10px;
-
-  background: #f0f4e7;
-  color: #50643b;
-  font-family: inherit;
   font-size: 0.9rem;
   font-weight: 700;
 
   cursor: pointer;
-  outline: none;
-
-  &:focus {
-    border-color: #879c46;
-  }
 
   &:disabled {
     opacity: 0.55;
@@ -600,6 +565,7 @@
 
 /* כפתורי פעולות בטבלאות - עיצוב תואם לחלון */
 .row-action-btn {
+  @extend %btn-secondary;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -607,38 +573,11 @@
   flex-shrink: 0;
   min-height: 36px;
   padding: 7px 10px;
-
-  border: 1px solid #cfd7b9;
-  border-radius: 10px;
-
-  background: #f4f5e9;
-  color: #40552b;
-
-  font-family: inherit;
   font-size: 0.82rem;
-  font-weight: 600;
   white-space: nowrap;
 
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: #eaf0dc;
-  }
-
   &.danger {
-    border-color: #e8c4c1;
-    background: #fff0ef;
-    color: #b94242;
-
-    &:hover:not(:disabled) {
-      background: #fbe3e1;
-    }
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: wait;
-  }
+    @extend %btn-danger;}
 }
 
 .wl-empty-row {
@@ -648,7 +587,7 @@
   justify-content: center;
 
   padding: 14px;
-  color: #8a917a;
+  color: var(--color-neutral-500);
   font-style: italic;
   text-align: center;
 }
@@ -673,11 +612,11 @@
   padding: 8px 15px;
 
   box-sizing: border-box;
-  background: #fffdf8;
-  border: 1px solid #d0dab9;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-primary-300);
   border-radius: 10px;
 
-  box-shadow: 0 8px 22px rgba(39, 56, 29, 0.16);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primary-900) 16%, transparent);
   opacity: 0.98;
 }
 
@@ -721,14 +660,14 @@
 
   box-sizing: border-box;
 
-  background: #ffffff;
-  color: #2f3a28;
+  background: var(--color-white);
+  color: var(--color-primary-900);
 
   border: 0;
-  border-right: 1px solid #cfd7b9;
+  border-right: 1px solid var(--color-primary-300);
   border-radius: 0 20px 20px 0;
 
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  box-shadow: -8px 0 24px color-mix(in srgb, var(--color-shadow) 12%, transparent);
 
   pointer-events: auto;
 }
@@ -780,18 +719,14 @@
 
   strong {
     font-size: 1rem;
-    color: #303b26;
+    color: var(--color-primary-900);
   }
 }
 
 .wl-view-badge {
+  @extend %chip-primary;
   padding: 5px 12px;
-  border: 1px solid #d4ddbd;
-  border-radius: 999px;
-  background: #f0f3e5;
-  color: #52672e;
   font-size: 0.8rem;
-  font-weight: 700;
 }
 
 /* כותרת חלון - תואמת למבנה פרטי הילד */
@@ -816,10 +751,11 @@
   margin: 0;
   font-size: 20px;
   font-weight: 900;
-  color: #2f3a28;
+  color: var(--color-primary-900);
 }
 
 .wl-side-header .close-side-btn {
+  @extend %btn-close;
   position: static;
 
   display: flex;
@@ -830,23 +766,8 @@
   height: 28px;
   padding: 0;
   margin: 0;
-
-  border: none;
-  border-radius: 0;
-  background: transparent;
-
-  color: #6e7462;
-  font-family: inherit;
   font-size: 20px;
-  font-weight: 400;
   line-height: 1;
-
-  cursor: pointer;
-}
-
-.wl-side-header .close-side-btn:hover {
-  background: transparent;
-  color: #2f3a28;
 }
 
 /* כפתורים עליונים */
@@ -857,14 +778,13 @@
   flex-wrap: wrap;
 
   padding: 0 16px 12px;
-  border-bottom: 1px solid rgba(207, 215, 185, 0.6);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary-300) 60%, transparent);
 
   flex: 0 0 auto;
 }
 
-.wl-details-edit-btn,
-.wl-details-soft-btn,
-.wl-details-delete-btn {
+.wl-details-edit-btn {
+  @extend %btn-edit;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -874,50 +794,53 @@
   min-height: 38px;
   padding: 8px 14px;
 
-  border-radius: 11px;
-  border: 1px solid transparent;
-
   font: inherit;
   font-size: 0.88rem;
-  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.wl-details-edit-btn {
-  background: #728e3d;
-  color: #ffffff;
 }
 
 .wl-details-soft-btn {
-  background: #f4f5e9;
-  border-color: #cfd7b9;
-  color: #40552b;
+  @extend %btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: auto;
+  min-width: 68px;
+  min-height: 38px;
+  padding: 8px 14px;
+
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 .wl-details-delete-btn {
-  background: #fff0ef;
-  border-color: #e8c4c1;
-  color: #b94242;
+  @extend %btn-delete;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: auto;
+  min-width: 68px;
+  min-height: 38px;
+  padding: 8px 14px;
+
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 
-.wl-details-soft-btn:hover:not(:disabled) {
-  background: #eaf0dc;
+.wl-details-edit-btn {
+  @extend %btn-edit;
 }
 
-.wl-details-delete-btn:hover:not(:disabled) {
-  background: #fbe3e1;
+.wl-details-soft-btn {
+  @extend %btn-secondary;
 }
 
-.wl-details-edit-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.wl-details-soft-btn:disabled,
-.wl-details-delete-btn:disabled {
-  opacity: 0.55;
-  cursor: wait;
+.wl-details-delete-btn {
+  @extend %btn-delete;
 }
 
 /* אזור תוכן עם גלילה אחת בלבד */
@@ -941,24 +864,24 @@
   gap: 9px;
 
   padding-bottom: 19px;
-  border-bottom: 1px solid #e0e4d8;
+  border-bottom: 1px solid var(--color-neutral-200);
 
   h4 {
     margin: 0;
     font-size: 0.97rem;
-    color: #36472b;
+    color: var(--color-primary-900);
   }
 }
 
 .wl-detail-value {
   margin: 0;
-  color: #303b26;
+  color: var(--color-primary-900);
   font-weight: 600;
 }
 
 .wl-detail-caption {
   margin: 0;
-  color: #738067;
+  color: var(--color-neutral-600);
   font-size: 0.82rem;
 }
 
@@ -972,8 +895,8 @@
   padding: 7px 11px;
 
   border-radius: 999px;
-  background: #eff3e6;
-  color: #40552b;
+  background: var(--color-primary-50);
+  color: var(--color-primary-800);
 
   font-size: 0.85rem;
   font-weight: 600;
@@ -986,19 +909,19 @@
   gap: 10px;
 
   padding: 18px;
-  border: 1px solid #d1dab9;
+  border: 1px solid var(--color-primary-300);
   border-radius: 15px;
-  background: #f0f3e7;
+  background: var(--color-primary-50);
 
   strong {
-    color: #3d502b;
+    color: var(--color-primary-800);
     margin-bottom: 2px;
   }
 
   p {
     margin: 0;
     font-size: 0.88rem;
-    color: #43503b;
+    color: var(--color-neutral-700);
     line-height: 1.6;
   }
 }
@@ -1012,31 +935,31 @@
 }
 
 .wl-detail-small-card {
+  @extend %card;
   display: flex;
   flex-direction: column;
   gap: 7px;
 
   padding: 15px;
-  border-radius: 13px;
-  background: #f4f5ee;
 
   span {
-    color: #6a765d;
+    color: var(--color-neutral-600);
     font-size: 0.83rem;
   }
 
   strong {
-    color: #344528;
+    color: var(--color-primary-900);
     font-size: 1rem;
   }
 }
 
 .wl-status-paused {
-  color: #a47634 !important;
+  color: var(--color-warning-600) !important;
 }
 
 /* מיקומים */
 .wl-position-card {
+  @extend %card;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1045,28 +968,24 @@
   padding: 17px 9px;
   text-align: center;
 
-  border: 1px solid #d1dab9;
-  border-radius: 14px;
-  background: #f0f3e7;
-
   span {
     font-size: 0.8rem;
-    color: #68765d;
+    color: var(--color-neutral-600);
   }
 
   strong {
     font-size: 2rem;
     line-height: 1.1;
-    color: #354828;
+    color: var(--color-primary-800);
   }
 }
 
 .wl-paused-position-message {
   padding: 16px;
-  border: 1px solid #d6dfc8;
+  border: 1px solid var(--color-primary-200);
   border-radius: 13px;
-  background: #f5f6ed;
-  color: #657453;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-600);
   font-size: 0.89rem;
   line-height: 1.7;
 }
@@ -1076,11 +995,11 @@
   flex-direction: column;
   gap: 10px;
 
-  color: #64705b;
+  color: var(--color-neutral-600);
   font-size: 0.82rem;
 
   strong {
-    color: #43503b;
+    color: var(--color-neutral-700);
   }
 }
 
@@ -1092,13 +1011,13 @@
 }
 
 .wl-details-loading {
-  background: #f0f3e7;
-  color: #52672e;
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
 }
 
 .wl-details-error {
-  background: #fff0ef;
-  color: #b94242;
+  background: var(--color-white);
+  color: var(--color-danger-500);
 }
 
 /* כפתורים תחתונים - קטנים ומיושרים לימין */
@@ -1110,9 +1029,9 @@
   gap: 9px;
 
   padding: 15px 22px;
-  border-top: 1px solid #e0e4d8;
+  border-top: 1px solid var(--color-neutral-200);
 
-  background: #ffffff;
+  background: var(--color-white);
   flex: 0 0 auto;
 }
 
@@ -1238,7 +1157,7 @@
   position: fixed;
   inset: 0;
 
-  background: rgba(31, 41, 27, 0.42);
+  background: color-mix(in srgb, var(--color-primary-900) 42%, transparent);
   z-index: -1;
   pointer-events: none;
 }
@@ -1257,11 +1176,11 @@
   padding: 0;
   box-sizing: border-box;
 
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-white);
+  border: 1px solid var(--color-white);
   border-radius: 18px;
 
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-shadow) 20%, transparent);
 
   direction: rtl;
   overflow: hidden;
@@ -1277,21 +1196,21 @@
   flex: 0 0 auto;
 
   padding: 20px 26px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-neutral-100);
 
-  background: #ffffff;
+  background: var(--color-white);
 
   h2 {
     margin: 0 0 6px;
     font-size: 21px;
     font-weight: 700;
-    color: #283522;
+    color: var(--color-primary-900);
   }
 
   p {
     margin: 0;
     font-size: 14px;
-    color: #64748b;
+    color: var(--color-neutral-500);
   }
 }
 
@@ -1306,11 +1225,11 @@
   flex: 0 0 36px;
 
   padding: 0;
-  border: 1px solid #cfd7b9;
+  border: 1px solid var(--color-primary-300);
   border-radius: 11px;
 
-  background: #fffefa;
-  color: #70796b;
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-600);
 
   font-size: 23px;
   font-weight: 400;
@@ -1321,8 +1240,8 @@
 }
 
 .wl-picker-close:hover {
-  background: #f3f6e9;
-  border-color: #9ba981;
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-400);
 }
 
 /* תוכן החלון - ללא גלילה חיצונית */
@@ -1345,7 +1264,7 @@
 
   padding: 12px 14px;
 
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-info-100);
   border-radius: 10px;
 
   font: inherit;
@@ -1354,7 +1273,7 @@
 }
 
 .wl-picker-search:focus {
-  border-color: #52672e;
+  border-color: var(--color-primary-700);
 }
 
 /* מספר הילדים */
@@ -1363,7 +1282,7 @@
   margin: 15px 0 10px;
 
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-neutral-500);
 }
 
 /* רק רשימת הילדים נגללת */
@@ -1394,10 +1313,10 @@
 
   padding: 14px 16px;
 
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-white);
   border-radius: 10px;
 
-  background: #ffffff;
+  background: var(--color-white);
   cursor: pointer;
 
   text-align: right;
@@ -1409,33 +1328,33 @@
 }
 
 .wl-picker-child:hover {
-  background: #f3f6e9;
-  border-color: #52672e;
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-700);
 }
 
 /* שם הילד */
 .wl-picker-child-name {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--color-neutral-800);
 }
 
 /* כפתור בחירה - ירוק החווה */
 .wl-picker-child-action {
-  color: #52672e;
+  color: var(--color-primary-700);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .wl-picker-child:hover .wl-picker-child-action {
-  color: #35451d;
+  color: var(--color-primary-800);
 }
 
 /* הודעות */
 .wl-picker-message {
   padding: 22px;
   text-align: center;
-  color: #64748b;
+  color: var(--color-neutral-500);
 }
 
 .wl-picker-error {
@@ -1445,9 +1364,9 @@
   margin-top: 12px;
 
   border-radius: 8px;
-  background: #fef2f2;
+  background: var(--color-white);
 
-  color: #b91c1c;
+  color: var(--color-danger-600);
   font-size: 13px;
 }
 
@@ -1458,9 +1377,9 @@
   flex: 0 0 auto;
 
   padding: 15px 26px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-neutral-100);
 
-  background: #ffffff;
+  background: var(--color-white);
 }
 
 .wl-picker-cancel {
@@ -1473,11 +1392,11 @@
 
   padding: 0 14px;
 
-  border: 1px solid #cfd7b9;
+  border: 1px solid var(--color-primary-300);
   border-radius: 11px;
 
-  background: #f5f5e9;
-  color: #34412d;
+  background: var(--color-neutral-100);
+  color: var(--color-primary-900);
 
   font: inherit;
   font-size: 14px;
@@ -1488,8 +1407,8 @@
 }
 
 .wl-picker-cancel:hover {
-  background: #ebefd9;
-  border-color: #9ba981;
+  background: var(--color-primary-100);
+  border-color: var(--color-primary-400);
 }
 
 /* התאמה למסכים קטנים */
@@ -1568,15 +1487,15 @@
   padding: 13px;
 
   border-radius: 13px;
-  background: #f4f5ee;
+  background: var(--color-neutral-100);
 
   span {
-    color: #6a765d;
+    color: var(--color-neutral-600);
     font-size: 0.82rem;
   }
 
   strong {
-    color: #344528;
+    color: var(--color-primary-900);
     font-size: 0.9rem;
     overflow-wrap: anywhere;
   }
@@ -1610,7 +1529,7 @@
 
 .wl-external-experience-details {
   margin: 0;
-  color: #6a765d;
+  color: var(--color-neutral-600);
   font-size: 0.88rem;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -1637,7 +1556,7 @@
     border: none;
     border-radius: 0;
 
-    color: #b42318;
+    color: var(--color-danger-600);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.6;
@@ -1649,7 +1568,7 @@
 /* מספר הרשומות התואמות לסינון */
 .wl-filtered-count,
 .wl-filter-results {
-  color: #60703c;
+  color: var(--color-primary-700);
 }
 
 /* הזזת הודעת תוצאות הסינון כלפי מטה */
@@ -1676,18 +1595,12 @@
     margin: 0;
     border-radius: 8px;
 
-    svg {
-      inline-size: 17px;
-      block-size: 17px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .ui-icon {
+      font-size: 17px;
     }
 
     &:focus-visible {
-      outline: 2px solid #576c34;
+      outline: 2px solid var(--color-primary-700);
       outline-offset: 2px;
     }
   }
@@ -1697,7 +1610,7 @@
   width: min(760px, 100%);
   height: auto;
   max-height: 100%;
-  background: #fffdf8;
-  border-color: var(--wl-border);
+  background: var(--color-neutral-50);
+  border-color: var(--color-border);
   align-self: center;
 }

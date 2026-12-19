@@ -1,0 +1,90 @@
+// =====================================================================
+//  🔘 כפתורים — מחלקות גלובליות (מראה + מידות)
+// =====================================================================
+//  <button class="btn btn-primary">שמירה</button>
+//  <button class="btn-delete">מחיקה</button>      (כל וריאנט יורש מ-.btn)
+//  <button class="btn-icon" aria-label="סגירה"><mat-icon>close</mat-icon></button>
+//
+//  וריאנטים:  btn-primary | btn-secondary | btn-ghost | btn-danger
+//              btn-delete  | btn-icon      | btn-link
+//  פעולות:    btn-save | btn-add | btn-cancel | btn-edit | btn-close
+//  גדלים:     btn-sm | btn-lg      רוחב מלא: btn-block
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// ---------- כפתור native בלי מחלקה ----------
+button {
+  font-family: var(--font-family);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-base);
+}
+
+// מידות ברירת מחדל לכל המחלקות הגלובליות
+%btn-global-layout { @include btn-layout; }
+
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger,
+.btn-delete,
+.btn-link,
+.btn-save,
+.btn-add,
+.btn-cancel,
+.btn-edit {
+  @extend %btn-global-layout;
+}
+
+.btn-icon,
+.btn-close {
+  @extend %btn-global-layout;
+  @include btn-icon-layout;
+}
+
+.btn-link {
+  min-height: auto;
+  padding: 0;
+}
+
+.btn           { @extend %btn; }
+.btn-primary   { @extend %btn-primary; }
+.btn-secondary { @extend %btn-secondary; }
+.btn-ghost     { @extend %btn-ghost; }
+.btn-danger    { @extend %btn-danger; }
+.btn-delete    { @extend %btn-delete; }
+.btn-icon      { @extend %btn-icon; }
+.btn-link      { @extend %btn-link; }
+
+.btn-save   { @extend %btn-save; }
+.btn-add    { @extend %btn-add; }
+.btn-cancel { @extend %btn-cancel; }
+.btn-edit   { @extend %btn-edit; }
+.btn-close  { @extend %btn-close; }
+
+.btn-sm    { @include btn-sm; }
+.btn-lg    { @include btn-lg; }
+.btn-block { width: 100%; }
+
+// שמות ישנים שהיו מוגדרים גלובלית בקבצי החוות
+.action-btn {
+  @extend %btn-secondary;
+  @extend %btn-global-layout;
+  @include btn-sm;
+}
+
+.delete-btn {
+  @extend %btn-delete;
+}
+
+// ---------- כפתורי Angular Material ----------
+.mat-mdc-button,
+.mat-mdc-raised-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-outlined-button {
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-pill);
+}

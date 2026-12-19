@@ -5,17 +5,17 @@
 
     <div class="view-buttons btn-group">
       <button type="button" [disabled]="rangeLoading" (click)="changeView('timeGridDay')" [class.active]="currentView === 'timeGridDay'" [attr.aria-pressed]="currentView === 'timeGridDay'" title="יומי">
-        <span class="btn-icon">☰</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">view_day</span>
         <span class="btn-text">יומי</span>
       </button>
 
       <button type="button" [disabled]="rangeLoading" (click)="changeView('timeGridWeek')" [class.active]="currentView === 'timeGridWeek'" [attr.aria-pressed]="currentView === 'timeGridWeek'" title="שבועי">
-        <span class="btn-icon">▤</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">view_week</span>
         <span class="btn-text">שבועי</span>
       </button>
 
       <button type="button" [disabled]="rangeLoading" (click)="changeView('dayGridMonth')" [class.active]="currentView === 'dayGridMonth'" [attr.aria-pressed]="currentView === 'dayGridMonth'" title="חודשי">
-        <span class="btn-icon">▦</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">calendar_view_month</span>
         <span class="btn-text">חודשי</span>
       </button>
       <button *ngIf="isInstructorView && currentView === 'timeGridDay'" type="button"
@@ -36,16 +36,14 @@
 
     <div class="actions btn-group">
       <button type="button" [disabled]="rangeLoading" (click)="today()" title="היום">
-        <span class="btn-icon">◎</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">today</span>
         <span class="btn-text">היום</span>
       </button>
 
       <button type="button" class="reload-btn" [disabled]="reloadLoading || rangeLoading" (click)="reloadCurrentView()"
         [title]="reloadLoading ? 'טוען מחדש…' : 'טען מחדש את הלוח'">
 
-        <span class="btn-icon" [class.spinning]="reloadLoading">
-          ↻
-        </span>
+        <span class="tb-icon ui-icon" aria-hidden="true" [class.spinning]="reloadLoading">refresh</span>
 
         <span class="btn-text">
           {{ reloadLoading ? 'טוען…' : 'רענן' }}
@@ -53,13 +51,13 @@
       </button>
 
       <button class="fullscreen-btn" (click)="toggleFullscreen()" [title]="isFullscreen ? 'צמצם' : 'מסך מלא'">
-        <span class="btn-icon">{{ isFullscreen ? '↙' : '⛶' }}</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">{{ isFullscreen ? 'close_fullscreen' : 'open_in_full' }}</span>
         <span class="btn-text">{{ isFullscreen ? 'צמצם' : 'מסך מלא' }}</span>
       </button>
 
       <button *ngIf="enableAutoAssign && currentView === 'timeGridDay'" class="assign-btn" [disabled]="rangeLoading" type="button"
         (click)="onAutoAssignClick()" title="שבץ סוסים ומגרשים">
-        <span class="btn-icon">♘</span>
+        <span class="tb-icon ui-icon" aria-hidden="true">auto_fix_high</span>
         <span class="btn-text">שבץ סוסים ומגרשים</span>
       </button>
     </div>
@@ -74,7 +72,7 @@
     (dayActions)="rightClickDay.emit($event)" (itemActions)="onCustomItemRightClick($event.item, $event.event)" />
 
   <!-- תצוגת יום מותאמת -->
-  <div *ngIf="currentView === 'timeGridDay' && !showAgenda" class="bereshit-calendar calendar-host custom-day-host" #calendarHost>
+  <div *ngIf="currentView === 'timeGridDay' && !showAgenda" class="farm-calendar calendar-host custom-day-host" #calendarHost>
 
     <div *ngIf="customDayReady && !rangeLoading; else dayLoading" class="custom-day-grid"
       [class.single-column-day]="!shouldSplitDayByInstructor" [style.--day-cols]="customDayResources.length"
@@ -152,7 +150,7 @@
             [title]="buildCustomItemTitle(item)">
 
             <div class="day-lesson-main">
-              <span class="attendance-mark present" *ngIf="isPresentItem(item)">✓</span>
+              <span class="attendance-mark present" *ngIf="isPresentItem(item)"><span class="ui-icon" aria-hidden="true">check</span></span>
               <span class="attendance-mark absent" *ngIf="isAbsentItem(item)">×</span>
 
               <span class="day-child-name">
@@ -192,7 +190,7 @@
 
   </div>
   <!-- שבוע/חודש נשארים FullCalendar -->
-  <div *ngIf="currentView !== 'timeGridDay' && !showOverview" [attr.inert]="rangeLoading ? '' : null" class="bereshit-calendar calendar-host">
+  <div *ngIf="currentView !== 'timeGridDay' && !showOverview" [attr.inert]="rangeLoading ? '' : null" class="farm-calendar calendar-host">
     <div #calendarHost class="schedule-host">
       <full-calendar #calendar [options]="calendarOptions"></full-calendar>
     </div>

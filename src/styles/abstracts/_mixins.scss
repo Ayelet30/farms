@@ -1,0 +1,486 @@
+// =====================================================================
+//  🧩 Mixins — ההגדרה היחידה של כל רכיב גרפי
+// =====================================================================
+//  כל רכיב (כפתור, תגית, כרטיס, טאב, תפריט, פריט רשימה, טבלה, שדה)
+//  מוגדר כאן פעם אחת, בשני חלקים:
+//
+//    *-skin    המראה: צבעים, מסגרת, עיגול, פונט, מצבי hover/focus/disabled.
+//              את זה רכיבים יורשים (@extend %btn-save וכו').
+//    *-layout  המידות: גובה, ריפוד, גודל טקסט, display.
+//              נכלל רק במחלקות הגלובליות (.btn, .chip …). רכיב קיים
+//              שומר על המידות שלו, כך שהפריסה שלו לא משתנה.
+//
+//  הקובץ לא מייצר CSS בעצמו.
+// =====================================================================
+
+// ---------- עזר ----------
+
+@mixin focus-ring {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+@mixin icon-font($size: var(--icon-size-md)) {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: $size;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/// אייקונים ייעודיים שאין להם מקבילה ב-Material Symbols (סוס, רוכב)
+/// נצבעים לפי currentColor, כמו שאר האייקונים.
+$_glyph-horse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l1.5-3.4c.2-.4.7-.6 1.1-.4L12 7l3.2-2.2 1 .5v3.2l-1.2 2.4c-.3.6-.5 1.3-.5 2v3.8c0 .7-.5 1.2-1.2 1.2H9.4c-.7 0-1.2-.5-1.2-1.2v-1.8L6 14.2'/%3E%3Cpath d='M11.2 9.1c.5-.2 1-.1 1.4.2'/%3E%3Ccircle cx='14.6' cy='7' r='.5'/%3E%3C/svg%3E");
+$_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8.5' cy='7.5' r='2.7'/%3E%3Cpath d='M3.5 18c1.7-3 3.8-4.5 6-4.5 2.3 0 4.4 1.5 6.1 4.5'/%3E%3Cpath d='M15 10.5l2-1.5 3 1v2.5l-1.2 2.2c-.3.5-.5 1.1-.5 1.7V19'/%3E%3Cpath d='M15.5 12.5h2.2'/%3E%3Ccircle cx='19' cy='10' r='.5'/%3E%3C/svg%3E");
+
+@mixin _icon-glyph($url) {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  font-size: var(--icon-size-md);
+  background-color: currentColor;
+  -webkit-mask: $url center / contain no-repeat;
+  mask: $url center / contain no-repeat;
+}
+
+@mixin icon-glyph-horse { @include _icon-glyph($_glyph-horse); }
+@mixin icon-glyph-rider { @include _icon-glyph($_glyph-rider); }
+
+// =====================================================================
+//  כפתורים
+// =====================================================================
+
+/// מראה בסיסי לכל כפתור במערכת
+@mixin btn-skin {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled,
+  &[disabled],
+  &.disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+}
+
+/// מידות כפתור (רק למחלקות הגלובליות)
+@mixin btn-layout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-md);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+
+  .mat-icon,
+  mat-icon,
+  .ui-icon {
+    font-size: var(--icon-size-sm);
+    width: var(--icon-size-sm);
+    height: var(--icon-size-sm);
+    line-height: 1;
+  }
+}
+
+@mixin btn-variant($bg, $fg, $border, $bg-hover, $fg-hover: $fg, $border-hover: $border) {
+  background: $bg;
+  color: $fg;
+  border-color: $border;
+
+  &:hover:not(:disabled):not(.disabled) {
+    background: $bg-hover;
+    color: $fg-hover;
+    border-color: $border-hover;
+  }
+}
+
+/// פעולה ראשית (שמירה, אישור, המשך)
+@mixin btn-primary {
+  @include btn-variant(
+    var(--color-primary), var(--color-on-primary), var(--color-primary),
+    var(--color-primary-hover), var(--color-on-primary), var(--color-primary-hover)
+  );
+
+  &:active:not(:disabled) {
+    background: var(--color-primary-active);
+  }
+}
+
+/// פעולה משנית (ביטול, חזרה, עריכה) — מסגרת
+@mixin btn-secondary {
+  @include btn-variant(
+    var(--color-surface), var(--color-primary-700), var(--color-border-strong),
+    var(--color-hover), var(--color-primary-800), var(--color-primary)
+  );
+}
+
+/// כפתור שקט — ללא מסגרת
+@mixin btn-ghost {
+  @include btn-variant(
+    transparent, var(--color-primary-700), transparent,
+    var(--color-hover), var(--color-primary-800), transparent
+  );
+}
+
+/// פעולה הרסנית מודגשת (אישור מחיקה)
+@mixin btn-danger {
+  @include btn-variant(
+    var(--color-danger), var(--color-on-status), var(--color-danger),
+    var(--color-danger-hover), var(--color-on-status), var(--color-danger-hover)
+  );
+}
+
+/// מחיקה / הסרה ברשימות — רך
+@mixin btn-delete {
+  @include btn-variant(
+    var(--color-surface), var(--color-danger), var(--color-danger-200),
+    var(--color-danger-soft), var(--color-danger-hover), var(--color-danger-300)
+  );
+}
+
+/// כפתור אייקון עגול
+@mixin btn-icon {
+  border-radius: var(--radius-round);
+  @include btn-variant(
+    transparent, var(--color-text-muted), transparent,
+    var(--color-hover), var(--color-text), transparent
+  );
+}
+
+@mixin btn-icon-layout {
+  width: var(--control-height-md);
+  min-width: var(--control-height-md);
+  height: var(--control-height-md);
+  min-height: var(--control-height-md);
+  padding: 0;
+
+  .mat-icon,
+  mat-icon,
+  .ui-icon {
+    font-size: var(--icon-size-md);
+    width: var(--icon-size-md);
+    height: var(--icon-size-md);
+  }
+}
+
+/// קישור טקסטואלי
+@mixin btn-link {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-link);
+  font-weight: var(--font-weight-semibold);
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    background: transparent;
+  }
+}
+
+@mixin btn-sm {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+@mixin btn-lg {
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-6);
+  font-size: var(--font-size-base);
+}
+
+/// כפתור מלא (מראה + מידות) — לשימוש בתוך @media, שם אי אפשר @extend
+@mixin btn($variant: null) {
+  @include btn-skin;
+  @include btn-layout;
+
+  @if $variant == primary or $variant == save or $variant == add {
+    @include btn-primary;
+  } @else if $variant == secondary or $variant == cancel or $variant == edit {
+    @include btn-secondary;
+  } @else if $variant == ghost {
+    @include btn-ghost;
+  } @else if $variant == danger {
+    @include btn-danger;
+  } @else if $variant == delete {
+    @include btn-delete;
+  } @else if $variant == icon or $variant == close {
+    @include btn-icon;
+    @include btn-icon-layout;
+  } @else if $variant == link {
+    @include btn-link;
+  }
+}
+
+// =====================================================================
+//  תגיות (chip / pill / badge / status)
+// =====================================================================
+
+@mixin chip-skin {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+@mixin chip-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 10px;
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+@mixin chip-tone($tone) {
+  background: var(--color-#{$tone}-50);
+  color: var(--color-#{$tone}-700);
+  border-color: var(--color-#{$tone}-200);
+}
+
+/// מונה (מספר התראות)
+@mixin count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  color: var(--color-on-status);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+// =====================================================================
+//  כרטיס / פאנל
+// =====================================================================
+
+@mixin card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+// =====================================================================
+//  טאבים
+// =====================================================================
+
+@mixin tabs-skin {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+}
+
+@mixin tabs-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+
+@mixin tab-skin {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &.active,
+  &.selected,
+  &[aria-selected='true'] {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-primary-700);
+    box-shadow: var(--shadow-xs);
+  }
+}
+
+@mixin tab-layout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+// =====================================================================
+//  תפריט (dropdown / context menu) ופריט תפריט
+// =====================================================================
+
+@mixin menu {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+@mixin menu-item-skin {
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &.active,
+  &.selected {
+    background: var(--color-selected);
+    color: var(--color-primary-700);
+  }
+}
+
+@mixin menu-item-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-md);
+}
+
+// =====================================================================
+//  פריט ברשימה
+// =====================================================================
+
+@mixin list-item-skin {
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: background-color var(--transition-fast);
+
+  &:last-child {
+    border-bottom-color: transparent;
+  }
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+@mixin list-item-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+// =====================================================================
+//  טבלה
+// =====================================================================
+
+@mixin table-skin {
+  border-collapse: collapse;
+  background: var(--color-surface);
+
+  th {
+    background: var(--color-surface-alt);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  td {
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  tbody tr:hover {
+    background: var(--color-hover);
+  }
+}
+
+@mixin table-layout {
+  width: 100%;
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+    vertical-align: middle;
+  }
+}
+
+// =====================================================================
+//  שדה קלט
+// =====================================================================
+
+@mixin input-skin {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+
+  &::placeholder {
+    color: var(--color-text-subtle);
+  }
+
+  &:focus {
+    border-color: var(--color-primary);
+    @include focus-ring;
+  }
+
+  &:disabled {
+    background: var(--color-disabled-bg);
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
+  }
+}
+
+@mixin input-layout {
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-md);
+}

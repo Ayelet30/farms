@@ -1,0 +1,74 @@
+// =====================================================================
+//  📋 טבלאות ורשימות נתונים
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+.table {
+  @extend %table;
+  @include table-layout;
+  margin-top: var(--space-2);
+}
+
+// ---------- רשימות slots (זימון תורים ובקשות) ----------
+.slots-list {
+  margin-top: var(--space-3);
+
+  h4 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  table {
+    @extend %table;
+    @include table-layout;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  th {
+    text-align: center;
+  }
+
+  // זברה עדינה
+  tbody tr:nth-child(even) {
+    background: var(--color-surface-alt);
+  }
+
+  tbody tr:hover {
+    background: inherit;
+  }
+
+  tbody tr.clickable-row:hover {
+    background: var(--color-hover);
+  }
+
+  // יישור עמודות: פירוט לימין, פעולה לשמאל
+  td:nth-child(2),
+  th:nth-child(2) {
+    text-align: right;
+  }
+
+  td:first-child,
+  th:first-child,
+  td:nth-child(4),
+  th:nth-child(4) {
+    text-align: center;
+  }
+
+  td:last-child,
+  th:last-child {
+    text-align: left;
+  }
+}
+
+// ---------- בלוקי רשימה (שעות עבודה, תוכניות, מימון) ----------
+.list-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}

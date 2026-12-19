@@ -7,19 +7,19 @@
       <p>שעות פעילות, שיעורים, תשלומים והודעות להורים</p>
     </div>
     <svg class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
-      <circle cx="83" cy="29" r="20" fill="#ebc580"/>
-      <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" fill="#dae4cf"/>
-      <path d="M0 71Q140 32 260 80H0Z" fill="#bbcfae"/>
-      <g stroke="#52705a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M131 58V34L150 19L169 34V58Z" fill="#fffaf0"/>
-        <path d="M169 34H210V57H169Z" fill="#ecdfbd"/>
-        <path d="M150 19H191L213 35H169Z" fill="#87a188"/>
+      <circle cx="83" cy="29" r="20" style="fill: var(--color-secondary-400)"/>
+      <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" style="fill: var(--color-primary-200)"/>
+      <path d="M0 71Q140 32 260 80H0Z" style="fill: var(--color-primary-300)"/>
+      <g style="stroke: var(--color-success-600)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M131 58V34L150 19L169 34V58Z" style="fill: var(--color-neutral-100)"/>
+        <path d="M169 34H210V57H169Z" style="fill: var(--color-secondary-300)"/>
+        <path d="M150 19H191L213 35H169Z" style="fill: var(--color-success-400)"/>
         <path d="M126 38L150 18L173 38M143 58V41H157V58M143 41L157 56M157 41L143 56"/>
-        <path d="M180 43H186V49H180ZM194 43H200V49H194Z" fill="#fffaf0"/>
-        <path d="M33 53C12 55 32 8 37 8S62 55 41 53M224 53C211 53 224 22 228 22S246 53 232 53" fill="#87a188"/>
+        <path d="M180 43H186V49H180ZM194 43H200V49H194Z" style="fill: var(--color-neutral-100)"/>
+        <path d="M33 53C12 55 32 8 37 8S62 55 41 53M224 53C211 53 224 22 228 22S246 53 232 53" style="fill: var(--color-success-400)"/>
         <path d="M37 35V64M228 41V63M58 50L112 56M58 57L112 63M62 46V62M85 49V65M108 51V68"/>
-        <path d="M2 79Q140 36 295 79" fill="#ecf1e5"/>
-        <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" stroke="#b4c9a9"/>
+        <path d="M2 79Q140 36 295 79" style="fill: var(--color-primary-50)"/>
+        <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" style="stroke: var(--color-primary-300)"/>
       </g>
     </svg>
   </header>
@@ -137,7 +137,7 @@
             <button type="button" class="btn btn-ghost" (click)="loadWorkingHours()">רענון</button>
           </div>
         </ng-template>
-        <p class="hours-hint"><mat-icon>info_outline</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
+        <p class="hours-hint"><mat-icon>info</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
       </section>
 
       <!-- ימים מיוחדים -->
@@ -1952,7 +1952,7 @@
           <div class="modal-subtitle">חופשה, חג, יום עבודה חלקי או אירוע שנתי</div>
         </div>
 
-        <button type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()">✕</button>
+        <button type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="form-grid cols-2">

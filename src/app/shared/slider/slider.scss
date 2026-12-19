@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 :root {
   --width-open: 280px;
   --width-closed: 64px;
@@ -6,9 +8,9 @@
 /* ===== Layout ===== */
 .layout {
   display: block;
-  background: var(--panel-bg);
-  color: var(--text);
-  border-inline-end: 1px solid var(--panel-bg-2);
+  background: var(--color-surface-warm);
+  color: var(--color-neutral-600);
+  border-inline-end: 1px solid var(--color-secondary-200);
 }
 
 .layout.desktop {
@@ -20,7 +22,7 @@
   width: var(--width-open);
   min-width: var(--width-open);
   height: 100dvh;
-  background: var(--panel-bg);
+  background: var(--color-surface-warm);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -41,13 +43,13 @@
   position: fixed;
   width: var(--width-open);
   min-width: var(--width-open);
-  box-shadow: 0 12px 40px rgba(0,0,0,.22);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--color-shadow) 22%, transparent);
 }
 
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,.35);
+  background: color-mix(in srgb, var(--color-black) 35%, transparent);
   z-index: 1000;
 }
 
@@ -60,22 +62,20 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--panel-bg);
+  background: var(--color-surface-warm);
   padding: 10px;
-  border-bottom: 1px solid #dfe7d7;
+  border-bottom: 1px solid var(--color-primary-200);
 }
 
 .close-btn {
+  @extend %btn-close;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  border: 1px solid #cdd6bf;
-  background: #f7f9f4;
-  font-weight: 900;
 }
 
 /* ===== Toggle button ===== */
 .side-menu .toggle-button {
+  @extend %btn-secondary;
   position: absolute;
   top: 98px;
   left: -13px;
@@ -84,26 +84,14 @@
   margin: 0;
   z-index: 30;
 
-  border: 1px solid #d9decf;
-  background: rgba(255,255,255,.94);
-  color: #7d8660;
-  border-radius: 50%;
-  box-shadow: 0 4px 14px rgba(70,80,40,.12);
-
   display: grid;
   place-items: center;
-  cursor: pointer;
-}
-
-.side-menu .toggle-button:hover {
-  background: #f7f9f4;
-  color: #5f6846;
-  border-color: #bfc8a7;
 }
 
 .chevron {
   width: 16px;
   height: 16px;
+  font-size: 16px;
   display: block;
   transition: transform 150ms ease;
   border: none;
@@ -166,7 +154,7 @@
   border-radius: 14px;
   direction: rtl;
 
-  color: var(--text);
+  color: var(--color-neutral-600);
   cursor: pointer;
   text-align: right;
 
@@ -174,15 +162,15 @@
 }
 
 .side-menu ul > li:hover:not(.menu-section) {
-  background: rgba(0,0,0,.035);
+  background: color-mix(in srgb, var(--color-black) 3.5%, transparent);
 }
 
 /* ===== Active ===== */
 .side-menu ul > li.active {
-  background: var(--chip-active);
-  color: var(--text-active);
-  border: 1px solid var(--accent);
-  box-shadow: 0 4px 12px rgba(90,100,40,.08);
+  background: var(--color-secondary-200);
+  color: var(--color-primary-700);
+  border: 1px solid var(--color-primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary-700) 8%, transparent);
 }
 
 .side-menu ul > li.active::before {
@@ -211,17 +199,20 @@
   overflow: visible;
 }
 /* 🐎 רוכבים עצמאיים */
-.side-menu .i-rider {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8.5' cy='7.5' r='2.7'/%3E%3Cpath d='M3.5 18c1.7-3 3.8-4.5 6-4.5 2.3 0 4.4 1.5 6.1 4.5'/%3E%3Cpath d='M15 10.5l2-1.5 3 1v2.5l-1.2 2.2c-.3.5-.5 1.1-.5 1.7V19'/%3E%3Cpath d='M15.5 12.5h2.2'/%3E%3Ccircle cx='19' cy='10' r='.5'/%3E%3C/svg%3E");
+.side-menu .i-rider::before {
+  @include icon-glyph-rider;
 }
 .side-menu ul > li .icon {
   width: 22px;
   height: 22px;
-  display: inline-block;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 22px;
-  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+
+  &::before {
+    @include icon-font(var(--icon-size-md));
+  }
 }
 
 /* ===== Badge ===== */
@@ -235,16 +226,16 @@
   padding: 0 6px;
 
   border-radius: 999px;
-  background: #e23b3b;
-  color: #fff;
+  background: var(--color-danger-500);
+  color: var(--color-white);
 
   font-size: 11px;
   font-weight: 900;
   line-height: 20px;
   text-align: center;
 
-  border: 2px solid #fff;
-  box-shadow: 0 2px 7px rgba(0,0,0,.18);
+  border: 2px solid var(--color-white);
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--color-shadow) 18%, transparent);
   z-index: 50;
 }
 
@@ -266,7 +257,7 @@
   text-align: right;
   font-size: 13px;
   font-weight: 900;
-  color: #9aa081;
+  color: var(--color-primary-400);
   letter-spacing: .2px;
 }
 
@@ -307,12 +298,11 @@
 .side-menu.collapsed ul > li.active .icon {
   width: 32px;
   height: 32px;
-  background-size: 20px;
-  background-color: var(--chip-active, rgba(0,0,0,.05));
-  border: 1px solid var(--accent);
+  background-color: var(--color-secondary-200);
+  border: 1px solid var(--color-primary);
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.06);
-  color: var(--accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-shadow) 6%, transparent);
+  color: var(--color-primary);
 }
 
 /* במצב סגור — המספר לא ייחתך */
@@ -351,107 +341,107 @@
     min-height: 100dvh;
   }
 }
-/* -------- Icon mapping (data-URIs; stroke=currentColor) -------- */
-.side-menu .i-calendar {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9.5h18'/%3E%3Cpath d='M8 3v3M16 3v3'/%3E%3C/svg%3E");
+/* -------- מיפוי אייקונים: Material Symbols (סוס ורוכב: SVG ייעודי, אין מקבילה בספרייה) -------- */
+.side-menu .i-calendar::before {
+  content: "calendar_month";
 }
 
-.side-menu .i-user {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8.5' r='3.1'/%3E%3Cpath d='M5 19.3c2.3-3.4 4.7-5.1 7-5.1s4.7 1.7 7 5.1'/%3E%3C/svg%3E");
+.side-menu .i-user::before {
+  content: "person";
 }
 
-.side-menu .i-settings {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 2.5v3M12 18.5v3M4.6 5.6l2.1 2.1M17.3 18.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 18.4l2.1-2.1M17.3 5.7l2.1-2.1'/%3E%3C/svg%3E");
+.side-menu .i-settings::before {
+  content: "settings";
 }
 
-.side-menu .i-children {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='9' r='3'/%3E%3Ccircle cx='16' cy='9' r='3'/%3E%3Cpath d='M3 20c1.6-2.8 3.8-4 5-4s3.4 1.2 5 4'/%3E%3Cpath d='M11 20c1.6-2.8 3.8-4 5-4s3.4 1.2 5 4'/%3E%3C/svg%3E");
+.side-menu .i-children::before {
+  content: "child_care";
 }
 
-.side-menu .i-receipt {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E%3Cpath d='M7 8h10M7 12h10M7 16h7'/%3E%3C/svg%3E");
+.side-menu .i-receipt::before {
+  content: "receipt_long";
 }
 
-.side-menu .i-card {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3Crect x='5' y='13' width='6' height='3' rx='1'/%3E%3C/svg%3E");
+.side-menu .i-card::before {
+  content: "credit_card";
 }
 
-.side-menu .i-note {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E%3Cpath d='M8 9h8M8 13h8'/%3E%3C/svg%3E");
+.side-menu .i-note::before {
+  content: "sticky_note_2";
 }
 
 /* קיים – משאירים: calendar, user, settings, children, receipt, card, note */
 
 /* הודעות (מעטפה) */
-.side-menu .i-messages {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M4 7l8 6 8-6'/%3E%3C/svg%3E");
+.side-menu .i-messages::before {
+  content: "mail";
 }
 
 /* שעון – זמינות */
-.side-menu .i-clock {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+.side-menu .i-clock::before {
+  content: "schedule";
 }
 
 /* בר צ'רט – סיכומים וגרפים */
-.side-menu .i-bar_chart {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19V9'/%3E%3Cpath d='M10 19V5'/%3E%3Cpath d='M16 19v-7'/%3E%3Cpath d='M3 19h18'/%3E%3C/svg%3E");
+.side-menu .i-bar_chart::before {
+  content: "bar_chart";
 }
 
 /* יומן עם פלוס – זימון תורים */
-.side-menu .i-calendar_plus {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9.5h18'/%3E%3Cpath d='M8 3v3M16 3v3'/%3E%3Cpath d='M12 12v5M9.5 14.5h5'/%3E%3C/svg%3E");
+.side-menu .i-calendar_plus::before {
+  content: "calendar_add_on";
 }
 
-.side-menu .i-intake {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2'/%3E%3Crect x='8' y='2' width='8' height='4' rx='1.5'/%3E%3Cpath d='M9.4 11a2.65 2.65 0 1 1 4.1 2.7Q12 14.5 12 15.6M12 18.3h.01'/%3E%3C/svg%3E");
+.side-menu .i-intake::before {
+  content: "assignment";
 }
 
 /* צ'קליסט – בקשות ואישורים */
-.side-menu .i-checklist {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E%3Cpath d='M8 8l1.2 1.2L11 7.4'/%3E%3Cpath d='M8 13l1.2 1.2L11 12.4'/%3E%3Cpath d='M13 9h4M13 14h4'/%3E%3C/svg%3E");
+.side-menu .i-checklist::before {
+  content: "checklist";
 }
 
 /* קבוצה – הורים / משתמשים */
-.side-menu .i-parents,
-.side-menu .i-users {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='9' r='2.8'/%3E%3Ccircle cx='16' cy='10' r='2.3'/%3E%3Cpath d='M3.8 19c1.4-2.8 3.2-4.1 5.2-4.1s3.8 1.3 5.2 4.1'/%3E%3Cpath d='M13.6 18.7c.6-1.6 1.7-2.7 3.1-2.7 1.1 0 2.1.6 2.9 1.9'/%3E%3C/svg%3E");
+.side-menu .i-parents::before,
+.side-menu .i-users::before {
+  content: "groups";
 }
 
 /* מדריך – אדם עם כובע/תג */
-.side-menu .i-instructor {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3'/%3E%3Cpath d='M6 19c1.8-3 3.8-4.5 6-4.5s4.2 1.5 6 4.5'/%3E%3Cpath d='M9 5h6l-1-2H10z'/%3E%3C/svg%3E");
+.side-menu .i-instructor::before {
+  content: "badge";
 }
 
 /* לוגים – דוח עם שעון */
-.side-menu .i-logs {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='12' height='18' rx='2'/%3E%3Cpath d='M8 8h4M8 12h3'/%3E%3Ccircle cx='17' cy='17' r='3'/%3E%3Cpath d='M17 15.5v1.7l1.3.8'/%3E%3C/svg%3E");
+.side-menu .i-logs::before {
+  content: "history";
 }
 
 /* 🐴 סוסים בחווה */
-.side-menu .i-hors {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l1.5-3.4c.2-.4.7-.6 1.1-.4L12 7l3.2-2.2 1 .5v3.2l-1.2 2.4c-.3.6-.5 1.3-.5 2v3.8c0 .7-.5 1.2-1.2 1.2H9.4c-.7 0-1.2-.5-1.2-1.2v-1.8L6 14.2'/%3E%3Cpath d='M11.2 9.1c.5-.2 1-.1 1.4.2'/%3E%3Ccircle cx='14.6' cy='7' r='.5'/%3E%3C/svg%3E");
+.side-menu .i-hors::before {
+  @include icon-glyph-horse;
 }
 
 
 
 /* 🏟️ מגרשים בחווה */
-.side-menu .i-arena {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='12' rx='2'/%3E%3Crect x='6' y='8.5' width='12' height='7' rx='1.5'/%3E%3Cpath d='M6 12h2M16 12h2'/%3E%3C/svg%3E");
+.side-menu .i-arena::before {
+  content: "fence";
 }
 
 /* 💳 ניהול חיובים – Billing (קבלה + מטבע) */
-.side-menu .i-billing {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h10v18l-2-1-2 1-2-1-2 1-2-1-2 1z'/%3E%3Cpath d='M9 7h6'/%3E%3Cpath d='M9 11h6'/%3E%3Cpath d='M10 15.2c.5-.6 1.3-1 2.2-1 1.5 0 2.8 1 2.8 2.3 0 1.4-1.2 2.3-2.8 2.3-1 0-1.9-.4-2.5-1'/%3E%3C/svg%3E");
+.side-menu .i-billing::before {
+  content: "payments";
 }
 
 /* ⏳ רשימת המתנה – שעון + רשימה */
-.side-menu .i-waitlist {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h12'/%3E%3Cpath d='M9 12h12'/%3E%3Cpath d='M9 18h12'/%3E%3Ccircle cx='5' cy='12' r='2.6'/%3E%3Cpath d='M5 10.9v1.4l1 .6'/%3E%3C/svg%3E");
+.side-menu .i-waitlist::before {
+  content: "pending_actions";
 }
 
 /* טיפול בתביעות */
-.side-menu .i-claims {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h7l5 5v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3Cpath d='M14 4v5h5'/%3E%3Cpath d='M9 13h6'/%3E%3Cpath d='M9 17h4'/%3E%3C/svg%3E");
+.side-menu .i-claims::before {
+  content: "request_quote";
 }
 
 @media (max-width: 1023.98px){
@@ -459,17 +449,13 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: var(--panel-bg);
+    background: var(--color-surface-warm);
     padding: 10px;
-    border-bottom: 1px solid #dfe7d7;
+    border-bottom: 1px solid var(--color-primary-200);
   }
 
   .close-btn{
     width: 40px; height: 40px;
-    border-radius: 12px;
-    border: 1px solid #cdd6bf;
-    background: #f7f9f4;
-    font-weight: 900;
   }
 }
 

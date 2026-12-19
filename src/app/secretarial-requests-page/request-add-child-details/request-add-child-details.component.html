@@ -85,7 +85,7 @@
         <div class="k">מסמך חתום</div>
         <div class="v">
           <button type="button" class="mini-action" (click)="openSignedTerms()" [disabled]="loadingSigned()">
-            {{ loadingSigned() ? 'פותח…' : 'תקנון חתום ✅' }}
+            {{ loadingSigned() ? 'פותח…' : 'תקנון חתום' }}
           </button>
 
           <span class="hint" *ngIf="!d.signed_pdf_bucket || !d.signed_pdf_path">

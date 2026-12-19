@@ -61,10 +61,10 @@
           </div>
           
           <div class="thread-status" [ngSwitch]="c.status">
-            <span *ngSwitchCase="'sent'" style="color: #9ca3af; font-weight: bold;" title="נשלח">✓</span>
-            <span *ngSwitchCase="'read'" style="color: #9ca3af; font-weight: bold; letter-spacing: -3px;" title="נקרא">✓✓</span>
-            <span *ngSwitchCase="'pending'" style="color: #f59e0b; font-size: 0.9em;" title="בטיפול">⏳ בטיפול</span>
-            <span *ngSwitchCase="'completed'" style="color: #10b981; font-weight: bold; letter-spacing: -3px;" title="טופל">✓✓</span>
+            <span *ngSwitchCase="'sent'" style="color: var(--color-neutral-400); font-weight: bold;" title="נשלח"><span class="ui-icon" aria-hidden="true">check</span></span>
+            <span *ngSwitchCase="'read'" style="color: var(--color-neutral-400); font-weight: bold; letter-spacing: -3px;" title="נקרא"><span class="ui-icon" aria-hidden="true">done_all</span></span>
+            <span *ngSwitchCase="'pending'" style="color: var(--color-warning-400); font-size: 0.9em;" title="בטיפול"><span class="ui-icon" aria-hidden="true">hourglass_top</span> בטיפול</span>
+            <span *ngSwitchCase="'completed'" style="color: var(--color-success-400); font-weight: bold; letter-spacing: -3px;" title="טופל"><span class="ui-icon" aria-hidden="true">done_all</span></span>
           </div>
         </div>
       </aside>
@@ -74,10 +74,10 @@
           <h3>נושא הפנייה: {{ subjectLabel(activeConv()?.subject) }}</h3>
           
           <div class="header-status" [ngSwitch]="activeConv()?.status">
-             <span *ngSwitchCase="'sent'" style="color: #9ca3af;">✓ נשלח למזכירות</span>
-             <span *ngSwitchCase="'read'" style="color: #9ca3af;">✓✓ נקרא על ידי הצוות</span>
-             <span *ngSwitchCase="'pending'" style="color: #f59e0b;">⏳ בטיפול המזכירות</span>
-             <span *ngSwitchCase="'completed'" style="color: #10b981;">✓✓ פנייה טופלה ונסגרה</span>
+             <span *ngSwitchCase="'sent'" style="color: var(--color-neutral-400);"><span class="ui-icon" aria-hidden="true">check</span> נשלח למזכירות</span>
+             <span *ngSwitchCase="'read'" style="color: var(--color-neutral-400);"><span class="ui-icon" aria-hidden="true">done_all</span> נקרא על ידי הצוות</span>
+             <span *ngSwitchCase="'pending'" style="color: var(--color-warning-400);"><span class="ui-icon" aria-hidden="true">hourglass_top</span> בטיפול המזכירות</span>
+             <span *ngSwitchCase="'completed'" style="color: var(--color-success-400);"><span class="ui-icon" aria-hidden="true">done_all</span> פנייה טופלה ונסגרה</span>
           </div>
         </header>
 
@@ -132,7 +132,7 @@
   <div class="announcements-container" *ngIf="tab() === 'announcements'">
     
     <div *ngIf="loadingAnn()" class="empty-state">
-      טוען הודעות מערכת... ⏳
+      טוען הודעות מערכת... <span class="ui-icon" aria-hidden="true">hourglass_top</span>
     </div>
 
     <div *ngIf="!loadingAnn() && announcements().length === 0" class="empty-state">
@@ -159,7 +159,7 @@
     <div class="contact-grid">
 
       <div class="contact-item">
-        <div class="contact-icon" aria-hidden="true">📞</div>
+        <div class="contact-icon" aria-hidden="true"><span class="ui-icon" aria-hidden="true">call</span></div>
         <div class="contact-content">
           <div class="contact-label">טלפון</div>
           <ng-container *ngIf="farmSettings?.main_phone as phone; else noPhone">
@@ -173,7 +173,7 @@
       </div>
 
       <div class="contact-item">
-        <div class="contact-icon" aria-hidden="true">✉️</div>
+        <div class="contact-icon" aria-hidden="true"><span class="ui-icon" aria-hidden="true">mail</span></div>
         <div class="contact-content">
           <div class="contact-label">אימייל</div>
           <ng-container *ngIf="farmSettings?.main_mail as mail; else noMail">
@@ -187,7 +187,7 @@
       </div>
       
       <div class="contact-item">
-        <div class="contact-icon" aria-hidden="true">📍</div>
+        <div class="contact-icon" aria-hidden="true"><span class="ui-icon" aria-hidden="true">location_on</span></div>
         <div class="contact-content">
           <div class="contact-label">כתובת</div>
           <ng-container *ngIf="farmSettings?.main_address as addr; else noAddr">
@@ -201,7 +201,7 @@
       </div>
       
       <div class="contact-item whatsapp-item" *ngIf="farmSettings?.main_phone">
-        <div class="contact-icon" aria-hidden="true">💬</div>
+        <div class="contact-icon" aria-hidden="true"><span class="ui-icon" aria-hidden="true">chat</span></div>
         <div class="contact-content">
           <div class="contact-label">וואטסאפ</div>
           <a class="contact-value ltr whatsapp-link" [href]="whatsappLink" target="_blank">

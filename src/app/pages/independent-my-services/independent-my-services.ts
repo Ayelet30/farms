@@ -35,7 +35,7 @@ type HorseOption = {
   selector: 'app-independent-my-services',
   standalone: true,
   imports: [CommonModule, FormsModule], templateUrl: './independent-my-services.html',
-  styleUrls: ['./independent-my-services.css'],
+  styleUrls: ['./independent-my-services.scss'],
 })
 export class IndependentMyServicesComponent implements OnInit {
   private enumOptions = inject(EnumOptionsService);

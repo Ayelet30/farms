@@ -18,7 +18,7 @@ interface Details {
   standalone:true,
   imports:[CommonModule,FormsModule],
   templateUrl:'./intake-details.html',
-  styleUrls:['../parent-intakes/parent-intakes.css'],
+  styleUrls:['../parent-intakes/parent-intakes.scss'],
   styles:[`
     article {overflow-wrap:anywhere}
     h3 {font-size:1.08rem; margin:.4rem 0 .8rem}

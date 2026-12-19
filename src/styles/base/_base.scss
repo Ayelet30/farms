@@ -1,0 +1,63 @@
+// =====================================================================
+//  בסיס: גוף העמוד, פונט אחיד, גלילה
+// =====================================================================
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+}
+
+// פונט אחיד לכל האתר — גם לפקדי טופס (שלא יורשים פונט כברירת מחדל)
+html,
+body,
+button,
+input,
+select,
+textarea,
+.mat-typography,
+.mat-typography h1,
+.mat-typography h2,
+.mat-typography h3,
+.mat-typography h4,
+.mat-typography p {
+  font-family: var(--font-family);
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-family-mono);
+}
+
+// ---------- Scrollbar אחיד ----------
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-strong);
+}

@@ -29,7 +29,7 @@ type ServiceType = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './secretary-rider-services.html',
-  styleUrls: ['./secretary-rider-services.css'],
+  styleUrls: ['./secretary-rider-services.scss'],
 })
 export class SecretaryRiderServicesComponent implements OnInit {
   private enumOptions = inject(EnumOptionsService);

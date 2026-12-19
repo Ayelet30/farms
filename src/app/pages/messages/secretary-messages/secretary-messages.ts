@@ -18,7 +18,7 @@ type Option = { id: string; name: string };
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
-  styleUrls: ['./secretary-messages.css'],
+  styleUrls: ['./secretary-messages.scss'],
 })
 export class SecretaryMessagesComponent {
   tab = signal<'compose' | 'sent'>('compose');

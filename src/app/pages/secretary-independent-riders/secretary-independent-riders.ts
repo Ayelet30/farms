@@ -66,7 +66,7 @@ type RiderPaymentProfileRow = {
     RouterModule,
   ],
   templateUrl: './secretary-independent-riders.html',
-  styleUrls: ['./secretary-independent-riders.css'],
+  styleUrls: ['./secretary-independent-riders.scss'],
 })
 export class SecretaryIndependentRidersComponent implements OnInit {
   @ViewChild('drawer') drawer!: MatSidenav;

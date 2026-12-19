@@ -1,12 +1,14 @@
+@use 'ui' as *;
+
 .parent-dialog-root {
   direction: rtl;
   max-width: 650px;
   width: 95%;
   padding: 16px 20px 20px;
-  background: #fff;
+  background: var(--color-white);
   border-radius: 18px;
-  border: 1px solid #e1e6d5;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-primary-200);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 12%, transparent);
 }
 
 .parent-header {
@@ -49,10 +51,8 @@
 .field input,
 .field select,
 .field textarea {
-  border-radius: 10px;
-  border: 1px solid #cfd7b9;
+  @extend %input;
   padding: 6px 8px;
-  font-family: inherit;
   font-size: 14px;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .err {
-  color: #b91c1c;
+  color: var(--color-danger-600);
   font-size: 12px;
   min-height: 16px;
 }
@@ -78,18 +78,18 @@
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 14px;
-  border: 1px solid #cfd7b9;
+  border: 1px solid var(--color-primary-300);
   cursor: pointer;
 }
 
 .actions .cancel {
-  background: #f8faf3;
+  background: var(--color-neutral-100);
 }
 
 .actions .save {
-  background: #748c40;
-  border-color: #748c40;
-  color: #fff;
+  background: var(--color-primary-600);
+  border-color: var(--color-primary-600);
+  color: var(--color-white);
 }
 
 .actions button:disabled {

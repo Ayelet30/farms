@@ -1,4 +1,4 @@
-@use '../../../styles/request-details-common' as *;
+@use 'features/request-details-common' as *;
 
 .req {
   display: flex;
@@ -9,7 +9,7 @@
 .req-title {
   font-weight: 900;
   font-size: 16px;
-  color: #1f3a2a;
+  color: var(--color-success-800);
 }
 
 .grid {
@@ -19,8 +19,8 @@
 }
 
 .box {
-  background: #fff;
-  border: 1px solid #dfe7d7;
+  background: var(--color-white);
+  border: 1px solid var(--color-primary-200);
   border-radius: 12px;
   padding: 10px;
 }
@@ -30,20 +30,19 @@
 }
 
 .k {
-  color: #586141;
+  color: var(--color-primary-800);
   font-weight: 800;
   margin-left: 8px;
 }
 
 .v {
-  color: #1f3a2a;
+  color: var(--color-success-800);
   font-weight: 700;
 }
 
 .note textarea {
+  @extend %input;
   width: 100%;
-  border: 1px solid #cdd6bf;
-  border-radius: 12px;
   padding: 10px;
 }
 
@@ -54,48 +53,35 @@
 }
 
 .btn {
-  border-radius: 10px;
+  @extend %btn-secondary;
   padding: 8px 14px;
-  font-weight: 900;
-  border: 1.5px solid #8a9362;
 }
 
 .btn.approve {
-  background: #8a9362;
-  color: #fff;
+  background: var(--color-primary-500);
+  color: var(--color-white);
 }
 
 .btn.reject {
-  background: #fde2e2;
-  border-color: #b91c1c;
-  color: #b91c1c;
+  background: var(--color-danger-100);
+  border-color: var(--color-danger-600);
+  color: var(--color-danger-600);
 }
 
 .loading {
   padding: 10px;
   font-weight: 800;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .btn {
-  cursor: pointer;
-  transition: transform 80ms ease, filter 80ms ease;
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-  filter: brightness(0.95);
-}
-
-.btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+  @extend %btn-ghost;
 }
 
 .busy-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.18);
+  background: color-mix(in srgb, var(--color-black) 18%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -103,13 +89,11 @@
 }
 
 .busy-card {
-  background: #fff;
-  border-radius: 14px;
+  @extend %card;
   padding: 16px 18px;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   min-width: 240px;
 }
 

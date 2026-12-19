@@ -7,7 +7,7 @@
     class="hamburger"
     aria-label="פתח תפריט"
     (click)="menuCollapsed = false">
-    ☰
+    <span class="ui-icon" aria-hidden="true">menu</span>
   </button>
 </div>
 
@@ -45,7 +45,7 @@
   (click)="openAccessibilityModal()"
   aria-label="פתיחת הצהרת נגישות"
   title="נגישות">
-  ♿
+  <span class="ui-icon" aria-hidden="true">accessibility_new</span>
 </button>
 </div>
  <footer class="site-footer">
@@ -71,7 +71,7 @@
       class="legal-modal-close"
       aria-label="סגירת חלון נגישות"
       (click)="closeAccessibilityModal()">
-      ✕
+      <span class="ui-icon" aria-hidden="true">close</span>
     </button>
 
     <app-accessibility></app-accessibility>
@@ -96,7 +96,7 @@
       class="legal-modal-close"
       aria-label="סגירת חלון פרטיות"
       (click)="closePrivacyModal()">
-      ✕
+      <span class="ui-icon" aria-hidden="true">close</span>
     </button>
 
     <app-privacy-policy></app-privacy-policy>

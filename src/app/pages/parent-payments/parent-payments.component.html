@@ -81,8 +81,8 @@
   <div class="modal" dir="rtl" role="dialog" aria-modal="true" aria-label="הוספת כרטיס חדש">
     <div class="modal-header">
       <div class="modal-title">הוספת כרטיס חדש</div>
-      <button class="icon-btn" type="button" (click)="closeAddCardModal()" [disabled]="savingToken()">
-        ✕
+      <button class="icon-btn" type="button" (click)="closeAddCardModal()" [disabled]="savingToken()" aria-label="סגירה">
+        <span class="ui-icon" aria-hidden="true">close</span>
       </button>
     </div>
 
@@ -112,7 +112,7 @@
       </div>
 
       <div class="error-banner" *ngIf="tokenError()">{{ tokenError() }}</div>
-      <div class="ok-banner" *ngIf="tokenSaved()">אמצעי תשלום נשמר בהצלחה ✅</div>
+      <div class="ok-banner" *ngIf="tokenSaved()">אמצעי תשלום נשמר בהצלחה <span class="ui-icon" aria-hidden="true">check_circle</span></div>
     </div>
 
     <div class="modal-footer">

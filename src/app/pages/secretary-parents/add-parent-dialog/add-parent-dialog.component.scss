@@ -1,8 +1,10 @@
+@use 'ui' as *;
+
 :host {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  background: #fffef7;      /* שמנת – כמו מסך ההזמנה */
+  background: var(--color-neutral-50);      /* שמנת – כמו מסך ההזמנה */
   padding: 24px 32px 24px;  /* רווח יפה מכל הצדדים */
 }
 
@@ -25,14 +27,14 @@
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: #262626;
+  color: var(--color-neutral-800);
 }
 
 .icon-close {
   border-radius: 999px;
-  border: 1px solid var(--accent, #7a8b35);
-  background: #ffffff;
-  color: var(--accent, #7a8b35);
+  border: 1px solid var(--color-primary);
+  background: var(--color-white);
+  color: var(--color-primary);
   width: 32px;
   height: 32px;
   padding: 0;
@@ -42,7 +44,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--color-shadow) 6%, transparent);
   transition:
     background-color 0.15s ease,
     box-shadow 0.15s ease,
@@ -50,8 +52,8 @@
 }
 
 .icon-close:hover {
-  background: #f8f9f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: var(--color-neutral-100);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-shadow) 8%, transparent);
 }
 
 /* טופס */
@@ -78,44 +80,30 @@ label {
   font-size: 0.88rem;
   font-weight: 600;
   margin-bottom: 3px;
-  color: #444;
+  color: var(--color-neutral-800);
 }
 
 /* שדות */
 input,
 textarea {
+  @extend %input;
   width: 100%;
   box-sizing: border-box;
   padding: 7px 11px;
-  border-radius: 999px;
-  border: 1px solid #d8ddc4;
-  background: #fdfdf5;
   font-size: 0.95rem;
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease;
 }
 
 textarea {
-  border-radius: 14px;
+  @extend %input;
   min-height: 70px;
   resize: vertical;
-}
-
-input:focus,
-textarea:focus {
-  border-color: var(--accent, #7a8b35);
-  box-shadow: 0 0 0 1px rgba(122, 139, 53, 0.2);
-  background: #ffffff;
 }
 
 /* הודעות שגיאה */
 .err {
   min-height: 16px;        /* ← גובה קבוע כדי שלא יזיז כלום */
   font-size: 0.78rem;
-  color: #b3261e;
+  color: var(--color-danger-600);
   margin-top: 2px;
   line-height: 1.1;
 }
@@ -125,8 +113,8 @@ textarea:focus {
   margin-top: 6px;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid #e1e6d5;
-  background: #fbfbf4;
+  border: 1px solid var(--color-primary-200);
+  background: var(--color-neutral-100);
 
   display: flex;
   flex-wrap: wrap;
@@ -139,7 +127,7 @@ textarea:focus {
   padding: 0 6px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #555;
+  color: var(--color-neutral-700);
 }
 
 /* כל לייבל – חצי שורה (2 בשורה) */
@@ -181,25 +169,25 @@ textarea:focus {
 
 /* שמירה – כפתור ראשי */
 button.save {
-  background: var(--accent, #7a8b35);
-  color: #ffffff;
-  border-color: var(--accent, #7a8b35);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-shadow) 8%, transparent);
 }
 
 button.save:hover:not(:disabled) {
-  background: #6a7a2f;
+  background: var(--color-primary-700);
 }
 
 /* ביטול – לבן עם מסגרת */
 button.cancel {
-  background: #ffffff;
-  color: var(--accent, #7a8b35);
-  border-color: var(--accent, #7a8b35);
+  background: var(--color-white);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 button.cancel:hover:not(:disabled) {
-  background: #f7f8ee;
+  background: var(--color-neutral-100);
 }
 
 /* disabled */
@@ -226,8 +214,8 @@ button:disabled {
   width: 18px;
   height: 20px;
   border-radius: 4px;
-  border: 1px solid #c1c7aa;
-  background: #fffef7;
+  border: 1px solid var(--color-primary-300);
+  background: var(--color-neutral-50);
   margin: 0;
   position: relative;     /* ← חשוב לסימון ה-V */
   cursor: pointer;
@@ -240,12 +228,12 @@ button:disabled {
 
 .prefs-box input[type='checkbox']:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(122, 139, 53, 0.4);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-600) 40%, transparent);
 }
 
 .prefs-box input[type='checkbox']:checked {
-  background: var(--accent, #7a8b35);
-  border-color: var(--accent, #7a8b35);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 /* V מדויק וקטן */
@@ -256,8 +244,8 @@ button:disabled {
   left: 6px;           /* אפשר לשחק בין 5–7 אם צריך */
   width: 5px;
   height: 9px;
-  border-right: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
+  border-right: 2px solid var(--color-white);
+  border-bottom: 2px solid var(--color-white);
   transform: rotate(45deg);
 }
 /* שדה הערות בדיאלוג הוספת הורה */

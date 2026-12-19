@@ -37,7 +37,7 @@ type ChildStatus = 'Active' | 'Pending Deletion Approval' | 'Pending Addition Ap
   standalone: true,
   imports: [CommonModule, FormsModule, NgClass, NgTemplateOutlet, AddChildWizardComponent, ChildTermsSignComponent],
   templateUrl: './parent-children.html',
-  styleUrls: ['./parent-children.css'],
+  styleUrls: ['./parent-children.scss'],
 
 })
 export class ParentChildrenComponent implements OnInit {

@@ -10,10 +10,10 @@
       <input [(ngModel)]="editableParent.last_name" class="editable-input" placeholder="שם משפחה" />
     </div>
     <div class="button-group">
-      <button *ngIf="!isEditing" (click)="isEditing = true" class="btn-edit">✏️ ערוך</button>
+      <button *ngIf="!isEditing" (click)="isEditing = true" class="btn-edit"><span class="ui-icon" aria-hidden="true">edit</span> ערוך</button>
       <ng-container *ngIf="isEditing">
-        <button (click)="onSaveClick()" class="btn-save">💾 שמור</button>
-        <button (click)="cancelEdit()" class="btn-cancel">❌ ביטול</button>
+        <button (click)="onSaveClick()" class="btn-save"><span class="ui-icon" aria-hidden="true">save</span> שמור</button>
+        <button (click)="cancelEdit()" class="btn-cancel"><span class="ui-icon" aria-hidden="true">close</span> ביטול</button>
       </ng-container>
     </div>
 
@@ -69,7 +69,7 @@
 
 
   <div *ngIf="emailChanged" class="email-change-warning" role="alert">
-    <div class="email-warning-title">⚠️ שים לב!</div>
+    <div class="email-warning-title"><span class="ui-icon" aria-hidden="true">warning</span> שים לב!</div>
 
     <div class="email-warning-line">
       שינוי כתובת הדוא"ל אינו משנה את פרטי ההתחברות למערכת.
@@ -129,7 +129,7 @@
 </div>
 
 <div *ngIf="!loading && visibleChildren.length > 0" class="children-list">
-  <h3>🧒 הילדים שלי</h3>
+  <h3><span class="ui-icon" aria-hidden="true">child_care</span> הילדים שלי</h3>
   <ul>
     <li *ngFor="let child of visibleChildren">
       <strong>{{ child.first_name }} {{ child.last_name }}</strong> –
@@ -144,8 +144,8 @@
     <p>האם את בטוחה שברצונך לשמור את השינויים בפרטי ההורה?</p>
 
     <div class="modal-actions">
-      <button class="btn-save" (click)="confirmSave()">💾 שמור</button>
-      <button class="btn-cancel" (click)="cancelSaveDialog()">❌ ביטול</button>
+      <button class="btn-save" (click)="confirmSave()"><span class="ui-icon" aria-hidden="true">save</span> שמור</button>
+      <button class="btn-cancel" (click)="cancelSaveDialog()"><span class="ui-icon" aria-hidden="true">close</span> ביטול</button>
     </div>
   </div>
 </div>

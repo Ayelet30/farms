@@ -11,7 +11,7 @@ import { TenantBootstrapService } from '../../services/tenant-bootstrap.service'
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './agreements-admin.component.html',
-  styleUrls: ['./agreements-admin.component.css']
+  styleUrls: ['./agreements-admin.component.scss']
 })
 export class AgreementsAdminComponent implements OnInit {
 

@@ -1,5 +1,5 @@
 <main dir="rtl">
-  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="2"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 13l3 3 5-6"/></svg>אינטקים</h1>
+  <h1><span class="ui-icon" aria-hidden="true">assignment_turned_in</span>אינטקים</h1>
   <p *ngIf="historyFailed" role="alert">לא הצלחנו לטעון את השאלונים שנשלחו. <button (click)="load()">ניסיון נוסף</button></p>
   <p *ngIf="submitted" role="status">השאלון נשלח בהצלחה וממתין למדריך.</p>
   <p *ngIf="loading" role="status">טוען אינטקים…</p>
@@ -16,16 +16,16 @@
     <section class="cards" aria-label="שאלוני הורים">
       <article *ngFor="let row of visibleCards" [class.pending]="row.pending">
         <span class="badge">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path [attr.d]="row.pending ? 'M12 7v5l3 2' : submittedIds.has(row.id) ? 'M8 12l3 3 5-6' : 'M12 8v1m0 3v4'"/></svg>
+          <span class="ui-icon" aria-hidden="true">{{ row.pending ? 'schedule' : submittedIds.has(row.id) ? 'check_circle' : 'info' }}</span>
           {{ draftIds.has(row.id) ? 'טיוטה · טרם נשלח' : row.label }}
         </span>
         <h2>{{ row.name }}</h2>
         <time [attr.datetime]="row.date">נפתח ב־{{ row.date | date:'dd.MM.yyyy' }}</time>
         <button *ngIf="row.pending" (click)="open(questionnaire, row.id, row.name)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>{{ draftIds.has(row.id) ? 'המשך מילוי הטיוטה' : 'למילוי השאלון' }}
+          <span class="ui-icon" aria-hidden="true">edit</span>{{ draftIds.has(row.id) ? 'המשך מילוי הטיוטה' : 'למילוי השאלון' }}
         </button>
         <button class="secondary" *ngIf="submittedIds.has(row.id)" (click)="open(questionnaire, row.id, row.name, true)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>לצפייה בתשובות
+          <span class="ui-icon" aria-hidden="true">visibility</span>לצפייה בתשובות
         </button>
       </article>
     </section>

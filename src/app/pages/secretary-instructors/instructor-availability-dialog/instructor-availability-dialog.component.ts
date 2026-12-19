@@ -16,7 +16,7 @@ export type InstructorAvailabilityDialogData = {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, AvailabilityTabComponent],
   templateUrl: './instructor-availability-dialog.component.html',
-  styleUrls: ['./instructor-availability-dialog.component.css'],
+  styleUrls: ['./instructor-availability-dialog.component.scss'],
 
 })
 export class InstructorAvailabilityDialogComponent {

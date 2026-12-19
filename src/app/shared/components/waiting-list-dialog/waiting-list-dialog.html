@@ -7,7 +7,7 @@
 
       <div class="drawer-top-main">
         <button type="button" class="close-btn" aria-label="סגירה" (click)="closeWaitingListDialog()">
-          ✕
+          <span class="ui-icon" aria-hidden="true">close</span>
         </button>
 
         <div class="drawer-heading">
@@ -269,7 +269,7 @@
                 [attr.aria-pressed]="isWaitingListDaySelected(day.id)" (click)="toggleWaitingListDay(day.id)">
 
                 <span>
-                  {{ isWaitingListDaySelected(day.id) ? '✓' : '+' }}
+                  <span class="ui-icon" aria-hidden="true">{{ isWaitingListDaySelected(day.id) ? 'check' : 'add' }}</span>
                 </span>
 
                 <span>{{ day.name }}</span>

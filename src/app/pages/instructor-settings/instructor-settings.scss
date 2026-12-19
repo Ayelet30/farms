@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 ﻿/* profile-settings.component.scss (או איך שקוראים לקובץ שלך) */
 
 /* =========================
@@ -5,18 +7,9 @@
    ========================= */
 :host {
   /* פלטה בסגנון האתר (olive/cream) */
-  --bg: #fbfbf3;
-  --card: #ffffff;
-  --line: rgba(199, 204, 183, 0.95);
-  --muted: #6d6d62;
-  --text: #1f1f1b;
 
-  --olive-700: #6f7f2a;
-  --olive-600: #95a143;
-  --olive-500: #a9b561;
-
-  --shadow: 0 10px 26px rgba(25, 35, 20, 0.08);
-  --shadow-soft: 0 6px 16px rgba(25, 35, 20, 0.05);
+  --shadow: 0 10px 26px color-mix(in srgb, var(--color-success-900) 8%, transparent);
+  --shadow-soft: 0 6px 16px color-mix(in srgb, var(--color-success-900) 5%, transparent);
 
   --radius-lg: 18px;
   --radius-md: 14px;
@@ -36,20 +29,17 @@
 
 .settings-page {
   direction: rtl;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-bg);
+  color: var(--color-text);
   padding: var(--pad-page);
-  font-family: "Heebo", sans-serif;
+  font-family: var(--font-family);
 }
 
 /* =========================
    Card Layout
    ========================= */
 .settings-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  @extend %card;
   padding: var(--pad-card);
   max-width: 980px;
   margin: 0 auto 28px;
@@ -61,7 +51,7 @@
   content: "";
   display: block;
   margin-top: 22px;
-  border-top: 1px dashed rgba(199, 204, 183, 0.7);
+  border-top: 1px dashed color-mix(in srgb, var(--color-primary-300) 70%, transparent);
 }
 */
 
@@ -81,9 +71,9 @@
   width: 96px;
   height: 96px;
   border-radius: 999px;
-  border: 2px solid var(--line);
+  border: 2px solid color-mix(in srgb, var(--color-primary-300) 95%, transparent);
   overflow: hidden;
-  background: #f4f6ea;
+  background: var(--color-neutral-100);
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -109,29 +99,14 @@
 .profile-pic span {
   font-size: 34px;
   font-weight: 900;
-  color: rgba(45, 55, 25, 0.45);
+  color: color-mix(in srgb, var(--color-primary-900) 45%, transparent);
 }
 
 .upload-btn {
-  border: 1px solid var(--line);
-  background: #f6f7ea;
-  color: #263016;
+  @extend %btn-secondary;
   padding: 10px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 0.08s ease, background 0.2s ease, border-color 0.2s ease;
-  font-weight: 900;
   letter-spacing: 0.2px;
   max-width: 100%;
-}
-
-.upload-btn:hover {
-  background: #eef0db;
-  border-color: rgba(155, 165, 105, 0.8);
-}
-
-.upload-btn:active {
-  transform: scale(0.98);
 }
 
 /* =========================
@@ -167,13 +142,13 @@
 
 .field > label {
   font-weight: 900;
-  color: #2a2f22;
+  color: var(--color-primary-900);
   font-size: 14px;
 }
 
 .field .field-label {
   font-weight: 900;
-  color: #2a2f22;
+  color: var(--color-primary-900);
   font-size: 14px;
 }
 
@@ -181,15 +156,10 @@
 .field input,
 .field select,
 .field textarea {
+  @extend %input;
   width: 100%;
-  border: 1px solid rgba(199, 204, 183, 0.95);
-  background: #fbfcf5;
-  color: var(--text);
-  border-radius: var(--radius-md);
   padding: 12px 12px;
   font-size: 15px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
   min-width: 0;
 }
 
@@ -204,19 +174,9 @@
   min-height: 92px;
 }
 
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-  border-color: rgba(149, 161, 67, 0.85);
-  background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(149, 161, 67, 0.12);
-}
-
 /* disabled */
 .field input:disabled,
 .field select:disabled {
-  background: #f1f2ea;
-  color: rgba(31, 31, 27, 0.6);
   cursor: not-allowed;
 }
 
@@ -224,14 +184,14 @@
 .hint,
 .field .field-hint {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-text-muted);
   line-height: 1.3;
 }
 
 /* file input – יותר נקי */
 .field input[type="file"] {
   padding: 10px;
-  background: #fff;
+  background: var(--color-white);
 }
 
 /* =========================
@@ -246,7 +206,7 @@
   font-size: 18px;
   font-weight: 950;
   margin: 18px 0 10px;
-  color: #22271b;
+  color: var(--color-neutral-900);
 }
 
 /* =========================
@@ -283,26 +243,14 @@
 }
 
 .chip-check {
+  @extend %chip-primary;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(199, 204, 183, 0.95);
-  background: #ffffff;
-  border-radius: 999px;
-  font-weight: 950;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.08s ease;
   user-select: none;
-}
-
-.chip-check:hover {
-  background: #f7f8ec;
-  border-color: rgba(155, 165, 105, 0.9);
-}
-
-.chip-check:active {
-  transform: scale(0.99);
 }
 
 .chip-check input {
@@ -314,18 +262,10 @@
    Range cards (גילאים)
    ========================= */
 .range-card {
+  @extend %card;
   margin-top: 12px;
-  background: #ffffff;
-  border: 1px solid rgba(199, 204, 183, 0.95);
-  border-radius: var(--radius-lg);
   padding: 14px;
-  box-shadow: var(--shadow-soft);
   width: 100%;
-}
-
-.range-card.disabled {
-  opacity: 0.6;
-  filter: grayscale(0.1);
 }
 
 .range-title {
@@ -338,15 +278,11 @@
 }
 
 .meta-chip {
+  @extend %chip-primary;
   display: inline-flex;
   align-items: center;
   height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
-  font-weight: 900;
-  border: 1px solid rgba(199, 204, 183, 0.95);
-  background: #f6f7ea;
-  color: #2b331c;
 }
 
 .meta-chip.muted {
@@ -356,7 +292,7 @@
 /* errors */
 .inline-error {
   margin-top: 8px;
-  color: #b00020;
+  color: var(--color-danger-600);
   font-weight: 900;
   font-size: 13px;
 }
@@ -380,8 +316,8 @@
   user-select: none;
   padding: 8px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(199, 204, 183, 0.85);
-  background: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--color-primary-300) 85%, transparent);
+  background: var(--color-white);
 }
 
 .switch input {
@@ -391,7 +327,7 @@
 .switch .slider {
   width: 44px;
   height: 24px;
-  background-color: #cfcfc3;
+  background-color: var(--color-neutral-300);
   border-radius: 999px;
   position: relative;
   transition: background-color 0.2s ease;
@@ -404,15 +340,15 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-white);
   top: 3px;
   left: 3px;
   transition: transform 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 25%, transparent);
 }
 
 .switch input:checked + .slider {
-  background-color: var(--olive-600);
+  background-color: var(--color-primary-600);
 }
 
 .switch input:checked + .slider::before {
@@ -434,29 +370,14 @@
 }
 
 .save-btn {
+  @extend %btn-save;
   width: min(420px, 100%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 0;
-  border-radius: 999px;
   padding: 12px 18px;
-  cursor: pointer;
-  background: var(--olive-600);
-  color: #fff;
-  font-weight: 950;
   letter-spacing: 0.2px;
-  transition: filter 0.2s ease, transform 0.08s ease;
-  box-shadow: 0 10px 22px rgba(149, 161, 67, 0.25);
-}
-
-.save-btn:hover {
-  filter: brightness(0.95);
-}
-
-.save-btn:active {
-  transform: scale(0.99);
 }
 .locked-switch {
   opacity: 0.85;
@@ -469,7 +390,7 @@
 .always-on {
   display: block;
   font-size: 11px;
-  color: #7c8b5b;
+  color: var(--color-primary-600);
   margin-top: 2px;
 }
 /* =========================
@@ -479,7 +400,7 @@
   padding: 22px;
   text-align: center;
   font-weight: 900;
-  color: #3a3f2f;
+  color: var(--color-primary-900);
 }
 
 /* =========================
@@ -561,9 +482,9 @@
 }
 
 .color-input {
+  @extend %input;
   width: 60px;
   height: 40px;
-  border: none;
   background: transparent;
   cursor: pointer;
 }
@@ -578,11 +499,11 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-neutral-300);
 }
 
 .color-code {
-  font-family: monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
-  color: #666;
+  color: var(--color-neutral-600);
 }

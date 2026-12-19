@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 :host {
   direction: rtl;
 }
@@ -9,12 +11,9 @@
 }
 
 .otp-card {
+  @extend %card;
   width: min(100%, 720px);
-  background: var(--panel, #fff);
-  border-radius: 20px;
-  border: 1px solid var(--line, #e1e6d5);
   padding: 24px 26px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .04);
 }
 
 h2 {
@@ -38,7 +37,7 @@ h2 {
 .otp-amount {
   font-size: 20px;
   font-weight: 700;
-  color: var(--olive-700, #5d7234);
+  color: var(--color-primary-700);
 }
 
 .otp-form {
@@ -80,10 +79,10 @@ h2 {
 }
 
 .hf-field {
-  border: 1px solid #c8ccb5;
+  border: 1px solid var(--color-primary-300);
   border-radius: 10px;
   padding: 0;                 /* שלא יוסיף עוד גובה */
-  background: #f7f7f2;
+  background: var(--color-neutral-100);
   height: 40px;
   min-height: 40px;
   max-height: 40px;
@@ -101,7 +100,7 @@ h2 {
 .hf-error {
   min-height: 18px;
   font-size: 0.8rem;
-  color: #b3261e;
+  color: var(--color-danger-600);
 }
 
 .otp-actions {
@@ -111,9 +110,9 @@ h2 {
 .otp-actions button {
   border-radius: 999px;
   padding: 9px 22px;
-  border: 1px solid var(--olive-600, #748c40);
-  background: var(--olive-600, #748c40);
-  color: #fff;
+  border: 1px solid var(--color-primary-600);
+  background: var(--color-primary-600);
+  color: var(--color-white);
   font-weight: 600;
   cursor: pointer;
 }
@@ -131,13 +130,10 @@ h2 {
 }
 
 .otp-card {
+  @extend %card;
   width: min(100%, 720px);
-  background: var(--panel, #fff);
-  border-radius: 20px;
-  border: 1px solid var(--line, #e1e6d5);
   padding: 24px 26px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .04);
-  position: relative; // לכפתור X
+  position: relative; /* לכפתור X*/
 }
 
 h2 {
@@ -161,7 +157,7 @@ h2 {
 .otp-amount {
   font-size: 20px;
   font-weight: 700;
-  color: var(--olive-700, #5d7234);
+  color: var(--color-primary-700);
 }
 
 .otp-form {
@@ -204,10 +200,10 @@ h2 {
 
 /* ======== כאן הקטנת השדות ======== */
 .hf-field {
-  border: 1px solid #c8ccb5;
+  border: 1px solid var(--color-primary-300);
   border-radius: 10px;
   padding: 6px 10px;
-  background: #f7f7f2;
+  background: var(--color-neutral-100);
   height: 40px;          /* גובה “טבעי” כמו אינפוט רגיל */
   min-height: 40px;
   display: flex;
@@ -225,7 +221,7 @@ h2 {
 .hf-error {
   min-height: 18px;
   font-size: 0.8rem;
-  color: #b3261e;
+  color: var(--color-danger-600);
 }
 
 .otp-actions {
@@ -235,9 +231,9 @@ h2 {
 .otp-actions button {
   border-radius: 999px;
   padding: 9px 22px;
-  border: 1px solid var(--olive-600, #748c40);
-  background: var(--olive-600, #748c40);
-  color: #fff;
+  border: 1px solid var(--color-primary-600);
+  background: var(--color-primary-600);
+  color: var(--color-white);
   font-weight: 600;
   cursor: pointer;
 }
@@ -249,7 +245,7 @@ h2 {
 
 .otp-error {
   margin-top: 10px;
-  color: #b3261e;
+  color: var(--color-danger-600);
 }
 
 /* כפתור X בפינה */
@@ -261,9 +257,9 @@ h2 {
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid var(--olive-600, #748c40);
-  background: #f7f7f2;
-  color: var(--olive-700, #5d7234);
+  border: 1px solid var(--color-primary-600);
+  background: var(--color-neutral-100);
+  color: var(--color-primary-700);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,12 +269,12 @@ h2 {
 }
 
 .otp-close:hover {
-  background: #eef1e3;
+  background: var(--color-primary-50);
 }
 
 }
 
 .otp-error {
   margin-top: 10px;
-  color: #b3261e;
+  color: var(--color-danger-600);
 }

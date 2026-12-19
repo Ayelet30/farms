@@ -1,12 +1,6 @@
+@use 'ui' as *;
+
 /* צבעים וסגנון בסיס בהתאם לשאר המערכת */
-.schedule-wrapper {
-  --line: #cfd7b9;
-  --olive-50: #f3f6e9;
-  --olive-300: #c7d1a9;
-  --olive-600: #748c40;
-  --ink: #2f3a28;
-  --ink-muted: #6e7462;
-}
 
 .toolbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
 
@@ -18,44 +12,40 @@
 }
 
 .child-chip {
+  @extend %chip-primary;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 9999px;
-  cursor: pointer;
-  color: var(--ink);
-  font-weight: 700;
-  background: var(--olive-50); /* יוחלף ב-ngStyle לפי הבחירה */
+  cursor: pointer; /* יוחלף ב-ngStyle לפי הבחירה */
   transition: box-shadow .15s ease, border-color .15s ease, background .15s ease;
   user-select: none;
 }
 
 .child-chip:hover {
-  box-shadow: 0 1px 0 rgba(0,0,0,.04);
-  border-color: var(--olive-300);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-shadow) 4%, transparent);
 }
-.custom-dropdown.open .child-chip { border-color: var(--olive-600); }
+.custom-dropdown.open .child-chip {
+  @extend %chip-primary; }
 
 .child-chip.is-all { /* “כל הילדים” — רקע עדין וקונטרסט טוב */
-  background: var(--olive-50) !important;
+  background: var(--color-primary-50) !important;
 }
 
 /* נקודת צבע קטנה לילד */
 .child-chip .swatch,
 .dropdown-list .menu-item .swatch {
   width: 10px; height: 10px; border-radius: 9999px;
-  border: 1px solid rgba(0,0,0,.08);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-white) 60%, transparent);
   display: inline-block;
 }
 
 /* חץ יפה (במקום תו) */
 .child-chip .arrow {
   inline-size: 8px; block-size: 8px;
-  border-inline-end: 2px solid var(--ink);
-  border-block-end: 2px solid var(--ink);
+  border-inline-end: 2px solid var(--color-text);
+  border-block-end: 2px solid var(--color-text);
   transform: rotate(-45deg);
   margin-inline-start: 2px;
   transition: transform .15s ease;
@@ -70,39 +60,31 @@
   top: calc(100% + 8px);
   inset-inline-end: 0;
   min-width: 240px;
-  background: #fff;
-  border: 1.5px solid var(--line);
+  background: var(--color-white);
+  border: 1.5px solid var(--color-border);
   border-radius: 14px;
   z-index: 100;
   max-height: 260px;
   overflow-y: auto;
-  box-shadow: 0 8px 24px rgba(0,0,0,.08);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 8%, transparent);
   padding: 6px;
 }
 
 .dropdown-list .menu-item {
+  @extend %menu-item;
   display: grid;
   grid-template-columns: 14px 1fr;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  cursor: pointer;
-  color: var(--ink);
-  border-radius: 10px;
-  transition: background .15s ease, transform .05s ease;
   /* רקע הפריט מגיע מ-ngStyle (צבע הילד) — נשמור עליו בהיר */
   filter: saturate(.9) brightness(1.02);
-}
-
-.dropdown-list .menu-item:hover {
-  background: rgba(255,255,255,.5);
-  transform: translateY(-1px);
 }
 
 /* פריט "כל הילדים" — עיצוב עדין עם אייקון 📚 */
 .dropdown-list .menu-item.is-all {
   grid-template-columns: 20px 1fr;
-  background: var(--olive-50) !important;
+  background: var(--color-primary-50) !important;
 }
 .dropdown-list .menu-item.is-all .icon { font-size: 14px; }
 
@@ -117,8 +99,8 @@
   .dropdown-list { min-width: 100%; }
 }
 .next-cancel-note {
-  background: #fff3cd;
-  color: #664d03;
+  background: var(--color-warning-100);
+  color: var(--color-secondary-800);
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 12px;
@@ -126,9 +108,9 @@
   text-align: center;
 }
 .next-cancellation-note {
-  background: #fff3cd;
-  border: 1px solid #ffeeba;
-  color: #664d03;
+  background: var(--color-warning-100);
+  border: 1px solid var(--color-warning-100);
+  color: var(--color-secondary-800);
   padding: 8px 12px;
   border-radius: 8px;
   margin-bottom: 12px;
@@ -145,8 +127,8 @@
   opacity: 0.85;
 }
 .next-cancel-note {
-  background: #e6f4ea;        // ירקרק עדין
-  color: #1b5e20;
+  background: var(--color-success-100);        /* ירקרק עדין*/
+  color: var(--color-primary-800);
   border-radius: 12px;
   padding: 10px 14px;
   margin-bottom: 12px;
@@ -157,8 +139,8 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: #2f855a;
-  color: white;
+  background: var(--color-success-500);
+  color: var(--color-white);
   padding: 10px 16px;
   border-radius: 8px;
   font-size: 14px;
@@ -170,8 +152,8 @@
   left: 50%;
   transform: translateX(-50%);
 
-  background: #2f855a;
-  color: white;
+  background: var(--color-success-500);
+  color: var(--color-white);
   padding: 10px 18px;
   border-radius: 10px;
   font-size: 14px;
@@ -180,5 +162,5 @@
   text-align: center;
 
   z-index: 9999;
-  box-shadow: 0 8px 24px rgba(0,0,0,.15);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 15%, transparent);
 }

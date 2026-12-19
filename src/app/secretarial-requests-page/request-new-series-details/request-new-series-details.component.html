@@ -152,8 +152,8 @@
           </div>
 
           <div class="cell notes-cell">
-            <span *ngIf="c.medical_notes">🩺 {{ c.medical_notes }}</span>
-            <span *ngIf="c.behavior_notes">⚠ {{ c.behavior_notes }}</span>
+            <span *ngIf="c.medical_notes"><span class="ui-icon" aria-hidden="true">stethoscope</span> {{ c.medical_notes }}</span>
+            <span *ngIf="c.behavior_notes"><span class="ui-icon" aria-hidden="true">warning</span> {{ c.behavior_notes }}</span>
           </div>
         </div>
 

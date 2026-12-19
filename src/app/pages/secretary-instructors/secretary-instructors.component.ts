@@ -100,7 +100,7 @@ interface InstructorUnavailabilityRow {
   standalone: true,
   imports: [CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
   templateUrl: './secretary-instructors.component.html',
-  styleUrls: ['./secretary-instructors.component.css'],
+  styleUrls: ['./secretary-instructors.component.scss'],
 })
 export class SecretaryInstructorsComponent implements OnInit {
   instructors: InstructorRow[] = [];

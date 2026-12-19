@@ -21,7 +21,7 @@ interface PendingIntake extends IntakeRow {
   standalone:true,
   imports:[CommonModule,FormsModule,IntakeGoals,IntakeDetailsComponent],
   templateUrl:'./instructor-intakes.html',
-  styleUrls:['../parent-intakes/parent-intakes.css'],
+  styleUrls:['../parent-intakes/parent-intakes.scss'],
   styles:[`
     main > header {display:flex; justify-content:space-between; align-items:center; padding:0 0 1rem}
     main > header button {font-size:.95rem; padding:.6rem 1rem}

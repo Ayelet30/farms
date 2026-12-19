@@ -103,7 +103,7 @@ type ParentColumnDef = {
     RouterModule,
   ],
   templateUrl: './secretary-parents.html',
-  styleUrls: ['./secretary-parents.css'],
+  styleUrls: ['./secretary-parents.scss'],
 })
 export class SecretaryParentsComponent implements OnInit {
   @ViewChild('drawer') drawer!: MatSidenav;

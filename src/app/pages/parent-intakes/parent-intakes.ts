@@ -15,7 +15,7 @@ const labels: Record<string, string> = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './parent-intakes.html',
-  styleUrls: ['./parent-intakes.css']
+  styleUrls: ['./parent-intakes.scss']
 })
 export class ParentIntakesComponent implements OnInit {
   loading = true;

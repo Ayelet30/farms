@@ -1,19 +1,19 @@
-@use '../../../styles/request-details-common' as *;
+@use 'features/request-details-common' as *;
 
 /* ייחודי להוספת ילד/ה */
 
 .subcard-title {
   font-weight: 900;
-  color: #1f3a2a;
+  color: var(--color-success-800);
   margin-bottom: 8px;
 }
 
 .mini-action {
   border-radius: 999px;
   padding: 6px 12px;
-  border: 1px solid #8a9362;
-  background: #eef4e5;
-  color: #1f3a2a;
+  border: 1px solid var(--color-primary-500);
+  background: var(--color-primary-50);
+  color: var(--color-success-800);
   font-weight: 900;
   cursor: pointer;
 }
@@ -32,7 +32,7 @@
 .popup-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .35);
+  background: color-mix(in srgb, var(--color-black) 35%, transparent);
   z-index: 9999;
   display: flex;
   align-items: center;
@@ -43,10 +43,10 @@
 .popup {
   width: min(980px, 85vw);
   height: min(620px, 70vh);
-  background: #fff;
+  background: var(--color-white);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 18px 60px rgba(0, 0, 0, .22);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--color-shadow) 22%, transparent);
   display: flex;
   flex-direction: column;
 }
@@ -56,13 +56,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  background: #f7f9f4;
-  border-bottom: 1px solid #cdd6bf;
+  background: var(--color-neutral-100);
+  border-bottom: 1px solid var(--color-primary-300);
 }
 
 .popup-title {
   font-weight: 900;
-  color: #1f3a2a;
+  color: var(--color-success-800);
 }
 
 .popup-actions {
@@ -72,14 +72,12 @@
 }
 
 .btn-link {
-  font-weight: 900;
-  color: #1f3a2a;
-  text-decoration: underline;
+  @extend %btn-link;
 }
 
 .popup-body {
   flex: 1;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .pdf-frame {
@@ -91,7 +89,7 @@
 .empty {
   padding: 18px;
   font-weight: 800;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 @media (max-width: 700px) {
@@ -104,30 +102,12 @@
 
 /* כפתור הוספה לרשימת המתנה - כמו בכרטיס הילד */
 .waitlist-add-btn {
+  @extend %btn-add;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 8px 14px;
-
-  background: #f6f7ee;
-  color: var(--ink, #293826);
-  border: 1px solid var(--line, #cdd6bf);
-  border-radius: 10px;
-
-  font-family: inherit;
   font-size: 14px;
-  font-weight: 400;
   line-height: normal;
-
-  cursor: pointer;
   white-space: nowrap;
-}
-
-.waitlist-add-btn:hover:not(:disabled) {
-  filter: brightness(0.97);
-}
-
-.waitlist-add-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }

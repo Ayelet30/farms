@@ -23,7 +23,8 @@ export class TokensService {
   /** @deprecated השתמשי ב-applyTokens */
   applytokens(tokensKey: string) { this.applyTokens(tokensKey); }
 
-  restoreLastTokens(fallback = 'bereshit_farm') {
+  /** בלי חווה שמורה: פלטת ברירת המחדל (styles/tokens/_colors.scss), בלי קובץ חווה */
+  restoreLastTokens(fallback = '') {
     const saved = localStorage.getItem('tokensKey') || fallback;
     this.applyTokens(saved);
   }

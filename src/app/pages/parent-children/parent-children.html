@@ -2,9 +2,7 @@
   <div *ngIf="loading">טוען...</div>
   <div *ngIf="!loading && children.length === 0">
     <button (click)="openAddChildWizard()" class="child-chip add-button" type="button">
-      <svg class="icon" aria-hidden="true">
-        <use href="assets/icons/feather-slim.svg#plus" />
-      </svg>
+      <span class="icon ui-icon" aria-hidden="true">add</span>
       <span>הוסף ילד</span>
     </button>
   </div>
@@ -27,9 +25,7 @@
 
 
     <button (click)="openAddChildWizard()" class="child-chip add-button" type="button">
-      <svg class="icon" aria-hidden="true">
-        <use href="assets/icons/feather-slim.svg#plus" />
-      </svg>
+      <span class="icon ui-icon" aria-hidden="true">add</span>
       <span>הוסף ילד</span>
     </button>
 
@@ -40,17 +36,13 @@
   <div class="cards-grid" *ngIf="selectedChildren.length > 0">
     <div class="child-card" *ngFor="let c of selectedChildren; trackBy: trackByChild">
       <button class="card-close" type="button" (click)="closeCard(c)" title="סגירת כרטיס" aria-label="סגירת כרטיס">
-        <svg class="icon" aria-hidden="true">
-          <use href="assets/icons/feather-slim.svg#x" />
-        </svg>
+        <span class="icon ui-icon" aria-hidden="true">close</span>
       </button>
 
       <div class="child-header">
         <div class="title-wrap">
           <h3 class="child-name">
-            <svg class="icon" aria-hidden="true">
-              <use href="assets/icons/feather-slim.svg#user" />
-            </svg>
+            <span class="icon ui-icon" aria-hidden="true">person</span>
             {{ c.first_name }} {{ c.last_name }}
           </h3>
           <span class="age-badge warn" *ngIf="isPendingAdd(c?.status)">
@@ -73,32 +65,24 @@
           <div class="actions">
             <button *ngIf="!editing[childId(c)] && !isPendingAdd(c?.status)" class="icon-btn" type="button"
               (click)="startEdit(c)" aria-label="עריכה">
-              <svg class="icon" aria-hidden="true">
-                <use href="assets/icons/feather-slim.svg#edit" />
-              </svg>
+              <span class="icon ui-icon" aria-hidden="true">edit</span>
             </button>
 
             <button *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="saveChild(c)"
               aria-label="שמירה">
-              <svg class="icon" aria-hidden="true">
-                <use href="assets/icons/feather-slim.svg#save" />
-              </svg>
+              <span class="icon ui-icon" aria-hidden="true">save</span>
             </button>
 
             <button *ngIf="!editing[childId(c)] 
               && !isPendingDelete(c?.status) 
               && !isDeletionScheduled(c?.status)" class="icon-btn danger" type="button" (click)="confirmDeleteChild(c)"
               aria-label="מחיקה">
-              <svg class="icon" aria-hidden="true">
-                <use href="assets/icons/feather-slim.svg#trash" />
-              </svg>
+              <span class="icon ui-icon" aria-hidden="true">delete</span>
             </button>
 
             <button *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="cancelEdit(c)"
               aria-label="ביטול" title="ביטול">
-              <svg class="icon" aria-hidden="true">
-                <use href="assets/icons/feather-slim.svg#rotate-ccw" />
-              </svg>
+              <span class="icon ui-icon" aria-hidden="true">undo</span>
             </button>
           </div>
 
@@ -157,38 +141,30 @@
       <!-- קישורים נוספים -->
       <div class="links-row">
         <button class="cta-btn" type="button" (click)="openHistory(c)">
-          <svg class="icon" aria-hidden="true">
-            <use href="assets/icons/feather-slim.svg#book-open" />
-          </svg>
+          <span class="icon ui-icon" aria-hidden="true">menu_book</span>
           <span>היסטוריה</span>
         </button>
         <button class="cta-btn" type="button" (click)="openTermsSign(c)" *ngIf="!isChildTermsSigned(childId(c))"
           title="נדרש לחתום על תקנון עבור ילד זה">
-          <svg class="icon" aria-hidden="true">
-            <use href="assets/icons/feather-slim.svg#file-text" />
-          </svg>
+          <span class="icon ui-icon" aria-hidden="true">description</span>
           <span>חתימה על תקנון</span>
         </button>
 
         <button type="button" class="btn" (click)="openSignedTerms(c)" [disabled]="loadingSigned()">
-          תקנון חתום ✅
+          תקנון חתום <span class="ui-icon" aria-hidden="true">check_circle</span>
         </button>
 
         <button class="cta-btn warning-outline" *ngIf="isPendingDelete(c?.status)" type="button"
           (click)="cancelDeletionRequest(c)"
           [attr.aria-busy]="cancelDeletionRequestInFlight[childId(c)] ? 'true' : null" [title]="'ביטול בקשת מחיקה'">
-          <svg class="icon" aria-hidden="true">
-            <use href="assets/icons/feather-slim.svg#rotate-ccw" />
-          </svg>
+          <span class="icon ui-icon" aria-hidden="true">undo</span>
           <span>ביטול בקשת מחיקה</span>
         </button>
 
         <button *ngIf="!isPendingDelete(c?.status)" class="cta-btn primary" type="button" (click)="goToBooking(c)"
           [attr.aria-disabled]="(isPendingAdd(c?.status) || isPendingDelete(c?.status)) ? 'true' : null"
           [title]="isPendingAdd(c?.status) ? 'הוספת הילד טרם אושרה' : null">
-          <svg class="icon" aria-hidden="true">
-            <use href="assets/icons/feather-slim.svg#calendar" />
-          </svg>
+          <span class="icon ui-icon" aria-hidden="true">calendar_month</span>
           <span>הזמן תור</span>
         </button>
         <span class="inline-note" *ngIf="bookingMsg[childId(c)]" dir="rtl">
@@ -206,7 +182,7 @@
     <div class="history-modal">
       <div class="history-head">
         <h3 class="history-title">היסטוריית שיעורים — {{ historyChildName }}</h3>
-        <button class="card-close small" (click)="closeHistory()" aria-label="סגור">✕</button>
+        <button class="card-close small" (click)="closeHistory()" aria-label="סגור"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="history-body">

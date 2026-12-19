@@ -1,35 +1,25 @@
+@use 'ui' as *;
+
 :host {
     direction: rtl;
-    --bg: #f7f8f3;
-    --panel: #ffffff;
-    --soft: #fbfcf6;
-    --ink: #26311f;
-    --muted: #707862;
-    --line: #d9e1c6;
-    --olive: #748c40;
-    --olive-dark: #5e7333;
-    --danger: #b91c1c;
-    --danger-bg: #fdecec;
-    --success: #27632a;
-    --success-bg: #edf7e8;
-    font-family: "Heebo", system-ui, Arial, sans-serif;
+    font-family: var(--font-family);
 }
 
 .service-page {
     min-height: 100vh;
-    background: var(--bg);
+    background: var(--color-bg);
     padding: 24px;
-    color: var(--ink);
+    color: var(--color-text);
 }
 
 .page-header {
     max-width: 1100px;
     margin: 0 auto 22px;
-    background: linear-gradient(135deg, #8a9362, #6f7b4f);
-    color: white;
+    background: linear-gradient(135deg, var(--color-primary-500), var(--color-primary-700));
+    color: var(--color-white);
     border-radius: 24px;
     padding: 26px 30px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--color-shadow) 10%, transparent);
 }
 
 .page-header h2 {
@@ -50,35 +40,31 @@
 }
 
 .state-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 18px;
+    @extend %card;
     padding: 18px;
     font-weight: 800;
 }
 
 .state-card.error {
-    color: var(--danger);
-    background: var(--danger-bg);
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
 }
 
 .state-card.success {
-    color: var(--success);
-    background: var(--success-bg);
+    @extend %card;
+    color: var(--color-success);
+    background: var(--color-success-soft);
 }
 
 .service-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 26px;
+    @extend %card;
     padding: 24px;
-    box-shadow: 0 8px 28px rgba(31, 42, 31, 0.07);
 }
 
 .form-section,
 .selected-service {
-    background: var(--soft);
-    border: 1px solid var(--line);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border);
     border-radius: 22px;
     padding: 20px;
     margin-bottom: 18px;
@@ -89,7 +75,7 @@
     margin: 0 0 16px;
     font-size: 19px;
     font-weight: 900;
-    color: var(--ink);
+    color: var(--color-text);
 }
 
 .form-grid {
@@ -112,22 +98,18 @@
 .field label {
     font-weight: 900;
     font-size: 15px;
-    color: var(--ink);
+    color: var(--color-text);
 }
 
 input,
 select,
 textarea {
+    @extend %input;
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid var(--line);
-    border-radius: 16px;
     padding: 12px 14px;
     min-height: 48px;
     font-size: 15px;
-    background: #fff;
-    color: var(--ink);
-    outline: none;
 }
 
 textarea {
@@ -135,15 +117,8 @@ textarea {
     resize: vertical;
 }
 
-input:focus,
-select:focus,
-textarea:focus {
-    border-color: var(--olive);
-    box-shadow: 0 0 0 4px rgba(116, 140, 64, 0.12);
-}
-
 .field small {
-    color: var(--muted);
+    color: var(--color-text-muted);
     font-weight: 600;
 }
 
@@ -160,10 +135,10 @@ textarea:focus {
     gap: 8px;
     min-height: 46px;
     padding: 0 18px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-border);
     border-radius: 999px;
-    background: white;
-    color: var(--ink);
+    background: var(--color-white);
+    color: var(--color-text);
     font-weight: 900;
     cursor: pointer;
     transition: 0.15s ease;
@@ -176,10 +151,10 @@ textarea:focus {
 }
 
 .mode-option.active {
-    background: var(--olive);
-    border-color: var(--olive);
-    color: white;
-    box-shadow: 0 6px 16px rgba(116, 140, 64, 0.22);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-600) 22%, transparent);
 }
 
 .service-info-grid {
@@ -189,15 +164,15 @@ textarea:focus {
 }
 
 .service-info-grid div {
-    background: #fff;
-    border: 1px solid var(--line);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
     border-radius: 18px;
     padding: 14px 16px;
 }
 
 .service-info-grid span {
     display: block;
-    color: var(--muted);
+    color: var(--color-text-muted);
     font-size: 13px;
     font-weight: 700;
     margin-bottom: 5px;
@@ -211,7 +186,7 @@ textarea:focus {
 .planned-dates {
     margin-top: 18px;
     padding-top: 16px;
-    border-top: 1px dashed var(--line);
+    border-top: 1px dashed var(--color-border);
 }
 
 .date-chips {
@@ -221,15 +196,12 @@ textarea:focus {
 }
 
 .date-chip {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    @extend %chip-primary;
     padding: 7px 12px;
-    font-weight: 800;
 }
 
 .error-text {
-    color: var(--danger);
+    color: var(--color-danger);
     font-weight: 800;
     margin-top: 4px;
 }
@@ -241,24 +213,9 @@ textarea:focus {
 }
 
 .btn-submit {
-    border: none;
-    border-radius: 999px;
+    @extend %btn-save;
     padding: 13px 34px;
-    background: var(--olive);
-    color: white;
-    font-weight: 900;
     font-size: 16px;
-    cursor: pointer;
-    box-shadow: 0 8px 18px rgba(116, 140, 64, 0.25);
-}
-
-.btn-submit:hover:not(:disabled) {
-    background: var(--olive-dark);
-}
-
-.btn-submit:disabled {
-    opacity: 0.55;
-    cursor: default;
 }
 
 @media (max-width: 760px) {
@@ -266,7 +223,10 @@ textarea:focus {
         padding: 14px;
     }
 
-    .page-header,
+    .page-header {
+        max-width: none;
+    }
+
     .service-card,
     .state-card {
         max-width: none;

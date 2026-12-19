@@ -21,7 +21,7 @@ type FarmDoc = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './child-terms-sign.component.html',
-  styleUrls: ['./child-terms-sign.component.css'],
+  styleUrls: ['./child-terms-sign.component.scss'],
 })
 export class ChildTermsSignComponent implements OnInit {
   @Input() childId!: string;

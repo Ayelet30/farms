@@ -1,29 +1,29 @@
-//@import 'styles/variables';
+@use 'ui' as *;
+
 
 .login-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f4f6f3;
+  background-color: var(--color-neutral-100);
   /* רקע בהיר ירקרק */
   direction: rtl;
 }
 
 .login-card {
-  background-color: #e6ecd9;
+  @extend %card;
+  background-color: var(--color-primary-100);
   /* ירוק זית בהיר */
-  border: 2px solid #7a8b55;
+  border: 2px solid var(--color-primary-600);
   /* ירוק זית כהה */
-  border-radius: 20px;
   padding: 30px 40px;
-  box-shadow: 0 4px 12px rgba(122, 139, 85, 0.2);
   max-width: 400px;
   width: 100%;
 }
 
 h2 {
   text-align: center;
-  color: #5e6f3c;
+  color: var(--color-primary-700);
   /* כותרת בירוק כהה */
   margin-bottom: 20px;
 }
@@ -31,18 +31,15 @@ h2 {
 label {
   display: block;
   margin-top: 10px;
-  color: #4b5e30;
+  color: var(--color-primary-800);
   font-weight: 600;
 }
 
 input {
+  @extend %input;
   width: 92%;
   padding: 10px;
   margin-top: 5px;
-  border: 1px solid #a2b37c;
-  border-radius: 8px;
-  background-color: #f9faf6;
-  font-family: inherit;
 }
 
 .actions {
@@ -50,14 +47,14 @@ input {
   gap: 12px;
   align-items: center;
   margin-top: 10px;
-  justify-content: flex-start; // מיושר לשמאל (ב־RTL זה עדיין הצד השמאלי)
+  justify-content: flex-start; /* מיושר לשמאל (ב־RTL זה עדיין הצד השמאלי)*/
 }
 
 .actions button[type="submit"] {
-  width: auto;           // לא לוקח את כל הרוחב
-  padding: 8px 20px;     // קצת יותר קטן
-  background-color: #7a8b55;
-  color: #fff;
+  width: auto;           /* לא לוקח את כל הרוחב*/
+  padding: 8px 20px;     /* קצת יותר קטן*/
+  background-color: var(--color-primary-600);
+  color: var(--color-white);
   border: none;
   border-radius: 8px;
   font-weight: bold;
@@ -66,12 +63,12 @@ input {
 }
 
 .actions button[type="submit"]:hover {
-  background-color: #5e6f3c;
+  background-color: var(--color-primary-700);
 }
 
 
 .error-message {
-  color: darkred;
+  color: var(--color-danger-700);
   margin-top: 15px;
   text-align: center;
 }
@@ -89,26 +86,18 @@ input {
 }
 
 .link-button {
-  background: none;
-  border: none;
+  @extend %btn-link;
   padding: 0;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  color: #5e6f3c;
-
-  &:hover {
-    background-color: transparent;
-  }
+  font: inherit
 }
 
 .error-message {
-  color: #b00020;
+  color: var(--color-danger-600);
   margin-top: 10px;
 }
 
 .success-message {
-  color: #1b5e20;
+  color: var(--color-primary-800);
   margin-top: 10px;
 }
 
@@ -116,60 +105,52 @@ input {
   position: relative;
 
   input {
+    @extend %input;
     width: 92%;
-    border: 1px solid #a2b37c;
-    border-radius: 8px;
-    background-color: #f9faf6;
-    font-family: inherit;
   }
 
   .eye-btn {
+    @extend %btn-ghost;
     position: absolute;
-    left: 8px; // בצד שמאל כי RTL
+    left: 8px; /* בצד שמאל כי RTL*/
     top: 55%;
     width: min-content;
     transform: translateY(-50%);
-    background: transparent;
-    border: none;
     padding: 4px;
-    cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: end;
 
-    svg {
+    .ui-icon {
+      font-size: 22px;
+      color: var(--color-primary-700);
       transition: opacity 0.2s ease;
     }
 
-    &:hover svg {
+    &:hover .ui-icon {
       opacity: 0.7;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #7a8b55;
-      border-radius: 6px;
     }
   }
 }
 
 .login-loading-overlay {
   position: fixed;
-  inset: 0; // top:0; right:0; bottom:0; left:0;
-  background: rgba(0, 0, 0, 0.25); // שכבה שקופה
+  inset: 0; /* top:0; right:0; bottom:0; left:0;*/
+  background: color-mix(in srgb, var(--color-black) 25%, transparent); /* שכבה שקופה*/
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000; // מעל כל המסך
+  z-index: 2000; /* מעל כל המסך*/
 }
 
 .login-loading-box {
-  background: #f8f9f0;
+  background: var(--color-neutral-100);
   border-radius: 16px;
   padding: 24px 32px;
   min-width: 260px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-shadow) 18%, transparent);
   text-align: center;
-  color: #3b4725;
+  color: var(--color-primary-800);
   font-family: inherit;
 }
 
@@ -184,8 +165,8 @@ input {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 3px solid #dbe3c0;
-  border-top-color: #7c9150; // ירוק בסגנון הכפתורים
+  border: 3px solid var(--color-primary-300);
+  border-top-color: var(--color-primary-600); /* ירוק בסגנון הכפתורים*/
   animation: spin 0.8s linear infinite;
   margin: 0 auto;
 }

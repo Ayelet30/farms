@@ -1,9 +1,9 @@
-@use '../../../styles/request-details-common' as *;
+@use 'features/request-details-common' as *;
 
 /* ייחודי לבקשה להשלמת שיעור */
 
 .subcard-title {
   font-weight: 900;
-  color: #1f3a2a;
+  color: var(--color-success-800);
   margin-bottom: 6px;
 }

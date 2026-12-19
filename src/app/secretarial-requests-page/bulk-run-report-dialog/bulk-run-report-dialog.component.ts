@@ -48,7 +48,7 @@ type BulkRunReport = {
     MatTooltipModule,
   ],
   templateUrl: './bulk-run-report-dialog.component.html',
-  styleUrls: ['./bulk-run-report-dialog.component.css'],
+  styleUrls: ['./bulk-run-report-dialog.component.scss'],
 })
 export class BulkRunReportDialogComponent {
   private ref = inject<MatDialogRef<BulkRunReportDialogComponent>>(MatDialogRef);

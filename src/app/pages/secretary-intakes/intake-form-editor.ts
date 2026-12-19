@@ -26,7 +26,7 @@ interface Version {
   standalone: true,
   imports: [CommonModule, FormsModule, IntakeGoals],
   templateUrl: './intake-form-editor.html',
-  styleUrls: ['./secretary-intakes.css', './intake-form-editor.css']
+  styleUrls: ['./secretary-intakes.scss', './intake-form-editor.scss']
 })
 export class IntakeFormEditor {
   readonly states = {draft:'טיוטה', active:'פעילה', archive:'ארכיון'};

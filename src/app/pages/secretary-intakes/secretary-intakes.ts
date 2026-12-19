@@ -31,7 +31,7 @@ interface Intake {
   standalone: true,
   imports: [CommonModule, FormsModule, IntakeFormEditor, SecretaryResponseEditor],
   templateUrl: './secretary-intakes.html',
-  styleUrls: ['./secretary-intakes.css']
+  styleUrls: ['./secretary-intakes.scss']
 })
 export class SecretaryIntakesComponent implements OnInit {
   private mail = inject(MailService);

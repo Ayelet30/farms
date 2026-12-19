@@ -85,7 +85,7 @@
         <!-- כפתור איקס לסגירה -->
         <button type="button" class="instructor-close" (click)="showInstructorDetails = false"
           aria-label="סגירת פרטי מדריך">
-          ✕
+          <span class="ui-icon" aria-hidden="true">close</span>
         </button>
 
         <div class="instructor-card-header">
@@ -265,7 +265,7 @@
         </ng-container>
         <ng-container *ngIf="cancelbeforehours != null">
           <br />
-          <small style="color:#666;">
+          <small style="color:var(--color-neutral-600);">
             מועד הביטול הקובע הוא {{ cancelbeforehours }} שעות לפני השיעור. החיוב והזכאות להשלמה נקבעים לפי מדיניות החווה.
           </small>
         </ng-container>
@@ -340,7 +340,7 @@
               <small class="hint" *ngIf="uiHint['payment']">{{ uiHint['payment'] }}</small>
 
               <small *ngIf="selectedPaymentPlan?.require_docs_at_booking"
-                style="color:#888; display:block; margin-top:4px;">
+                style="color:var(--color-neutral-500); display:block; margin-top:4px;">
                 <ng-container *ngIf="isSecretary; else parentDocsMsg">
                   למסלול זה ניתן לצרף מסמכים:
                   {{ selectedPaymentPlan?.required_docs?.join(', ') || 'ע״פ הנחיות החווה' }}.
@@ -368,7 +368,7 @@
               </span>
               <input type="file" class="appt-input" (change)="onReferralFileSelected($event)" accept=".pdf,image/*" />
 
-              <small style="color:#888; display:block; margin-top:6px;">
+              <small style="color:var(--color-neutral-500); display:block; margin-top:6px;">
                 <ng-container *ngIf="selectedPaymentPlan?.required_docs?.length; else genericDocsText">
                   יש לצרף את המסמכים הנדרשים למסלול:
                   {{ selectedPaymentPlan?.required_docs?.join(', ') }}.
@@ -512,7 +512,7 @@
           <small class="hint" *ngIf="uiHint['payment']">{{ uiHint['payment'] }}</small>
 
           <small *ngIf="selectedPaymentPlan?.require_docs_at_booking"
-            style="color:#888; display:block; margin-top:4px;">
+            style="color:var(--color-neutral-500); display:block; margin-top:4px;">
             <ng-container *ngIf="isSecretary; else parentDocsMsg">
               למסלול זה ניתן לצרף מסמכים:
               {{ selectedPaymentPlan?.required_docs?.join(', ') || 'ע״פ הנחיות החווה' }}.
@@ -540,7 +540,7 @@
           </span>
           <input type="file" class="appt-input" (change)="onReferralFileSelected($event)" accept=".pdf,image/*" />
 
-          <small style="color:#888; display:block; margin-top:6px;">
+          <small style="color:var(--color-neutral-500); display:block; margin-top:6px;">
             <ng-container *ngIf="selectedPaymentPlan?.required_docs?.length; else genericDocsText">
               יש לצרף את המסמכים הנדרשים למסלול:
               {{ selectedPaymentPlan?.required_docs?.join(', ') }}.

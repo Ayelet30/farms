@@ -1,8 +1,9 @@
+@use 'ui' as *;
+
 .card {
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 16px;
+    @extend %card;
+    border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
     padding: 18px;
-    background: var(--panel-bg, #fff);
 }
 
 .top-row {
@@ -20,7 +21,7 @@
 .section {
     margin-top: 18px;
     padding-top: 14px;
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    border-top: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
 }
 
 .section-title {
@@ -36,14 +37,14 @@
 
 .profile,
 .invoice {
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
     border-radius: 14px;
     padding: 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: rgba(255, 255, 255, 0.6);
+    background: color-mix(in srgb, var(--color-white) 60%, transparent);
 }
 
 .left {
@@ -71,10 +72,8 @@
 }
 
 .badge {
+    @extend %chip-primary;
     padding: 6px 10px;
-    border-radius: 999px;
-    background: rgba(0, 128, 0, 0.08);
-    border: 1px solid rgba(0, 128, 0, 0.25);
     font-size: 12px;
 }
 
@@ -89,37 +88,32 @@
 }
 
 .error {
-    color: #b00020;
+    color: var(--color-danger-600);
     margin-top: 8px;
 }
 
 .btn {
-    border-radius: 999px;
+    @extend %btn-secondary;
     padding: 10px 14px;
-    border: 1px solid rgba(0, 0, 0, 0.14);
-    background: #fff;
-    cursor: pointer;
 }
 
 .btn.primary {
-    background: var(--brand, #6b7f3b);
-    color: #fff;
-    border-color: transparent;
+  @extend %btn-primary;
 }
 
 .btn.secondary {
-    background: #fff;
+  @extend %btn-secondary;
 }
 
 .btn.ghost {
-    background: transparent;
+  @extend %btn-ghost;
 }
 
 .modal-backdrop {
     position: fixed !important;
     inset: 0 !important;
 
-    background: rgba(0, 0, 0, 0.35);
+    background: color-mix(in srgb, var(--color-black) 35%, transparent);
 
     display: none;
     align-items: center;
@@ -138,10 +132,10 @@
     width: min(684px, calc(100vw - 36px));
     max-height: calc(100dvh - 36px);
 
-    background: var(--panel-bg, #fff);
+    background: var(--color-surface-warm);
     border-radius: 18px;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+    border: 1px solid color-mix(in srgb, var(--color-black) 12%, transparent);
+    box-shadow: 0 14px 40px color-mix(in srgb, var(--color-shadow) 18%, transparent);
 
     display: flex;
     flex-direction: column;
@@ -161,8 +155,8 @@
 
     padding: 14px 16px;
 
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
-    background: var(--panel-bg, #fff);
+    border-top: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+    background: var(--color-surface-warm);
 
     flex: 0 0 auto;
     flex-shrink: 0;
@@ -175,7 +169,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 14px 16px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
 
     .modal-title {
         font-weight: 800;
@@ -183,9 +177,7 @@
 }
 
 .icon-btn {
-    border: none;
-    background: transparent;
-    cursor: pointer;
+    @extend %btn-icon;
     font-size: 18px;
 }
 
@@ -200,14 +192,14 @@
 
 .hf-box {
     max-height: 50px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    border: 1px solid color-mix(in srgb, var(--color-black) 10%, transparent);
     border-radius: 14px;
     padding: 10px;
-    background: #fff;
+    background: var(--color-white);
 }
 
 .hf-error {
-    color: #b00020;
+    color: var(--color-danger-600);
     font-size: 12px;
     margin-top: 6px;
 }
@@ -216,16 +208,16 @@
     margin-top: 10px;
     padding: 10px 12px;
     border-radius: 12px;
-    background: rgba(0, 128, 0, 0.08);
-    border: 1px solid rgba(0, 128, 0, 0.2);
+    background: color-mix(in srgb, var(--color-primary-700) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary-700) 20%, transparent);
 }
 
 .error-banner {
     margin-top: 10px;
     padding: 10px 12px;
     border-radius: 12px;
-    background: rgba(176, 0, 32, 0.08);
-    border: 1px solid rgba(176, 0, 32, 0.2);
+    background: color-mix(in srgb, var(--color-danger-600) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-danger-600) 20%, transparent);
 }
 
 input {
@@ -249,23 +241,18 @@ select {
 }
 
 .badge {
+    @extend %chip;
     padding: 4px 10px;
-    border-radius: 999px;
     font-size: 12px;
-    font-weight: 600;
     white-space: nowrap;
 }
 
 .badge.warning {
-    background: #fff3cd;
-    color: #b26a00;
-    border: 1px solid #ffd666;
+  @extend %chip-warning;
 }
 
 .badge.danger {
-    background: #fee2e2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
+  @extend %chip-danger;
 }
 
 .hf-loading {
@@ -275,8 +262,8 @@ select {
     margin: 14px 0;
     padding: 12px 14px;
     border-radius: 14px;
-    background: #fff7e6;
-    color: #6b5736;
+    background: var(--color-warning-50);
+    color: var(--color-secondary-800);
     font-weight: 800;
 }
 
@@ -293,8 +280,8 @@ select {
 .spinner {
     width: 18px;
     height: 18px;
-    border: 3px solid #e5d7b8;
-    border-top-color: #8b9a62;
+    border: 3px solid var(--color-secondary-300);
+    border-top-color: var(--color-primary-500);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -358,7 +345,7 @@ select {
 
     .modal-header {
         flex: 0 0 auto;
-        background: var(--panel-bg, #fff);
+        background: var(--color-surface-warm);
     }
 
     .modal-body {
@@ -372,7 +359,7 @@ select {
     .modal-footer {
         flex: 0 0 auto;
 
-        background: var(--panel-bg, #fff);
+        background: var(--color-surface-warm);
     }
 
     .modal-footer .btn {

@@ -1,0 +1,132 @@
+// =====================================================================
+//  🗂️ משטחים: כרטיס, תגית, מונה, טאבים, תפריט, פריט רשימה
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// ---------- כרטיס ----------
+.card,
+.app-card {
+  @extend %card;
+}
+
+.app-card {
+  padding: 14px 16px;
+}
+
+.app-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--color-divider);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+
+  h3 {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
+  }
+}
+
+.app-card-content {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+// כרטיס ילד (היה מוגדר גלובלית בקבצי החוות)
+.child-card {
+  @extend %card;
+  padding: var(--space-4);
+  position: relative;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .child-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-2);
+
+    .child-name {
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-base);
+      color: var(--color-primary);
+    }
+
+    .child-age {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+  }
+
+  .child-details {
+    font-size: var(--font-size-sm);
+    color: var(--color-text);
+    line-height: 1.4;
+  }
+
+  .child-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+}
+
+// ---------- תגית ----------
+.chip,
+.chip-primary,
+.chip-success,
+.chip-warning,
+.chip-danger,
+.chip-info,
+.chip-neutral,
+.chip-accent,
+.chip-violet,
+.matching-expired {
+  @include chip-layout;
+}
+
+.chip         { @extend %chip; }
+.chip-primary { @extend %chip-primary; }
+.chip-success { @extend %chip-success; }
+.chip-warning { @extend %chip-warning; }
+.chip-danger  { @extend %chip-danger; }
+.chip-info    { @extend %chip-info; }
+.chip-neutral { @extend %chip-neutral; }
+.chip-accent  { @extend %chip-accent; }
+.chip-violet  { @extend %chip-violet; }
+
+.count-badge { @extend %count-badge; }
+
+// תגית "פג תוקף" בהתאמות
+.matching-expired {
+  @extend %chip-danger;
+  width: fit-content;
+  padding: 3px 8px;
+  font-weight: var(--font-weight-bold);
+}
+
+// ---------- טאבים ----------
+.tabs { @extend %tabs; @include tabs-layout; }
+.tab  { @extend %tab; @include tab-layout; }
+
+// ---------- תפריט ----------
+.menu      { @extend %menu; padding: var(--space-1); }
+.menu-item { @extend %menu-item; @include menu-item-layout; }
+
+// ---------- פריט ברשימה ----------
+.list-item { @extend %list-item; @include list-item-layout; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}

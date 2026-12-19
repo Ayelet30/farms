@@ -67,7 +67,7 @@ type WorkingHourVm = WorkingHourRow & {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './parent-messages.html',
-  styleUrls: ['./parent-messages.css']
+  styleUrls: ['./parent-messages.scss']
 })
 export class ParentMessagesComponent implements OnInit {
 

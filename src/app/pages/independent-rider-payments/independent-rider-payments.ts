@@ -41,7 +41,7 @@ type PaymentVM = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './independent-rider-payments.html',
-  styleUrls: ['./independent-rider-payments.css'],
+  styleUrls: ['./independent-rider-payments.scss'],
 })
 export class IndependentRiderPaymentsComponent implements OnInit {
   riderUid = '';

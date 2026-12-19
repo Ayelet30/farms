@@ -6,15 +6,12 @@
     [class.open]="!isDesktop && !collapsed">
 
     <div class="mobile-drawer-head" *ngIf="!isDesktop">
-      <button type="button" class="close-btn" (click)="toggleMenu(true)">✕</button>
+      <button type="button" class="close-btn" (click)="toggleMenu(true)" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
     </div>
 
     <button class="toggle-button" (click)="toggleMenu()" [attr.aria-expanded]="!collapsed"
       [attr.aria-label]="collapsed ? 'פתח תפריט' : 'סגור תפריט'">
-      <svg class="chevron" [class.left]="collapsed" viewBox="0 0 24 24" width="20" height="20" fill="none">
-        <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" />
-      </svg>
+      <span class="chevron ui-icon" [class.left]="collapsed" aria-hidden="true">chevron_right</span>
     </button>
 
     <!-- side-menu.html -->

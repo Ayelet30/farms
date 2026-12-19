@@ -14,14 +14,14 @@
         [attr.aria-expanded]="dropdownOpen">
         <span class="swatch" *ngIf="selectedChildId !== 'all'"></span>
         <span class="label">
-          {{ getChildName(selectedChildId) || '📚 כל הילדים' }}
+          {{ getChildName(selectedChildId) || 'כל הילדים' }}
         </span>
         <span class="arrow"></span>
       </div>
 
       <ul class="dropdown-list" *ngIf="dropdownOpen" role="listbox">
         <li class="menu-item is-all" (click)="selectChild('all')" [ngStyle]="{ 'background-color': '#f3f6e9' }">
-          <span class="icon">📚</span>
+          <span class="icon"><span class="ui-icon" aria-hidden="true">menu_book</span></span>
           <span class="text">כל הילדים</span>
         </li>
 

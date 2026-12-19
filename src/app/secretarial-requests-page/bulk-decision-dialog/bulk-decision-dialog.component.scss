@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 .bulk-dialog {
   width: min(350px, 55vw);
   max-height: min(82vh, 760px);
@@ -15,19 +17,19 @@
 .bulk-title {
   font-size: 20px;
   font-weight: 800;
-  color: #1f2a2e;
+  color: var(--color-neutral-800);
 }
 
 .bulk-sub {
   margin-top: 4px;
   font-size: 13px;
-  color: #5a6a6f;
+  color: var(--color-neutral-600);
 }
 
 /* reason */
 .bulk-reason {
-  background: #fff;
-  border: 1px solid rgba(0,0,0,0.08);
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
   border-radius: 14px;
   padding: 12px;
 }
@@ -37,18 +39,15 @@
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 6px;
-  color: #1f2a2e;
+  color: var(--color-neutral-800);
 }
 
 .bulk-textarea {
+  @extend %input;
   width: 100%;
-  border: 1px solid rgba(0,0,0,0.14);
-  border-radius: 12px;
   padding: 10px 12px;
-  outline: none;
   font-size: 14px;
   resize: vertical;
-  background: #fcfcfc;
     max-width: 100%;
   box-sizing: border-box; /* ✅ חובה */
 
@@ -58,18 +57,13 @@
   margin-bottom: 12px;
   padding: 10px;
   border-radius: 12px;
-  border: 1px solid #e6e6e6;
-}
-
-.bulk-textarea:focus {
-  border-color: rgba(0,0,0,0.28);
-  background: #fff;
+  border: 1px solid var(--color-neutral-200);
 }
 
 .bulk-hint {
   margin-top: 6px;
   font-size: 12px;
-  color: #b42318;
+  color: var(--color-danger-600);
 }
 .mat-mdc-dialog-container {
   overflow-x: hidden !important;
@@ -79,13 +73,13 @@
 .bulk-table-wrap {
   overflow: auto;
   border-radius: 16px;
-  border: 1px solid rgba(0,0,0,0.08);
-  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  background: var(--color-white);
 }
 
 .bulk-table {
+  @extend %table;
   width: 100%;
-  border-collapse: collapse;
   table-layout: fixed;
   min-width: 820px;
 }
@@ -93,18 +87,14 @@
 .bulk-table thead th {
   position: sticky;
   top: 0;
-  background: #f7f7f8;
   z-index: 1;
   text-align: right;
   font-size: 12px;
-  color: #4a5a60;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(0,0,0,0.08);
 }
 
 .bulk-table tbody td {
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(0,0,0,0.06);
   vertical-align: top;
 }
 
@@ -116,14 +106,14 @@
 
 .cell-main {
   font-size: 14px;
-  color: #1f2a2e;
+  color: var(--color-neutral-800);
   font-weight: 650;
 }
 
 .cell-meta {
   margin-top: 4px;
   font-size: 12px;
-  color: #6b7b81;
+  color: var(--color-neutral-500);
   line-height: 1.25;
 }
 
@@ -134,30 +124,24 @@
 }
 
 .type-pill {
+  @extend %chip;
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(0,0,0,0.06);
-  color: #1f2a2e;
   font-size: 12px;
-  font-weight: 800;
 }
 
 .status-chip {
+  @extend %chip;
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 999px;
   font-size: 12px;
-  font-weight: 800;
-  background: rgba(0,0,0,0.06);
-  color: #1f2a2e;
 }
 
 .status-chip.pending {
-  background: rgba(255, 186, 8, 0.18);
-  color: #6a4c00;
+  background: color-mix(in srgb, var(--color-warning-300) 18%, transparent);
+  color: var(--color-secondary-800);
 }
 
 /* mobile cards */
@@ -171,9 +155,8 @@
 }
 
 .bulk-card {
-  border: 1px solid rgba(0,0,0,0.08);
-  background: #fff;
-  border-radius: 16px;
+  @extend %card;
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
   padding: 12px;
    width: 100%;
   box-sizing: border-box;
@@ -191,12 +174,12 @@
   display: flex;
   gap: 8px;
   font-size: 13px;
-  color: #1f2a2e;
+  color: var(--color-neutral-800);
   margin-top: 4px;
 }
 
 .card-row .k {
-  color: #6b7b81;
+  color: var(--color-neutral-500);
   font-weight: 700;
 }
 
@@ -204,13 +187,13 @@
   margin-top: 8px;
   font-size: 14px;
   font-weight: 700;
-  color: #1f2a2e;
+  color: var(--color-neutral-800);
 }
 
 .card-meta {
   margin-top: 6px;
   font-size: 12px;
-  color: #6b7b81;
+  color: var(--color-neutral-500);
 }
 
 /* actions – same vibe as your appt-cta */
@@ -227,17 +210,17 @@
   padding: 10px 14px;
   font-weight: 800;
   cursor: pointer;
-  background: #1f7a5b;
-  color: #fff;
+  background: var(--color-success-500);
+  color: var(--color-white);
 }
 
 .appt-cta.danger {
-  background: #c62828;
+  background: var(--color-danger-600);
 }
 
 .appt-cta.ghost {
-  background: #eef1f2;
-  color: #1f2a2e;
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-800);
 }
 
 .appt-cta:disabled {
@@ -249,7 +232,7 @@
 }
 
 .bulk-body::-webkit-scrollbar-thumb {
-  background: rgba(0,0,0,0.2);
+  background: color-mix(in srgb, var(--color-black) 20%, transparent);
   border-radius: 8px;
 }
 .bulk-dialog {
@@ -274,7 +257,7 @@
 
 .bulk-actions {
   flex-shrink: 0;
-  border-top: 1px solid rgba(0,0,0,0.08);
+  border-top: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
   padding-top: 12px;
-  background: #faf7ef;           /* כמו אצלך */
+  background: var(--color-neutral-100);           /* כמו אצלך */
 }

@@ -12,7 +12,7 @@ type PaymentType = 'one_time' | 'monthly' | 'credit';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './admin-billing.html',
-  styleUrl: './admin-billing.css',
+  styleUrl: './admin-billing.scss',
 })
 export class AdminBillingComponent implements OnInit, OnDestroy {
   loading = signal(false);

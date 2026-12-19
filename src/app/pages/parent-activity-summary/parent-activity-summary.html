@@ -10,9 +10,9 @@
 
   <!-- Tabs -->
   <nav class="tabs">
-    <button class="tab" [class.active]="tab()==='month'" (click)="tab.set('month')">📅 פרטי חודש</button>
-    <button class="tab" [class.active]="tab()==='year'"  (click)="tab.set('year')">📈 פרטי שנה</button>
-    <button class="tab" [class.active]="tab()==='all'"   (click)="tab.set('all')">📚 כל הפרטים</button>
+    <button class="tab" [class.active]="tab()==='month'" (click)="tab.set('month')"><span class="ui-icon" aria-hidden="true">calendar_month</span> פרטי חודש</button>
+    <button class="tab" [class.active]="tab()==='year'"  (click)="tab.set('year')"><span class="ui-icon" aria-hidden="true">trending_up</span> פרטי שנה</button>
+    <button class="tab" [class.active]="tab()==='all'"   (click)="tab.set('all')"><span class="ui-icon" aria-hidden="true">menu_book</span> כל הפרטים</button>
   </nav>
 
   <!-- Filters bar (matches screenshots) -->
@@ -108,7 +108,7 @@
           <div class="date">{{ r.date | date:'d.M.yyyy' }}</div>
           <span class="badge success">רגיל</span>
           <span class="spacer"></span>
-          <button class="icon-btn" title="צפייה">👁️</button>
+          <button class="icon-btn" title="צפייה"><span class="ui-icon" aria-hidden="true">visibility</span></button>
         </div>
         <div class="row-body">
           <div class="line"><b>מדריך:</b> {{ r.instructor || '—' }}</div>

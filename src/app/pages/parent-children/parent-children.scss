@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 /* קונטיינר כללי */
 .children-container {
   max-width: 1100px;
@@ -19,51 +21,44 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  border: 1px solid #b8c39f;
-  background: #fff;
-  color: #333;
+  border: 1px solid var(--color-primary-300);
+  background: var(--color-white);
+  color: var(--color-neutral-800);
   font-size: 14px;
   line-height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 8%, transparent);
   z-index: 5;
 }
 
 .card-close:hover {
-  background: #f3f7ed;
+  background: var(--color-neutral-100);
   transform: scale(1.04);
 }
 
 .child-chip {
-  background-color: #8a9362;
-  color: #fff;
-  border: none;
-  border-radius: 999px;
+  @extend %chip-primary;
   padding: 8px 14px;
   font-size: 15px;
   cursor: pointer;
   transition: transform .05s ease, background-color .2s ease, opacity .2s ease;
 }
 
-.child-chip:hover {
-  background-color: #6f754f;
-}
-
 .child-chip.active {
-  background-color: #5f6640;
+  background-color: var(--color-primary-800);
 }
 
 .add-button {
-  font-weight: 700;
+  @extend %btn-add;
 }
 
 .child-chip.status-disabled {
-  background-color: #e5e7eb;
-  color: #9ca3af;
-  border: 1px dashed #d1d5db;
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-400);
+  border: 1px dashed var(--color-neutral-300);
   cursor: not-allowed;
 }
 
@@ -72,29 +67,25 @@
   cursor: not-allowed;
 }
 
-.child-chip[disabled] {
-  filter: none;
-}
-
 .info-banner {
   direction: rtl;
   padding: 10px 14px;
   margin: 8px 0 10px;
   border-radius: 10px;
-  background: #eef8ee;
-  border: 1px solid #cce8cc;
+  background: var(--color-neutral-100);
+  border: 1px solid var(--color-success-200);
   font-weight: 600;
   text-align: center;
 }
 
 .today-flag {
   font-weight: 800;
-  color: #5f6640;
+  color: var(--color-primary-800);
 }
 
 .inline-note.linklike{
   cursor: pointer;
-  background: #fff6e5;
+  background: var(--color-warning-50);
 }
 
 .inline-note.linklike:hover{
@@ -119,11 +110,10 @@
 }
 
 .child-card {
-  border: 2px solid #8a9362;
-  border-radius: 14px;
+  @extend %card;
+  border: 2px solid var(--color-primary-500);
   padding: 14px;
-  background: #fff;
-  color: var(--text-active);
+  color: var(--color-primary-700);
   overflow: visible;
   position: relative;
 
@@ -131,7 +121,7 @@
 }
 
 .muted {
-  color: #888;
+  color: var(--color-neutral-500);
 }
 
 .child-header {
@@ -155,11 +145,8 @@
 }
 
 .age-badge {
-  background: #f0f4e9;
-  border: 1px solid #cbd6b6;
-  color: #55603d;
+  @extend %chip-primary;
   padding: 2px 8px;
-  border-radius: 999px;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -170,25 +157,13 @@
 }
 
 .icon-btn {
-  background: #f5f7f1;
-  border: 1px solid #d6dec6;
-  border-radius: 8px;
+  @extend %btn-icon;
   padding: 4px 8px;
-  cursor: pointer;
   font-size: 14px;
 }
 
-.icon-btn:hover {
-  background: #e9efde;
-}
-
 .icon-btn.danger {
-  background: #fdeaea;
-  border-color: #f2c0c0;
-}
-
-.icon-btn.danger:hover {
-  background: #fbd0d0;
+  @extend %btn-danger;
 }
 
 .card-section {
@@ -207,12 +182,12 @@
 }
 
 .key {
-  color: #586141;
+  color: var(--color-primary-800);
   font-weight: 600;
 }
 
 .muted {
-  color: #888;
+  color: var(--color-neutral-500);
 }
 
 .sep {
@@ -221,11 +196,11 @@
 
 .stars {
   margin-right: 6px;
-  color: #f4b400;
+  color: var(--color-warning-400);
 }
 
 .editable-area {
-  border-top: 1px dashed #d8dfcb;
+  border-top: 1px dashed var(--color-primary-200);
   margin-top: 12px;
   padding-top: 10px;
 }
@@ -239,7 +214,7 @@
 
 .form-row label {
   width: 110px;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .form-row.end {
@@ -247,9 +222,8 @@
 }
 
 .editable-input {
+  @extend %input;
   padding: 4px 8px;
-  border: 1px solid #cdd6bf;
-  border-radius: 8px;
   font-size: 14px;
   min-width: 180px;
 }
@@ -259,26 +233,22 @@
   gap: 10px;
 }
 
-.btn-edit,
-.btn-save {
-  background-color: #8a9362;
-  color: white;
-  border: none;
+.btn-edit {
+  @extend %btn-edit;
   padding: 6px 12px;
-  border-radius: 8px;
   font-size: 14px;
-  cursor: pointer;
 }
 
-.btn-edit:hover,
-.btn-save:hover {
-  background-color: #6f754f;
+.btn-save {
+  @extend %btn-save;
+  padding: 6px 12px;
+  font-size: 14px;
 }
 
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .4);
+  background: color-mix(in srgb, var(--color-black) 40%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,14 +256,14 @@
 }
 
 .dialog-box {
-  background: white;
+  background: var(--color-white);
   border-radius: 12px;
   padding: 24px;
   width: 90%;
   max-width: 360px;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, .2);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--color-shadow) 20%, transparent);
   text-align: center;
-  border: 2px solid #6d8f61;
+  border: 2px solid var(--color-primary-600);
 }
 
 .dialog-buttons {
@@ -303,21 +273,13 @@
 }
 
 .btn-delete {
-  background-color: #c84e4e;
-  color: white;
-  border: none;
+  @extend %btn-delete;
   padding: 6px 12px;
-  border-radius: 8px;
   font-size: 14px;
-  cursor: pointer;
-}
-
-.btn-delete:hover {
-  background-color: #a83c3c;
 }
 
 .error-msg {
-  color: #c70000;
+  color: var(--color-danger-600);
   font-size: 12px;
   margin-top: 2px;
 }
@@ -332,44 +294,20 @@
 
 /* כפתורי CTA תואמי מיתוג */
 .cta-btn {
+  @extend %btn-primary;
   appearance: none;
-  border: 1.5px solid #8a9362;
-  background: #f7f9f4;
   /* רקע בהיר תואם */
-  color: #2b2b2b;
-  border-radius: 12px;
   padding: 8px 14px;
   font-size: 11px;
-  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   /* רווח בין האייקון לטקסט */
-  cursor: pointer;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .04);
-  transition: background .2s, border-color .2s, transform .03s, box-shadow .2s;
-}
-
-.cta-btn:hover {
-  background: #eef4e5;
-  border-color: #6f754f;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .06);
-}
-
-.cta-btn:active {
-  transform: translateY(1px);
 }
 
 /* וריאציית primary (ל"הזמן תור") */
 .cta-btn.primary {
-  background: #8a9362;
-  border-color: #8a9362;
-  color: #fff;
-}
-
-.cta-btn.primary:hover {
-  background: #6f754f;
-  border-color: #6f754f;
+  @extend %btn-primary;
 }
 
 /* אייקון קטן, תואם שורה */
@@ -379,24 +317,18 @@
 }
 
 /* מצב נגישות/מנוטרל אם תשתמשי בעתיד */
-.cta-btn[aria-disabled="true"],
-.cta-btn:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-  box-shadow: none;
-}
 
 /* ===== History Modal ===== */
 
 .history-modal{
   position: relative;
-  background: #fff;
-  border: 2px solid #8a9362;
+  background: var(--color-white);
+  border: 2px solid var(--color-primary-500);
   border-radius: 16px;
   width: min(720px, 92vw);
   max-height: 80vh;
   overflow: hidden;              /* ✅ לא גוללים את המודל עצמו */
-  box-shadow: 0 10px 26px rgba(0,0,0,.18);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-shadow) 18%, transparent);
   display: flex;
   flex-direction: column;
   margin-top: 64px;
@@ -408,7 +340,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 14px 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-neutral-100);
 }
 .history-body{
   overflow: auto;                /* ✅ כאן הגלילה */
@@ -424,12 +356,12 @@
 }
 
 .card-close.small:hover {
-  background: #f3f7ed;
+  background: var(--color-neutral-100);
 }
 
 /* כותרת המודל – תואם לפונט הראשי של האתר */
 .history-title {
-  font-family: var(--font-ui, inherit);
+  font-family: var(--font-family);
   /* ירש את הפונט הראשי של האתר */
   font-weight: 700;
   /* או 600 אם תרצי דק יותר */
@@ -437,7 +369,7 @@
   /* תיאום לגודל כותרות בכרטיסים */
   line-height: 1.25;
   letter-spacing: normal;
-  color: #2b2b2b;
+  color: var(--color-neutral-800);
   /* אותו צבע טקסט כמו ביתר האתר */
   margin: 0 0 12px;
   text-align: right;
@@ -450,7 +382,7 @@
 .history-empty {
   padding: 12px 6px;
   text-align: center;
-  color: #6b7280;
+  color: var(--color-neutral-500);
 }
 
 .history-list {
@@ -460,11 +392,12 @@
 }
 
 .history-item {
+  @extend %list-item;
   padding: 10px 6px;
-  border-bottom: 1px dashed #e5e7eb;
 }
 
 .history-item:last-child {
+  @extend %list-item;
   border-bottom: 0;
 }
 
@@ -481,64 +414,64 @@
 }
 
 .history-item .with {
-  color: #374151;
+  color: var(--color-neutral-800);
 }
 
 .history-item .sep {
-  color: #9ca3af;
+  color: var(--color-neutral-400);
 }
 
 /* תגיות סטטוס */
 .badge {
+  @extend %chip;
   margin-inline-start: auto;
   /* דוחף את הסטטוס לקצה בשורה */
   padding: 2px 8px;
-  border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
-  border: 1px solid transparent;
 }
 
 .badge.st-done {
-  background: #eef8ee;
-  color: #286b2a;
-  border-color: #cbe8cb;
+  background: var(--color-neutral-100);
+  color: var(--color-primary-700);
+  border-color: var(--color-success-200);
 }
 
 .badge.st-approved {
-  background: #f4f6ea;
-  color: #5f6640;
-  border-color: #e2e8c7;
+  background: var(--color-neutral-100);
+  color: var(--color-primary-800);
+  border-color: var(--color-primary-200);
 }
 
 .badge.st-pending {
-  background: #fff6e5;
-  color: #9a6a00;
-  border-color: #f6e3b9;
+  background: var(--color-warning-50);
+  color: var(--color-secondary-700);
+  border-color: var(--color-warning-100);
 }
 
 .badge.st-cancel {
-  background: #fdecec;
-  color: #a83c3c;
-  border-color: #f2c0c0;
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
+  border-color: var(--color-danger-200);
 }
 
 .badge.st-other {
-  background: #eef2f7;
-  color: #334155;
-  border-color: #d7deea;
+  background: var(--color-white);
+  color: var(--color-neutral-800);
+  border-color: var(--color-info-100);
 }
 
 /* אייקונים אחידים */
 .icon {
   width: 18px;
   height: 18px;
+  font-size: 18px;
   display: inline-block;
 }
 
 .icon-btn .icon {
   width: 18px;
   height: 18px;
+  font-size: 18px;
 }
 
 .child-name .icon {
@@ -548,12 +481,14 @@
 .child-chip .icon {
   width: 16px;
   height: 16px;
+  font-size: 16px;
   margin-inline-end: 6px;
 }
 
 .cta-btn .icon {
   width: 18px;
   height: 18px;
+  font-size: 18px;
 }
 
 .card-close .icon {
@@ -565,9 +500,9 @@
   padding: 6px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #9a6a00;
-  background: #fff6e5;
-  border: 1px solid #f6e3b9;
+  color: var(--color-secondary-700);
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-warning-100);
   border-radius: 10px;
   align-self: center;
   white-space: nowrap;
@@ -575,20 +510,14 @@
 
 /* תגית אזהרה ליד גיל/קופה */
 .age-badge.warn {
-  background: #fff6e5;
-  border-color: #f6e3b9;
-  color: #9a6a00;
+  @extend %chip-warning;
 }
 
 /* כפתור ביטול בקשת מחיקה – קונטור אזהרה */
 .cta-btn.warning-outline {
-  background: #fff;
-  border-color: #eab308;   /* גוון זהב-צהוב */
-  color: #7a5d00;
-}
-.cta-btn.warning-outline:hover {
-  background: #fffbea;
-  border-color: #d4a106;
+  background: var(--color-white);
+  border-color: var(--color-warning-300);   /* גוון זהב-צהוב */
+  color: var(--color-secondary-700);
 }
 
 /* מצב "בפעולה" לכפתור (מונע דאבל-קליק) */
@@ -611,7 +540,7 @@
 .overlay {
   position: fixed;
   inset: 0; /* top/right/bottom/left:0 */
-  background: rgba(0, 0, 0, 0.45);
+  background: color-mix(in srgb, var(--color-black) 45%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -619,12 +548,12 @@
 }
 
 .confirm-dialog {
-  background: #fff;
+  background: var(--color-white);
   padding: 24px 20px;
   border-radius: 12px;
   max-width: 480px;
   width: 90%;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--color-shadow) 25%, transparent);
   font-size: 14px;
 }
 
@@ -649,21 +578,22 @@
   justify-content: flex-end;
 }
 
-.btn-cancel,
-.btn-ok {
-  border-radius: 8px;
+.btn-cancel {
+  @extend %btn-cancel;
   padding: 6px 12px;
-  border: none;
-  cursor: pointer;
+}
+
+.btn-ok {
+  @extend %btn-primary;
+  padding: 6px 12px;
 }
 
 .btn-cancel {
-  background: #e0e0e0;
+  @extend %btn-cancel;
 }
 
 .btn-ok {
-  background: #2e7d32;
-  color: #fff;
+  @extend %btn-primary;
 }
 .cards-grid {
   align-items: start;   /* במקום stretch (ברירת מחדל) */
@@ -676,7 +606,7 @@
 .popup-backdrop{
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,.35);
+  background: color-mix(in srgb, var(--color-black) 35%, transparent);
   z-index: 9999;
   display: grid;
   place-items: center;
@@ -687,12 +617,12 @@
   width: min(1100px, 67vw);
   height: min(69vh, 896px);
   margin-right: 100px;
-  background: #fff;
+  background: var(--color-white);
   border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-shadow) 25%, transparent);
 }
 
 .popup-head{
@@ -701,7 +631,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-neutral-100);
 }
 
 .popup-head .title{
@@ -727,14 +657,11 @@
 
 .empty{
   padding: 18px;
-  color: #444;
+  color: var(--color-neutral-800);
 }
 
 .age-badge.danger{
-  background: #ffe5e5;
-  color: #b00020;
-  border: 1px solid #ffb3b3;
-  font-weight: 700;
+  @extend %chip-danger;
 }
 /* ✅ Mobile: prevent bottom clipping of child cards */
 @media (max-width: 600px) {

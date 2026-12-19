@@ -76,7 +76,7 @@ type ServiceTaskStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
   standalone: true,
   imports: [CommonModule, FormsModule, DragDropModule],
   templateUrl: './secretary-rider-service-tasks.html',
-  styleUrls: ['./secretary-rider-service-tasks.css'],
+  styleUrls: ['./secretary-rider-service-tasks.scss'],
 })
 export class SecretaryRiderServiceTasksComponent implements OnInit {
   private enumOptions = inject(EnumOptionsService);

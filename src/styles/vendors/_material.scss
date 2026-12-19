@@ -1,0 +1,89 @@
+// =====================================================================
+//  Angular Material: מיפוי משתני המערכת לפלטת הצבעים ולפונט
+// =====================================================================
+//  ערכת azure-blue המובנית מגדירה צבעים קשיחים. כאן הם מופנים לפלטה,
+//  כך שכל רכיבי Material (כפתורים, שדות, דיאלוגים, תפריטים, מתגים…)
+//  מקבלים את צבעי החווה ואת הפונט האחיד.
+// =====================================================================
+
+$_type-roles: display, headline, title, body, label;
+$_type-sizes: large, medium, small;
+
+html {
+  // צבעים
+  --mat-sys-primary: var(--color-primary);
+  --mat-sys-on-primary: var(--color-on-primary);
+  --mat-sys-primary-container: var(--color-primary-100);
+  --mat-sys-on-primary-container: var(--color-primary-900);
+  --mat-sys-primary-fixed: var(--color-primary-100);
+  --mat-sys-primary-fixed-dim: var(--color-primary-300);
+  --mat-sys-on-primary-fixed: var(--color-primary-900);
+  --mat-sys-on-primary-fixed-variant: var(--color-primary-700);
+  --mat-sys-inverse-primary: var(--color-primary-300);
+  --mat-sys-surface-tint: var(--color-primary);
+
+  --mat-sys-secondary: var(--color-secondary-700);
+  --mat-sys-on-secondary: var(--color-white);
+  --mat-sys-secondary-container: var(--color-primary-100);
+  --mat-sys-on-secondary-container: var(--color-primary-900);
+  --mat-sys-secondary-fixed: var(--color-secondary-200);
+  --mat-sys-secondary-fixed-dim: var(--color-secondary-300);
+  --mat-sys-on-secondary-fixed: var(--color-secondary-900);
+  --mat-sys-on-secondary-fixed-variant: var(--color-secondary-700);
+
+  --mat-sys-tertiary: var(--color-accent-600);
+  --mat-sys-on-tertiary: var(--color-white);
+  --mat-sys-tertiary-container: var(--color-accent-100);
+  --mat-sys-on-tertiary-container: var(--color-accent-900);
+  --mat-sys-tertiary-fixed: var(--color-accent-100);
+  --mat-sys-tertiary-fixed-dim: var(--color-accent-300);
+  --mat-sys-on-tertiary-fixed: var(--color-accent-900);
+  --mat-sys-on-tertiary-fixed-variant: var(--color-accent-700);
+
+  --mat-sys-error: var(--color-danger);
+  --mat-sys-on-error: var(--color-on-status);
+  --mat-sys-error-container: var(--color-danger-100);
+  --mat-sys-on-error-container: var(--color-danger-800);
+
+  --mat-sys-background: var(--color-bg);
+  --mat-sys-on-background: var(--color-text);
+  --mat-sys-surface: var(--color-surface);
+  --mat-sys-on-surface: var(--color-text);
+  --mat-sys-surface-variant: var(--color-neutral-100);
+  --mat-sys-on-surface-variant: var(--color-text-muted);
+  --mat-sys-surface-bright: var(--color-white);
+  --mat-sys-surface-dim: var(--color-neutral-200);
+  --mat-sys-surface-container-lowest: var(--color-white);
+  --mat-sys-surface-container-low: var(--color-secondary-50);
+  --mat-sys-surface-container: var(--color-secondary-100);
+  --mat-sys-surface-container-high: var(--color-secondary-100);
+  --mat-sys-surface-container-highest: var(--color-secondary-200);
+  --mat-sys-inverse-surface: var(--color-primary-900);
+  --mat-sys-inverse-on-surface: var(--color-secondary-50);
+
+  --mat-sys-outline: var(--color-border-strong);
+  --mat-sys-outline-variant: var(--color-border);
+  --mat-sys-shadow: var(--color-shadow);
+  --mat-sys-scrim: var(--color-overlay);
+
+  // פונט
+  @each $role in $_type-roles {
+    @each $size in $_type-sizes {
+      --mat-sys-#{$role}-#{$size}-font: var(--font-family);
+    }
+  }
+}
+
+// שכבת overlay של CDK (דיאלוגים, תפריטים) מעל הכל
+.cdk-overlay-container,
+.cdk-overlay-pane {
+  z-index: 99999 !important;
+}
+
+.cdk-overlay-container {
+  z-index: 2147483647 !important;
+}
+
+body:has(.wl-booking-flow-open) .cdk-overlay-container {
+  z-index: 30001;
+}

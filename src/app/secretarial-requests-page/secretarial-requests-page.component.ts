@@ -138,7 +138,7 @@ type BulkRunReport = {
   imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretarial-requests-page.component.html',
-  styleUrls: ['./secretarial-requests-page.component.css'],
+  styleUrls: ['./secretarial-requests-page.component.scss'],
 })
 export class SecretarialRequestsPageComponent implements OnInit {
   requestMatching: NewWaitlistMatchingData | null = null;

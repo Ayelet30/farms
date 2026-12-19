@@ -130,7 +130,7 @@ type InstructorBreakOccurrence = {
     ExternalCoverComponent,
     MatNativeDateModule],
   templateUrl: './secretary-schedule.html',
-  styleUrls: ['./secretary-schedule.css'],
+  styleUrls: ['./secretary-schedule.scss'],
 })
 export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   @ViewChild(ScheduleComponent) scheduleCmp!: ScheduleComponent;

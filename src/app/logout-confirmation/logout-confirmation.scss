@@ -1,20 +1,20 @@
 .dialog-box {
-  background-color: #f4f6f3;
+  background-color: var(--color-neutral-100);
   border-radius: 12px;
   padding: 24px;
   text-align: center;
-  font-family: 'Segoe UI', sans-serif;
-  border: 2px solid #7a8b55;
+  font-family: var(--font-family);
+  border: 2px solid var(--color-primary-600);
   max-width: 300px;
 }
 
 h3 {
-  color: #5e6f3c;
+  color: var(--color-primary-700);
   margin-bottom: 10px;
 }
 
 p {
-  color: #4b5e30;
+  color: var(--color-primary-800);
   margin-bottom: 20px;
 }
 
@@ -32,11 +32,11 @@ button {
 }
 
 .confirm {
-  background-color: #7a8b55;
-  color: white;
+  background-color: var(--color-primary-600);
+  color: var(--color-white);
 }
 
 .cancel {
-  background-color: #ccc;
-  color: #333;
+  background-color: var(--color-neutral-300);
+  color: var(--color-neutral-800);
 }

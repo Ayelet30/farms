@@ -1,7 +1,7 @@
 <div class="otp-page" *ngIf="!error(); else errorTpl">
   <div class="otp-card">
-    <button type="button" class="otp-close" (click)="onCancel()">
-      ✕
+    <button type="button" class="otp-close" (click)="onCancel()" aria-label="סגירה">
+      <span class="ui-icon" aria-hidden="true">close</span>
     </button>
 
     <h2>תשלום חד־פעמי</h2>
@@ -48,7 +48,7 @@
 <ng-template #errorTpl>
   <div class="otp-page">
     <div class="otp-card">
-      <button type="button" class="otp-close" (click)="onCancel()">✕</button>
+      <button type="button" class="otp-close" (click)="onCancel()" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
       <h2>שגיאה</h2>
       <p>{{ error() || 'לא ניתן למצוא את פרטי המוצר.' }}</p>
     </div>

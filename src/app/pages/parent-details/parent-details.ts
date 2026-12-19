@@ -16,7 +16,7 @@ type ParentNotify = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './parent-details.html',
-  styleUrls: ['./parent-details.css']
+  styleUrls: ['./parent-details.scss']
 })
 
 export class ParentDetailsComponent implements OnInit, OnDestroy {

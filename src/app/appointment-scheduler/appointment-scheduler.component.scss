@@ -1,19 +1,19 @@
+@use 'ui' as *;
+
 .appt-wrapper {
   max-width: 1100px;
   margin: 0 auto;
   direction: rtl;
-  font-family: var(--font-ui, inherit);
+  font-family: var(--font-family);
   padding: 16px 12px;
 }
 
 /* כרטיס כללי */
 .appt-card {
-  border: 2px solid #8a9362;
-  border-radius: 14px;
+  @extend %card;
+  border: 2px solid var(--color-primary-500);
   padding: 14px 16px;
-  background: #fff;
-  color: var(--text-active, #2b2b2b);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, .06);
+  color: var(--color-primary-700);
   position: relative;
   margin-bottom: 14px;
 
@@ -32,7 +32,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  align-items: flex-end; // יישור תחתון של השדות
+  align-items: flex-end; /* יישור תחתון של השדות*/
   margin-top: 6px;
 }
 
@@ -48,7 +48,7 @@
 .appt-field-label {
   font-size: 14px;
   font-weight: 600;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .instructor-select-row {
@@ -59,7 +59,7 @@
 
 .no-pref {
   font-size: 13px;
-  color: #586141;
+  color: var(--color-primary-800);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -73,21 +73,10 @@
 
 .appt-select,
 .appt-input {
+  @extend %input;
   padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #cdd6bf;
   font-size: 14px;
-  background: #f7f9f4;
-  transition: border-color .15s, box-shadow .15s, background .15s;
   width: 100%;
-}
-
-.appt-select:focus,
-.appt-input:focus {
-  outline: none;
-  border-color: #8a9362;
-  box-shadow: 0 0 0 2px rgba(138, 147, 98, 0.18);
-  background: #fff;
 }
 
 /* גריד אישורים */
@@ -98,7 +87,7 @@
 .approvals-title {
   font-weight: 700;
   margin-bottom: 6px;
-  color: #2b2b2b;
+  color: var(--color-neutral-800);
 }
 
 .approvals-grid {
@@ -109,24 +98,23 @@
 
 .approval-item {
   border-radius: 12px;
-  border: 1px solid #cdd6bf;
+  border: 1px solid var(--color-primary-300);
   padding: 8px 10px;
-  background: #f7f9f4;
+  background: var(--color-neutral-100);
   cursor: pointer;
   transition: background .15s, border-color .15s, transform .03s, box-shadow .15s;
 }
 
 .approval-item:hover {
-  background: #eef4e5;
-  border-color: #8a9362;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .06);
+  border-color: var(--color-primary-500);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-shadow) 6%, transparent);
 }
 
 .approval-item.selected {
-  background: #8a9362;
-  border-color: #8a9362;
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+  background: var(--color-primary-500);
+  border-color: var(--color-primary-500);
+  color: var(--color-white);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-shadow) 18%, transparent);
 }
 
 .approval-item .line {
@@ -154,29 +142,10 @@
 }
 
 .appt-tab {
+  @extend %tab;
   appearance: none;
-  border-radius: 999px;
-  border: 1.5px solid #cdd6bf;
-  background: #f7f9f4;
-  color: #2b2b2b;
   padding: 6px 16px;
   font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .04);
-  transition: background .2s, border-color .2s, transform .03s, box-shadow .2s, color .2s;
-}
-
-.appt-tab:hover {
-  background: #eef4e5;
-  border-color: #8a9362;
-}
-
-.appt-tab.active {
-  background: #8a9362;
-  border-color: #8a9362;
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
 }
 
 /* שורות טופס פנימיות */
@@ -193,9 +162,9 @@
 
 .appt-cta {
   appearance: none;
-  border: 1.5px solid #8a9362;
-  background: #f7f9f4;
-  color: #2b2b2b;
+  border: 1.5px solid var(--color-primary-500);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-800);
   border-radius: 12px;
   padding: 7px 14px;
   font-size: 13px;
@@ -204,26 +173,26 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .04);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-shadow) 4%, transparent);
   transition: background .2s, border-color .2s, transform .03s, box-shadow .2s, opacity .15s;
   white-space: nowrap;
 }
 
 .appt-cta.primary {
-  background: #8a9362;
-  border-color: #8a9362;
-  color: #fff;
+  background: var(--color-primary-500);
+  border-color: var(--color-primary-500);
+  color: var(--color-white);
 }
 
 .appt-cta:hover {
-  background: #eef4e5;
-  border-color: #6f754f;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
+  background: var(--color-primary-50);
+  border-color: var(--color-neutral-600);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-shadow) 8%, transparent);
 }
 
 .appt-cta.primary:hover {
-  background: #6f754f;
-  border-color: #6f754f;
+  background: var(--color-neutral-600);
+  border-color: var(--color-neutral-600);
 }
 
 .appt-cta:disabled,
@@ -237,40 +206,37 @@
 .error {
   margin-top: 6px;
   font-size: 12px;
-  color: #a83c3c;
-  background: #fdecec;
+  color: var(--color-danger-600);
+  background: var(--color-danger-50);
   border-radius: 10px;
   padding: 4px 8px;
-  border: 1px solid #f2c0c0;
+  border: 1px solid var(--color-danger-200);
 }
 .appt-error-hint{
   margin-top: 6px;
   font-size: 13px;
-  color: #c62828;
+  color: var(--color-danger-600);
   font-weight: 600;
 }
 
 .success {
   margin-top: 6px;
   font-size: 12px;
-  color: #286b2a;
-  background: #eef8ee;
+  color: var(--color-primary-700);
+  background: var(--color-neutral-100);
   border-radius: 10px;
   padding: 4px 8px;
-  border: 1px solid #cbe8cb;
+  border: 1px solid var(--color-success-200);
 }
 
 /* ===== כרטיס מדריך ===== */
 
 .instructor-card {
+  @extend %card;
   position: relative;
   margin-top: 10px;
-  border-radius: 12px;
-  border: 1px solid #cdd6bf;
-  background: #f7f9f4;
   padding: 10px 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .04);
-  // margin-bottom: 14px;
+  /* margin-bottom: 14px;*/
 
 }
 
@@ -283,7 +249,7 @@
 
 .instructor-card-body {
   display: flex;
-  flex-direction: row-reverse;   // טקסט בימין, תעודה משמאל
+  flex-direction: row-reverse;   /* טקסט בימין, תעודה משמאל*/
   align-items: flex-start;
   gap: 24px;
 }
@@ -304,15 +270,15 @@
 .instructor-name {
   font-weight: 700;
   font-size: 14px;
-  color: #2b2b2b;
+  color: var(--color-neutral-800);
 }
 
 .instructor-tag {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #8a9362;
-  color: #fff;
+  background: var(--color-primary-500);
+  color: var(--color-white);
 }
 
 .instructor-line {
@@ -324,7 +290,7 @@
 
 .instructor-line .label {
   font-weight: 600;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .instructor-line .value {
@@ -338,7 +304,7 @@
 .instructor-about .label {
   font-weight: 600;
   font-size: 13px;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .about-text {
@@ -356,8 +322,8 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  border: 1px solid #cdd6bf;
-  background: #ffffff;
+  border: 1px solid var(--color-primary-300);
+  background: var(--color-white);
   cursor: pointer;
   font-size: 14px;
   line-height: 1;
@@ -369,16 +335,14 @@
 }
 
 .instructor-close:hover {
-  background: #f0f3e7;
-  border-color: #8a9362;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-500);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--color-shadow) 10%, transparent);
 }
 
 .appt-select.disabled,
 .appt-select:disabled {
-  background: #e5e8dd;
   cursor: not-allowed;
-  color: #9ba18a;
 }
 
 .appt-checkbox {
@@ -387,7 +351,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 .appt-checkbox input[type='checkbox'] {
@@ -399,7 +363,7 @@
 .instructor-certificate .label {
   font-weight: 600;
   font-size: 13px;
-  color: #586141;
+  color: var(--color-primary-800);
   margin-top: 4px;
 }
 
@@ -408,7 +372,7 @@
   height: 70px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid #cdd6bf;
+  border: 1px solid var(--color-primary-300);
   transition: transform .18s ease, box-shadow .18s ease;
   transform-origin: top left;
   position: relative;
@@ -417,18 +381,18 @@
 
 .certificate-thumb:hover {
   transform: scale(3);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-shadow) 25%, transparent);
   z-index: 30;
 }
 
 .certificate-link:hover {
-  color: #3f472e;
+  color: var(--color-primary-900);
 }
 
 .instructor-cert-col .label {
   font-weight: 600;
   font-size: 13px;
-  color: #586141;
+  color: var(--color-primary-800);
   margin-bottom: 4px;
   display: block;
   text-align: right;
@@ -436,8 +400,8 @@
 
 /* שורה נבחרת בטבלת "שיעורים שניתן להשלים" */
 .makeup-row-selected {
-  background: #f7f9f3;
-  box-shadow: inset 0 0 0 2px #8a9362;
+  background: var(--color-neutral-100);
+  box-shadow: inset 0 0 0 2px var(--color-primary-500);
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -449,10 +413,10 @@
 
 .series-calendar {
   margin-top: 12px;
-  border: 1px solid #d0d0d0;
+  border: 1px solid var(--color-neutral-300);
   border-radius: 8px;
   padding: 8px;
-  background: #fafafa;
+  background: var(--color-white);
 }
 
 .calendar-header {
@@ -498,11 +462,11 @@
 }
 
 .calendar-day.has-slots {
-  background: #e8f2ff;
+  background: var(--color-info-50);
 }
 
 .calendar-day.selected-day {
-  outline: 2px solid #3f51b5;
+  outline: 2px solid var(--color-info-700);
 }
 
 .day-label {
@@ -513,7 +477,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2196f3;
+  background: var(--color-info-400);
   position: absolute;
   bottom: 4px;
   left: 50%;
@@ -555,12 +519,12 @@
 .slots-list td {
   padding: 6px 4px;
   text-align: right;
-  border-bottom: 1px solid #e2e5d8;
+  border-bottom: 1px solid var(--color-neutral-200);
 }
 
 .slots-list th {
   font-weight: 600;
-  color: #586141;
+  color: var(--color-primary-800);
 }
 
 /* ===== רספונסיבי – טאבלטים ומובייל ===== */
@@ -687,23 +651,20 @@
 }
 
 .search-option {
-  // כדי שהאינפוט יתפוס את כל הרוחב
+  /* כדי שהאינפוט יתפוס את כל הרוחב*/
   padding: 4px 8px;
 }
 
 .search-input {
+  @extend %input;
   width: 100%;
   box-sizing: border-box;
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: #ffffff;
-  color: #000000;        // טקסט שחור וברור
+  padding: 4px 8px;        /* טקסט שחור וברור*/
   font-size: 14px;
 }
 
 .search-input::placeholder {
-  color: #999999;        // placeholder אפור עדין
+  color: var(--color-neutral-500);        /* placeholder אפור עדין*/
 }
 
 .search-option .mat-mdc-option-text {
@@ -722,19 +683,19 @@
     width: 100%;
     box-sizing: border-box;
     padding: 4px 8px;
-    background: #ffffff;
-    color: #000000; // לוודא שרואים את מה שמקלידים
+    background: var(--color-white);
+    color: var(--color-black); /* לוודא שרואים את מה שמקלידים*/
   }
 }
 /* שורה של השיעור שבוטל שנבחר למילוי מקום */
 .occupancy-row-selected {
-  box-shadow: 0 0 0 2px #84b16a inset;
+  box-shadow: 0 0 0 2px var(--color-primary-400) inset;
 }
 
 /* שורה של הסלוט שנבחר בפועל */
 .occupancy-slot-selected {
-  background: #f6fff2;
-  // box-shadow: 0 0 0 2px #5f9f55 inset;
+  background: var(--color-primary-50);
+  /* box-shadow: 0 0 0 2px #5f9f55 inset;*/
 }
 
 /* לשמור על אותו סגנון כמו שאר הטבלאות */
@@ -750,8 +711,8 @@
 }
 
 .occupancy-slots thead {
-  background: #f7faef;
-  border-bottom: 1px solid #d3e0c2;
+  background: var(--color-neutral-100);
+  border-bottom: 1px solid var(--color-primary-300);
 }
 
 
@@ -760,7 +721,10 @@
   cursor: not-allowed;
 }
 
-.field-wrap.is-disabled .appt-select,
+.field-wrap.is-disabled .appt-select {
+  pointer-events: none; /* שלא “יתחכם” ויפתח */
+}
+
 .field-wrap.is-disabled mat-select {
   pointer-events: none; /* שלא “יתחכם” ויפתח */
 }
@@ -769,23 +733,23 @@
   display:block;
   margin-top:6px;
   font-size:12px;
-  color:#7a5d00;
-  background:#fff6e5;
-  border:1px solid #f6e3b9;
+  color:var(--color-secondary-700);
+  background:var(--color-warning-50);
+  border:1px solid var(--color-warning-100);
   padding:6px 10px;
   border-radius:10px;
 }
 .field-wrap.is-disabled { opacity: .55; cursor: not-allowed; }
-.field-wrap.is-disabled mat-select,
+.field-wrap.is-disabled mat-select { pointer-events: none; }
 .field-wrap.is-disabled select { pointer-events: none; } /* כדי שהעטיפה תקבל את הקליק */
 
 .hint{
   display:block;
   margin-top:6px;
   font-size:12px;
-  color:#7a5d00;
-  background:#fff6e5;
-  border:1px solid #f6e3b9;
+  color:var(--color-secondary-700);
+  background:var(--color-warning-50);
+  border:1px solid var(--color-warning-100);
   padding:6px 10px;
   border-radius:10px;
 }
@@ -793,18 +757,18 @@
 .tab-wrap { display: inline-block; } /* כדי שהעטיפה תהיה קליקבילית */
 .appt-tab.tab-disabled { opacity: .55; cursor: not-allowed; pointer-events: none; } /* הקליק עובר ל-tab-wrap */
 :host ::ng-deep .appt-snackbar-success .mdc-snackbar__surface {
-  background: #e7f6ea;
-  border: 1px solid #a8d5b1;
-  color: #1f5e2b;
+  background: var(--color-success-100);
+  border: 1px solid var(--color-success-300);
+  color: var(--color-success-600);
 }
 
 :host ::ng-deep .appt-snackbar-error .mdc-snackbar__surface {
-  background: #fdecec;
-  border: 1px solid #f3b2b2;
-  color: #7a1c1c;
+  background: var(--color-danger-50);
+  border: 1px solid var(--color-danger-300);
+  color: var(--color-danger-800);
 }
 .tooltip-wrap {
-  display: inline-block; // חשוב כדי שהעטיפה תקבל hover
+  display: inline-block; /* חשוב כדי שהעטיפה תקבל hover*/
 }
 /* טווח שעות תמיד יוצג LTR גם בתוך RTL */
 .time-range {
@@ -832,7 +796,7 @@
 }
 
 .dot-red {
-  background: #e53935;
+  background: var(--color-danger-500);
 }
 .date-ltr {
   direction: ltr;
@@ -847,16 +811,16 @@
 }
 
 .no-booking-msg::before {
-  // content: "⚠️ ";
+  /* content: "⚠️ ";*/
   margin-left: 6px;
 }
 
 .no-booking-msg {
   font-size: 20px;
   font-weight: 500;
-  color: #444;
-  background: #fff8e1;
-  border: 1px solid #ffe082;
+  color: var(--color-neutral-800);
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-warning-200);
   border-radius: 12px;
   padding: 24px 32px;
   max-width: 500px;
@@ -864,16 +828,16 @@
 }
 ::ng-deep .custom-tooltip {
   --mdc-plain-tooltip-container-color: transparent !important;
-  --mdc-plain-tooltip-supporting-text-color: #4f5b3d !important;
+  --mdc-plain-tooltip-supporting-text-color: var(--color-primary-800) !important;
 }
 
 ::ng-deep .custom-tooltip .mdc-tooltip__surface {
-  background: #fffefb !important;
+  background: var(--color-neutral-50) !important;
 
-  color: #4f5b3d !important;
+  color: var(--color-primary-800) !important;
 
-  border: 1.5px solid #cfd8bc !important;
-  border-right: 5px solid #8a9362 !important;
+  border: 1.5px solid var(--color-primary-300) !important;
+  border-right: 5px solid var(--color-primary-500) !important;
 
   border-radius: 16px !important;
 
@@ -884,11 +848,11 @@
 
   line-height: 1.7 !important;
 
-  font-family: "Assistant", "Rubik", sans-serif !important;
+  font-family: var(--font-family) !important;
 
   letter-spacing: 0.1px !important;
 box-shadow:
-  0 4px 14px rgba(138, 147, 98, 0.10) !important;
+  0 4px 14px color-mix(in srgb, var(--color-primary-500) 10%, transparent) !important;
 
   max-width: 300px !important;
 

@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 :host {
   display: block;
 }
@@ -6,7 +8,7 @@
   padding: 20px;
   max-height: 85vh;
   overflow: auto;
-  background: #fcfcf8;
+  background: var(--color-neutral-50);
 }
 
 .dialog-header {
@@ -19,28 +21,20 @@
   h2 {
     margin: 0 0 6px;
     font-size: 24px;
-    color: #234b2c;
+    color: var(--color-success-700);
   }
 
   .dialog-subtitle {
     margin: 0;
-    color: #5b635c;
+    color: var(--color-neutral-700);
     line-height: 1.5;
   }
 }
 
 .close-btn {
-  border: none;
-  background: transparent;
+  @extend %btn-close;
   font-size: 20px;
-  cursor: pointer;
-  color: #6b7280;
-  padding: 4px 8px;
-  border-radius: 10px;
-
-  &:hover {
-    background: #eef2ef;
-  }
+  padding: 4px 8px
 }
 
 .summary-cards {
@@ -51,14 +45,11 @@
 }
 
 .summary-card {
-  background: white;
-  border: 1px solid #e5ebe4;
-  border-radius: 16px;
+  @extend %card;
   padding: 14px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
 
   .summary-label {
-    color: #6b7280;
+    color: var(--color-neutral-500);
     font-size: 13px;
     margin-bottom: 8px;
   }
@@ -66,7 +57,7 @@
   .summary-value {
     font-size: 26px;
     font-weight: 700;
-    color: #234b2c;
+    color: var(--color-success-700);
   }
 }
 
@@ -78,14 +69,11 @@
 }
 
 .chip {
+  @extend %chip-success;
   display: inline-flex;
   align-items: center;
   padding: 7px 12px;
-  border-radius: 999px;
-  background: #edf7ee;
-  color: #2d5d37;
   font-size: 13px;
-  font-weight: 600;
 }
 
 .groups-list {
@@ -95,11 +83,8 @@
 }
 
 .child-card {
-  background: #fff;
-  border: 1px solid #e6ece5;
-  border-radius: 18px;
+  @extend %card;
   padding: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
 }
 
 .child-card-header {
@@ -113,12 +98,12 @@
 .child-name {
   font-size: 18px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--color-neutral-800);
 }
 
 .parent-line {
   margin-top: 4px;
-  color: #6b7280;
+  color: var(--color-neutral-500);
   font-size: 14px;
 
   .email {
@@ -128,8 +113,8 @@
 }
 
 .lesson-count {
-  background: #f4f8f4;
-  color: #2d5d37;
+  background: var(--color-neutral-100);
+  color: var(--color-success-600);
   padding: 8px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -142,35 +127,26 @@
 }
 
 .lessons-table {
+  @extend %table;
   width: 100%;
-  border-collapse: collapse;
 
   thead th {
     text-align: right;
     font-size: 13px;
-    color: #6b7280;
-    border-bottom: 1px solid #e5e7eb;
     padding: 10px 8px;
-    font-weight: 700;
   }
 
   tbody td {
     padding: 10px 8px;
-    border-bottom: 1px solid #f0f2f4;
-    color: #1f2937;
     font-size: 14px;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
   }
 }
 
 .dialog-warning {
   margin-top: 16px;
-  background: #fff8e8;
-  border: 1px solid #f2dfac;
-  color: #7a5b00;
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-warning-100);
+  color: var(--color-secondary-700);
   border-radius: 14px;
   padding: 12px 14px;
   line-height: 1.6;
@@ -185,7 +161,7 @@
 
 .empty-state {
   text-align: center;
-  color: #6b7280;
+  color: var(--color-neutral-500);
   padding: 20px 0;
 }
 

@@ -1,0 +1,107 @@
+// =====================================================================
+//  ✍️ טפסים: select, צ'קבוקס, מתג
+// =====================================================================
+
+// ---------- select גלובלי ----------
+select {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 6px 10px !important;
+  appearance: auto !important;
+  -webkit-appearance: auto !important;
+  -moz-appearance: auto !important;
+}
+
+option {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+}
+
+// ---------- צ'קבוקס שעות עבודה ----------
+.list-block .wh-check {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform 0.06s ease;
+
+  &::before {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border-left: 3px solid var(--color-white);
+    border-bottom: 3px solid var(--color-white);
+    transform: rotate(-45deg);
+    opacity: 0;
+    margin-top: -1px;
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:checked {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  &:disabled {
+    background: var(--color-disabled-bg);
+    border-color: var(--color-border);
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+}
+
+// ---------- מתג ----------
+.custom-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  display: inline-block;
+
+  input {
+    display: none;
+  }
+
+  .slider {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-200);
+    transition: var(--transition-base);
+
+    &::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: var(--radius-round);
+      background: var(--color-white);
+      top: 3px;
+      right: 3px;
+      transition: var(--transition-base);
+      box-shadow: var(--shadow-xs);
+    }
+  }
+
+  input:checked + .slider {
+    background: var(--color-primary);
+  }
+
+  input:checked + .slider::before {
+    transform: translateX(-18px);
+  }
+}

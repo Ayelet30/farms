@@ -1,16 +1,6 @@
 :host {
   direction: rtl;
   display: block;
-
-  --bg-cream: #fffcf5;
-  --panel: #ffffff;
-  --ink: #2f3a28;
-  --ink-muted: #6e7462;
-  --line: #cfd7b9;
-  --olive-50: #f3f6e9;
-  --olive-600: #748c40;
-  --olive-700: #5d7234;
-  --fail: #b91c1c;
 }
 
 /* כותרת הדיאלוג */
@@ -19,7 +9,7 @@ h2[mat-dialog-title] {
   margin: 0 0 8px;
   font-size: 18px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--color-text);
 }
 
 /* גוף הדיאלוג */
@@ -41,12 +31,12 @@ h2[mat-dialog-title] {
 
 .label {
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--color-text-muted);
   min-width: 72px;
 }
 
 .value {
-  color: var(--ink);
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -54,16 +44,16 @@ h2[mat-dialog-title] {
 .cancel-block {
   margin-top: 12px;
   padding: 10px 12px 12px;
-  background: var(--bg-cream);
+  background: var(--color-bg);
   border-radius: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border);
 }
 
 .cancel-block h3 {
   margin: 0 0 8px;
   font-size: 15px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--color-text);
 }
 
 /* mat-form-field מלא רוחב */
@@ -75,7 +65,7 @@ h2[mat-dialog-title] {
 .error {
   margin-top: 6px;
   font-size: 0.8rem;
-  color: var(--fail);
+  color: var(--color-danger);
 }
 
 /* טקסט "לא ניתן לבטל" */
@@ -84,10 +74,10 @@ h2[mat-dialog-title] {
   padding: 8px 10px;
   font-size: 0.85rem;
   line-height: 1.4;
-  color: var(--ink-muted);
-  background: var(--bg-cream);
+  color: var(--color-text-muted);
+  background: var(--color-bg);
   border-radius: 12px;
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--color-border);
 }
 
 /* אזור כפתורים למטה */
@@ -108,11 +98,11 @@ h2[mat-dialog-title] {
   border-radius: 999px;
   padding-inline: 16px;
   font-weight: 700;
-  background: var(--olive-600);
+  background: var(--color-primary-600);
 }
 
 .dialog-actions button[mat-flat-button]:hover:not(:disabled) {
-  background: var(--olive-700);
+  background: var(--color-primary-700);
 }
 
 /* רספונסיביות למובייל */

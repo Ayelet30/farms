@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 :host {
   display: block;
 }
@@ -14,8 +16,8 @@
   padding: 14px;
   box-sizing: border-box;
 
-  background: #fff;          /* ✅ לא שקוף */
-  color: #111;
+  background: var(--color-white);          /* ✅ לא שקוף */
+  color: var(--color-black);
   border-radius: 18px;
   overflow: hidden;          /* ✅ אין גלילה לצדדים על המעטפת */
 }
@@ -62,17 +64,11 @@
 
 /* chip button */
 .chip {
+  @extend %chip;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-
-  border-radius: 999px;
   padding: 8px 12px;
-
-  border: 1px solid #e3e3e3;
-  background: #f6f6f6;
-
-  font-weight: 700;
   font-size: 13px;
   line-height: 1;
 }
@@ -89,20 +85,15 @@
   transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.chip--btn:hover:not(:disabled) {
-  background: #efefef;
-}
-
 .chip--btn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* ✅ מצב נבחר */
 .chip--btn.is-active {
-  background: #fff;
-  border-color: #bdbdbd;
-  box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+  background: var(--color-white);
+  border-color: var(--color-neutral-400);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-shadow) 8%, transparent);
 }
 
 /* גוף */
@@ -113,11 +104,11 @@
   flex-direction: column;
   gap: 10px;
 
-  border: 1px solid #eee;
+  border: 1px solid var(--color-neutral-100);
   border-radius: 14px;
   padding: 12px;
 
-  background: #fff;            /* ✅ לא שקוף */
+  background: var(--color-white);            /* ✅ לא שקוף */
   overflow: hidden;            /* ✅ אין overflow-x */
 }
 
@@ -156,11 +147,8 @@
 
 /* cards */
 .card {
-  border-radius: 14px;
+  @extend %card;
   padding: 12px;
-
-  background: #fff;
-  border: 1px solid #eaeaea;
 
   overflow: hidden;            /* ✅ מונע טקסט שמייצר overflow */
 }
@@ -172,17 +160,11 @@
 }
 
 .pill {
+  @extend %chip;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-
-  border-radius: 999px;
   padding: 6px 10px;
-
-  border: 1px solid #e1e1e1;
-  background: #f7f7f7;
-
-  font-weight: 800;
   font-size: 12px;
 }
 
@@ -216,7 +198,7 @@
 }
 
 .card__reason {
-  border-top: 1px dashed #e5e5e5;
+  border-top: 1px dashed var(--color-neutral-200);
   padding-top: 8px;
   font-size: 13px;
 
@@ -229,10 +211,13 @@
 }
 
 /* צבעי סטטוסים עדינים */
-.card--ok { border-color: #d6ead7; }
-.card--sys { border-color: #d6e6fb; }
-.card--np { border-color: #fde7c7; }
+.card--ok { border-color: var(--color-success-100); }
+.card--sys { border-color: var(--color-info-100); }
+.card--np { border-color: var(--color-warning-100); }
 
-.pill--ok { background: #eef8ef; border-color: #d6ead7; }
-.pill--sys { background: #eef4ff; border-color: #d6e6fb; }
-.pill--np { background: #fff6e8; border-color: #fde7c7; }
+.pill--ok {
+  @extend %chip-success; }
+.pill--sys {
+  @extend %chip-info; }
+.pill--np {
+  @extend %chip-warning; }

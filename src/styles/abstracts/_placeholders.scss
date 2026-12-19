@@ -1,0 +1,71 @@
+// =====================================================================
+//  🧬 Placeholders — שרשרת הירושה של הרכיבים
+// =====================================================================
+//  רכיב משתמש כך:
+//      @use 'ui' as *;
+//      .save-btn { @extend %btn-save; padding: 6px 14px; }
+//
+//  ה-placeholders נושאים את המראה בלבד (צבעים, מסגרת, עיגול, פונט,
+//  מצבים). את המידות כל רכיב קובע לעצמו. מחלקה גלובלית (.btn וכו')
+//  מוסיפה גם מידות ברירת מחדל.
+//
+//  ירושה:
+//      %btn
+//       ├─ %btn-primary ── %btn-save, %btn-add
+//       ├─ %btn-secondary ─ %btn-cancel, %btn-edit
+//       ├─ %btn-ghost
+//       ├─ %btn-danger
+//       ├─ %btn-delete
+//       ├─ %btn-icon ───── %btn-close
+//       └─ %btn-link
+//      %chip ── %chip-primary / -success / -warning / -danger / -info / -neutral / -accent / -violet
+//      %card · %tabs · %tab · %menu · %menu-item · %list-item · %table · %input
+// =====================================================================
+
+@use 'mixins' as *;
+
+// ---------- כפתורים ----------
+%btn { @include btn-skin; }
+
+%btn-primary   { @extend %btn; @include btn-primary; }
+%btn-secondary { @extend %btn; @include btn-secondary; }
+%btn-ghost     { @extend %btn; @include btn-ghost; }
+%btn-danger    { @extend %btn; @include btn-danger; }
+%btn-delete    { @extend %btn; @include btn-delete; }
+%btn-icon      { @extend %btn; @include btn-icon; }
+%btn-link      { @extend %btn; @include btn-link; }
+
+// כפתורי פעולה — יורשים מהווריאנטים
+%btn-save   { @extend %btn-primary; }
+%btn-add    { @extend %btn-primary; }
+%btn-cancel { @extend %btn-secondary; }
+%btn-edit   { @extend %btn-secondary; }
+%btn-close  { @extend %btn-icon; }
+
+// ---------- תגיות ----------
+%chip { @include chip-skin; }
+
+%chip-primary { @extend %chip; @include chip-tone(primary); }
+%chip-success { @extend %chip; @include chip-tone(success); }
+%chip-warning { @extend %chip; @include chip-tone(warning); }
+%chip-danger  { @extend %chip; @include chip-tone(danger); }
+%chip-info    { @extend %chip; @include chip-tone(info); }
+%chip-neutral { @extend %chip; @include chip-tone(neutral); }
+%chip-accent  { @extend %chip; @include chip-tone(accent); }
+%chip-violet  { @extend %chip; @include chip-tone(violet); }
+
+%count-badge { @include count-badge; }
+
+// ---------- משטחים ----------
+%card { @include card; }
+
+// ---------- ניווט ----------
+%tabs      { @include tabs-skin; }
+%tab       { @include tab-skin; }
+%menu      { @include menu; }
+%menu-item { @include menu-item-skin; }
+
+// ---------- נתונים ----------
+%list-item { @include list-item-skin; }
+%table     { @include table-skin; }
+%input     { @include input-skin; }

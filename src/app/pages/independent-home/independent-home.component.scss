@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 .independent-home {
     padding: 32px;
     max-width: 1400px;
@@ -12,7 +14,7 @@
 .subtitle {
     text-align: center;
     font-size: 17px;
-    color: #666;
+    color: var(--color-neutral-600);
     max-width: 900px;
     margin: 0 auto 20px;
     line-height: 1.8;
@@ -21,7 +23,7 @@
 .home-hint {
     display: block;
     text-align: center;
-    color: #7d8a63;
+    color: var(--color-primary-600);
     margin-bottom: 30px;
     font-weight: 500;
 }
@@ -33,20 +35,14 @@
 }
 
 .guide-card {
-    background: #fff;
-    border-radius: 18px;
+    @extend %card;
     padding: 24px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
     transition: .2s;
-}
-
-.guide-card:hover {
-    transform: translateY(-3px);
 }
 
 .guide-card h2 {
     margin-top: 0;
-    color: #6f7b4f;
+    color: var(--color-primary-700);
 }
 
 .guide-card p,

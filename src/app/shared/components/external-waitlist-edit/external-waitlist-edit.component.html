@@ -9,7 +9,7 @@
             <div class="drawer-top-main">
 
                 <button type="button" class="close-btn" aria-label="סגירה" [disabled]="saving" (click)="cancel()">
-                    ✕
+                    <span class="ui-icon" aria-hidden="true">close</span>
                 </button>
 
                 <div class="drawer-heading">
@@ -175,7 +175,7 @@
                                 (click)="toggleDay(day.id)">
 
                                 <span>
-                                    {{ getDay(day.id) ? '✓' : '+' }}
+                                    <span class="ui-icon" aria-hidden="true">{{ getDay(day.id) ? 'check' : 'add' }}</span>
                                 </span>
 
                                 <span>{{ day.name }}</span>

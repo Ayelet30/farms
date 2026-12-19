@@ -1,0 +1,33 @@
+// =====================================================================
+//  סטייל גלובלי — נקודת הכניסה (angular.json → styles)
+// =====================================================================
+//
+//  styles/
+//  ├─ main.scss                ← הקובץ הזה
+//  ├─ _ui.scss                 ← לרכיבים: @use 'ui' as *;  (mixins + placeholders)
+//  ├─ tokens/
+//  │   ├─ _colors.scss         ← רשימת הצבעים היחידה (פלטת ברירת המחדל)
+//  │   ├─ _design.scss         ← פונט, ריווחים, עיגולים, צללים, מידות
+//  │   └─ farms/tokens-*.scss  ← לכל חווה: דריסת צבעים בלבד (נטען בזמן ריצה)
+//  ├─ abstracts/
+//  │   ├─ _mixins.scss         ← ההגדרה היחידה של כל רכיב
+//  │   └─ _placeholders.scss   ← שרשרת הירושה (%btn → %btn-primary → %btn-save …)
+//  ├─ base/                    ← גוף העמוד, פונט, אייקונים, גלילה
+//  ├─ components/              ← מחלקות גלובליות (.btn, .chip, .card, .tabs …)
+//  ├─ vendors/                 ← Angular Material
+//  └─ features/                ← partials משותפים לכמה מסכים
+// =====================================================================
+
+@use 'tokens/colors';
+@use 'tokens/design';
+
+@use 'base/base';
+@use 'base/icons';
+
+@use 'vendors/material';
+
+@use 'components/buttons';
+@use 'components/surfaces';
+@use 'components/tables';
+@use 'components/forms';
+@use 'components/overlays';

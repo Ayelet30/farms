@@ -117,7 +117,7 @@ export const ParentActivityDeps = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './parent-activity-summary.html',
-  styleUrls: ['./parent-activity-summary.css'],
+  styleUrls: ['./parent-activity-summary.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ParentActivitySummaryComponent implements OnInit {

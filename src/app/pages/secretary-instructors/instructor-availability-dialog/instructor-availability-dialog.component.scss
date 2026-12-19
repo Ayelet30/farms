@@ -9,8 +9,8 @@
 
   padding: 24px 28px 18px;
 
-  background: #f7f8f3;
-  border-bottom: 1px solid #e3e7d8;
+  background: var(--color-neutral-100);
+  border-bottom: 1px solid var(--color-primary-50);
 }
 
 .availability-dialog-titles {
@@ -26,7 +26,7 @@
   font-weight: 800;
   line-height: 1.1;
 
-  color: #2f3a1f;
+  color: var(--color-primary-900);
 }
 
 .availability-dialog-titles p {
@@ -35,18 +35,18 @@
   font-size: 16px;
   font-weight: 500;
 
-  color: #6f7661;
+  color: var(--color-neutral-600);
 }
 
 .availability-dialog-close {
   width: 50px !important;
   height: 50px !important;
 
-  border: 2px solid #2f3a1f;
+  border: 2px solid var(--color-primary-900);
   border-radius: 16px;
 
-  background: white !important;
-  color: #2f3a1f !important;
+  background: var(--color-white) !important;
+  color: var(--color-primary-900) !important;
 
   font-size: 28px !important;
   font-weight: 700;
@@ -59,6 +59,6 @@
 }
 
 .availability-dialog-close:hover {
-  background: #edf2e4 !important;
+  background: var(--color-primary-50) !important;
   transform: scale(1.03);
 }
