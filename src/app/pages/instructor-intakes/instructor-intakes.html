@@ -1,0 +1,84 @@
+<main dir="rtl">
+  <header>
+    <h1>האינטקים שלי</h1>
+    <button class="secondary" (click)="load()" [disabled]="loading || !!opening">↻ רענון</button>
+  </header>
+  <p *ngIf="notice" role="status">{{notice}}</p>
+  <p *ngIf="openError" role="alert">{{openError}}</p>
+  <p *ngIf="loading">טוען אינטקים…</p>
+  <p *ngIf="failed" role="alert">טעינת האינטקים נכשלה. נסו לרענן.</p>
+  <ng-container *ngIf="!loading && !failed">
+    <nav aria-label="מצב האינטק">
+      <button [attr.aria-pressed]="!history" (click)="history=false">ממתינים למילוי <b>{{rows.length}}</b></button>
+      <button [disabled]="!!opening" [attr.aria-pressed]="history" (click)="history=true">אינטקים שהושלמו ({{completed.length}})</button>
+    </nav>
+    <ng-container *ngIf="history; else pending">
+      <p *ngIf="!completed.length" class="empty">עדיין לא הגשת אינטקים.</p>
+      <section class="cards">
+        <article *ngFor="let row of completed">
+          <span class="badge">הושלם</span>
+          <h2>{{row.name}}</h2>
+          <time>הוגש ב־{{row.date | date:'dd.MM.yyyy'}}</time>
+          <button (click)="details.open(row,'completed')">צפייה באינטק</button>
+        </article>
+      </section>
+    </ng-container>
+    <ng-template #pending>
+    <p class="empty" *ngIf="!rows.length">אין כרגע אינטקים שממתינים למילוי שלך.</p>
+    <section class="cards">
+      <article class="pending" *ngFor="let row of rows">
+        <span class="badge">{{row.reopened ? 'נפתח מחדש לעריכה' : 'ממתין למילוי'}}</span>
+        <h2>{{row.name}}</h2>
+        <time>נפתח ב־{{row.date | date:'dd.MM.yyyy'}}</time>
+        <button [disabled]="!!opening" (click)="open(row,formDialog)">{{opening===row.id ? 'פותח שאלון…' : row.reopened ? 'עריכת האינטק' : 'מילוי אינטק'}}</button>
+        <button class="secondary" [disabled]="!!opening" (click)="details.open(row)">תשובות ההורה</button>
+      </article>
+    </section>
+    </ng-template>
+  </ng-container>
+  <app-intake-details #details></app-intake-details>
+  <dialog #formDialog aria-labelledby="form-title" (cancel)="$event.preventDefault(); close(formDialog,discard)">
+    <form ngNativeValidate (ngSubmit)="confirm(confirmation)">
+      <header>
+        <button type="button" aria-label="סגירה" [disabled]="saving" (click)="close(formDialog,discard)">×</button>
+        <h2 id="form-title">שאלון מדריך · {{selected?.name}}</h2>
+        <small>גרסת מדריך {{selected?.version}} · כוכבית מסמנת שדה חובה. השינויים יישמרו רק בהגשה.</small>
+        <button class="parent-link" *ngIf="selected as row" type="button" [disabled]="saving" (click)="details.open(row,'fill')">צפייה ועריכה של תשובות ההורה</button>
+      </header>
+      <article>
+        <label *ngFor="let q of selected?.questions">{{q.label}}{{q.required ? ' *' : ''}}
+          <select *ngIf="q.answer_type==='yes_no'; else textAnswer" [name]="q.key" [required]="q.required"
+            [disabled]="saving" [(ngModel)]="answers[q.key]">
+            <option [ngValue]="undefined">בחירת תשובה</option><option>כן</option><option>לא</option>
+          </select>
+          <ng-template #textAnswer>
+            <textarea rows="2" [name]="q.key" [required]="q.required" [maxlength]="q.max_length"
+              [disabled]="saving" [(ngModel)]="answers[q.key]"></textarea>
+          </ng-template>
+        </label>
+        <app-intake-goals [goals]="goals" [disabled]="saving"></app-intake-goals>
+      </article>
+      <footer>
+        <p *ngIf="error" role="alert">{{error}}</p>
+        <button [disabled]="saving">{{saving ? 'שומר…' : 'הגשת האינטק'}}</button>
+        <button class="secondary" type="button" [disabled]="saving" (click)="close(formDialog,discard)">ביטול</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog #confirmation class="confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">להשלים את האינטק של {{selected?.name}}?</h2>
+    <p>לאחר ההגשה תשובות ההורה, תשובות המדריך ומטרות הטיפול יהיו זמינות לצפייה בלבד.</p>
+    <div>
+      <button autofocus class="secondary" (click)="confirmation.close()">חזרה לעריכה</button>
+      <button (click)="confirmation.close(); submit(formDialog)">אישור והגשה</button>
+    </div>
+  </dialog>
+  <dialog #discard class="confirmation" aria-labelledby="discard-title">
+    <h2 id="discard-title">לסגור ללא שמירה?</h2>
+    <p>שינויים שטרם הוגשו יאבדו.</p>
+    <div>
+      <button autofocus (click)="discard.close()">חזרה לעריכה</button>
+      <button class="secondary" (click)="discard.close(); formDialog.close()">סגירה ללא שמירה</button>
+    </div>
+  </dialog>
+</main>

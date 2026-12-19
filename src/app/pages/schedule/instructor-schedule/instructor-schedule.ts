@@ -573,10 +573,15 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
   instructorColor: any;
 
   /* ------------ INIT ------------ */
+  assignedIntakes: string[] = [];
+
   async ngOnInit(): Promise<void> {
     try {
       this.loading = true;
       await ensureTenantContextReady();
+      void dbTenant().rpc('my_pending_intake_names').then(({ data, error }: {data: string[]; error: unknown}) => {
+        if (!error) this.assignedIntakes = data ?? [];
+      });
 
       const user = await this.cu.loadUserDetails();
       this.instructorId = String(user?.id_number || '').trim();

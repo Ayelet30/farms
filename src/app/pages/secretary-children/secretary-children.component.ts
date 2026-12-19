@@ -271,6 +271,8 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
 
   termsByChild: Record<string, { signed: boolean; signedAt: string | null }> = {};
   intakeByChild: Record<string, boolean> = {};
+  digitalIntakes = new Set<string>();
+  digitalUnavailable = false;
 
   healthDeclarationByChild: Record<string, boolean> = {};
   paymentCardByParent: Record<string, boolean> = {};
@@ -1816,7 +1818,8 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
 
     if (f.intake !== 'all') {
       rows = rows.filter((c: any) => {
-        const exists = !!this.intakeByChild[c.child_uuid];
+        const exists = !!this.intakeByChild[c.child_uuid] || this.digitalIntakes.has(c.child_uuid);
+        if (!exists && this.digitalUnavailable) return false;
         return f.intake === 'exists' ? exists : !exists;
       });
     }
@@ -2500,6 +2503,7 @@ refreshChildAfterMatchingBooking(childId: string): void {
   private async loadDrawerData(id: string) {
     const version = this.cardVersion;
     this.drawerLoading = true;
+    this.allChildDocs = [];
 
     this.termsBucket = null;
     this.termsPath = null;
@@ -2731,8 +2735,8 @@ scheduled_deletion_at,deletion_note
     ) ?? null;
   }
 
-  hasIntake(): boolean {
-    return !!this.intakeDoc;
+  get hasDigitalIntake(): boolean {
+    return this.digitalIntakes.has(this.drawerChild?.child_uuid ?? '');
   }
 
   prepareIntakeUpload(): void {
@@ -3505,6 +3509,12 @@ scheduled_deletion_at,deletion_note
       }
     }
 
+    const overview = await db.rpc('secretary_intake_overview');
+    this.digitalUnavailable = !!overview.error || !overview.data;
+    this.digitalIntakes.clear();
+    for (const row of overview.data?.rows ?? []) {
+      if (row.id && row.status !== 'CANCELLED') this.digitalIntakes.add(row.childId);
+    }
     this.intakeByChild = {};
     this.healthDeclarationByChild = {};
 
