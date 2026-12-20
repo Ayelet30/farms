@@ -163,6 +163,7 @@ agentUpdateAvailable = false;
   activeTab: HmoTab = 'CLALIT';
 
   agentInstalled = false;
+  agentChecked = false;
   agentChecking = false;
   agentVersion: string | null = null;
 
@@ -397,11 +398,10 @@ private async loadClalitMaintenanceSummary():
     this.dataSource.paginator = this.paginator;
 
     void this.loadLatestAgentRelease();
-    void this.checkHealthAgent();
     await this.reloadCurrentTab();
 
     this.agentCheckTimer = setInterval(() => {
-      void this.checkHealthAgent();
+      if (this.agentInstalled) void this.checkHealthAgent();
     }, 15_000);
   }
 
@@ -497,6 +497,7 @@ private async loadClalitMaintenanceSummary():
     this.agentVersion = null;
   } finally {
     window.clearTimeout(timeoutId);
+    this.agentChecked = true;
     this.agentChecking = false;
   }
 

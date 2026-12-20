@@ -5,7 +5,8 @@
 .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .small{ font-size:12px; opacity:.7; }
 .name{ font-weight:800; margin-top:10px; }
-.chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.detail,.chips{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:14px; }
+.detail strong,.chips strong{ min-width:72px; }
 .chip{ font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid rgba(0,0,0,.12); background:rgba(0,0,0,.03); }
 .actions{ margin-top:12px; display:flex; gap:8px; }
 .btn{ padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,.15); background:#fff; cursor:pointer; }

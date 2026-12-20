@@ -40,9 +40,9 @@
           <button class="link" (click)="maintenance.open = false">סגירה</button>
         </div>
       </details>
-      <details #agent>
+      <details #agent (toggle)="agent.open && !agentChecked && checkHealthAgent()">
         <summary><span class="dot" [class.online]="agentInstalled"></span>
-          {{ agentInstalled ? 'תוכנת הדיווח פעילה במחשב זה' : agentChecking ? 'בדיקת חיבור מקומי' : 'לא זוהתה תוכנת דיווח במחשב זה' }}
+          {{ agentChecking ? 'בודקים חיבור מקומי…' : !agentChecked ? 'תוכנת הדיווח · בדיקת חיבור' : agentInstalled ? 'תוכנת הדיווח פעילה במחשב זה' : 'לא זוהתה תוכנת דיווח במחשב זה' }}
           <mat-icon>expand_more</mat-icon>
         </summary>
         <div class="popover">
@@ -52,6 +52,7 @@
             <button class="btn" [disabled]="agentDownloading" (click)="downloadHealthAgent()">
               {{ agentDownloading ? 'בהורדה…' : agentUpdateAvailable ? 'הורדת עדכון ' + latestAgentVersion : 'הורדת התוכנה' }}
             </button>
+            <button class="link" [disabled]="agentChecking" (click)="checkHealthAgent()">בדיקת חיבור מחדש</button>
             <button class="link" (click)="agent.open = false">סגירה</button>
           </div>
           <p role="alert" *ngIf="agentDownloadError">{{ agentDownloadError }}</p>
