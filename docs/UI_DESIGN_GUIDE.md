@@ -1,0 +1,3899 @@
+# מדריך פיתוח ותחזוקה – תשתית העיצוב של Farms
+
+| פריט | ערך |
+|---|---|
+| **מטרת המסמך** | מדריך מעשי לשימוש בתשתית העיצוב המשותפת: איפה כל דבר נמצא, איך משתמשים בו, מה משנים ומה ההשפעה של כל שינוי |
+| **תאריך עדכון** | 21.12.2026 |
+| **ענף** | `UI-Design` (מסונכרן עם `origin/UI-Design`) |
+| **הקומיט האחרון שנבדק** | `dde8369acd2f466659f56120b1bfea45083a7ff8` |
+| **שינויים מקומיים שנכללו** | אין. עץ העבודה היה נקי בזמן הכתיבה (`git status` ריק). המסמך מתאר את הקוד שבקומיט `dde8369` |
+| **נקודת הייחוס המקורית** | `ee2ac4048393328e8e07d2ce2d745ffc226bf65e` (ענף `master`, 19.12.2026). זו נקודת היצירה של `UI-Design` |
+| **גיבוי ביניים (השוואה משנית בלבד)** | `271656615858889f5b6f7f52e24cb89e1f84f4a0` |
+
+> **איך לקרוא את המסמך:** אם יש לך משימה מסוימת, התחילי ב[פרק 1 – התמצאות מהירה](#ch1). אם את בונה מסך חדש, עברי ל[פרק 7](#ch7). אם משהו לא נראה כמו שצריך, עברי ל[פרק 10](#ch10).
+>
+> הקישורים לקבצים יחסיים לתיקייה `docs/`. ב־VS Code אפשר ללחוץ עליהם ב־Markdown Preview או ב־Ctrl+Click בעורך.
+
+---
+
+## תוכן עניינים
+
+0. [זיהוי נקודת הייחוס והיקף השינויים](#ch0)
+1. [מדריך התמצאות מהירה למפתחת](#ch1)
+2. [ארכיטקטורת העיצוב העדכנית](#ch2)
+3. [מפת הקבצים של תשתית העיצוב](#ch3)
+4. [תיעוד מפורט של הרכיבים המשותפים](#ch4)
+   - 4.1 [מעטפת המסך – `_page-shell.scss`](#c-shell)
+   - 4.2 [כותרת מסך – `app-page-header`](#c-header)
+   - 4.3 [מסגרת לשוניות – `app-tabs-frame`](#c-tabs)
+   - 4.4 [לשוניות עצמאיות בחלונות, בדיאלוגים ובמגירות – `.ui-tabs`](#c-tabs-dialog)
+   - 4.5 [תיבת סינון – `app-filter-panel`](#c-filter)
+   - 4.6 [שדות חיפוש – `.ui-search`](#c-search)
+   - 4.7 [רשימות בחירה (Dropdown)](#c-select)
+   - 4.8 [שדות תאריך](#c-date)
+   - 4.9 [רכיב טעינה – `app-loading-panel`](#c-loading)
+   - 4.10 [מחליפים חיצוניים – `app-external-substitutes`](#c-subs)
+   - 4.11 [כרטיסיות מידע – `.ui-stat-grid` / `.ui-stat-card`](#c-stat)
+   - 4.12 [כפתורים – תשתית כללית](#c-buttons)
+   - 4.13 [כפתורי הוספה, ייצוא ורענון](#c-btn-actions)
+   - 4.14 [כפתור חזרה – `.ui-back-link`](#c-back)
+   - 4.15 [Tooltip](#c-tooltip)
+   - 4.16 [אייקונים](#c-icons)
+   - 4.17 [תשתיות נוספות: תגיות, טבלאות, הודעות, ערכות צבע לחוות](#c-more)
+5. [דרישות העיצוב המחייבות במערכת](#ch5)
+6. [מילון צבעים, גדלים ומשתני עיצוב](#ch6)
+7. [מדריך לבניית מסך חדש מאפס (דוגמה: ניהול ספקים)](#ch7)
+8. [מיפוי המסכים והקבצים ששונו](#ch8)
+9. [מימושים שהוחלפו במהלך סבבי העבודה](#ch9)
+10. [איתור תקלות ופתרון בעיות](#ch10)
+11. [כללי עבודה ובדיקות למפתחת (Checklist)](#ch11)
+12. [הערות והמלצות להמשך](#ch12)
+13. [אימות איכות התיעוד ומגבלות](#ch13)
+- [נספח א' – כל הקבצים שנוספו, שונו או נמחקו](#appA)
+
+---
+
+<a id="ch0"></a>
+## 0. זיהוי נקודת הייחוס והיקף השינויים
+
+### 0.1 נקודת הייחוס שנבחרה
+
+**`ee2ac40` (`ee2ac4048393328e8e07d2ce2d745ffc226bf65e`).**
+
+| ראיה | ממצא |
+|---|---|
+| `git reflog show UI-Design` | הרשומה הראשונה: `UI-Design@{2026-12-19 21:28:07}: branch: Created from HEAD` על `ee2ac40` |
+| `git reflog show master` | ‏`master` הגיע ל־`ee2ac40` ב־19.12.2026 21:14 (pull), כרבע שעה לפני יצירת הענף, ולא זז מאז |
+| `git merge-base master UI-Design` | `ee2ac40` |
+| `git merge-base --fork-point master UI-Design` | לא החזיר תוצאה. זה צפוי כשה־reflog של `master` לא מכיל את נקודת היציאה כ־tip נפרד, ואינו סותר את שאר הראיות |
+| הענף המרוחק | `origin/UI-Design` מצביע על אותו קומיט כמו הענף המקומי (`dde8369`). אין עדות לכך שהענף המקומי נוצר מענף מרוחק קיים: הוא נוצר מקומית מ־HEAD של `master` |
+
+**מידת הוודאות: גבוהה.** שלוש ראיות בלתי תלויות (אירוע היצירה ב־reflog, ה־merge-base והיסטוריית `master`) מצביעות על אותו קומיט.
+
+### 0.2 מבנה ההיסטוריה של הענף (first-parent)
+
+| קומיט | תאריך | תוכן |
+|---|---|---|
+| `0891c14` "stage 1 designing" | 19.12.2026 | המרת קובצי `.css` של רכיבים ל־`.scss`. ארגון מחדש של `src/styles/` (טוקנים, `features/`). מחיקת `styles.scss`, `variables.scss` וקובצי הטוקנים הישנים. הסרת גופן `material-icons` המקומי |
+| `fe45704` "stage 2 design" | 19.12.2026 | ‏`main.scss`, ‏`_mixins.scss` ו־`_placeholders.scss`, ומחלקות גלובליות (כפתורים, משטחים, טפסים, טבלאות). התאמת מסכים רבים |
+| `48f2887` (מיזוג) | 20.12.2026 | מיזוג `feature/waitlist`, עבודה **פונקציונלית** חיצונית על רשימת המתנה וניהול הצעות. לא חלק ממשימת העיצוב |
+| `2716566` "stage 3 design" | 20.12.2026 | ‏`app-filter-panel`. העברת `app-loading-panel` מ־`waitlist/components` ל־`shared/components`. אחידות לשוניות, חיפוש וכפתורים. משמש כגיבוי ביניים |
+| `dde8369` | 21.12.2026 | ‏`app-page-header`, ‏`app-tabs-frame` ו־`_page-shell.scss`. כרטיסיות מידע אחידות, ניקוי סינון כאייקון, `.ui-back-link`, תיקוני רגרסיות (הצעות, תביעות) |
+
+### 0.3 היקף
+
+- `git diff --stat ee2ac40 UI-Design`: **315 קבצים** (21,801 שורות נוספו, 15,872 נמחקו). הנתון כולל גם את המיזוג החיצוני.
+- קבצים שנגעו בהם **ארבעת קומיטי העיצוב** (בלי המיזוג): **283 קבצים**.
+- המיזוג `48f2887` שינה 57 קבצים, ומתוכם 25 שונו גם בקומיטי העיצוב.
+- הפירוט המלא נמצא ב[נספח א'](#appA).
+
+**מימושי ביניים:** לא נמצאו רכיבים משותפים שנוספו בענף ונמחקו לפני הקומיט האחרון. `app-loading-panel` הגיע מענף `feature/waitlist` (נוצר שם בקומיט `55cb98b`) והועבר לתיקייה המשותפת. שינויים שנעשו בין סבבי העבודה ולא נשמרו בקומיט אינם ניתנים לשחזור, ולא תועדו.
+
+---
+
+<a id="ch1"></a>
+## 1. מדריך התמצאות מהירה למפתחת
+
+**מקרא להשפעת השינוי:**
+- 🌐 **כל המערכת:** קובץ גלובלי, או רכיב משותף שכל המסכים משתמשים בו.
+- 🧩 **כל המסכים שמשתמשים ברכיב.**
+- 📄 **מסך אחד בלבד:** קובץ ה־SCSS או ה־HTML של המסך.
+
+> בכל הטבלאות בפרק הזה: `styles/…` הוא קיצור של `src/styles/…`, ו־`shared/…` הוא קיצור של `src/app/shared/components/…`.
+
+### 1.1 מעטפת מסכים
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| לשנות את המרווח העליון בכל המסכים | מעטפת `.content-area` + מעטפת המסך | [layout.scss](../src/app/layout/layout.scss), [_page-shell.scss](../src/styles/base/_page-shell.scss) | `.content-area{ … padding: 40px 30px; }` ו־`--page-shell-pad` | הערך הראשון ב־`padding` של `.content-area` (במחשב), או `--page-shell-pad` שמשפיע על כל הצדדים | 🌐 |
+| לשנות את המרחק מתפריט הצד | כנ״ל | [layout.scss](../src/app/layout/layout.scss), [_page-shell.scss](../src/styles/base/_page-shell.scss) | `padding: 40px 30px` (הערך השני הוא ימין ושמאל) | הערך השני ב־`padding` של `.content-area`, או `--page-shell-pad` | 🌐 |
+| לשנות את רוחב התוכן | מעטפת המסך | [_page-shell.scss](../src/styles/base/_page-shell.scss) | `.content-area > router-outlet + * { max-width: none; … }` | כרגע התוכן ממלא את כל הרוחב. כדי להגביל אותו, מגדירים `max-width` ו־`margin-inline` **רק כאן** | 🌐 |
+| לשנות את המרווח בין כותרת המסך לתוכן | `app-page-header` | [_page-header.scss](../src/styles/components/_page-header.scss) | `.ui-page-head-host { margin-bottom: 16px; }` | את הערך `16px` | 🌐 |
+| לשנות את הריווח במסך אחד בלבד | ה־SCSS של המסך | קובץ ה־`.scss` של המסך | עוטף פנימי של המסך, לא `:host` | ריווח **פנימי** בתוך עוטף פנימי. לא מוסיפים `padding`, `margin` או `max-width` חיצוניים ל־`:host` או לעוטף הראשי, כי זה שובר את היישור מול "ילדים בחווה" | 📄 |
+| להתאים מסך למובייל | מעטפת + רכיבים משותפים | [layout.scss](../src/app/layout/layout.scss) (`@media (max-width: 1023.98px)`), ‏[_page-header.scss](../src/styles/components/_page-header.scss) (`720px`), ‏[_search-filter.scss](../src/styles/components/_search-filter.scss) (`1100px` / `720px`), ‏[_surfaces.scss](../src/styles/components/_surfaces.scss) (`1000px`) | בלוקי `@media` | הרכיבים המשותפים כבר רספונסיביים. במסך עצמו מוסיפים `@media` רק לתוכן שייחודי לו (טבלה, לוח) | 🌐 / 📄 |
+
+### 1.2 כותרות
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| להוסיף כותרת למסך חדש | `<app-page-header>` | ה־HTML של המסך + ה־`imports` ב־TS. רכיב: [page-header.component.ts](../src/app/shared/components/page-header/page-header.component.ts) | – | `<app-page-header icon="…" title="…" subtitle="…">` ו־`PageHeaderComponent` ב־`imports` | 📄 |
+| לשנות את שם המסך | Input‏ `title` | ה־HTML של המסך | `<app-page-header … title="…"` | את הערך של `title` | 📄 |
+| לשנות את משפט ההסבר | Input‏ `subtitle` | ה־HTML של המסך | `subtitle="…"` | את הערך של `subtitle` | 📄 |
+| להחליף את האייקון | Input‏ `icon` | ה־HTML של המסך | `icon="…"` | שם אייקון מ־Material Symbols Rounded, או `horse` / `rider`. **חובה** שיהיה זהה לאייקון של המסך בתפריט הצד ([slider.scss](../src/app/shared/slider/slider.scss), `.i-…::before { content: "…" }`) | 📄 |
+| לשנות את צבע הרקע של האייקון | `.ui-page-head__symbol` | [_page-header.scss](../src/styles/components/_page-header.scss) | `.ui-page-head__symbol { … background: var(--color-primary-100); color: var(--color-primary-600); }` | את המשתנים. אין דריסה במסך בודד | 🌐 |
+| להוסיף כפתור בכותרת | slot‏ `headerActions` | ה־HTML של המסך | – | `<button headerActions type="button" class="btn-add">…</button>`. בלי מחלקה, הכפתור יוצג כמשני | 📄 |
+| להוסיף כמה כפתורים בכותרת | כנ״ל | ה־HTML של המסך | דוגמה: [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) | כמה אלמנטים עם `headerActions`. הסדר ב־HTML הוא סדר ההצגה מימין לשמאל, והכפתור הראשי אחרון | 📄 |
+| להוסיף משפט עדכון מתחת לכפתורים | slot‏ `headerNote` | ה־HTML של המסך | דוגמה: [secretary.component.html](../src/app/pages/secretary/secretary.component.html) | `<span headerNote>…</span>` | 📄 |
+| להחליף כותרת לפי הלשונית הפעילה | `[title]` / `[subtitle]` עם ביטוי | ה־HTML של המסך | דוגמה: [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) | `[title]="activeTab === 'a' ? '…' : '…'"`. אם הכפתורים משתנים, מוסיפים `*ngIf` לכל כפתור `headerActions` | 📄 |
+| להוסיף רכיב מתחת לכותרת | slot‏ `headerBelow` | ה־HTML של המסך | דוגמה: [secretary-schedule.html](../src/app/pages/schedule/secretary-schedule/secretary-schedule.html) | `<div headerBelow>…</div>` | 📄 |
+
+### 1.3 לשוניות
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| להוסיף לשוניות למסך | `<app-tabs-frame>` | ה־HTML של המסך + `TabsFrameComponent` ב־`imports`. רכיב: [tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) | – | `<button uiTab type="button" class="ui-tab" [class.active]="…" (click)="…">` לכל לשונית. התוכן נכתב אחרי הלשוניות, בתוך הרכיב | 📄 |
+| לשנות את הלשונית הפעילה כברירת מחדל | משתנה ב־TS של המסך | ה־TS של המסך | לדוגמה `activeTab = 'instructors'` | את הערך ההתחלתי. הרכיב עצמו לא שומר מצב | 📄 |
+| להוסיף אייקון ללשונית | בתוך כפתור הלשונית | ה־HTML של המסך | דוגמה: לשוניות כרטיס הילד ב־[secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<mat-icon>…</mat-icon>` או `<span class="ui-icon">…</span>` לפני הטקסט. הגודל (18px) מגיע מ־`tab-layout` | 📄 |
+| להוסיף מונה ללשונית | `.ui-tab-count` | ה־HTML של המסך | דוגמה: [secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html) | `<span class="ui-tab-count">{{ n }}</span>` | 📄 |
+| להוסיף כפתור לצד הלשוניות | slot‏ `tabsActions` | ה־HTML של המסך | דוגמה: [intake-form-editor.html](../src/app/pages/secretary-intakes/intake-form-editor.html) | `<button tabsActions …>` | 📄 |
+| להוסיף משפט הסבר בתוך מסגרת הלשוניות | slot‏ `tabsHint` | ה־HTML של המסך | דוגמה: [secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html) | `<span tabsHint>…</span>` | 📄 |
+| לנעול לשונית | `aria-disabled` / `disabled` | ה־HTML של המסך | דוגמה: [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) | `[attr.aria-disabled]="locked"` (נראית נעולה ועדיין קולטת לחיצה, כדי להציג הסבר), או `[disabled]` (לא לחיצה בכלל) | 📄 |
+| להציג Tooltip בלשונית נעולה | `.ui-tab-wrap` + `matTooltip` | כנ״ל | `<span uiTab class="ui-tab-wrap" (click)="…">` | עוטפים את הכפתור ב־`span uiTab class="ui-tab-wrap"`, והעטיפה קולטת את הלחיצה. ה־tooltip נמצא על הכפתור | 📄 |
+| לשנות את צבע הלשונית הפעילה | mixin‏ `tab-skin` | [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `@mixin tab-skin` ← `&.active, &.current, …` | `background` / `border-color` / `color` | 🌐 |
+
+### 1.4 כרטיסיות מידע
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| ליצור כרטיסיית מידע | `.ui-stat-card` | ה־HTML של המסך. עיצוב: [_surfaces.scss](../src/styles/components/_surfaces.scss) | – | `<div class="ui-stat-card"><span class="ui-stat-icon">…</span><span class="ui-stat-label">…</span><strong class="ui-stat-value">…</strong></div>` | 📄 |
+| ליצור כרטיסייה לחיצה | `button.ui-stat-card` | ה־HTML של המסך | דוגמה: [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<button type="button" class="ui-stat-card" (click)="…">` | 📄 |
+| ליצור כרטיסייה שמציגה מידע בלבד | `div.ui-stat-card` | ה־HTML של המסך | דוגמה: [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) | אלמנט `div` (לא `button`). ריחוף מוצג גם כאן, אבל אין סמן יד ואין מצב בחירה | 📄 |
+| ליצור כרטיסייה שמשמשת לסינון | `button.ui-stat-card` + מצב בחירה | ה־HTML + TS של המסך | דוגמה: [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) | `(click)` שמשנה את הסינון, ו־`[attr.aria-pressed]` או `[class.chosen]` לפי הסינון הפעיל | 📄 |
+| להוסיף אייקון לכרטיסייה | `.ui-stat-icon` | ה־HTML של המסך | – | `<span class="ui-stat-icon"><mat-icon>groups</mat-icon></span>` | 📄 |
+| לשנות את צבע האייקון | מחלקות `tone-*` | ה־HTML (בחירה), ‏[_surfaces.scss](../src/styles/components/_surfaces.scss) (הגדרה) | `.ui-stat-card.tone-info …` | בחירה בין `tone-info`, ‏`tone-warning`, ‏`tone-danger`, ‏`tone-violet` ו־`tone-neutral`. גוון חדש מוסיפים רק ב־`_surfaces.scss` | 📄 בחירה / 🌐 הגדרה |
+| לשנות את צבע הכיתוב | `.ui-stat-card` | [_surfaces.scss](../src/styles/components/_surfaces.scss) | `.ui-stat-card, .ui-stat-grid > .ui-stat-card { color: var(--color-text); … }` | **לא משנים במסך בודד** (דרישה מחייבת, ראו [פרק 5](#ch5)) | 🌐 |
+| לשנות את מצב הבחירה | mixin‏ `stat-card-active` | [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `@mixin stat-card-active` | רקע ומסגרת. המחלקות שמפעילות את המצב: `.chosen`, ‏`.active`, ‏`.selected` ו־`[aria-pressed='true']` | 🌐 |
+| לשנות את אפקט הריחוף | mixin‏ `stat-card-hover` | [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `@mixin stat-card-hover` | `background`, `border-color`, `box-shadow`, `transform` | 🌐 |
+| לפרוס את הכרטיסיות בשורה אחת | `.ui-stat-grid` | [_surfaces.scss](../src/styles/components/_surfaces.scss) | `.ui-stat-grid { grid-auto-flow: column; … }`, ‏`@media (max-width: 1000px)` | עוטפים את הכרטיסיות ב־`<div class="ui-stat-grid">`. הפריסה בשורה אחת אוטומטית | 🌐 |
+
+### 1.5 כפתורים
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| ליצור כפתור ראשי | `.btn-primary` | ה־HTML. עיצוב: [_buttons.scss](../src/styles/components/_buttons.scss) | – | `<button type="button" class="btn-primary">שמירה</button>` | 📄 |
+| ליצור כפתור משני | `.btn-secondary` | כנ״ל | – | `class="btn-secondary"` | 📄 |
+| ליצור כפתור הוספה | `.btn-add` | כנ״ל | – | `<button class="btn-add"><span class="ui-icon" aria-hidden="true">add</span>הוספת …</button>`, תמיד עם אייקון. בכותרת: עם `headerActions` | 📄 |
+| ליצור כפתור ייצוא | `.btn-secondary` + אייקון `download` | כנ״ל. דוגמה: [secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html) | – | `<button headerActions type="button" class="btn-secondary"><span class="ui-icon" aria-hidden="true">download</span>יצוא לאקסל</button>` | 📄 |
+| ליצור כפתור רענון | `.btn-refresh` | כנ״ל. דוגמה: [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html) | – | `<button class="btn-refresh" [class.is-busy]="loading"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>`. האייקון חייב להיות `span.ui-icon` כדי שיסתובב | 📄 |
+| ליצור כפתור חזרה לרשימה | `.ui-back-link` | כנ״ל. עיצוב: [_buttons.scss](../src/styles/components/_buttons.scss) | – | `<button type="button" class="ui-back-link"><span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה</button>` | 📄 |
+| ליצור כפתור קישור עם אייקון | `.ui-back-link` (קישור עם חץ) או `.btn-link` (קישור טקסט) | [_buttons.scss](../src/styles/components/_buttons.scss) | `.ui-back-link`, ‏`.btn-link` | `.ui-back-link` מתאים לכל קישור־פעולה עם אייקון. `.btn-link` הוא טקסט עם קו תחתון בריחוף, בלי מבנה אייקון | 📄 |
+| לשנות את צבע הכפתורים בכל המערכת | משתני הצבע | [_colors.scss](../src/styles/tokens/_colors.scss) | `--color-primary`, ‏`--color-primary-hover`, ‏`--color-border-strong` | את המשתנים הסמנטיים. כדי לשנות צבע לחווה אחת, דורסים בקובץ החווה ב־`styles/tokens/farms/` | 🌐 |
+| לשנות את צבע ה־Hover | mixins‏ `btn-primary` / `btn-secondary` | [_mixins.scss](../src/styles/abstracts/_mixins.scss), [_colors.scss](../src/styles/tokens/_colors.scss) | `@mixin btn-primary` ← הפרמטר הרביעי של `btn-variant`; ‏`--color-hover` | את המשתנה, או את הפרמטר ב־mixin | 🌐 |
+| לשנות את גובה הכפתורים | mixins‏ `btn-layout` ו־`btn-header-shape` | [_mixins.scss](../src/styles/abstracts/_mixins.scss), [_design.scss](../src/styles/tokens/_design.scss) | `--control-height-md` (38px, כפתורים כלליים); ‏`min-height: 37px` ב־`btn-header-shape` (כותרת והוספה) | את המשתנה או את הערך | 🌐 |
+| לשנות את רדיוס הפינות | mixins‏ `btn-skin` ו־`btn-header-shape` | [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `border-radius: var(--radius-pill)` (כפתורים כלליים); ‏`border-radius: 10px` (כותרת והוספה) | את הערך | 🌐 |
+
+### 1.6 סינון וחיפוש
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| להוסיף תיבת סינון למסך חדש | `<app-filter-panel>` | ה־HTML + `FilterPanelComponent` ב־`imports`. רכיב: [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | – | ראו [4.5](#c-filter) | 📄 |
+| להוסיף שדה חיפוש עצמאי | `.ui-search` | ה־HTML. עיצוב: [_search-filter.scss](../src/styles/components/_search-filter.scss) | – | `<label class="ui-search"><span class="ui-icon" aria-hidden="true">search</span><input type="search" aria-label="…"></label>` | 📄 |
+| להוסיף שדה חיפוש לתיבת סינון | `.ui-filter-field` + `.ui-search` | ה־HTML | – | `<label class="ui-filter-field ui-filter-field--wide"><span>חיפוש</span><span class="ui-search">…</span></label>` | 📄 |
+| להוסיף Dropdown | `select` בתוך `.ui-filter-field`, או `select.ui-select` מחוץ לפאנל | ה־HTML | – | `<label class="ui-filter-field"><span>סטטוס</span><select>…</select></label>` | 📄 |
+| להוסיף Dropdown עם חיפוש | `mat-select.ui-select` + `mat-option` עם `input` | ה־HTML. דוגמה: [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) | `<mat-option class="search-option" …>` | ראו [4.7](#c-select). אין רכיב משותף ייעודי | 📄 |
+| להוסיף שדה תאריך | `input type="date"` בתוך `.ui-filter-field` | ה־HTML. דוגמה: [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) | `type="date"` | ראו [4.8](#c-date). אין תשתית ייעודית לתאריך | 📄 |
+| לשנות את הרוחב של שדה מסוים | מחלקות `ui-filter-field--wide` / `--medium` / `--narrow` | ה־HTML. הגדרה: [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `@mixin filter-grid` | מוסיפים את המחלקה המתאימה לשדה. לא נותנים רוחב בפיקסלים במסך | 📄 בחירה / 🌐 הגדרה |
+| להוסיף סינון נוסף | `[expanded]` + כפתור `filterActions` | ה־HTML + signal ב־TS. דוגמה: [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | `filtersExpanded` | ראו [4.5](#c-filter) | 📄 |
+| להוסיף ניקוי סינון | מובנה ברכיב | – | `(clear)` | מספיק לממש `(clear)="clearFilters()"`. הכפתור מוצג אוטומטית | 📄 |
+| לשנות את האייקון של ניקוי סינון | התבנית של הרכיב | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `filter_alt_off` | את שם האייקון | 🧩 כל תיבות הסינון |
+| לשנות את מיקום ה־Tooltip | Material Tooltip | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `matTooltip="ניקוי סינון"` | להוסיף `matTooltipPosition="above"` (ברירת המחדל: מתחת) | 🧩 |
+| להציג את מספר התוצאות אחרי סינון | Inputs‏ `[active]` + `[resultCount]` | ה־HTML + getter ב־TS | `get filtersActive()` | השורה מוצגת רק כש־`active` הוא `true` | 📄 |
+| להגדיר שסינון ברירת המחדל לא ייחשב כסינון שהמשתמש הפעיל | getter‏ `filtersActive` במסך | ה־TS של המסך. דוגמה: [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) | `get filtersActive()` | מחשבים `active` מול ערכי ברירת המחדל (בילדים: סטטוס "פעיל" לא נספר). אפשר להוסיף גם `class="is-unfiltered"` ל־`select` בערך ברירת המחדל, כדי לצבוע אותו אפור | 📄 |
+
+### 1.7 רכיבי טעינה
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לחפש בקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|---|
+| להוסיף רכיב טעינה למסך | `<app-loading-panel>` | ה־HTML + `LoadingPanelComponent` ב־`imports`. רכיב: [loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts) | – | `<app-loading-panel *ngIf="loading" message="טוענים …"></app-loading-panel>` | 📄 |
+| לשנות את כיתוב הטעינה | Input‏ `message` (חובה) + `description` | ה־HTML של המסך | `message="…"` | את הטקסט. הנוסח המקובל: "טוענים את …" עם `…` בסוף | 📄 |
+| להציג טעינה במקום טבלה | `*ngIf` משלים | ה־HTML של המסך | דוגמה: [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) | `<app-loading-panel *ngIf="loading">` ו־`<div class="table-wrap" *ngIf="!loading">` | 📄 |
+| להציג טעינה מתחת לתיבת סינון | סדר אלמנטים | כנ״ל | – | ממקמים את `app-loading-panel` **אחרי** `</app-filter-panel>` | 📄 |
+| לטפל ברשימה ריקה אחרי טעינה | שורת "אין נתונים" בטבלה | כנ״ל | `לא נמצאו מחליפים` | אחרי הטעינה מציגים את הטבלה עם כותרות העמודות ושורת הודעה. לא מסתירים את הטבלה | 📄 |
+| לטפל במסך שבו כמה אזורים נטענים בנפרד | `app-loading-panel` לכל אזור | ה־HTML. דוגמה: [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `isLoading`, ‏`drawerLoading`, ‏`lessonsHistoryLoading`, ‏`ledgerLoading` | דגל טעינה נפרד לכל אזור, ורכיב טעינה בתוך האזור עצמו. לא מסתירים את כל המסך בגלל אזור אחד | 📄 |
+
+---
+
+<a id="ch2"></a>
+## 2. ארכיטקטורת העיצוב העדכנית
+
+### 2.1 מעטפת המערכת ואיך מסך נטען לתוכה
+
+כל אזורי המשתמשים (`/parent`, `/instructor`, `/secretary`, `/independent`) נטענים דרך `LayoutComponent` ([layout.html](../src/app/layout/layout.html)):
+
+```html
+<main class="main-content">
+  <div class="content-area">
+    <router-outlet></router-outlet>   <!-- כאן Angular מוסיף את המסך עצמו כאח של router-outlet -->
+  </div>
+</main>
+```
+
+המרחק של המסך מהקצוות נבנה משתי שכבות:
+
+1. **`.content-area`** ב־[layout.scss](../src/app/layout/layout.scss):
+   - במחשב: `padding: 40px 30px`.
+   - עד רוחב 1023.98px: `padding: 12px`.
+   - בנוסף: `height: calc(100dvh - var(--header-h))` ו־`overflow: auto`. **הגלילה של המסך מתבצעת בתוך `.content-area` ולא ב־`body`.**
+2. **מעטפת המסך** ב־[_page-shell.scss](../src/styles/base/_page-shell.scss): הכלל `.content-area > router-outlet + *` נותן לרכיב ה־Host של כל מסך:
+   - `display: block`, ‏`margin: 0` ו־`max-width: none`;
+   - `padding: var(--page-shell-pad)`, כאשר `--page-shell-pad: clamp(10px, 1.5vw, 24px)`.
+
+נקודת הייחוס היא המסך "ילדים בחווה". אלה המדידות של תחילת הכותרת:
+
+| גודל מסך | למעלה | ימין | שמאל | רוחב התוכן |
+|---|---|---|---|---|
+| 1366×768 | 60px | 50px | 50px | 985px |
+| 1536×864 | 63px | 53px | 53px | 1150px |
+| 1920×1080 | 64px | 54px | 54px | 1532px |
+| 390 (מובייל) | 22px | 22px | 22px | 346px |
+
+**למה אין צורך ב־`!important`:** הספציפיות של `.content-area > router-outlet + *` היא (0,1,1). היא גבוהה מ־`:host` מקומי, שהוא (0,1,0) אחרי הקימפול. לכן המעטפת גוברת על ריווח מקומי של `:host`, ואין צורך ב־`!important`.
+
+מסכים ציבוריים (`/home`, הרשמה, תשלום חד־פעמי) ומסכי `/admin/*` **אינם** נטענים בתוך `.content-area`, ולכן המעטפת לא חלה עליהם.
+
+### 2.2 טעינת קובצי הסגנון הגלובליים ‏(angular.json)
+
+בקובץ `angular.json`, תחת `build → options`:
+
+```json
+"styles": [
+  "@angular/material/prebuilt-themes/azure-blue.css",
+  "src/styles/main.scss",
+  { "input": "src/styles/tokens/farms/tokens-bereshit_farm.scss", "bundleName": "tokens-bereshit_farm", "inject": false },
+  … (קובץ לכל חווה, inject: false)
+],
+"stylePreprocessorOptions": { "includePaths": ["src/styles"] }
+```
+
+- **`includePaths: ["src/styles"]`** מאפשר לכל קובץ SCSS של רכיב לכתוב `@use 'ui' as *;` בלי נתיב יחסי.
+- **קובצי החוות** נבנים כקובצי CSS נפרדים (`tokens-<schema>.css`) ולא מוזרקים לעמוד. `TokensService` ([tokens.service.ts](../src/app/services/tokens.service.ts)) מוסיף אותם בזמן ריצה כ־`<link id="tenant-tokens">` לפי ה־schema של החווה. הם נטענים אחרונים, ולכן הדריסות שבהם גוברות על פלטת ברירת המחדל.
+- גם קונפיגורציית `test` טוענת את `main.scss`.
+
+### 2.3 סדר הטעינה בתוך `main.scss`
+
+[main.scss](../src/styles/main.scss) טוען את הקבצים בסדר הזה. בשוויון ספציפיות, הקובץ שנטען מאוחר יותר גובר.
+
+1. `tokens/colors`: כל משתני הצבע (`:root`).
+2. `tokens/design`: גופן, גדלים, ריווחים, רדיוסים, צללים ומעברים.
+3. `base/base`: ‏`body`, הגופן האחיד וסרגלי גלילה.
+4. `base/icons`: הגופן Material Symbols Rounded, ‏`.ui-icon` ו־`.ui-icon-horse` / `.ui-icon-rider`.
+5. `base/page-shell`: מעטפת המסך.
+6. `vendors/material`: מיפוי משתני Material לפלטה, ו־`mat-select` אחיד.
+7. `components/buttons`, ‏`surfaces`, ‏`tables`, ‏`forms`, ‏`search-filter`, ‏`page-header` ו־`overlays`.
+
+**קובצי ה־SCSS של הרכיבים** נטענים אחרי הגלובליים (Angular מזריק אותם עם הרכיב). בשוויון ספציפיות **הכלל המקומי גובר**, ולכן כללים גלובליים רגישים קיבלו ספציפיות מוגברת. ראו [2.6](#ch2-enc).
+
+### 2.4 משתני צבעים וגדלים
+
+| שכבה | קובץ | מה יש בו |
+|---|---|---|
+| סולמות בסיס | [_colors.scss](../src/styles/tokens/_colors.scss) | ‏`--color-primary-50…900`, ‏`secondary`, ‏`accent`, ‏`neutral`, ‏`success`, ‏`warning`, ‏`danger`, ‏`info` ו־`violet` |
+| תפקידים סמנטיים | אותו קובץ | ‏`--color-text`, ‏`--color-border`, ‏`--color-primary`, ‏`--color-hover`, ‏`--color-selected` וכו'. נגזרים מהסולמות |
+| טוקנים שאינם צבע | [_design.scss](../src/styles/tokens/_design.scss) | ‏`--font-*`, ‏`--space-*`, ‏`--radius-*`, ‏`--shadow-*`, ‏`--transition-*`, ‏`--control-height-*`, ‏`--icon-size-*`, ‏`--header-h` ו־`--z-*` |
+| דריסה לחווה | `src/styles/tokens/farms/tokens-*.scss` | דריסת משתני צבע בלבד |
+
+רכיבים משתמשים **רק** ב־`var(--…)`, ולא בערכים קשיחים. הטבלה המלאה נמצאת ב[פרק 6](#ch6).
+
+### 2.5 רכיב Angular משותף לעומת מחלקת CSS משותפת
+
+| | רכיב Angular משותף | מחלקת CSS משותפת |
+|---|---|---|
+| דוגמאות | `app-page-header`, ‏`app-tabs-frame`, ‏`app-filter-panel`, ‏`app-loading-panel` | `.btn-add`, ‏`.ui-stat-card`, ‏`.ui-search`, ‏`.ui-back-link`, ‏`.ui-tab` |
+| מה מקבלים | מבנה HTML קבוע, לוגיקה קטנה (למשל טקסט מספר התוצאות) ו־slots לתוכן | מראה בלבד. את ה־HTML כותבים בעצמך לפי המבנה המתועד |
+| מה צריך במסך | `import` ב־TS + הוספה ל־`imports` של הרכיב | שום דבר. הקלאס גלובלי |
+| איפה העיצוב | ב־`src/styles/components/*.scss` (גלובלי) | אותו מקום |
+| מתי לבחור | כשיש מבנה שחוזר על עצמו או התנהגות | כשמדובר באלמנט בודד (כפתור, כרטיס) |
+
+גם ברכיבי Angular המשותפים, רוב העיצוב יושב בקובץ SCSS **גלובלי** ולא בתוך הרכיב. `app-loading-panel` הוא היוצא מן הכלל: הוא מגיע עם `loading-panel.component.scss` משלו.
+
+**שכבות ה־SCSS המשותפות:**
+- `_mixins.scss` מכיל את **ההגדרה היחידה** של כל רכיב גרפי: ‏`*-skin` למראה ו־`*-layout` למידות.
+- `_placeholders.scss` יוצר שרשרת ירושה: `%btn` ← `%btn-primary` ← `%btn-save` / `%btn-add`.
+- הקבצים ב־`components/` יוצרים מהם את המחלקות הגלובליות (`.btn-primary { @extend %btn-primary; }`).
+- קובץ של מסך יכול להשתמש ב־`@extend %btn-primary` או ב־`@include filter-clear` דרך `@use 'ui' as *;`.
+
+<a id="ch2-enc"></a>
+### 2.6 ‏View Encapsulation וההשפעה שלה
+
+כל הרכיבים בפרויקט משתמשים ב־Emulated Encapsulation, ברירת המחדל של Angular:
+- כלל מקומי `.x {}` מקומפל ל־`.x[_ngcontent-xxx]`, בספציפיות (0,2,0).
+- כלל מקומי `button {}` מקומפל ל־`button[_ngcontent-xxx]`, בספציפיות (0,1,1).
+- `:host` מקומפל ל־`[_nghost-xxx]`, בספציפיות (0,1,0).
+
+**ההשלכות המעשיות:**
+- כלל גלובלי `.ui-stat-card` (0,1,0) **מפסיד** לכלל מקומי `button { color: inherit }` (0,1,1). זה בדיוק מה שקרה בתביעות ובחיובים. הפתרון היה להוסיף לכלל הגלובלי ספציפיות `.ui-stat-grid > .ui-stat-card` (0,2,0).
+- מאותה סיבה הכללים הגלובליים של כפתורי כותרת (`.ui-page-head .ui-page-head__actions > …`), של לשוניות (`.ui-tabs > .ui-tab`), של חיפוש (`.ui-search[class]`) ושל כפתורי סינון (`.ui-filter-panel .ui-filter-actions > …`) כתובים עם ספציפיות מוגברת.
+- **תוכן מוקרן (Content Projection)** שומר את מאפיין ה־encapsulation של התבנית **שבה הוא נכתב**. כלומר, כפתור `headerActions` שנכתב בתבנית של מסך הילדים מושפע מכללי ה־SCSS של מסך הילדים, גם כשהוא מוצג בתוך `app-page-header`.
+
+### 2.7 ‏Content Projection ברכיבים המשותפים
+
+| רכיב | slots (מאפיין על האלמנט המוקרן) | ברירת מחדל (ללא מאפיין) |
+|---|---|---|
+| `app-page-header` | `headerMeta`, ‏`headerSubtitle`, ‏`headerActions`, ‏`headerNote`, ‏`headerAside`, ‏`headerBelow` | לא מוצג (אין `ng-content` כללי) |
+| `app-tabs-frame` | ‏`uiTab` או מחלקה `ui-tab` (לשוניות), ‏`tabsHint`, ‏`tabsActions` | גוף המסגרת (`.ui-tabs-body`) |
+| `app-filter-panel` | `filterActions` (כפתורים לפני ניקוי סינון), ‏`filterFooter` (אחרי שורת התוצאות) | שורת השדות (`.ui-filter-grid`) |
+
+### 2.8 שילוב Angular Material
+
+- ערכת `azure-blue` המובנית נטענת ראשונה.
+- [_material.scss](../src/styles/vendors/_material.scss) דורס את כל משתני `--mat-sys-*` כך שיצביעו על פלטת המערכת ועל `--font-family`. לכן גם Dialog, ‏Menu, ‏Tooltip, ‏Slide Toggle ו־Paginator מקבלים את צבעי החווה.
+- `mat-select` בתוך `.ui-filter-field` או עם `class="ui-select"` מקבל מראה זהה ל־`select` רגיל: גובה 45px, מסגרת ופאנל אפשרויות אחיד.
+- `.cdk-overlay-container` מקבל `z-index` מקסימלי, כדי שדיאלוגים ותפריטים יופיעו מעל המגירות.
+- `<mat-icon>` מקבל אוטומטית את המחלקה `material-icons`, שמופנית לגופן Material Symbols Rounded ([_icons.scss](../src/styles/base/_icons.scss)).
+
+### 2.9 ‏RTL ורספונסיביות
+
+**RTL:**
+- הרכיבים המשותפים מגדירים `dir="rtl"` על האלמנט הראשי שלהם.
+- בעיצוב משתמשים בתכונות לוגיות (`margin-inline-start`, ‏`padding-inline-start`, ‏`text-align: start/end`), ולכן היישור נכון בעברית.
+- חץ "חזרה" הוא `arrow_forward`, כי ב־RTL הוא מצביע ימינה.
+
+**נקודות השבירה:**
+
+| רוחב | מה קורה | קובץ |
+|---|---|---|
+| ≤1100px | שדות הסינון יורדים לשורות (`flex-basis: 180px`) | `_search-filter.scss` |
+| ≤1023.98px | התפריט הופך למגירה וכפתור המבורגר מופיע. ‏`.content-area` עובר ל־`padding: 12px`, והכותרת שומרת 46px לכפתור ההמבורגר | `layout.scss`, ‏`_page-header.scss` |
+| ≤1000px | כרטיסיות המידע עוברות לרשת `auto-fill` עם `minmax(160px, 1fr)` | `_surfaces.scss` |
+| ≤720px | ריבוע האייקון של הכותרת מוסתר, וכפתורי הכותרת יורדים לשורה מלאה. תיבת הסינון עוברת לעמודה אחת, ופס הלשוניות נשבר לשורות | `_page-header.scss`, ‏`_search-filter.scss`, ‏`_surfaces.scss` |
+| ≤360px | התאמות של התפריט | `layout.scss` |
+
+### 2.10 איך מסך חדש מקבל את העיצוב המשותף
+
+1. **אוטומטית, בלי לעשות כלום:**
+   - ריווח המעטפת;
+   - גופן, צבעי `body` וסרגלי גלילה;
+   - `select` ו־`option` גלובליים;
+   - צבעי Material;
+   - כל המחלקות הגלובליות (`.btn-*`, ‏`.ui-*`, ‏`.chip-*`).
+2. **דרך `imports`:** ‏`PageHeaderComponent`, ‏`TabsFrameComponent`, ‏`FilterPanelComponent` ו־`LoadingPanelComponent`.
+3. **דרך `@use 'ui' as *;`** בקובץ ה־SCSS של המסך: גישה ל־mixins ול־placeholders, למקרה שצריך לבנות אלמנט מקומי שנראה כמו רכיב משותף.
+
+### 2.11 תרשים השכבות
+
+```mermaid
+flowchart TB
+  subgraph BUILD["angular.json → styles"]
+    MAT["azure-blue.css (Material)"]
+    MAIN["src/styles/main.scss"]
+    FARM["tokens/farms/tokens-*.scss<br/>(inject:false → נטען בזמן ריצה)"]
+  end
+
+  subgraph TOKENS["שכבת טוקנים (:root)"]
+    COLORS["tokens/_colors.scss"]
+    DESIGN["tokens/_design.scss"]
+  end
+
+  subgraph ABS["abstracts (לא מייצר CSS)"]
+    MIX["_mixins.scss<br/>*-skin / *-layout"]
+    PH["_placeholders.scss<br/>%btn → %btn-primary → %btn-add"]
+    UI["_ui.scss<br/>@use 'ui' as *"]
+  end
+
+  subgraph GLOBAL["CSS גלובלי"]
+    BASE["base/_base · _icons · _page-shell"]
+    VEND["vendors/_material"]
+    COMP["components/_buttons · _surfaces · _tables<br/>_forms · _search-filter · _page-header · _overlays"]
+  end
+
+  subgraph NG["רכיבי Angular משותפים (src/app/shared/components)"]
+    HDR["app-page-header"]
+    TABS["app-tabs-frame"]
+    FILT["app-filter-panel"]
+    LOAD["app-loading-panel"]
+    SUBS["app-external-substitutes<br/>(src/app/shared/external-substitutes)"]
+  end
+
+  subgraph APP["מעטפת האפליקציה"]
+    LAYOUT["LayoutComponent<br/>.content-area > router-outlet"]
+    SCREEN["מסך (Host) + ה-SCSS המקומי שלו"]
+  end
+
+  MAIN --> COLORS & DESIGN & BASE & VEND & COMP
+  FARM -. דורס צבעים .-> COLORS
+  MIX --> PH --> UI
+  MIX --> COMP
+  PH --> COMP
+  UI --> SCREEN
+  COMP --> HDR & TABS & FILT
+  LOAD --> SUBS
+  FILT --> SUBS
+  LAYOUT --> SCREEN
+  BASE -- page-shell --> SCREEN
+  SCREEN --> HDR & TABS & FILT & LOAD
+  TOKENS --> GLOBAL
+```
+
+---
+
+<a id="ch3"></a>
+## 3. מפת הקבצים של תשתית העיצוב
+
+### 3.1 טבלת הקבצים
+
+| נתיב הקובץ | סוג | אחריות | תלות בקבצים אחרים | היכן נעשה בו שימוש |
+|---|---|---|---|---|
+| [angular.json](../angular.json) | הגדרות | רשימת קובצי הסגנון, ‏`includePaths` וקובצי החוות | – | build / serve / test |
+| [src/index.html](../src/index.html) | HTML | טעינת הגופן Heebo מ־Google Fonts | – | כל האפליקציה |
+| [src/styles/main.scss](../src/styles/main.scss) | SCSS ראשי | סדר הטעינה של כל הסגנון הגלובלי | כל הקבצים שבטבלה | ‏`angular.json` |
+| [src/styles/_ui.scss](../src/styles/_ui.scss) | SCSS (forward) | נקודת הכניסה לקובצי רכיבים: `@use 'ui' as *;` | `_mixins`, ‏`_placeholders` | רוב קובצי ה־`.scss` של מסכים |
+| [src/styles/tokens/_colors.scss](../src/styles/tokens/_colors.scss) | טוקנים | **רשימת הצבעים היחידה** | – | כל הקבצים, דרך `var()` |
+| [src/styles/tokens/_design.scss](../src/styles/tokens/_design.scss) | טוקנים | גופן, ריווחים, רדיוסים, צללים, מידות פריסה ו־z-index | `_colors` (צללים) | כל הקבצים |
+| `src/styles/tokens/farms/tokens-*.scss` (5 קבצים) | טוקנים לחווה | דריסת צבעים לחווה מסוימת | `_colors` | `TokensService`, בזמן ריצה |
+| [src/styles/abstracts/_mixins.scss](../src/styles/abstracts/_mixins.scss) | mixins | ההגדרה היחידה של כפתור, תגית, כרטיס, לשונית, טבלה, שדה, חיפוש, סינון וכרטיס מידע | – | ‏`_placeholders`, ‏`components/*`, מסכים |
+| [src/styles/abstracts/_placeholders.scss](../src/styles/abstracts/_placeholders.scss) | placeholders | שרשרת ירושה (`%btn-*`, ‏`%chip-*`, ‏`%stat-*`, ‏`%tab*`, ‏`%filter-*`) | `_mixins` | ‏`components/*`, מסכים |
+| [src/styles/base/_base.scss](../src/styles/base/_base.scss) | בסיס | ‏`body`, גופן לכל הפקדים, סרגלי גלילה | טוקנים | גלובלי |
+| [src/styles/base/_icons.scss](../src/styles/base/_icons.scss) | בסיס | Material Symbols Rounded, ‏`.ui-icon`, ‏`.ui-icon-horse` ו־`.ui-icon-rider` | חבילת `material-symbols`, ‏`_mixins` | גלובלי |
+| [src/styles/base/_page-shell.scss](../src/styles/base/_page-shell.scss) | בסיס | מעטפת המסך (`--page-shell-pad`) | ‏`.content-area` ב־layout | כל מסך בתוך `LayoutComponent` |
+| [src/styles/vendors/_material.scss](../src/styles/vendors/_material.scss) | ספק | ‏`--mat-sys-*` ← פלטה, ‏`mat-select` אחיד, ‏z-index של overlay | טוקנים | כל רכיבי Material |
+| [src/styles/components/_buttons.scss](../src/styles/components/_buttons.scss) | רכיבים | ‏`.btn-*`, ‏`.btn-add`, ‏`.btn-refresh`, ‏`.ui-back-link`, כפתורי Material | ‏`_mixins`, ‏`_placeholders` | כל המסכים |
+| [src/styles/components/_surfaces.scss](../src/styles/components/_surfaces.scss) | רכיבים | כרטיס, תגיות, לשוניות, מסגרת לשוניות, כרטיסיות מידע, תפריט | כנ״ל | כל המסכים, ‏`app-tabs-frame` |
+| [src/styles/components/_search-filter.scss](../src/styles/components/_search-filter.scss) | רכיבים | ‏`.ui-search`, ‏`.ui-filter-*` ו־`select.ui-select` | כנ״ל | ‏`app-filter-panel` ושדות חיפוש |
+| [src/styles/components/_page-header.scss](../src/styles/components/_page-header.scss) | רכיבים | כל העיצוב של `app-page-header` | כנ״ל | ‏`app-page-header` |
+| [src/styles/components/_forms.scss](../src/styles/components/_forms.scss) | רכיבים | ‏`select` ו־`option` גלובליים, צ'קבוקס ומתג | טוקנים | גלובלי |
+| [src/styles/components/_tables.scss](../src/styles/components/_tables.scss) | רכיבים | ‏`.table`, ‏`.slots-list` ו־`.list-block` | ‏`_mixins` | מסכים שמשתמשים במחלקות אלה |
+| [src/styles/components/_overlays.scss](../src/styles/components/_overlays.scss) | רכיבים | דיאלוג אישור, ‏toast / snackbar ו־`.custom-tooltip` | טוקנים | דיאלוגים, הודעות ו־tooltip |
+| [src/styles/features/_request-details-common.scss](../src/styles/features/_request-details-common.scss) | partial משותף | עיצוב משותף לפרטי בקשות | – | רכיבי `secretarial-requests-page/request-*` |
+| [src/styles/features/_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) | partial משותף | הערות ברשימת המתנה | – | רכיבי רשימת המתנה |
+| [src/app/layout/layout.html](../src/app/layout/layout.html) + [layout.scss](../src/app/layout/layout.scss) | רכיב מעטפת | ‏Header, תפריט צד, ‏`.content-area` ו־`router-outlet` | `_page-shell` | כל אזורי המשתמשים |
+| [src/app/shared/slider/slider.scss](../src/app/shared/slider/slider.scss) | רכיב | תפריט הצד, **כולל המיפוי של מפתחות האייקונים** (`.i-children::before { content: "child_care" }`) | `_mixins` | ‏`app-slider` |
+| [page-header.component.ts](../src/app/shared/components/page-header/page-header.component.ts) | רכיב Angular | כותרת מסך | `_page-header.scss` | 43 תבניות |
+| [tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) | רכיב Angular | מסגרת לשוניות | `_surfaces.scss` | 17 תבניות |
+| [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | רכיב Angular | תיבת סינון | `_search-filter.scss`, ‏`MatTooltipModule` | 20 תבניות |
+| [loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts) + `.html` + `.scss` | רכיב Angular | רכיב טעינה | ה־SCSS שלו | 32 תבניות |
+| [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) | רכיב Angular (תשתית קודמת) | ניהול מחליפים חיצוניים | ‏`app-filter-panel`, ‏`app-loading-panel` | "מדריכים בחווה", ‏`external-cover` |
+| [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts) | רכיב Angular (תשתית קודמת) | דיאלוג אישור | `.ui-confirm-dialog` ב־`_overlays.scss` | 11 קבצים |
+| [tokens.service.ts](../src/app/services/tokens.service.ts) | שירות | טעינת קובץ הצבעים של החווה בזמן ריצה | קובצי `tokens-*.css` | ‏`current-user.service.ts`, ‏`login.component.ts` |
+
+> המספרים בעמודה האחרונה הם מספר קובצי HTML ו־TS שמכילים את התגית (`grep`), נכון לקומיט `dde8369`.
+
+### 3.2 מה נכון לשנות בכל קובץ, ומה עלול להיפגע
+
+| קובץ | שינויים מתאימים | מה עלול להיפגע |
+|---|---|---|
+| `_colors.scss` | ערכי צבע בסולמות, מיפוי תפקידים סמנטיים | כל המערכת וכל החוות שלא דורסות את המשתנה. שינוי של `--color-border` משנה כל מסגרת |
+| `_design.scss` | גדלים וריווחים | ‏`--control-height-md` משנה כל כפתור ושדה כללי. ‏`--header-h` משנה את גובה `.content-area` |
+| `_mixins.scss` | מראה של רכיב גרפי | כל מקום שמשתמש ב־`@include` או ב־`@extend` של ה־mixin או ה־placeholder, כולל מסכים שמשתמשים בו מקומית |
+| `_page-shell.scss` | המרחק של כל המסכים מהקצוות | היישור של **כל** המסכים. יש לבדוק מול "ילדים בחווה" בכל נקודות השבירה |
+| `_page-header.scss` | מראה הכותרת | 43 מסכים |
+| `_search-filter.scss` | מראה תיבת הסינון והשדות | 20 תיבות סינון, וכל שדה `.ui-search` |
+| `_surfaces.scss` | לשוניות, כרטיסיות ותגיות | כל המסכים עם לשוניות או כרטיסיות. לשוניות עצמאיות (`.ui-tabs` מחוץ למסגרת) מושפעות בנפרד |
+| `_forms.scss` | `select` גלובלי (כולל `!important`) | **כל** ה־`select` במערכת, גם בדיאלוגים |
+| קובץ רכיב Angular משותף | מבנה, Inputs ו־slots | כל המסכים שמשתמשים בו. שינוי שם של slot שובר מסכים בלי שגיאת קומפילציה, כי התוכן פשוט לא יוצג |
+
+---
+
+<a id="ch4"></a>
+## 4. תיעוד מפורט של הרכיבים המשותפים
+
+> **מקרא מקור:**
+> - **חדש בענף:** נוצר במשימת העיצוב.
+> - **תשתית קודמת:** היה קיים לפני הענף, והעבודה שינתה אותו או נשענת עליו.
+
+<a id="c-shell"></a>
+### 4.1 מעטפת המסך – `_page-shell.scss` (חדש בענף)
+
+**א. מטרה.**
+- ממקם כל מסך באותו מרחק מתפריט הצד, מהחלק העליון ומהקצה השמאלי, לפי "ילדים בחווה".
+- פותר בעיה שהייתה לפני כן: כל מסך הגדיר `padding`, `margin` ו־`max-width` משלו, ולכן הכותרות "קפצו" בין מסכים.
+
+**ב. קבצים.**
+- [src/styles/base/_page-shell.scss](../src/styles/base/_page-shell.scss)
+- [src/app/layout/layout.scss](../src/app/layout/layout.scss) (`.content-area`)
+- [src/app/layout/layout.html](../src/app/layout/layout.html)
+
+**ג. דרישות שימוש.**
+- אין צורך ב־import או בהגדרה. כל מסך שהנתב טוען בתוך `LayoutComponent` מקבל את המעטפת אוטומטית.
+- **אסור** להגדיר ב־`:host` או בעוטף הראשי של המסך: ‏`padding` חיצוני, ‏`margin`, ‏`max-width` או `width` קבוע.
+
+| הגדרה | סוג | ערך | תפקיד |
+|---|---|---|---|
+| `--page-shell-pad` | משתנה CSS | `clamp(10px, 1.5vw, 24px)` | ריווח המסך בתוך `.content-area`, בכל הצדדים |
+| הסלקטור `.content-area > router-outlet + *` | כלל CSS | – | פוגע ב־Host של המסך: האח הראשון אחרי `router-outlet` |
+
+**ד. שימוש מינימלי.** אין קוד. מספיק לא להוסיף ריווח חיצוני ל־`:host`.
+
+**ה. דוגמה מלאה.** "ילדים בחווה" ([secretary-children.component.scss](../src/app/pages/secretary-children/secretary-children.component.scss)) לא מגדיר ריווח חיצוני בכלל. הריווח הפנימי מוגדר בעוטפים הפנימיים (`.surface`, ‏`.table-container`).
+
+**ו. שינוי ותחזוקה.**
+
+| מה רוצים לשנות | איפה | השפעה |
+|---|---|---|
+| ריווח מעטפת לכל המסכים | ‏`--page-shell-pad` ב־`_page-shell.scss` | 🌐 |
+| ריווח בסיס | ‏`.content-area` ב־`layout.scss` (`40px 30px`, ובמובייל `12px`) | 🌐 |
+| הגבלת רוחב לכל המסכים | להוסיף `max-width` + `margin-inline: auto` בכלל של `_page-shell.scss` | 🌐 |
+| מסך שחייב פריסה מיוחדת (למשל לוח במסך מלא) | עוטף פנימי בתוך המסך. לא לשנות את ה־Host | 📄 |
+
+**ז. טעויות נפוצות.**
+- **ריווח כפול.** לפני העבודה היה למסכים כמו `.approvals-wrapper`, ‏`.page-wrap`, ‏`.billing` ו־`.claims` ריווח משלהם, והתוכן היה מוזח פנימה יחסית ל"ילדים בחווה". בסבב 3 הוסר ריווח חיצוני מקומי מכ־30 מסכים.
+- **סלקטור שלא תאם לתבנית.** ב־[guide.component.scss](../src/app/pages/guide/guide.component.scss) הכלל הראשי היה `.parent-home`, אבל בתבנית יש `.instructor-home`. העיצוב לא חל בכלל. הבעיה תוקנה בסבב 3.
+- **`margin-bottom` מקומי על `app-page-header`.** הוא יוצר מרווח שונה בין הכותרת לתוכן. הערך האחיד הוא 16px ומגיע מהקובץ הגלובלי.
+- **מסך שעוטף את עצמו ב־`main` עם `padding`.** הריווח מוכפל. הבעיה הוסרה ב"היום בחווה" ובמסכי האינטקים.
+
+<a id="c-header"></a>
+### 4.2 כותרת מסך – `app-page-header` (חדש בענף)
+
+**א. מטרה.**
+- כותרת אחידה לכל מסך: ריבוע אייקון, כותרת ראשית ומשפט הסבר בצד ימין, וכפתורי פעולה ומשפט עדכון בצד שמאל.
+- נקודת הייחוס: הכותרת של "ילדים בחווה". אין לה מסגרת חיצונית.
+
+**ב. קבצים.**
+
+| סוג | נתיב |
+|---|---|
+| TypeScript + Template | [src/app/shared/components/page-header/page-header.component.ts](../src/app/shared/components/page-header/page-header.component.ts) |
+| SCSS (גלובלי) | [src/styles/components/_page-header.scss](../src/styles/components/_page-header.scss) |
+| קובצי עזר | ‏`btn-header-shape` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss); ‏`.ui-icon-horse` / `.ui-icon-rider` ב־[_icons.scss](../src/styles/base/_icons.scss) |
+| Types | אין טיפוסים ייעודיים |
+
+**ג. דרישות שימוש.**
+- רכיב Standalone.
+- import: ‏`import { PageHeaderComponent } from '<יחסי>/shared/components/page-header/page-header.component';` ולהוסיף את `PageHeaderComponent` ל־`imports` של הרכיב.
+- אין צורך במשתנים או בפונקציות בצד המסך.
+
+| שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
+|---|---|---|---|---|---|
+| `icon` | `string` | אופציונלי, אבל נדרש לפי הדרישות | `''` (בלי ריבוע) | שם אייקון של Material Symbols, או `horse` / `rider` | `icon="child_care"` |
+| `title` | `string` | **חובה בפועל** | `''` | הכותרת הראשית (`h2`) | `title="ילדים בחווה"` |
+| `subtitle` | `string` | אופציונלי | `''` (לא מוצג) | משפט הסבר | `subtitle="בחירת ילד תפתח…"` |
+| slot‏ `headerMeta` | אלמנט מוקרן | אופציונלי | – | טקסט קטן לצד הכותרת | `<span headerMeta>2 מתוך 4 מדריכים</span>` |
+| slot‏ `headerSubtitle` | אלמנט מוקרן | אופציונלי | – | תוכן נוסף בשורת המשנה (כרגע לא בשימוש) | `<span headerSubtitle>…</span>` |
+| slot‏ `headerActions` | אלמנט מוקרן | אופציונלי | – | כפתורים בצד שמאל | `<button headerActions class="btn-add">` |
+| slot‏ `headerNote` | אלמנט מוקרן | אופציונלי | – | משפט קטן מתחת לכפתורים | `<span headerNote>עודכן ב־15:21</span>` |
+| slot‏ `headerAside` | אלמנט מוקרן | אופציונלי | – | תוכן אחר בצד שמאל (תמונה, איור) | `<svg headerAside …>` |
+| slot‏ `headerBelow` | אלמנט מוקרן | אופציונלי | – | שורה נפרדת מתחת לכותרת | `<div headerBelow class="chips-row">` |
+
+- **Outputs:** אין.
+- **Selector:** `app-page-header`. ה־Host מקבל אוטומטית את המחלקה `ui-page-head-host`.
+- **עיצוב הכפתורים ב־`headerActions`:**
+  - כל `button` או `a` נראה כמשני: לבן, עם מסגרת וטקסט ירוקים.
+  - עם `.btn-primary`, ‏`.btn-add` או `.primary` הוא נראה כראשי.
+  - שני הסוגים מקבלים את צורת הכותרת: 37px גובה, רדיוס 10px ואייקון 19px.
+
+**ד. שימוש מינימלי.**
+
+```html
+<app-page-header icon="groups" title="הורים בחווה"></app-page-header>
+```
+
+**ה. דוגמה מלאה: כותרת שמשתנה לפי לשונית, עם כמה כפתורים.** מתוך [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html):
+
+```html
+<app-page-header icon="badge"
+  [title]="activeTab === 'instructors' ? 'מדריכים בחווה' : 'מחליפים חיצוניים'"
+  [subtitle]="activeTab === 'instructors'
+    ? 'פרטי המדריכים, הזמינות שלהם והשתתפות בשיעורי השלמה'
+    : 'מחליפים מחוץ לצוות הקבוע שאפשר לשבץ לשיעורים במקום מדריך'">
+  <!-- לשונית מדריכים: שני כפתורים משניים ואחריהם כפתור ראשי -->
+  <button headerActions *ngIf="activeTab === 'instructors'" type="button" class="btn-secondary" (click)="exportInstructorsToExcel()">
+    <span class="ui-icon" aria-hidden="true">download</span>ייצוא רשימת מדריכים
+  </button>
+  <button headerActions *ngIf="activeTab === 'instructors'" type="button" class="btn-secondary" (click)="exportWeeklyHoursReport()">
+    <span class="ui-icon" aria-hidden="true">schedule</span>דוח שעות מדריכים
+  </button>
+  <button headerActions *ngIf="activeTab === 'instructors'" type="button" class="btn-add" (click)="openAddInstructorDialog()">
+    <span class="ui-icon" aria-hidden="true">person_add</span>הוספת מדריך
+  </button>
+  <!-- לשונית מחליפים: כפתור ההוספה מפעיל מתודה של רכיב פנימי דרך @ViewChild -->
+  <button headerActions *ngIf="activeTab === 'externalSubstitutes'" type="button" class="btn-add"
+    [disabled]="substitutes?.busy" (click)="substitutes?.startNew()">
+    <span class="ui-icon" aria-hidden="true">person_add</span>הוספת מחליף
+  </button>
+</app-page-header>
+```
+
+הסבר:
+- **כותרת דינמית:** `[title]` ו־`[subtitle]` מקבלים ביטוי.
+- **החלפת כפתורים לפי לשונית:** `*ngIf` על כל כפתור.
+- **סדר הכפתורים:** כפתור ההוספה (הראשי) כתוב אחרון, ולכן ב־RTL הוא מוצג הכי שמאלה.
+
+דוגמה עם `headerNote` וכפתור רענון, מתוך [secretary.component.html](../src/app/pages/secretary/secretary.component.html) (מקוצר):
+
+```html
+<app-page-header icon="home" title="היום בחווה" [subtitle]="now().label">
+  <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading() || financeLoading()"
+    aria-label="רענון הנתונים" [disabled]="loading() || financeLoading()" (click)="refresh()">…רענון</button>
+  <a headerActions class="btn-add" routerLink="/secretary/appointment">…זימון תור</a>
+  <span headerNote>פעילות היום עודכנה ב־<bdi>{{ now().time }}</bdi></span>
+</app-page-header>
+```
+
+דוגמה עם `headerMeta` ו־`headerBelow`, מתוך [secretary-schedule.html](../src/app/pages/schedule/secretary-schedule/secretary-schedule.html):
+
+```html
+<app-page-header class="top-strip" icon="calendar_month" title="לוח שיעורים" subtitle="…">
+  <span headerMeta *ngIf="instructors.length">{{ selectedInstructorIds.length }} מתוך {{ instructors.length }} מדריכים</span>
+  <div headerBelow *ngIf="instructors.length" class="chips-row" role="group" aria-label="סינון לפי מדריכים">…</div>
+</app-page-header>
+```
+
+**ו. שינוי ותחזוקה.** כל השינויים בטבלה הם ב־`_page-header.scss`, ומשפיעים על 🌐 כל 43 הכותרות.
+
+| מה | סלקטור / הגדרה |
+|---|---|
+| גודל וצבע הכותרת | `.ui-page-head__title { font-size: 23px; color: var(--color-text); }` |
+| משפט ההסבר | `.ui-page-head__subtitle` (14px, ‏`--color-text-muted`) |
+| ריבוע האייקון | `.ui-page-head__symbol` (48×48, רדיוס 12px, רקע `--color-primary-100`, אייקון 26px ‏`--color-primary-600`) |
+| מרווח מתחת לכותרת | `.ui-page-head-host { margin-bottom: 16px; }` |
+| צורת הכפתורים | ‏`@mixin btn-header-shape` ב־`_mixins.scss` (משפיע גם על כל `.btn-add` במערכת) |
+| צבעי הכפתורים, ‏Hover, ‏Focus ו־Disabled | ‏`btn-skin`, ‏`btn-secondary` ו־`btn-primary` ב־`_mixins.scss` |
+| מובייל | ‏`@media (max-width: 720px)`: האייקון מוסתר והכפתורים יורדים לשורה מלאה. ‏`@media (max-width: 1023.98px)`: ‏`padding-inline-start: 46px` לשורת הכותרת, בגלל כפתור ההמבורגר |
+
+📄 **שינוי במסך אחד** אפשרי רק עם מחלקה על הרכיב (`<app-page-header class="top-strip">`) וכלל מקומי לתוכן שלו. כך מסך לוח השיעורים מעצב את `headerBelow`. לא משנים את גודל הכותרת או את האייקון במסך בודד.
+
+**ז. טעויות נפוצות.**
+- **כפתור בלי `headerActions`.** הכפתור לא מוצג, כי אין `ng-content` כללי ברכיב.
+- **אייקון שונה מהתפריט.** הדרישה היא אותו אייקון כמו בתפריט הצד. המיפוי נמצא ב־[slider.scss](../src/app/shared/slider/slider.scss), למשל `.i-children` ← `child_care`.
+- **כלל מקומי `button { … }` במסך.** התוכן המוקרן שייך למסך, ולכן כלל כזה חל גם על כפתורי הכותרת. הכלל הגלובלי הוגבר (`.ui-page-head .ui-page-head__actions > …`) כדי לגבור על כלל כזה. אם בכל זאת יש דריסה, צריך לצמצם את הכלל המקומי, למשל `button:where(:not([headerActions]))`.
+- **`<h1>` או `<h2>` מקומיים לצד הרכיב.** הם יוצרים כותרת כפולה. כל הכותרות עברו לרכיב.
+
+<a id="c-tabs"></a>
+### 4.3 מסגרת לשוניות – `app-tabs-frame` (חדש בענף)
+
+**א. מטרה.**
+- מסגרת אחת שמקיפה את פס הלשוניות, משפט הסבר, פעולות בצד שמאל ואת התוכן.
+- הלשונית הפעילה "מתחברת" לתוכן.
+- נקודת הייחוס: הלשוניות של כרטיס הילד.
+
+**ב. קבצים.**
+- [tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) (TS + template)
+- עיצוב: [_surfaces.scss](../src/styles/components/_surfaces.scss), מקטעים `ui-tabs-*` ו־`.ui-tab`
+- ה־mixins‏ `tab-skin`, ‏`tab-layout` ו־`tab-count-skin` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss)
+
+**ג. דרישות שימוש.**
+- Standalone. מייבאים את `TabsFrameComponent` מ־`shared/components/tabs-frame/tabs-frame.component`.
+- **הלשונית הפעילה נשמרת במסך** (משתנה או signal). הרכיב לא שומר מצב ולא פולט אירועים.
+
+| שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
+|---|---|---|---|---|---|
+| `label` | `string` | מומלץ (נגישות) | `''` | ‏`aria-label` של ה־`nav` | `label="צוות ההדרכה"` |
+| `flush` | `boolean` | אופציונלי | `false` | ביטול הריווח הפנימי של הגוף (לטבלה שמגיעה עם ריווח משלה) | `[flush]="true"` |
+| לשונית | אלמנט עם `uiTab` או עם מחלקה `ui-tab` | חובה | – | כפתור לשונית | `<button uiTab type="button" class="ui-tab" …>` |
+| מצב פעיל | מחלקה או מאפיין | חובה | – | אחד מהבאים: ‏`.active`, ‏`.current`, ‏`.selected`, ‏`[aria-pressed='true']`, ‏`[aria-selected='true']` או `[aria-current='page']` | `[class.active]="tab==='a'" [attr.aria-pressed]="tab==='a'"` |
+| slot‏ `tabsHint` | אלמנט מוקרן | אופציונלי | – | משפט הסבר בתוך פס הלשוניות | `<span tabsHint>לחצי על רשומה…</span>` |
+| slot‏ `tabsActions` | אלמנט מוקרן | אופציונלי | – | כפתורים בצד שמאל של הפס | `<button tabsActions>היסטוריית גרסאות</button>` |
+| תוכן | כל השאר | – | – | גוף המסגרת (`.ui-tabs-body`, ‏padding 16px ו־gap 16px) | – |
+
+- משתנים לכוונון הגוף (אופציונליים, נקבעים על המחלקה של הרכיב): `--tabs-body-padding`, ‏`--tabs-body-gap` ו־`--tabs-body-padding-mobile`.
+
+**ד. שימוש מינימלי.**
+
+```html
+<app-tabs-frame label="סטטוס">
+  <button uiTab type="button" class="ui-tab" [class.active]="tab==='open'" [attr.aria-pressed]="tab==='open'" (click)="tab='open'">פתוחים</button>
+  <button uiTab type="button" class="ui-tab" [class.active]="tab==='closed'" [attr.aria-pressed]="tab==='closed'" (click)="tab='closed'">סגורים</button>
+  @if (tab === 'open') { … } @else { … }
+</app-tabs-frame>
+```
+
+**ה. דוגמה מלאה: לשוניות עם `[flush]`, פעולות בצד ותיבת סינון בתוך המסגרת.** מתוך [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html):
+
+```html
+<app-tabs-frame class="claims-frame" label="קופת חולים" [flush]="true">
+  @for (name of providers; track name; let i = $index) {
+    <button uiTab type="button" class="ui-tab" [attr.aria-pressed]="providerName === name" [disabled]="busy"
+      (click)="providerName !== name && onTabChange(i)">{{ name }}</button>
+  }
+  <div tabsActions class="row tools" *ngIf="activeTab !== 'MEUHEDET'"> … </div>
+  <section class="claims-body">
+    <app-filter-panel class="claims-filter" …> … </app-filter-panel>
+    … טבלה + paginator …
+  </section>
+</app-tabs-frame>
+```
+
+לשונית עם אייקון ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html)) ולשונית עם מונה ([secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html)):
+
+```html
+<button uiTab type="button" *ngFor="let item of tabs" class="ui-tab" [class.current]="tab===item.key"
+  [attr.aria-current]="tab===item.key ? 'page' : null" (click)="tab=item.key"><mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}</button>
+
+<button uiTab type="button" class="ui-tab" …>סוסים פעילים <span class="ui-tab-count">{{ activeHorsesCount }}</span></button>
+```
+
+לשונית נעולה עם Tooltip, מתוך [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html):
+
+```html
+<app-tabs-frame class="appt-tabs-frame" label="סוג הזימון">
+  <!-- העטיפה מסומנת uiTab, ולכן היא שמוקרנת לפס. display: contents, כך שהיא לא יוצרת קופסה -->
+  <span uiTab class="ui-tab-wrap" (click)="onTabClick('series')">
+    <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'series'" [attr.aria-pressed]="selectedTab === 'series'"
+      [attr.aria-disabled]="tabsLocked" [class.tab-disabled]="tabsLocked"
+      matTooltip="קביעת סדרת טיפולים קבועה…" matTooltipPosition="above"
+      matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+      סדרת טיפולים
+    </button>
+  </span>
+  …
+  <small tabsHint class="hint" *ngIf="uiHint['tab']" role="status">{{ uiHint['tab'] }}</small>
+  … תוכן …
+</app-tabs-frame>
+```
+
+- `aria-disabled="true"` נותן מראה נעול (שקיפות 0.55, בלי ריחוף), אבל הלחיצה עדיין מגיעה ל־`(click)` של העטיפה.
+- בדוגמה הזו ה־Tooltip התיאורי פעיל דווקא כשהלשונית **לא** נעולה. כשהיא נעולה, ההסבר מוצג ב־`tabsHint` אחרי ניסיון לחיצה.
+
+**ו. שינוי ותחזוקה.**
+
+| מה | איפה | השפעה |
+|---|---|---|
+| צבע, גובה וריווח של לשונית | ‏`@mixin tab-skin` / `tab-layout` ב־`_mixins.scss` | 🌐 כל הלשוניות, כולל עצמאיות |
+| מצב פעיל | בתוך `tab-skin`: ‏`&.active, &.current, …` (רקע `--color-surface`, מסגרת `--color-border`, טקסט `--color-primary-700`) | 🌐 |
+| ריחוף | בתוך `tab-skin`: ‏`&:hover:not(:disabled)` | 🌐 |
+| Focus | ‏`&:focus-visible { @include focus-ring; }` | 🌐 |
+| Disabled / נעולה | ‏`&:disabled` ב־`tab-skin`; ‏`.ui-tab[aria-disabled='true']` ב־`_surfaces.scss` | 🌐 |
+| מסגרת, פס ורדיוס | ‏`.ui-tabs-frame` ו־`.ui-tabs-bar` ב־`_surfaces.scss` | 🧩 כל 17 המסגרות |
+| ריווח הגוף במסך אחד | ‏`--tabs-body-padding` / `--tabs-body-gap` על מחלקת הרכיב ב־SCSS של המסך | 📄 |
+| מובייל | ‏`@media (max-width: 720px)` ב־`_surfaces.scss`: הפס נשבר והגוף עובר ל־10px | 🌐 |
+
+**ז. טעויות נפוצות.**
+- **לשונית בלי `uiTab` ובלי `class="ui-tab"`.** היא נכנסת לגוף המסגרת ולא לפס.
+- **אין מחלקת מצב פעיל.** אף לשונית לא נראית פעילה.
+- **שימוש ב־`[class.active]` בלי `aria-pressed`.** המראה תקין, אבל קורא מסך לא יודע איזו לשונית נבחרה. משתמשים בשניהם.
+- **`nav.ui-tabs` מקומי במסך.** לפני העבודה היו כמה מימושים כאלה. בסבב 3 הוחלפו הלשוניות של עורך שאלוני האינטק (`intake-form-editor.html`) ב־`app-tabs-frame`, כדי שייראו כמו לשוניות כרטיס הילד.
+- **פריטים חתוכים במסגרת.** כשהגוף מכיל טבלה עם `overflow: hidden` או גובה קבוע, ה־paginator ומספר התוצאות נחתכים. בתביעות התקלה תוקנה בשחזור כללי הטבלה וב־`[flush]="true"`.
+
+<a id="c-tabs-dialog"></a>
+### 4.4 לשוניות עצמאיות בחלונות, בדיאלוגים ובמגירות – `.ui-tabs`
+
+**א. מטרה.**
+- פס לשוניות או מתג מצבים בתוך חלון, מגירה או פאנל, כשאין "תוכן מחובר" מתחת.
+- המסגרת המלאה נשמרת למקרים שבהם הלשוניות שולטות על אזור תוכן.
+
+**ב. קבצים.**
+- [_surfaces.scss](../src/styles/components/_surfaces.scss): ‏`.ui-tabs:not(.ui-tabs-bar > .ui-tabs)`.
+- ה־mixins‏ `tabs-skin` ו־`tab-skin`.
+
+**ג. דרישות שימוש.**
+- אין import.
+- מבנה: `nav.ui-tabs` (או `div.ui-tabs`) שבתוכו כפתורים עם `class="ui-tab"`.
+- מחוץ למסגרת, הפס **סגור מכל הצדדים** ומעוגל, כדי שלא ייראה כמו חלק עליון של מסגרת חסרה.
+
+| בחירה | מתי |
+|---|---|
+| `app-tabs-frame` בתוך הדיאלוג | הלשוניות מחליפות תוכן מתחתן. דוגמה: עורך השאלונים [intake-form-editor.html](../src/app/pages/secretary-intakes/intake-form-editor.html), בתוך `<dialog>` |
+| `nav.ui-tabs` עצמאי | מתג מצבים או סינון בלי מסגרת תוכן. דוגמאות: [parent-intakes.html](../src/app/pages/parent-intakes/parent-intakes.html), ‏[quick-appointment.component.html](../src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.html) |
+
+**ד. שימוש מינימלי.**
+
+```html
+<nav class="ui-tabs" aria-label="סוג הזימון">
+  <button type="button" class="ui-tab" [class.active]="mode==='a'" [attr.aria-pressed]="mode==='a'" (click)="mode='a'">רגיל</button>
+  <button type="button" class="ui-tab" [class.active]="mode==='b'" [attr.aria-pressed]="mode==='b'" (click)="mode='b'">השלמות</button>
+</nav>
+```
+
+**ה. דוגמה מלאה: בתוך דיאלוג.** מתוך [intake-form-editor.html](../src/app/pages/secretary-intakes/intake-form-editor.html):
+
+```html
+<fieldset *ngIf="work as w" [disabled]="busy">
+  <app-tabs-frame class="audience-frame" label="בחירת שאלון">
+    <button uiTab type="button" class="ui-tab" [class.active]="section==='PARENT'" [attr.aria-pressed]="section==='PARENT'"
+      (click)="switchSection('PARENT'); questionsList.scrollTop=0">שאלון הורים{{hasChanges('PARENT') ? ' *' : ''}}</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="section==='INSTRUCTOR'" …>שאלון מדריכים…</button>
+    <button tabsActions (click)="history=undefined; versionsDialog.showModal()">היסטוריית גרסאות</button>
+    … כל תוכן העריכה, עד ה-footer …
+  </app-tabs-frame>
+</fieldset>
+```
+
+SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pages/secretary-intakes/intake-form-editor.scss)):
+
+```scss
+.audience-frame { display:block; margin-top:12px }
+```
+
+**ו. שינוי.**
+- מראה הלשונית: כמו ב־4.3 (🌐).
+- מראה הפס העצמאי: ‏`.ui-tabs:not(.ui-tabs-bar > .ui-tabs)` ב־`_surfaces.scss` (🌐 בכל חמשת המקומות).
+
+**ז. טעויות נפוצות.**
+- **מונה בתוך לשונית עצמאית שנעלם במצב פעיל.** התשתית מטפלת בזה: `> b`, ‏`.count`, ‏`.tab-count` ו־`.ui-tab-count` נשארים גלויים.
+- **פס עצמאי שנראה כמו חלק עליון של מסגרת.** זה קרה לפני שנוסף הכלל `:not(.ui-tabs-bar > .ui-tabs)`.
+
+<a id="c-filter"></a>
+### 4.5 תיבת סינון – `app-filter-panel` (חדש בענף)
+
+**א. מטרה.**
+- תיבת הסינון היחידה במערכת.
+- נקודת הייחוס: תיבת הסינון של "רשימת המתנה".
+- מה הרכיב מספק:
+  - שדות בשורה אחת במחשב;
+  - כפתור "ניקוי סינון" אחיד, אייקון בלבד;
+  - כפתורים נוספים (למשל "סינון נוסף");
+  - הרחבה לשורות נוספות;
+  - שורת "נמצאו X תוצאות".
+
+**ב. קבצים.**
+
+| סוג | נתיב |
+|---|---|
+| TS + template + סגנון מינימלי (`:host`) | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) |
+| SCSS גלובלי | [_search-filter.scss](../src/styles/components/_search-filter.scss) |
+| mixins | ‏`filter-panel`, ‏`filter-grid`, ‏`filter-field`, ‏`filter-clear` ו־`search-box` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss) |
+| Dropdown של Material | [_material.scss](../src/styles/vendors/_material.scss) (`.ui-filter-field > mat-select`) |
+
+**ג. דרישות שימוש.**
+- Standalone. מייבאים את `FilterPanelComponent` מ־`shared/components/filter-panel/filter-panel.component`. הרכיב מייבא בעצמו את `MatTooltipModule`.
+- **מה המסך צריך לממש:**
+  - getter או signal שמחזיר האם הסינון שונה מברירת המחדל (`filtersActive`);
+  - מספר התוצאות המסוננות;
+  - פונקציה שמחזירה את כל השדות לברירת המחדל (`clearFilters()` / `resetFilters()`);
+  - לסינון נוסף: signal בוליאני (`filtersExpanded`).
+- **מבנה HTML נדרש לכל שדה:** `<label class="ui-filter-field">`, ובתוכו `<span>כותרת</span>` ואחריו `input` / `select` / `mat-select` / `span.ui-search`. בלי המבנה הזה השדה לא יקבל גובה 45px והמסגרת לא תהיה אחידה.
+
+| שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
+|---|---|---|---|---|---|
+| `active` | `boolean` | **חובה בפועל** | `false` | האם יש סינון פעיל. שורת התוצאות מוצגת רק כש־`true` | `[active]="filtersActive"` |
+| `resultCount` | `number \| null` | **חובה בפועל** | `null` | מספר התוצאות לשורת הסטטוס | `[resultCount]="filtered.length"` |
+| `resultText` | `string \| null` | אופציונלי | `''` | טקסט חלופי לשורת התוצאות (כרגע לא בשימוש) | `[resultText]="'…'"` |
+| `showClear` | `boolean` | אופציונלי | `true` | הצגת כפתור ניקוי הסינון (כרגע לא בשימוש) | `[showClear]="false"` |
+| `expanded` | `boolean` | אופציונלי | `false` | סינון נוסף פתוח: השדות יורדים לשורות נוספות | `[expanded]="filtersExpanded()"` |
+| `columns` | `string` | אופציונלי | `''` | פריסת עמודות קבועה (`grid-template-columns`) (כרגע לא בשימוש) | `columns="2fr 1fr 1fr"` |
+| `(clear)` | `EventEmitter<void>` | **חובה בפועל** | – | נפלט בלחיצה על ניקוי סינון | `(clear)="clearFilters()"` |
+| slot‏ `filterActions` | אלמנט מוקרן | אופציונלי | – | כפתורים לפני כפתור הניקוי | `<button filterActions class="btn-secondary">` |
+| slot‏ `filterFooter` | אלמנט מוקרן | אופציונלי | – | תוכן אחרי שורת התוצאות (כרגע לא בשימוש) | `<div filterFooter>` |
+
+**טקסט שורת התוצאות** (`countText`, מחושב ברכיב):
+- 0 תוצאות: "לא נמצאו תוצאות בהתאם לסינון שנבחר".
+- תוצאה אחת: "נמצאה תוצאה אחת בהתאם לסינון שנבחר".
+- יותר: "נמצאו N תוצאות בהתאם לסינון שנבחר".
+
+**מחלקות רוחב לשדה:**
+
+| מחלקה | flex-grow | רוחב מינימלי | שימוש |
+|---|---|---|---|
+| (ללא) | 1 | 110px | שדה רגיל |
+| `ui-filter-field--wide` | 1.7 | 170px (במצב מורחב: `flex-basis` 280px) | שדה חיפוש |
+| `ui-filter-field--medium` | 1.35 | 150px | ‏Dropdown עם ערכים ארוכים ("חיפוש לפי" בהורים) |
+| `ui-filter-field--narrow` | 0.7 | 110px | שדה קצר (כרגע לא בשימוש) |
+| `ui-filter-field--check` | – | גובה 45px | תיבת סימון בשורה |
+
+**ד. שימוש מינימלי.**
+
+```html
+<app-filter-panel [active]="!!search.trim()" [resultCount]="filtered.length" (clear)="search = ''">
+  <label class="ui-filter-field ui-filter-field--wide">
+    <span>חיפוש</span>
+    <span class="ui-search">
+      <span class="ui-icon" aria-hidden="true">search</span>
+      <input type="search" [(ngModel)]="search" placeholder="שם, טלפון או מייל" />
+    </span>
+  </label>
+</app-filter-panel>
+```
+
+**ה. דוגמה מלאה: סינון נוסף שנפתח באותה תיבה.** מתוך [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) (מקוצר):
+
+```html
+<app-filter-panel [expanded]="filtersExpanded()" [active]="filtersActive" [resultCount]="filteredResultCount" (clear)="resetFilters()">
+  <label class="ui-filter-field ui-filter-field--wide">
+    <span>חיפוש</span>
+    <span class="ui-search">
+      <mat-icon>search</mat-icon>
+      <input type="search" aria-label="חיפוש חיובים" placeholder="שם הורה, תיאור חיוב או הערת משרד"
+        [ngModel]="parentNameFilter()" (ngModelChange)="parentNameFilter.set($event); pageIndex.set(0)" />
+    </span>
+  </label>
+  <label class="ui-filter-field">
+    <span>סטטוס חיוב</span>
+    <select aria-label="סטטוס חיוב" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); pageIndex.set(0)">
+      <option value="">כל הסטטוסים</option> …
+    </select>
+  </label>
+  @if (filtersExpanded()) {
+    <label class="ui-filter-field"><span>שם ילד בחיוב</span><input type="search" …></label>
+    <label class="ui-filter-field"><span>כרטיס שמור</span><select …>…</select></label>
+    <label class="ui-filter-field"><span>יתרה מינימלית (₪)</span><input type="number" min="0" …></label>
+    <label class="ui-filter-field ui-filter-field--check"><input type="checkbox" …>רק עם זיכויים</label>
+  }
+  <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded()"
+    (click)="filtersExpanded.set(!filtersExpanded())">
+    <mat-icon>tune</mat-icon>סינון נוסף @if (extraCount()) { ({{ extraCount() }}) }
+  </button>
+</app-filter-panel>
+```
+
+בצד ה־TS ([secretary-parent-billing.component.ts](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts)):
+
+```ts
+filtersExpanded = signal(false);
+get filtersActive(): boolean { /* true כשאחד השדות שונה מברירת המחדל */ }
+resetFilters(): void { /* מחזיר את כל ה-signals לברירת המחדל */ }
+```
+
+**סינון ברירת מחדל שלא נחשב לסינון שהמשתמש הפעיל.** מתוך [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts):
+
+```ts
+get filtersActive(): boolean {
+  const defaultStatusChip = this.statusFilter === 'active' ? 1 : 0;   // "פעילים" הוא ברירת המחדל, ולכן לא נספר
+  return !!this.searchText.trim() || this.activeFilterChips.length - defaultStatusChip > 0;
+}
+```
+
+**כפתור שעטוף בעוגן**, למשל "סינון מתקדם" שפותח חלונית צפה ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html)):
+
+```html
+<div filterActions class="advanced-anchor">
+  <button type="button" class="btn-secondary ui-filter-action" [attr.aria-expanded]="showSearchPanel" (click)="toggleFromFilterIcon($event)">
+    <mat-icon>tune</mat-icon>סינון מתקדם
+  </button>
+  <div *ngIf="showSearchPanel" class="search-panel advanced-search-panel">…</div>
+</div>
+```
+
+המחלקה `ui-filter-action` נדרשת כאן, כי הכפתור אינו ילד ישיר של `.ui-filter-actions` ולכן הכלל הרגיל לא חל עליו.
+
+**ו. שינוי ותחזוקה.**
+
+| מה | איפה | השפעה |
+|---|---|---|
+| רקע, מסגרת, רדיוס וריווח התיבה | ‏`@mixin filter-panel` (‏`padding: 18px 20px`, ‏`--radius-xl`, ‏`--color-neutral-100`) | 🧩 כל 20 התיבות |
+| גובה השדות (45px) | ‏`@mixin filter-field` ו־`filter-clear` + `_search-filter.scss` | 🧩 |
+| רווח בין השדות | ‏`@mixin filter-grid` (`gap: 14px`) | 🧩 |
+| כפתור הניקוי (45×45, רדיוס 11px) | ‏`.ui-filter-panel .ui-filter-actions > .ui-filter-clear` | 🧩 |
+| האייקון של ניקוי סינון | ‏`filter_alt_off` בתבנית של הרכיב | 🧩 |
+| מיקום ה־Tooltip של הניקוי | ‏`matTooltip` בתבנית (ללא `matTooltipPosition`, ולכן מתחת) | 🧩 |
+| כפתורים משניים בתיבה ("סינון נוסף") | ‏`.ui-filter-panel .ui-filter-actions > :is(button, a):not(…)` ← `filter-clear` | 🧩 |
+| צבע שורת התוצאות | ‏`.ui-filter-count` | 🧩 |
+| התנהגות רספונסיבית | ‏`@media (max-width: 1100px)`: שורות, `flex-basis: 180px`. ‏`@media (max-width: 720px)`: עמודה אחת | 🧩 |
+| Hover, ‏Focus ו־Disabled של השדות | ‏`@mixin input-skin` (‏input ו־select) ו־`search-box` | 🌐 |
+
+**ז. טעויות נפוצות.**
+- **השדה כתוב ישירות (`<input>`) בלי `label.ui-filter-field`.** הוא לא מקבל גובה ומסגרת אחידים.
+- **`[active]="true"` קבוע, או חישוב שכולל את ברירת המחדל.** שורת התוצאות מוצגת תמיד. דוגמה: בילדים הסטטוס "פעיל" הוא ברירת מחדל ולכן מוחסר.
+- **כפתור "ניקוי סינון" נוסף מחוץ לתיבה.** הוא כפול. בילדים הוסר כפתור כזה מאזור התגיות הפעילות.
+- **הוספת טקסט לכפתור הניקוי.** בסבב 3 הניקוי הפך לאייקון בלבד (הכיתוב עבר ל־Tooltip ול־`aria-label`) כדי לפנות מקום לשדות.
+- **placeholder חתוך.** כשיש הרבה שדות, שדה החיפוש מתכווץ. הפתרון: `ui-filter-field--wide` לשדה החיפוש. בסבב 3 נוסף למדריכים, לתביעות ולחיובים, ובמצב מורחב נוסף `flex-basis: 280px`.
+- **סינון נוסף באזור נפרד מתחת לתיבה.** בחיובים היה `<section class="more">` נפרד. הוא הועבר לתוך התיבה עם `[expanded]`.
+
+<a id="c-search"></a>
+### 4.6 שדות חיפוש – `.ui-search` (חדש בענף)
+
+**א. מטרה.**
+- תיבת חיפוש עם מסגרת **אחת** על העוטף, ואייקון בתוך השדה.
+- היא פותרת את בעיית "המסגרת הכפולה" (מסגרת גם לעוטף וגם ל־`input`), ואת מקרי האייקון שיצא מחוץ לשדה.
+
+**ב. קבצים.**
+- [_search-filter.scss](../src/styles/components/_search-filter.scss): ‏`.ui-search[class]` ו־`input.ui-search-input`.
+- ה־mixins‏ `search-box` ו־`search-input` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss).
+
+**ג. דרישות שימוש.**
+- אין import.
+- מבנה: עוטף עם `class="ui-search"` (label או span), ובתוכו אייקון (`.ui-icon`, ‏`mat-icon` או `.search-icon`) ו־`input`.
+- `input.ui-search-input` הוא שדה חיפוש בודד בלי עוטף ובלי אייקון. כרגע הוא לא בשימוש.
+- גובה: 38px (`--control-height-md`) כשהשדה עומד לבד, ו־45px בתוך `.ui-filter-field` או `.ui-filter-grid`.
+
+| מצב | הגדרה |
+|---|---|
+| ‏Hover | מסגרת `--color-border-strong` |
+| ‏Focus (‏`:focus-within`) | מסגרת `--color-primary` + `--shadow-focus`, והאייקון בצבע `--color-primary-700` |
+| placeholder | ‏`--color-text-subtle` |
+
+**ד. שימוש מינימלי (שדה עצמאי).**
+
+```html
+<label class="ui-search">
+  <span class="ui-icon" aria-hidden="true">search</span>
+  <input type="search" aria-label="חיפוש" placeholder="חיפוש…" [(ngModel)]="q" />
+</label>
+```
+
+**ה. דוגמה מלאה: חיפוש עצמאי שאינו תיבת סינון.** "מעבר לילד אחר" בכרטיס הילד ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html), עיצוב ב־[child-workspace.scss](../src/app/pages/secretary-children/child-workspace.scss)):
+
+```html
+<label class="find"><mat-icon>search</mat-icon>
+  <input type="search" [(ngModel)]="childSearch" placeholder="מעבר לילד אחר לפי שם או ת״ז" aria-label="מעבר לילד אחר" [disabled]="cardBusy" />
+</label>
+```
+
+```scss
+.find { @extend %search; }                                  // אותו מראה כמו .ui-search
+.find { gap: 8px; flex: 1 1 250px; max-width: 430px; }      // רוחב: מקומי למסך
+@media (…) { .find { max-width: none; } }
+```
+
+זה הדפוס הנכון כשצריך מחלקה מקומית עם מראה משותף: `@extend %search`. לא מעתיקים את הכללים.
+
+**ו. שינוי.**
+- ‏`@mixin search-box` (🌐): כל שדות החיפוש, כולל `.find` וכל מקום שמשתמש ב־`%search`.
+- 📄 רוחב שדה במסך: מחלקה מקומית או מחלקת רוחב של הסינון.
+
+**ז. טעויות נפוצות.**
+- **מסגרת כפולה:** כלל מקומי `input { border: … }` חוזר על השדה הפנימי. לכן הכלל הגלובלי כתוב `.ui-search[class]`, עם ספציפיות מוגברת.
+- **אייקון מחוץ לשדה:** האייקון נכתב לפני העוטף ולא בתוכו.
+- **עיצוב שנמחק.** בסבב 2 נמחקו בטעות הכללים של `.find`, והשדה איבד את המסגרת. הם שוחזרו מהגיבוי בסבב 3.
+
+<a id="c-select"></a>
+### 4.7 רשימות בחירה (Dropdown)
+
+**א. מטרה.**
+- מראה אחיד ל־`select` רגיל ול־`mat-select`, סגור ופתוח.
+- נקודת הייחוס: השדה "סוג רכיבה" ברשימת המתנה.
+
+**ב. קבצים.**
+
+| סוג | נתיב | מה בו |
+|---|---|---|
+| ‏`select` גלובלי (תשתית קודמת, הועבר) | [_forms.scss](../src/styles/components/_forms.scss) | ‏`select { … !important }`, ‏`option`, ‏hover, ‏focus ו־disabled |
+| ‏`select` בפאנל / `.ui-select` | [_search-filter.scss](../src/styles/components/_search-filter.scss) | גובה 45px, ‏`input-skin` ו־`is-unfiltered` |
+| ‏`mat-select` | [_material.scss](../src/styles/vendors/_material.scss) | ‏`.ui-filter-field > mat-select`, ‏`mat-select.ui-select` ו־`div.mat-mdc-select-panel` |
+
+**ג. דרישות שימוש.**
+
+| מקרה | מה כותבים | import |
+|---|---|---|
+| בתוך תיבת סינון | `<label class="ui-filter-field"><span>…</span><select>…</select></label>` | – |
+| מחוץ לתיבה (טופס, חלון) | `<select class="ui-select">` | – |
+| עם חיפוש או בחירה מרובה | `<mat-select class="ui-select">` | ‏`MatSelectModule` (ו־`MatInputModule` לשורת החיפוש) |
+| ערך ברירת מחדל באפור | `[class.is-unfiltered]="value === 'all'"` על ה־`select` | – |
+
+**ד. שימוש מינימלי.**
+
+```html
+<select class="ui-select" aria-label="סטטוס" [(ngModel)]="status">
+  <option value="all">כל הסטטוסים</option>
+  <option value="active">פעיל</option>
+</select>
+```
+
+**ה. דוגמה מלאה: Dropdown עם חיפוש.** מתוך [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html). אין רכיב משותף ייעודי, וזה הדפוס הקיים:
+
+```html
+<mat-select #childSelect class="appt-select ui-select" [(ngModel)]="selectedChildId" (selectionChange)="onChildChange()"
+  [disabled]="childrenLoading || !children.length" placeholder="בחר/י ילד">
+  <!-- שורת חיפוש: mat-option שלא נבחר, עם עצירת אירועים -->
+  <mat-option class="search-option" (click)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()">
+    <input matInput type="text" placeholder="חיפוש לפי שם ילד/ה..." [(ngModel)]="childSearchTerm"
+      (ngModelChange)="filterChildren()" (keydown.enter)="selectFirstChildFromSearch($event)"
+      (click)="$event.stopPropagation()" class="search-input" />
+  </mat-option>
+  <mat-option *ngFor="let child of filteredChildren" [value]="child.child_uuid">
+    {{ child.first_name }} {{ child.last_name }}
+  </mat-option>
+</mat-select>
+```
+
+בצד ה־TS נדרשים `childSearchTerm`, ‏`filteredChildren` ו־`filterChildren()`, שמסנן את הרשימה המלאה לפי מונח החיפוש.
+
+**ו. שינוי.**
+- כל ההגדרות 🌐.
+- מראה `select`: ‏`_forms.scss` ו־`input-skin`.
+- מראה `mat-select` ופאנל האפשרויות: ‏`_material.scss` (‏`.mat-mdc-option` עם hover ‏`--color-hover`, ונבחר ‏`--color-selected`).
+
+**ז. טעויות נפוצות.**
+- **`mat-select` בלי `ui-select` ומחוץ ל־`.ui-filter-field`.** הוא נשאר במראה Material המקורי, בגובה ובקו תחתון שונים.
+- **`selectionChange` שהוחלף ב־`ngModelChange`.** יש לשמור על אותו אירוע. בתבנית של `note.component.html` יש הערה שמציינת שהשינוי נשמר רק בבחירת משתמש, כמו `selectionChange`.
+- **`select` עם `!important` מקומי.** הכלל הגלובלי ב־`_forms.scss` משתמש ב־`!important`, ולכן דריסה מקומית דורשת גם היא `!important`. עדיף להשתמש במחלקות הקיימות.
+
+<a id="c-date"></a>
+### 4.8 שדות תאריך
+
+**אין תשתית ייעודית לשדות תאריך.** אין מחלקה, mixin או רכיב.
+
+הדפוס הקיים:
+- **בתוך תיבת סינון:** ‏`<label class="ui-filter-field"><span>מתאריך</span><input type="date" …></label>`. השדה מקבל את `input-skin` ואת הגובה 45px מ־`filter-field`. דוגמה: "מתאריך" ו"עד תאריך" ב־[claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html).
+- **חודש בכותרת:** ‏`<label headerActions class="month">חודש דיווח <input type="month" …></label>` בתביעות, עם עיצוב מקומי.
+- **מחוץ לתיבת סינון:** אין עיצוב משותף. כל מסך מעצב את השדה בעצמו, בדרך כלל עם `@include input-skin` ו־`@include input-layout`.
+
+**המלצה למסך חדש:**
+- בתוך תיבת סינון משתמשים במבנה של `.ui-filter-field`.
+- בטופס משתמשים ב־`@include input-skin; @include input-layout;` בקובץ ה־SCSS של המסך.
+
+<a id="c-loading"></a>
+### 4.9 רכיב טעינה – `app-loading-panel` (הועבר לתיקייה המשותפת בענף)
+
+**א. מטרה.**
+- רכיב הטעינה היחיד במערכת: שעון חול מסתובב, כיתוב, תיאור אופציונלי ופס התקדמות.
+- הוא מחליף ספינרים מקומיים וטקסטים כמו "טוען…".
+- הרכיב נוצר בענף `feature/waitlist` (`waitlist/components/loading-panel`), ובקומיט `2716566` הועבר ל־`shared/components`.
+
+**ב. קבצים.**
+- [loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts)
+- [loading-panel.component.html](../src/app/shared/components/loading-panel/loading-panel.component.html)
+- [loading-panel.component.scss](../src/app/shared/components/loading-panel/loading-panel.component.scss): עיצוב **מקומי** של הרכיב. זה הרכיב המשותף היחיד שהעיצוב שלו לא נמצא בקובץ גלובלי.
+
+**ג. דרישות שימוש.**
+- Standalone. מייבאים את `LoadingPanelComponent` מ־`shared/components/loading-panel/loading-panel.component`.
+- הנגישות מובנית ברכיב: `role="status"` ו־`aria-live="polite"`.
+
+| שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
+|---|---|---|---|---|---|
+| `message` | `string` | **חובה** (`@Input({ required: true })`) | – | הכיתוב הראשי | `message="טוענים את רשימת הילדים…"` |
+| `description` | `string` | אופציונלי | `''` | שורת הסבר קטנה | `description="זה עשוי לקחת כמה שניות"` |
+
+אין Outputs. המסך אחראי על התנאי להצגה (`*ngIf` / `@if`).
+
+**ד. שימוש מינימלי.**
+
+```html
+<app-loading-panel *ngIf="loading" message="טוענים נתונים…"></app-loading-panel>
+```
+
+**ה. דוגמה מלאה: סדר נכון של סינון, טעינה וטבלה.** מתוך [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts):
+
+```html
+<app-filter-panel class="search-filter" [active]="!!search.trim()" [resultCount]="filteredPeople.length" (clear)="search = ''">
+  … שדה "חיפוש מחליף" …
+</app-filter-panel>
+
+<!-- בזמן הטעינה: רכיב הטעינה מתחת לתיבת הסינון, בלי הטבלה ובלי כותרות העמודות -->
+<app-loading-panel *ngIf="loading" message="טוענים מחליפים…"></app-loading-panel>
+
+<!-- אחרי הטעינה: הטבלה עם הנתונים, או טבלה ריקה עם הכותרות והודעת "לא נמצאו מחליפים." -->
+<div class="table-wrap" *ngIf="!loading">
+  <table>
+    <thead>…</thead>
+    <tbody>
+      <tr *ngFor="let person of filteredPeople">…</tr>
+      <!-- שורת "לא נמצאו מחליפים." כשהרשימה ריקה -->
+    </tbody>
+  </table>
+</div>
+```
+
+**כמה אזורים שנטענים בנפרד.** מתוך [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html):
+
+```html
+<app-loading-panel *ngIf="isLoading" message="טוענים את רשימת הילדים…"></app-loading-panel>             <!-- רשימה -->
+<app-loading-panel *ngIf="drawerLoading" message="טוענים את כרטיס הילד…"></app-loading-panel>          <!-- כרטיס -->
+<app-loading-panel *ngIf="lessonsHistoryLoading" message="טוענים את שיעורי הילד/ה…"></app-loading-panel> <!-- לשונית -->
+<app-loading-panel *ngIf="ledgerLoading" message="טוענים חשבוניות…"></app-loading-panel>                 <!-- לשונית -->
+```
+
+**טעינה בתוך לוח השיעורים** ([schedule.html](../src/app/custom-widget/schedule/schedule.html)):
+- היום: `<app-loading-panel class="day-loading-panel" message="טוען לוח…">`.
+- שבוע וחודש במבט צוות: `message="טוענים את לוח המדריכים…"`.
+
+**ו. שינוי ותחזוקה.** כל השינויים בטבלה משפיעים על 🧩 כל 32 התבניות שמשתמשות ברכיב.
+
+| מה | איפה |
+|---|---|
+| צבעים (מסגרת `--color-primary-300`, רקע `--color-primary-50`) | `loading-panel.component.scss` → `.loading-panel` |
+| רדיוס (18px, ערך קשיח) | אותו קובץ |
+| גודל הכיתוב (17px) | ‏`.loading-panel strong` |
+| האנימציה | ‏`@keyframes loading-hourglass` ו־`loading-progress`. ‏`prefers-reduced-motion` מבטל אותן |
+| האייקון | ‏`hourglass_top` ב־`loading-panel.component.html` |
+
+**ז. טעויות נפוצות.**
+- **טעינה שמוצגת יחד עם הטבלה.** אם לטבלה אין `*ngIf="!loading"`, רואים גם את הטעינה וגם כותרות עמודות והודעת "אין נתונים". בסבב 3 תוקן כך מסך המחליפים החיצוניים.
+- **טעינה לפני תיבת הסינון.** המסך "קופץ" כשהטעינה מסתיימת. הדרישה: כותרת, לשוניות, תיבת סינון, ורק אחריהם טעינה.
+- **ספינר מקומי.** בתצוגת היום של הלוח היה ספינר מקומי. בסבב 3 הוא הוחלף ברכיב המשותף.
+- **הסתרת טופס שלם בזמן פעולה קצרה.** בהודעות המזכירה הטופס מוסתר **רק** בטעינה הראשונית של נתוני הטופס (`optionsLoading`). בזמן תצוגה מקדימה ושליחה הטופס נשאר גלוי ונעול, כדי שהטיוטה לא תיעלם.
+
+<a id="c-subs"></a>
+### 4.10 מחליפים חיצוניים – `app-external-substitutes` (תשתית קודמת, שונתה בענף)
+
+**א. מטרה.**
+- ניהול מחליפים מחוץ לצוות: רשימה, חיפוש, הוספה ועריכה.
+- אופציונלית, בחירת מחליף לשיבוץ.
+- הרכיב קיים מ־8.11.2026. בענף הוא הותאם לתשתית: `app-filter-panel`, ‏`app-loading-panel`, מצב מוטמע (`embedded`) וסדר הטעינה.
+
+**ב. קבצים.**
+- [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts): TS, תבנית inline ו־`styles` inline.
+- טיפוס `ExternalSubstitute`: באותו קובץ או ב־import שלו.
+- [external-cover.component.ts](../src/app/shared/external-substitutes/external-cover.component.ts): משתמש ברכיב במצב בחירה.
+
+**ג. דרישות שימוש.**
+- Standalone, ‏import מ־`shared/external-substitutes/external-substitutes.component`.
+- הרכיב טוען את הנתונים בעצמו ב־`ngOnInit` דרך `PayrollApiService`. המסך לא צריך להעביר נתונים.
+
+| שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
+|---|---|---|---|---|---|
+| `embedded` | `boolean` | אופציונלי | `false` | מוטמע במסך עם כותרת משלו: בלי כותרת פנימית ובלי כפתור הוספה פנימי | `[embedded]="true"` |
+| `selectionMode` | `boolean` | אופציונלי | `false` | מציג כפתור בחירה ליד כל מחליף פעיל | `[selectionMode]="true"` |
+| `(selected)` | `EventEmitter<ExternalSubstitute>` | אופציונלי | – | נפלט בבחירת מחליף | `(selected)="choose($event)"` |
+| `(substituteSaved)` | `EventEmitter<ExternalSubstitute>` | אופציונלי | – | נפלט אחרי שמירת מחליף | `(substituteSaved)="choose($event)"` |
+| `busy` (מאפיין ציבורי) | `boolean` | – | `false` | פעולה בתהליך. משמש לנעילת כפתור חיצוני | `[disabled]="substitutes?.busy"` |
+| `startNew()` (מתודה ציבורית) | `() => void` | – | – | פתיחת טופס הוספה מבחוץ | `(click)="substitutes?.startNew()"` |
+
+**ד. שימוש מינימלי.**
+
+```html
+<app-external-substitutes></app-external-substitutes>
+```
+
+**ה. דוגמה מלאה: מוטמע בלשונית, עם כפתור הוספה בכותרת המסך.** מתוך [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) ו־[secretary-instructors.component.ts](../src/app/pages/secretary-instructors/secretary-instructors.component.ts):
+
+```ts
+@ViewChild(ExternalSubstitutesComponent) substitutes?: ExternalSubstitutesComponent;
+```
+
+```html
+<!-- בכותרת -->
+<button headerActions *ngIf="activeTab === 'externalSubstitutes'" type="button" class="btn-add"
+  [disabled]="substitutes?.busy" (click)="substitutes?.startNew()">…הוספת מחליף</button>
+
+<!-- בתוך app-tabs-frame -->
+<app-external-substitutes [embedded]="true" *ngIf="activeTab === 'externalSubstitutes'"></app-external-substitutes>
+```
+
+מצב בחירה, מתוך [external-cover.component.ts](../src/app/shared/external-substitutes/external-cover.component.ts):
+
+```html
+<app-external-substitutes *ngIf="pickerOpen" [selectionMode]="true"
+  (selected)="choose($event)" (substituteSaved)="choose($event)"></app-external-substitutes>
+```
+
+**ו. שינוי.**
+- העיצוב המקומי נמצא במערך `styles` שבקובץ ה־TS (🧩, שני השימושים).
+- תיבת הסינון והטעינה מגיעות מהרכיבים המשותפים (🌐).
+
+**ז. טעויות נפוצות.**
+- **סדר טעינה שגוי.** לפני סבב 3 הטעינה הופיעה מעל תיבת הסינון, והטבלה הוצגה בזמן הטעינה.
+- **כפתור הוספה כפול.** במצב מוטמע חובה `[embedded]="true"`, אחרת יש כפתור הוספה גם בכותרת וגם ברכיב.
+
+<a id="c-stat"></a>
+### 4.11 כרטיסיות מידע – `.ui-stat-grid` / `.ui-stat-card` (חדש בענף)
+
+**א. מטרה.**
+- כרטיסיות נתון (אייקון, כיתוב ומספר) בשורה אחת.
+- אפשר להשתמש בהן לתצוגה בלבד או כמסנן לחיץ.
+- נקודת הייחוס: הכרטיסיות של "ילדים בחווה" (הכרטיס "פעילים").
+
+**ב. קבצים.**
+- [_surfaces.scss](../src/styles/components/_surfaces.scss): ‏`.ui-stat-grid`, ‏`.ui-stat-card`, ‏`tone-*` ו־`.ui-stat-label`.
+- ה־mixins‏ `stat-card`, ‏`stat-card-hover`, ‏`stat-card-active`, ‏`stat-icon` ו־`stat-value` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss).
+
+**ג. דרישות שימוש.** אין import. זו תשתית CSS בלבד.
+
+| חלק | מחלקה / תכונה | חובה | הערה |
+|---|---|---|---|
+| עוטף | `ui-stat-grid` | חובה | שורה אחת במחשב, עמודות שוות. מ־6 כרטיסיות הרווח מצטמצם ל־8px. מתחת ל־1000px: רשת `auto-fill` עם `minmax(160px, 1fr)` |
+| כרטיס | `ui-stat-card` על `div` (תצוגה בלבד) או על `button type="button"` (לחיץ) | חובה | גם `a` נתמך, בלי קו תחתון |
+| אייקון | `<span class="ui-stat-icon">` עם `mat-icon` או `.ui-icon` בתוכו | מומלץ | 40×40. אפשר לשנות גודל עם `--stat-icon-size` |
+| כיתוב | `<span class="ui-stat-label">` | חובה | 14px, ‏`--color-text` |
+| מספר | `<strong class="ui-stat-value">` | חובה | 23px, ‏bold |
+| גוון אייקון | `tone-info` / `tone-warning` / `tone-danger` / `tone-violet` / `tone-neutral` | אופציונלי | משנה **רק** את האייקון |
+| מצב נבחר | `.chosen`, ‏`.active`, ‏`.selected` או `[aria-pressed='true']` | בכרטיס מסנן | רק על `button`, ‏`a` או `.clickable` |
+
+**ד. שימוש מינימלי.**
+
+```html
+<div class="ui-stat-grid">
+  <div class="ui-stat-card">
+    <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">groups</span></span>
+    <span class="ui-stat-label">סה״כ מדריכים</span>
+    <strong class="ui-stat-value">{{ stats.total }}</strong>
+  </div>
+</div>
+```
+
+**ה. דוגמה מלאה: כרטיסיות שמסננות.** מתוך [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html):
+
+```html
+<section class="summaries ui-stat-grid" aria-label="סינון לפי מצב בחודש הנבחר">
+  @for (item of summaries; track item.value) {
+    <button type="button" class="ui-stat-card" [attr.data-kind]="item.value" [attr.aria-pressed]="filters.reportState === item.value"
+      [class.tone-info]="item.value === 'REPORTABLE'" [class.tone-warning]="item.value === 'PENDING'"
+      [class.tone-danger]="item.value === 'FAILED'" [class.tone-neutral]="item.value === 'BLOCKED'"
+      (click)="setReportFilter(item.value)">
+      <span class="ui-stat-icon"><mat-icon>{{ item.icon }}</mat-icon></span>
+      <span class="ui-stat-label">{{ item.title }}</span>
+      <strong class="ui-stat-value">{{ item.count }}</strong>
+    </button>
+  }
+</section>
+```
+
+- `summaries` הוא מערך ב־TS (`{ value, title, icon, count }`).
+- `setReportFilter()` מעדכן את מסנן הדוח, ואותו ערך מסונכרן גם ל־`select` של "מצב דיווח" בתיבת הסינון.
+- ב־SCSS המקומי נשאר רק `.summaries { margin-bottom: 18px; }`.
+
+**ו. שינוי ותחזוקה.**
+
+| מה | איפה | השפעה |
+|---|---|---|
+| ריפוד, מסגרת, רדיוס וצל | ‏`@mixin stat-card` | 🌐 |
+| צבע וגודל הכיתוב | ‏`.ui-stat-card, .ui-stat-grid > .ui-stat-card` ב־`_surfaces.scss` | 🌐 |
+| ריחוף (רקע `--color-neutral-50`, מסגרת `--color-success-400`, הרמה ב־2px) | ‏`@mixin stat-card-hover` | 🌐 |
+| נבחר (רקע `--color-neutral-100`, מסגרת `--color-success-400`) | ‏`@mixin stat-card-active` | 🌐 |
+| Focus | ‏`&:focus-visible { @include focus-ring; }` ב־`_surfaces.scss` | 🌐 |
+| גווני האייקונים | ‏`.ui-stat-card.tone-*` ב־`_surfaces.scss` | 🌐 |
+| פריסה | ‏`.ui-stat-grid` ו־`@media (max-width: 1000px)` | 🌐 |
+| גודל אייקון במסך אחד | ‏`--stat-icon-size` על העוטף ב־SCSS המקומי (כמו `.panel .metrics` בכרטיס הילד) | 📄 |
+
+**ז. טעויות נפוצות.**
+- **צבעי כיתוב ומספר לפי סטטוס.** בתביעות ובחיובים היו משתני `--ink` / `--shade` מקומיים שצבעו כל כרטיס אחרת. בסבב 3 הם הוסרו, ועכשיו רק האייקון מקבל גוון (`tone-*`).
+- **איפוס מקומי `button { color: inherit; font: inherit }`.** הכרטיס יורש את צבע המכל (ירוק כהה). הפתרון היה ספציפיות מוגברת בכלל הגלובלי. במסך חדש לא כותבים איפוס `button` כללי.
+- **כרטיסיות בשתי שורות במחשב.** זה קורה כשהן לא עטופות ב־`.ui-stat-grid`, או כשיש עוטף מקומי עם `flex-wrap` או `grid-template-columns`.
+- **כרטיס קישור עם קו תחתון.** הבעיה הופיעה ב"בקשות ממתינות" בבית המזכירה, ונפתרה בכלל `a.ui-stat-card { text-decoration: none }`.
+
+<a id="c-buttons"></a>
+### 4.12 כפתורים – תשתית כללית (חדש בענף)
+
+**א. מטרה.**
+- מראה אחיד לכל הכפתורים, עם שרשרת ירושה אחת.
+- ‏`btn-skin` הוא "האבא של כולם". הווריאנטים משנים רק צבעים.
+
+**ב. קבצים.**
+- [_buttons.scss](../src/styles/components/_buttons.scss): המחלקות הגלובליות.
+- [_mixins.scss](../src/styles/abstracts/_mixins.scss): ‏`btn-skin`, ‏`btn-layout`, ‏`btn-variant`, ‏`btn-primary` וכו', ‏`btn-header-shape`, ‏`btn-icon-layout`, ‏`btn-refresh`, ‏`btn-sm` / `btn-lg` ו־`btn()`.
+- [_placeholders.scss](../src/styles/abstracts/_placeholders.scss): ‏`%btn-*`.
+
+**ג. דרישות שימוש.** אין import. בוחרים מחלקה:
+
+| מחלקה | מראה | שימוש |
+|---|---|---|
+| `btn-primary` / `btn-save` | רקע `--color-primary`, טקסט לבן | פעולה ראשית: שמירה, אישור |
+| `btn-secondary` / `btn-cancel` / `btn-edit` | לבן, מסגרת `--color-border-strong`, טקסט `--color-primary-700` | פעולה משנית, ייצוא |
+| `btn-ghost` | רקע שקוף עם מסגרת | פעולה שקטה |
+| `btn-danger` | אדום מלא | אישור מחיקה |
+| `btn-delete` | לבן עם טקסט אדום | מחיקה ברשימה |
+| `btn-icon` / `btn-close` | עיגול שקוף 38×38 | כפתור אייקון (חובה `aria-label`) |
+| `btn-link` | קישור טקסט | קישור |
+| `btn-add` | ראשי, בצורת כותרת (רדיוס 10px, גובה 37px) | הוספה ויצירה, תמיד עם אייקון |
+| `btn-refresh` | משני, אייקון מסתובב ב־`.is-busy` | רענון |
+| `btn-sm` / `btn-lg` / `btn-block` | שינויי גודל ורוחב | – |
+| `btn` | בסיס (נראה כמשני) | – |
+
+**כפתורים כלליים לעומת כפתורי כותרת.**
+- מחלקות כלליות (`btn-primary` מחוץ לכותרת): מקבלות `btn-layout`, כלומר גובה 38px, ריפוד 16px וצורת גלולה (`--radius-pill`).
+- בתוך `headerActions` ובכל `.btn-add`: אותם צבעים, אבל בצורת `btn-header-shape`, כלומר 37px גובה ורדיוס 10px.
+
+**ד. שימוש מינימלי.**
+
+```html
+<button type="button" class="btn-primary">שמירה</button>
+<button type="button" class="btn-secondary">ביטול</button>
+<button type="button" class="btn-icon" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
+```
+
+**ה. דוגמה מלאה: מחלקה מקומית שיורשת מראה משותף.** מתוך [secretary-intakes.scss](../src/app/pages/secretary-intakes/secretary-intakes.scss) ו־[intake-form-editor.scss](../src/app/pages/secretary-intakes/intake-form-editor.scss):
+
+```scss
+@use 'ui' as *;
+
+button:not(.ui-tab):not(.btn-close) { … }            // איפוס מקומי שלא פוגע בלשוניות ובכפתור הסגירה
+button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית עם מראה ראשי משותף
+.intake-manage-btn { @include btn-header-shape; }     // צורת כפתור כותרת לכפתור מקומי
+```
+
+כשצריך כפתור בתוך `@media`, שם `@extend` לא עובד, משתמשים ב־mixin המלא:
+
+```scss
+@media (max-width: 720px) { .x { @include btn(secondary); } }
+```
+
+**ו. שינוי ותחזוקה.** כל השינויים בטבלה הם 🌐.
+
+| מה | איפה |
+|---|---|
+| צבעי הווריאנטים | ‏`@mixin btn-primary` / `btn-secondary` / … (פרמטרים של `btn-variant`), ומשתני הצבע |
+| Hover | הפרמטר הרביעי ואילך של `btn-variant`. ‏`--color-hover` עבור משני ו־ghost |
+| Focus | ‏`&:focus-visible { @include focus-ring; }` ב־`btn-skin` (‏`--shadow-focus`) |
+| Disabled | ב־`btn-skin`: ‏`opacity: 0.55; cursor: not-allowed` |
+| גובה | ‏`--control-height-md` (כללי), ‏`min-height: 37px` ב־`btn-header-shape` |
+| רדיוס | ‏`--radius-pill` ב־`btn-skin`, ‏`10px` ב־`btn-header-shape` |
+| כפתורי Material | ‏`.mat-mdc-button…` ב־`_buttons.scss` |
+
+**ז. טעויות נפוצות.**
+- **כלל מקומי `button { … }` כללי.** הוא דורס כפתורי כותרת, לשוניות, כרטיסיות וכפתורי סינון, כי תוכן מוקרן שייך למסך. מצמצמים אותו עם `:where(:not(…))` או עם מחלקה מקומית.
+- **כפתור בלי `type="button"` בתוך `<form>`.** הוא שולח את הטופס. בסבב 3 נוסף `type="button"` ל"חזרה לרשימה" בכרטיס הילד.
+- **צבע קשיח לכפתור במסך.** הדרישה היא רק `var(--color-…)`.
+
+<a id="c-btn-actions"></a>
+### 4.13 כפתורי הוספה, ייצוא ורענון (חדש בענף)
+
+| סוג | מחלקה | מבנה מחייב | דוגמה אמיתית |
+|---|---|---|---|
+| הוספה / יצירה | `btn-add` | אייקון + טקסט "הוספת …". בכותרת: `headerActions`. אחרון בסדר הכפתורים | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html): ‏`<button headerActions type="button" class="btn-add" (click)="openAddChildDialog()"><mat-icon>person_add</mat-icon>הוספת ילד/ה</button>` |
+| ייצוא | `btn-secondary` + אייקון `download` | בכותרת, לפני כפתור ההוספה | [secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html): ‏`<button headerActions type="button" class="btn-secondary" (click)="exportToExcel()"><span class="ui-icon" aria-hidden="true">download</span>יצוא לאקסל</button>` |
+| רענון | `btn-refresh` + `[class.is-busy]` | **`<span class="ui-icon">refresh</span>`**. הסיבוב מוגדר רק ל־`> .ui-icon` | [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html), ‏[secretary-intakes.html](../src/app/pages/secretary-intakes/secretary-intakes.html) |
+
+**הנוסח של כפתור הייצוא אינו אחיד.**
+- בהורים: "יצוא לאקסל".
+- במדריכים: "ייצוא רשימת מדריכים".
+- המראה זהה בשניהם (נבדק בהשוואת סגנונות מחושבים בסבב 3).
+
+**כפתורי רענון שלא מסתובבים:**
+- בתביעות ([claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html)) ובחיובים ([secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html)) האייקון הוא `<mat-icon>`.
+- ב"היום בחווה" ([secretary.component.html](../src/app/pages/secretary/secretary.component.html)) האייקון הוא `<i class="material-icons">`.
+- בשלושתם `is-busy` מופעל, אבל האייקון **לא מסתובב**. ראו [פרק 12](#ch12).
+
+<a id="c-back"></a>
+### 4.14 כפתור חזרה – `.ui-back-link` (חדש בענף)
+
+**א. מטרה.**
+- כפתור טקסט אחיד לחזרה: חץ ואחריו טקסט, בלי מסגרת, ורקע עדין בריחוף.
+- נקודת הייחוס: "חזרה לרשימה" בכרטיס הילד.
+
+**ב. קבצים.** [_buttons.scss](../src/styles/components/_buttons.scss), סעיף "כפתור חזרה".
+
+**ג. דרישות שימוש.**
+- אין import.
+- מבנה: `<button type="button" class="ui-back-link">`, ובתוכו `<span class="ui-icon" aria-hidden="true">arrow_forward</span>` (או `mat-icon`) ואחריו הטקסט.
+
+| מאפיין | ערך |
+|---|---|
+| גובה מינימלי / ריפוד | 37px / ‏`5px 8px` |
+| צבע | ‏`--color-primary-600` |
+| ריחוף | רקע `--color-primary-100` |
+| Focus | ‏`focus-ring` |
+| Disabled | ‏`opacity: .55` |
+| אייקון | 19px |
+
+**ד. שימוש מינימלי.**
+
+```html
+<button type="button" class="ui-back-link" (click)="back()">
+  <span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה
+</button>
+```
+
+**ה. שימושים אמיתיים.** שלושה מקומות, וכולם משתמשים באותו כלל:
+
+| מסך | קובץ | קוד |
+|---|---|---|
+| כרטיס ילד | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<button type="button" class="flat ui-back-link" (click)="returnToList()" [disabled]="cardBusy"><mat-icon>arrow_forward</mat-icon>חזרה לרשימה</button>` |
+| התאמות → משבצת | [matching-results.component.html](../src/app/waitlist/components/matching-results/matching-results.component.html) | `<button type="button" class="matching-back ui-back-link" (click)="closeSlot()">… חזרה לכל המשבצות</button>` |
+| התאמות לבקשה | [request-matching-dialog.component.html](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | `class="matching-back ui-back-link"`, ‏"חזרה לכל ההתאמות" |
+
+ב־SCSS המקומי של רשימת המתנה נשאר רק מיקום: `.matching-back { width: fit-content; }`.
+
+**ו. שינוי.** כל הערכים נמצאים בכלל `.ui-back-link` (🌐).
+
+**ז. טעויות נפוצות.**
+- **כפתורי חזרה שעדיין לא הוסבו**, ונראים אחרת:
+  - בחיובים: `class="link"`;
+  - ‏"חזרה לרשימה" בהיסטוריית הגרסאות של עורך האינטקים;
+  - ‏"חזרה להיסטוריית שליחות" בהודעות המזכירה;
+  - ‏"חזרה לכל ההשלמות" בזימון המהיר.
+
+  ראו [פרק 9](#ch9).
+
+<a id="c-tooltip"></a>
+### 4.15 ‏Tooltip
+
+**א. מטרה.** טקסט עזר בריחוף או בפוקוס. משתמשים ב־`matTooltip` של Angular Material.
+
+**ב. קבצים.**
+- [_overlays.scss](../src/styles/components/_overlays.scss): ‏`.custom-tooltip` ו־`.wl-action-tooltip`.
+- צבעי ברירת המחדל של Material ממופים ב־[_material.scss](../src/styles/vendors/_material.scss).
+
+**ג. דרישות שימוש.**
+- `MatTooltipModule` ב־`imports` של הרכיב.
+- `app-filter-panel` כבר מייבא אותו עבור כפתור הניקוי.
+
+| מאפיין | חובה | ברירת מחדל | הערה |
+|---|---|---|---|
+| `matTooltip` | חובה | – | הטקסט |
+| `matTooltipPosition` | אופציונלי | `below` | ‏`above` / `below` / `before` / `after` (`before` / `after` מתחשבים ב־RTL) |
+| `matTooltipClass="custom-tooltip"` | אופציונלי | – | המראה המערכתי: רקע `--color-primary-900`, טקסט `--color-secondary-50`, 13px, יישור לימין |
+| `[matTooltipDisabled]` | אופציונלי | `false` | ביטול לפי מצב |
+| `aria-label` | **חובה בכפתור אייקון** | – | ה־Tooltip אינו תחליף לשם נגיש |
+
+**ד. שימוש מינימלי.**
+
+```html
+<button type="button" class="btn-icon" matTooltip="מחיקה" aria-label="מחיקה"><span class="ui-icon" aria-hidden="true">delete</span></button>
+```
+
+**ה. דוגמאות אמיתיות.**
+- כפתור הניקוי ב־[filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts): ‏`matTooltip="ניקוי סינון" aria-label="ניקוי סינון"`.
+- הלשוניות ב־[appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html): ‏`matTooltipPosition="above" matTooltipClass="custom-tooltip"`.
+
+**ו. שינוי.** המראה המערכתי נמצא ב־`.custom-tooltip` ב־`_overlays.scss` (🌐 לכל מי שמשתמש במחלקה).
+
+**ז. טעויות נפוצות.**
+- **Tooltip על אלמנט `disabled`.** אלמנט מושבת לא מקבל אירועי עכבר, ולכן ה־Tooltip לא מופיע. משתמשים ב־`aria-disabled` עם עטיפה (`.ui-tab-wrap`), כמו בזימון התורים.
+- **Tooltip שנחתך או מוסתר.** ה־overlay של CDK מקבל `z-index` מקסימלי ב־`_material.scss`. אם בכל זאת מוסתר, בודקים `overflow: hidden` על מכל עם `transform`.
+
+<a id="c-icons"></a>
+### 4.16 אייקונים (חדש בענף)
+
+**א. מטרה.** ספריית אייקונים אחת: **Material Symbols Rounded** (חבילת npm‏ `material-symbols`).
+- היא החליפה את הגופן המקומי `material-icons` (‏`src/assets/fonts/material-icon/`, שנמחק).
+- היא החליפה גם את `feather-slim.svg`, שנמחק.
+
+**ב. קבצים.**
+- [_icons.scss](../src/styles/base/_icons.scss)
+- ‏`icon-font`, ‏`_icon-glyph`, ‏`icon-glyph-horse` ו־`icon-glyph-rider` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss)
+- [package.json](../package.json): ‏`"material-symbols": "^0.51.0"`
+
+**ג. דרישות שימוש.**
+
+| דרך | מתי | import |
+|---|---|---|
+| `<span class="ui-icon" aria-hidden="true">delete</span>` | ברירת מחדל, בלי Material | – |
+| `<mat-icon>delete</mat-icon>` | כשהרכיב כבר משתמש ב־Material | ‏`MatIconModule` |
+| `<span class="ui-icon ui-icon-horse" aria-hidden="true"></span>` | סוס (אין מקבילה ב־Material Symbols) | – |
+| `<span class="ui-icon ui-icon-rider" aria-hidden="true"></span>` | רוכב | – |
+| `class="icon-filled"` | אייקון מלא | – |
+
+- **אייקון בכותרת:** מעבירים `icon="horse"` או `icon="rider"`, והרכיב מטפל בזה.
+- **אייקון מסך:** חייב להיות זהה למיפוי בתפריט הצד. ראו [5.3](#ch5).
+
+**ה. דוגמה.** ‏`<span class="ui-icon ui-icon-horse" aria-hidden="true"></span> {{ task.horses?.name }}` ב־[secretary-rider-service-tasks.html](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.html).
+
+**ו. שינוי.**
+- גודל `.ui-icon` בתוך טקסט: `1.15em` (🌐).
+- גודל `mat-icon`: ‏24px עם ספציפיות `:where`, כדי שגודל מקומי יגבר.
+- גודל בתוך כפתורים: נקבע ב־`btn-layout` (18px) ובצורת הכותרת (19px).
+
+**ז. טעויות נפוצות.**
+- **שכחת `aria-hidden="true"` באייקון דקורטיבי.** קורא המסך מקריא את שם האייקון באנגלית.
+- **`<i class="material-icons">`.** הוא עובד (מופנה לאותו גופן), אבל לא נתפס בכללים שמחפשים `.ui-icon`, למשל הסיבוב של `btn-refresh`.
+
+<a id="c-more"></a>
+### 4.17 תשתיות נוספות
+
+| תשתית | מחלקות | קובץ | הערה |
+|---|---|---|---|
+| תגיות | `chip`, ‏`chip-primary`, ‏`chip-success`, ‏`chip-warning`, ‏`chip-danger`, ‏`chip-info`, ‏`chip-neutral`, ‏`chip-accent`, ‏`chip-violet` | [_surfaces.scss](../src/styles/components/_surfaces.scss), ‏`chip-*` ב־`_mixins.scss` | לסטטוסים: `chip-tone(tone)` נותן רקע `-50`, טקסט `-700` ומסגרת `-200` |
+| מונה | `count-badge` | ‏`_surfaces.scss` | עיגול אדום עם מספר |
+| כרטיס | `card`, ‏`app-card`, ‏`child-card` | ‏`_surfaces.scss` | ‏`ui-card-lift` לריחוף עם הרמה |
+| תפריט ופריט ברשימה | `menu`, ‏`menu-item`, ‏`list-item` | ‏`_surfaces.scss` | – |
+| טבלה | `table`, ‏`slots-list`, ‏`list-block` | [_tables.scss](../src/styles/components/_tables.scss) | ‏`table-skin`: כותרת `--color-surface-alt`, ריחוף `--color-hover`. רוב המסכים מגדירים טבלאות מקומית |
+| דיאלוג אישור (תשתית קודמת) | `ConfirmDialogComponent` + `.ui-confirm-dialog` | [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts), ‏[_overlays.scss](../src/styles/components/_overlays.scss) | – |
+| הודעות (toast / snackbar) | `snack-success`, ‏`snack-reject`, ‏`snack-warn`, ‏`app-toast-*` | ‏`_overlays.scss` | הגדרה אחת לארבעה גוונים. מעבירים כ־`panelClass` |
+| מתג וצ'קבוקס | `custom-toggle`, ‏`.list-block .wh-check` | [_forms.scss](../src/styles/components/_forms.scss) | – |
+| ערכת צבע לחווה | `tokens-<schema>.scss` | `src/styles/tokens/farms/` | **רק דריסת משתני צבע.** חווה חדשה: קובץ חדש + רשומה ב־`angular.json` (`inject: false`) |
+
+---
+
+<a id="ch5"></a>
+## 5. דרישות העיצוב המחייבות במערכת
+
+**מקרא סטטוס:**
+- ✅ **מיושם בכל המסכים הרלוונטיים**, נכון ל־`dde8369`.
+- ⚠️ **קיימים חריגים** (מפורטים בטבלה).
+
+**אכיפה:** אין כלי אוטומטי (lint) שאוכף את הדרישות. האכיפה נעשית רק דרך הרכיבים והמחלקות המשותפים, ובבדיקה ידנית.
+
+| # | דרישה | איך היא נאכפת בקוד היום | סטטוס |
+|---|---|---|---|
+| 5.1 | **מעטפת וריווח.** כל מסך במרחק זהה ל"ילדים בחווה" מלמעלה, מימין ומשמאל, וברוחב זהה. אין ריווח חיצוני מקומי | ‏`_page-shell.scss` + `.content-area`. נמדד בסבב 3 ב־43 מסכים, בארבעה גדלי מסך, בסטייה של 0px | ✅ (מסכים ציבוריים ו־`/admin/*` מחוץ ל־layout, ולכן הדרישה לא חלה עליהם) |
+| 5.2 | **מבנה כותרת.** ‏`app-page-header` עם אייקון, כותרת ומשפט הסבר. כפתורים ב־`headerActions`, והכפתור הראשי אחרון. מרווח של 16px עד התוכן | הרכיב + `_page-header.scss` | ✅ בכל 42 המסכים שבתוך ה־layout |
+| 5.3 | **אייקון מהתפריט.** האייקון בכותרת זהה לאייקון של המסך בתפריט הצד | השוואה ידנית מול `slider.scss` (נבדק לצורך המסמך: 42 מתוך 42 מסכים מנותבים תואמים) | ✅ |
+| 5.4 | **כפתורים ראשיים ומשניים.** ראשי: `btn-primary` / `btn-add`. משני: `btn-secondary`. רק `var(--color-…)` | ‏`_buttons.scss` + mixins | ⚠️ עדיין יש מסכים עם מחלקות כפתור מקומיות (`.primary`, ‏`.secondary`, ‏`.link`, ‏`.flat`) שיורשות מ־placeholders או מעוצבות מקומית |
+| 5.5 | **צבעי כפתורים.** ראשי `--color-primary`, ‏hover ‏`--color-primary-hover`. משני: לבן, מסגרת `--color-border-strong`, ‏hover ‏`--color-hover` | ‏mixins‏ `btn-primary` ו־`btn-secondary` | ✅ |
+| 5.6 | **כפתור הוספה.** ‏`btn-add`, תמיד עם אייקון, צורת כותרת (37px, רדיוס 10px), בכותרת המסך | ‏`%btn-add` = `%btn-primary` + `btn-header-shape` | ✅ (31 קבצים) |
+| 5.7 | **מבנה כרטיסיית מידע.** אייקון, כיתוב ומספר. הכיתוב בצבע `--color-text` ובגודל 14px **בכל המסכים** | ‏`.ui-stat-card` + ספציפיות מוגברת | ✅ (תוקן בתביעות ובחיובים בסבב 3) |
+| 5.8 | **כרטיסיות לחיצות ושאינן לחיצות.** לחיצה = `button`, עם סמן יד ומצב נבחר. תצוגה = `div`, בלי מצב נבחר. הריחוף משותף לשתיהן | ‏`button.ui-stat-card` / `a.ui-stat-card` / `.clickable` | ✅ |
+| 5.9 | **בחירה וריחוף.** נבחר: רקע `--color-neutral-100` ומסגרת `--color-success-400`. ריחוף: הרמה ב־2px. **רק האייקון** מקבל גוון לפי סטטוס | mixins‏ `stat-card-hover` / `stat-card-active`, ‏`tone-*` | ✅ |
+| 5.10 | **שורה אחת.** כל הכרטיסיות בשורה אחת במחשב (מעל 1000px) | ‏`.ui-stat-grid { grid-auto-flow: column }` | ✅ (תוויות ארוכות יכולות להישבר לשתי שורות **בתוך** כרטיס, כמו בתביעות ובהצעות) |
+| 5.11 | **מבנה לשוניות.** ‏`app-tabs-frame`: מסגרת אחת לפס ולתוכן, והלשונית הפעילה מחוברת לתוכן | הרכיב + `_surfaces.scss` | ⚠️ חמישה מקומות משתמשים בכוונה בפס עצמאי (`nav.ui-tabs`), ראו [4.4](#c-tabs-dialog) |
+| 5.12 | **פעולות של לשוניות.** כפתורים שקשורים ללשוניות יושבים ב־`tabsActions`, ומשפט הסבר ב־`tabsHint`, בתוך המסגרת | slots ברכיב | ✅ במסכים שמשתמשים במסגרת |
+| 5.13 | **מבנה תיבת סינון.** ‏`app-filter-panel` בלבד. שדות בתוך `label.ui-filter-field` | הרכיב + `_search-filter.scss` | ✅ (20 שימושים). ⚠️ "סינון מתקדם" בילדים פותח חלונית צפה ולא מרחיב את התיבה, וזה חריג מכוון שנשמר |
+| 5.14 | **פריסת שדות.** שורה אחת במחשב בלי גלילה אופקית. שדה חיפוש `--wide`. השדות בגובה 45px | ‏`filter-grid` + מחלקות רוחב | ✅ |
+| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` | ✅ |
+| 5.16 | **מספר התוצאות.** מוצג רק כשהמשתמש הפעיל סינון. סינון ברירת מחדל לא נספר | ‏`[active]` + `countText` | ✅ |
+| 5.17 | **רכיב טעינה.** ‏`app-loading-panel` בלבד. מוצג מתחת לתיבת הסינון ובמקום הטבלה. אחרי הטעינה מוצגת טבלה עם כותרות והודעת "אין נתונים" | הרכיב + סדר ב־HTML | ⚠️ בתצוגות שבוע וחודש של לוח מדריך יחיד (לא מבט צוות) אין רכיב טעינה. הלוח רק מקבל `inert` בזמן הטעינה, וזה מצב שהיה קיים לפני הענף |
+| 5.18 | **כפתור חזרה.** ‏`.ui-back-link` עם `arrow_forward` | ‏`_buttons.scss` | ⚠️ ארבעה כפתורי חזרה עדיין לא הוסבו, ראו [פרק 9](#ch9) |
+| 5.19 | **מסכים קטנים.** בלי גלילה אופקית ב־390px. כותרת, סינון וכרטיסיות מתאימים את עצמם | בלוקי `@media` ברכיבים המשותפים | ✅ (נמדד ב־43 מסכים ב־390px. בלוח של ההורה תוקנה גלילה של 4px שנגרמה משם ילד ארוך) |
+| 5.20 | **RTL.** ‏`dir="rtl"` ברכיבים, תכונות לוגיות וחץ `arrow_forward` לחזרה | תבניות הרכיבים | ✅ |
+| 5.21 | **נגישות.** ‏`aria-label` לכפתורי אייקון, ‏`aria-pressed` / `aria-current` ללשוניות ולכרטיסיות מסנן, ‏`role="status"` לטעינה ולמספר התוצאות, ‏`focus-visible` לכל רכיב לחיץ, ו־`prefers-reduced-motion` | mixins‏ `focus-ring`, תבניות הרכיבים | ⚠️ תלוי בכל מסך. לא בוצעה בדיקת נגישות מלאה לכל המערכת |
+| 5.22 | **אין צבעים קשיחים.** רק `var(--color-…)`. אין שמות חוות בקוד | הערה מחייבת ב־`_colors.scss` | ⚠️ ב־SCSS של הרכיבים: ערך אחד בלבד, בתוך הערה. ב־TS וב־HTML יש צבעי ברירת מחדל לנתונים (צבע מדריך `#4dabf7` וצבעי אירועים בלוח), ראו [פרק 12](#ch12) |
+
+---
+
+<a id="ch6"></a>
+## 6. מילון צבעים, גדלים ומשתני עיצוב
+
+**איפה מוגדר כל משתנה:**
+- כל משתני הצבע: ב־[_colors.scss](../src/styles/tokens/_colors.scss).
+- כל השאר: ב־[_design.scss](../src/styles/tokens/_design.scss), אלא אם צוין אחרת.
+- הערכים הם של פלטת ברירת המחדל. חווה יכולה לדרוס אותם בקובץ משלה.
+
+### 6.1 צבעים: תפקידים סמנטיים (בהם משתמשים ברכיבים)
+
+| משתנה | ערך נוכחי | משמעות | משתמשים עיקריים |
+|---|---|---|---|
+| `--color-primary` | `--color-primary-600` (`#748c40`) | צבע פעולה ראשי | ‏`btn-primary`, ‏`btn-add`, ‏focus, ‏Material |
+| `--color-primary-hover` | `--color-primary-700` (`#5d7234`) | ריחוף על כפתור ראשי | ‏`btn-primary` |
+| `--color-primary-active` | `--color-primary-800` (`#4a562d`) | לחיצה | ‏`btn-primary:active` |
+| `--color-on-primary` | `#ffffff` | טקסט על רקע ראשי | ‏`btn-primary` |
+| `--color-text` | `--color-primary-900` (`#2f3a28`) | טקסט רגיל וכותרות | ‏`body`, כותרת מסך, כרטיסיות |
+| `--color-text-strong` | `--color-neutral-900` | טקסט מודגש | טבלאות |
+| `--color-text-muted` | `--color-neutral-600` (`#6e7462`) | טקסט משני | משפט הסבר בכותרת, לשונית לא פעילה |
+| `--color-text-subtle` | `--color-neutral-500` | placeholder | שדות |
+| `--color-link` | `--color-primary-700` | קישור | ‏`btn-link` |
+| `--color-border` | `--color-primary-300` (`#cfd7b9`) | מסגרת רגילה | כרטיסים, שדות, לשוניות, סינון |
+| `--color-border-strong` | `--color-primary-400` (`#a9b582`) | מסגרת מודגשת וריחוף | כפתור משני, ריחוף על שדה |
+| `--color-divider` | `--color-primary-200` | קו מפריד | טבלאות |
+| `--color-bg` | `--color-secondary-50` (`#fffdf7`) | רקע העמוד | ‏`body` |
+| `--color-surface` | `#ffffff` | רקע כרטיס או משטח | כרטיסים, לשונית פעילה, שדות |
+| `--color-surface-alt` | `--color-primary-50` | משטח חלופי | כותרות טבלה, תגיות |
+| `--color-surface-muted` | `--color-neutral-100` (`#f4f4ef`) | משטח מושתק | פס הלשוניות |
+| `--color-hover` | `--color-primary-50` (`#f3f6e9`) | ריחוף כללי | כפתור משני, שורות טבלה, אפשרויות |
+| `--color-selected` | `--color-primary-100` (`#e8efd8`) | פריט נבחר | ‏`option:checked`, ‏`mat-option` |
+| `--color-focus-ring` | `--color-primary-400` | צבע טבעת הפוקוס | ‏`--shadow-focus` |
+| `--color-disabled-bg` / `--color-disabled-text` | ‏`neutral-100` / `neutral-400` | מושבת | שדות |
+| `--color-success` / `-soft` | ‏`success-600` / `success-50` | הצלחה | הודעות, תגיות |
+| `--color-warning` / `-soft` | ‏`warning-600` / `warning-50` | אזהרה | – |
+| `--color-danger` / `-hover` / `-soft` | ‏`danger-600` / `danger-700` / `danger-50` | שגיאה ומחיקה | ‏`btn-danger`, ‏`btn-delete`, ‏`count-badge` |
+| `--color-info` / `-soft` | ‏`info-600` / `info-50` | מידע | – |
+| `--color-shadow` / `--color-overlay` | `#000000` | בסיס לצללים ולשכבות כיסוי | ‏`--shadow-*` |
+| `--color-bg-gradient-start` / `-end` | ‏`secondary-50` / `secondary-100` | גרדיאנט Header ותפריט | layout |
+
+**סולמות הבסיס** (`50…900`):
+- ‏`primary`: ירוק זית.
+- ‏`secondary`: שמנת וזהב.
+- ‏`accent`: טרקוטה.
+- ‏`neutral`: אפור חם.
+- ‏`success`, ‏`warning`, ‏`danger`, ‏`info` ו־`violet`.
+
+הערכים המלאים נמצאים ב־`_colors.scss`. חווה דורסת בדרך כלל רק את הסולמות האלה.
+
+### 6.2 צבעים לפי רכיב
+
+| רכיב | מצב | צבע | הגדרה (קובץ / סלקטור) |
+|---|---|---|---|
+| כפתור ראשי | רגיל / ריחוף / לחיצה | ‏`--color-primary` / `--color-primary-hover` / `--color-primary-active` | ‏`@mixin btn-primary` |
+| כפתור משני | רגיל | רקע `--color-surface`, טקסט `--color-primary-700`, מסגרת `--color-border-strong` | ‏`@mixin btn-secondary` |
+| כפתור משני | ריחוף | רקע `--color-hover`, טקסט `--color-primary-800`, מסגרת `--color-primary` | שם |
+| כפתור מחיקה | רגיל / ריחוף | טקסט `--color-danger`, מסגרת `--color-danger-200` / רקע `--color-danger-soft` | ‏`@mixin btn-delete` |
+| כפתור חזרה | רגיל / ריחוף | טקסט `--color-primary-600` / רקע `--color-primary-100` | ‏`.ui-back-link` |
+| כותרת מסך | כותרת / משנה | ‏`--color-text` / `--color-text-muted` | ‏`_page-header.scss` |
+| אייקון כותרת | – | רקע `--color-primary-100`, אייקון `--color-primary-600` | ‏`.ui-page-head__symbol` |
+| לשונית | לא פעילה / ריחוף / פעילה | ‏`--color-text-muted` / רקע `color-mix(surface 60%)` + `--color-text` / רקע `--color-surface` + טקסט `--color-primary-700` + מסגרת `--color-border` | ‏`@mixin tab-skin` |
+| פס לשוניות | – | רקע `--color-surface-muted` | ‏`.ui-tabs-bar` |
+| מונה לשונית | רגיל / בלשונית פעילה | רקע `--color-primary-100` / `--color-primary`, טקסט לבן | ‏`@mixin tab-count-skin`, ‏`tab-skin` |
+| כרטיסיית מידע | רגיל / ריחוף / נבחר | רקע `--color-surface` / `--color-neutral-50` / `--color-neutral-100`, ומסגרת `--color-border` / `--color-success-400` | ‏`@mixin stat-card*` |
+| אייקון כרטיסייה | ברירת מחדל | רקע `--color-primary-100`, אייקון `--color-primary-600` | ‏`@mixin stat-icon` |
+| אייקון כרטיסייה | ‏`tone-info` / `warning` / `danger` / `violet` / `neutral` | ‏`info-700` על `info-50` / ‏`warning-700` על `secondary-200` / ‏`danger-700` על `danger-50` / ‏`violet-600` על `violet-100` / ‏`neutral-700` על `neutral-100` | ‏`_surfaces.scss` |
+| תיבת סינון | רקע / מסגרת | ‏`--color-neutral-100` / `--color-border` | ‏`@mixin filter-panel` |
+| שורת התוצאות | – | ‏`--color-primary-700` | ‏`.ui-filter-count` |
+| שדה (`input-skin`) | ריחוף / פוקוס | מסגרת `--color-border-strong` / `--color-primary` + `--shadow-focus` | ‏`@mixin input-skin` |
+| רכיב טעינה | – | מסגרת `--color-primary-300`, רקע `--color-primary-50`, פס `--color-primary-200` / `-500` | ‏`loading-panel.component.scss` |
+| Tooltip (`custom-tooltip`) | – | רקע `--color-primary-900`, טקסט `--color-secondary-50` | ‏`_overlays.scss` |
+| תגית סטטוס | `chip-<tone>` | רקע `-50`, טקסט `-700`, מסגרת `-200` | ‏`@mixin chip-tone` |
+
+### 6.3 טיפוגרפיה
+
+| משתנה / הגדרה | ערך | שימוש |
+|---|---|---|
+| `--font-family` | `'Heebo', system-ui, …` | כל האתר (נטען ב־`index.html`) |
+| `--font-size-xs` / `sm` / `md` / `base` / `lg` / `xl` / `2xl` / `3xl` | 12 / 13 / 14 / 15 / 17 / 20 / 24 / 30px | ‏`body`=‏`base`, כפתורים=‏`md`, תגיות=‏`xs` |
+| `--font-weight-regular` / `medium` / `semibold` / `bold` / `black` | 400 / 500 / 600 / 700 / 800 | – |
+| `--line-height-tight` / `base` | 1.25 / 1.5 | – |
+| **ערך קשיח:** כותרת מסך | `23px` | ‏`.ui-page-head__title` ב־`_page-header.scss` |
+| **ערך קשיח:** מספר בכרטיסייה | `23px` | ‏`@mixin stat-value` |
+| **ערך קשיח:** כיתוב בכרטיסייה | `14px` | ‏`.ui-stat-card` ב־`_surfaces.scss` |
+| **ערך קשיח:** כפתור חזרה | `14px` / 600 | ‏`.ui-back-link` |
+| **ערך קשיח:** שדות סינון | `0.95rem`, כותרת השדה `0.92rem` | ‏`@mixin filter-field` |
+| **ערך קשיח:** כיתוב טעינה | `17px` | ‏`loading-panel.component.scss` |
+
+### 6.4 גדלים, ריווחים ורדיוסים
+
+| משתנה / הגדרה | ערך | שימוש |
+|---|---|---|
+| `--space-1…10` | 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40px | ריווחים כלליים |
+| `--control-height-sm` / `md` / `lg` | 30 / 38 / 46px | ‏`btn-sm`, כפתור כללי ושדה, ‏`btn-lg` |
+| **ערך קשיח:** כפתור כותרת והוספה | `min-height: 37px`, ‏`padding: 6px 12px` | ‏`@mixin btn-header-shape` |
+| **ערך קשיח:** שדות סינון וכפתורי הסינון | `height: 45px` | ‏`filter-field`, ‏`filter-clear`, ‏`_search-filter.scss`, ‏`_material.scss` |
+| **ערך קשיח:** שדה חיפוש עצמאי | `min-height: var(--control-height-md)` (38px) | ‏`@mixin search-box` |
+| **ערך קשיח:** לשונית | `min-height: 42px`, ‏`padding: 0 16px` | ‏`@mixin tab-layout` |
+| `--icon-size-sm` / `md` / `lg` | 18 / 22 / 28px | אייקון בכפתור או בלשונית / ברירת מחדל / גדול |
+| **ערך קשיח:** אייקון כותרת | 48×48 בתוך ריבוע, אייקון 26px | ‏`.ui-page-head__symbol` |
+| **ערך קשיח:** אייקון כרטיסייה | `var(--stat-icon-size, 40px)`, אייקון 22px | ‏`@mixin stat-icon` |
+| `--radius-xs` / `sm` / `md` / `lg` / `xl` / `pill` / `round` | 4 / 8 / 12 / 16 / 22 / 999px / 50% | ‏`sm`: שדות. ‏`md`: אייקונים ולשוניות. ‏`lg`: כרטיסים ומסגרות. ‏`xl`: תיבת סינון. ‏`pill`: כפתורים כלליים |
+| **ערך קשיח:** רדיוס כפתור כותרת, הוספה וחזרה | `10px` | ‏`btn-header-shape`, ‏`.ui-back-link` |
+| **ערך קשיח:** רדיוס כפתורי סינון | `11px` | ‏`filter-clear`, ‏`.ui-filter-actions > button` |
+| **ערך קשיח:** רדיוס רכיב טעינה | `18px` | ‏`loading-panel.component.scss` |
+| **ערך קשיח:** ריווח תיבת סינון | `18px 20px`, ‏`gap: 14px` | ‏`filter-panel`, ‏`filter-grid` |
+| **ערך קשיח:** ריווח כרטיסייה | `13px 16px`, ‏`column-gap: 12px` | ‏`@mixin stat-card` |
+| **ערך קשיח:** רווח בין כרטיסיות | `12px`, ומ־6 כרטיסיות `8px` | ‏`.ui-stat-grid` |
+| `--tabs-body-padding` / `--tabs-body-gap` / `--tabs-body-padding-mobile` | ‏16px / 16px / 10px (ברירות מחדל ב־`var()`) | ‏`.ui-tabs-body` |
+| **ערך קשיח:** מרווח כותרת–תוכן | `16px` | ‏`.ui-page-head-host` |
+| `--page-shell-pad` | `clamp(10px, 1.5vw, 24px)` | ‏`_page-shell.scss` |
+| **ערך קשיח:** ריווח `.content-area` | `40px 30px`, ומתחת ל־1023.98px `12px` | ‏`layout.scss` |
+| `--header-h` | 80px | גובה ה־Header |
+| `--width-open` / `--width-closed` / `--sidebar-wide` / `--sidebar-rail` / `--item-h` | 272 / 72 / 240 / 95 / 52px | תפריט הצד |
+
+### 6.5 צללים, מעברים ושכבות
+
+| משתנה | ערך | שימוש |
+|---|---|---|
+| `--shadow-xs` … `--shadow-xl` | ‏`color-mix` של `--color-shadow` (6%–18%) | כרטיסים ותפריטים |
+| `--shadow-focus` | `0 0 0 3px` עם `--color-focus-ring` ב־45% | ‏`@mixin focus-ring` |
+| **ערך קשיח:** צל כרטיסייה ומסגרת לשוניות | `0 3px 10px` עם `--color-shadow` ב־4% | ‏`stat-card`, ‏`.ui-tabs-frame` |
+| `--transition-fast` / `--transition-base` | ‏`0.12s ease` / `0.2s ease` | כפתורים, שדות, כרטיסיות |
+| `--z-dropdown` / `--z-sticky` / `--z-modal` / `--z-toast` | 1000 / 1100 / 1300 / 1400 | שכבות |
+| **ערך קשיח:** ‏z-index של CDK overlay | `2147483647 !important` | ‏`_material.scss` |
+
+### 6.6 נקודות שבירה וערכי clamp
+
+אין משתני breakpoint. הערכים כתובים ישירות ב־`@media`:
+
+| ערך | קבצים |
+|---|---|
+| `1100px` | ‏`_search-filter.scss` |
+| `1023.98px` / `1024px` | ‏`layout.scss`, ‏`_page-header.scss` |
+| `1000px` | ‏`_surfaces.scss` (כרטיסיות) |
+| `720px` | ‏`_page-header.scss`, ‏`_search-filter.scss`, ‏`_surfaces.scss` |
+| `360px` | ‏`layout.scss` |
+| `clamp(10px, 1.5vw, 24px)` | ‏`--page-shell-pad`, הערך היחיד מסוג `clamp` בתשתית המשותפת |
+
+---
+
+<a id="ch7"></a>
+## 7. מדריך לבניית מסך חדש מאפס (דוגמה: ניהול ספקים)
+
+> **מסך הדוגמה "ניהול ספקים" אינו קיים באפליקציה.** הקוד כאן נועד להסבר בלבד.
+>
+> הוא בנוי רק מרכיבים ומחלקות שקיימים בפועל בפרויקט (Angular 20, ‏standalone, ‏signals). מקור הנתונים מסומן כמקום שבו מחברים את השירות האמיתי של המסך.
+
+### 7.1 מבנה הקבצים והנתב
+
+```
+src/app/pages/secretary-suppliers/
+├─ secretary-suppliers.ts
+├─ secretary-suppliers.html
+└─ secretary-suppliers.scss
+```
+
+ב־[app.routes.ts](../src/app/app.routes.ts), בתוך `children` של `path: 'secretary'`:
+
+```ts
+{
+  path: 'suppliers',
+  loadComponent: () =>
+    import('./pages/secretary-suppliers/secretary-suppliers')
+      .then(m => m.SecretarySuppliersComponent)
+},
+```
+
+ובתפריט הצד ([slider.ts](../src/app/shared/slider/slider.ts)) מוסיפים פריט עם מפתח אייקון קיים, או מפתח חדש ש**גם** מוגדר ב־`slider.scss` (`.i-<key>::before { content: "<material-symbol>" }`). האייקון בכותרת המסך חייב להיות זהה לאייקון בתפריט.
+
+### 7.2 ‏TypeScript
+
+```ts
+import { Component, computed, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
+// רכיבים משותפים: חובה להוסיף גם ל-imports של @Component
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+
+type SupplierStatus = 'active' | 'inactive';
+type SupplierTab = 'active' | 'inactive';
+
+interface Supplier {
+  id: string;
+  name: string;
+  category: string;
+  phone: string;
+  openOrders: number;
+  status: SupplierStatus;
+}
+
+@Component({
+  selector: 'app-secretary-suppliers',
+  standalone: true,
+  imports: [CommonModule, FormsModule, PageHeaderComponent, TabsFrameComponent, FilterPanelComponent, LoadingPanelComponent],
+  templateUrl: './secretary-suppliers.html',
+  styleUrls: ['./secretary-suppliers.scss'],
+})
+export class SecretarySuppliersComponent {
+  // --- מצב טעינה ונתונים ---
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly suppliers = signal<Supplier[]>([]);
+
+  // --- לשוניות: ברירת המחדל היא "פעילים" ---
+  readonly tab = signal<SupplierTab>('active');
+
+  // --- סינון ---
+  readonly search = signal('');
+  readonly category = signal('all');          // ברירת מחדל: הכול
+  readonly minOrders = signal<number | null>(null);
+  readonly onlyWithPhone = signal(false);
+  readonly filtersExpanded = signal(false);   // "סינון נוסף"
+  readonly cardFilter = signal<'all' | 'withOrders'>('all');
+
+  // --- תצוגת פרטים ---
+  readonly selectedId = signal<string | null>(null);
+  readonly selected = computed(() => this.suppliers().find(s => s.id === this.selectedId()) ?? null);
+
+  readonly categories = computed(() => [...new Set(this.suppliers().map(s => s.category))].sort());
+
+  // כרטיסיות המידע
+  readonly stats = computed(() => {
+    const all = this.suppliers();
+    return {
+      total: all.length,
+      active: all.filter(s => s.status === 'active').length,
+      inactive: all.filter(s => s.status === 'inactive').length,
+      withOrders: all.filter(s => s.openOrders > 0).length,
+    };
+  });
+
+  readonly filtered = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return this.suppliers().filter(s =>
+      s.status === this.tab() &&
+      (!q || s.name.toLowerCase().includes(q) || s.phone.includes(q)) &&
+      (this.category() === 'all' || s.category === this.category()) &&
+      (this.minOrders() === null || s.openOrders >= (this.minOrders() ?? 0)) &&
+      (!this.onlyWithPhone() || !!s.phone) &&
+      (this.cardFilter() === 'all' || s.openOrders > 0)
+    );
+  });
+
+  /** סינון שהמשתמש הפעיל. הלשונית וערכי ברירת המחדל לא נספרים */
+  get filtersActive(): boolean {
+    return !!this.search().trim() || this.category() !== 'all' || this.minOrders() !== null
+      || this.onlyWithPhone() || this.cardFilter() !== 'all';
+  }
+
+  /** כמה שדות של "סינון נוסף" מופעלים (לכיתוב על הכפתור) */
+  readonly extraCount = computed(() => (this.minOrders() !== null ? 1 : 0) + (this.onlyWithPhone() ? 1 : 0));
+
+  constructor() { void this.load(); }
+
+  async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      // כאן מחברים את מקור הנתונים האמיתי של המסך (שירות קיים בפרויקט / dbTenant())
+      this.suppliers.set(await this.fetchSuppliers());
+    } catch {
+      this.error.set('טעינת הספקים נכשלה.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async fetchSuppliers(): Promise<Supplier[]> { return []; } // מקום לחיבור השירות
+
+  clearFilters(): void {
+    this.search.set('');
+    this.category.set('all');
+    this.minOrders.set(null);
+    this.onlyWithPhone.set(false);
+    this.cardFilter.set('all');
+  }
+
+  setTab(tab: SupplierTab): void { this.tab.set(tab); }
+  open(id: string): void { this.selectedId.set(id); }
+  backToList(): void { this.selectedId.set(null); }
+  exportToExcel(): void { /* לוגיקת הייצוא של המסך */ }
+  addSupplier(): void { /* פתיחת דיאלוג הוספה */ }
+}
+```
+
+### 7.3 ‏HTML
+
+```html
+@if (!selectedId()) {
+  <!-- 1–6. כותרת: אייקון, כותרת, משפט הסבר, ייצוא (משני) ואחריו הוספה (ראשי, אחרון) -->
+  <app-page-header icon="local_shipping" title="ניהול ספקים" subtitle="פרטי הספקים, ההזמנות הפתוחות וסטטוס ההתקשרות">
+    <button headerActions type="button" class="btn-secondary" (click)="exportToExcel()">
+      <span class="ui-icon" aria-hidden="true">download</span>ייצוא רשימת ספקים
+    </button>
+    <button headerActions type="button" class="btn-add" (click)="addSupplier()">
+      <span class="ui-icon" aria-hidden="true">add_business</span>הוספת ספק
+    </button>
+  </app-page-header>
+
+  <!-- 7–8. ארבע כרטיסיות מידע. האחרונה משמשת לסינון -->
+  <section class="ui-stat-grid" aria-label="סיכום ספקים">
+    <div class="ui-stat-card">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">store</span></span>
+      <span class="ui-stat-label">כל הספקים</span><strong class="ui-stat-value">{{ stats().total }}</strong>
+    </div>
+    <div class="ui-stat-card">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">check_circle</span></span>
+      <span class="ui-stat-label">פעילים</span><strong class="ui-stat-value">{{ stats().active }}</strong>
+    </div>
+    <div class="ui-stat-card tone-neutral">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">pause_circle</span></span>
+      <span class="ui-stat-label">לא פעילים</span><strong class="ui-stat-value">{{ stats().inactive }}</strong>
+    </div>
+    <button type="button" class="ui-stat-card tone-info" [attr.aria-pressed]="cardFilter() === 'withOrders'"
+      (click)="cardFilter.set(cardFilter() === 'withOrders' ? 'all' : 'withOrders')">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">receipt_long</span></span>
+      <span class="ui-stat-label">עם הזמנות פתוחות</span><strong class="ui-stat-value">{{ stats().withOrders }}</strong>
+    </button>
+  </section>
+
+  <!-- 9. שתי לשוניות. התוכן כולו בתוך המסגרת -->
+  <app-tabs-frame class="suppliers-frame" label="סטטוס ספקים">
+    <button uiTab type="button" class="ui-tab" [class.active]="tab() === 'active'" [attr.aria-pressed]="tab() === 'active'"
+      (click)="setTab('active')">ספקים פעילים <span class="ui-tab-count">{{ stats().active }}</span></button>
+    <button uiTab type="button" class="ui-tab" [class.active]="tab() === 'inactive'" [attr.aria-pressed]="tab() === 'inactive'"
+      (click)="setTab('inactive')">לא פעילים</button>
+    <span tabsHint>לחצי על ספק כדי לראות את הפרטים שלו.</span>
+
+    <!-- 10–15. תיבת סינון: חיפוש, Dropdown, ניקוי (מובנה), סינון נוסף ומספר תוצאות (מובנה) -->
+    <app-filter-panel [expanded]="filtersExpanded()" [active]="filtersActive" [resultCount]="filtered().length" (clear)="clearFilters()">
+      <label class="ui-filter-field ui-filter-field--wide">
+        <span>חיפוש</span>
+        <span class="ui-search">
+          <span class="ui-icon" aria-hidden="true">search</span>
+          <input type="search" aria-label="חיפוש ספקים" placeholder="שם ספק או טלפון"
+            [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </span>
+      </label>
+      <label class="ui-filter-field">
+        <span>קטגוריה</span>
+        <select aria-label="קטגוריה" [class.is-unfiltered]="category() === 'all'"
+          [ngModel]="category()" (ngModelChange)="category.set($event)">
+          <option value="all">כל הקטגוריות</option>
+          @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      </label>
+      @if (filtersExpanded()) {
+        <label class="ui-filter-field">
+          <span>מינימום הזמנות פתוחות</span>
+          <input type="number" min="0" placeholder="0" [ngModel]="minOrders()" (ngModelChange)="minOrders.set($event ?? null)" />
+        </label>
+        <label class="ui-filter-field ui-filter-field--check">
+          <input type="checkbox" [ngModel]="onlyWithPhone()" (ngModelChange)="onlyWithPhone.set($event)" />רק עם טלפון
+        </label>
+      }
+      <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded()"
+        (click)="filtersExpanded.set(!filtersExpanded())">
+        <span class="ui-icon" aria-hidden="true">tune</span>סינון נוסף @if (extraCount()) { ({{ extraCount() }}) }
+      </button>
+    </app-filter-panel>
+
+    <!-- 16. טעינה: מתחת לתיבת הסינון, ובמקום הטבלה -->
+    @if (loading()) {
+      <app-loading-panel message="טוענים את רשימת הספקים…"></app-loading-panel>
+    } @else if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    } @else {
+      <!-- 17–18. טבלה. כשאין נתונים: אותה טבלה עם הכותרות ושורת הודעה -->
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>שם</th><th>קטגוריה</th><th>טלפון</th><th>הזמנות פתוחות</th></tr></thead>
+          <tbody>
+            @for (s of filtered(); track s.id) {
+              <!-- 19. מעבר לתצוגת פרטים -->
+              <tr class="clickable-row" tabindex="0" (click)="open(s.id)" (keydown.enter)="open(s.id)">
+                <td>{{ s.name }}</td><td>{{ s.category }}</td><td dir="ltr">{{ s.phone || '—' }}</td><td>{{ s.openOrders }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">לא נמצאו ספקים.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-tabs-frame>
+} @else {
+  <!-- 19–20. תצוגת פרטים + כפתור חזרה -->
+  <section class="details">
+    <button type="button" class="ui-back-link" (click)="backToList()">
+      <span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה
+    </button>
+    @if (selected(); as s) {
+      <app-page-header icon="local_shipping" [title]="s.name" [subtitle]="s.category"></app-page-header>
+      … פרטי הספק …
+    }
+  </section>
+}
+```
+
+### 7.4 ‏SCSS
+
+```scss
+@use 'ui' as *;   // רק אם צריך mixins / placeholders. כאן: לטבלה
+
+// אין :host { padding } ואין max-width. המעטפת מגיעה מ-_page-shell.scss.
+
+.ui-stat-grid { margin-bottom: 16px; }        // מרווח בין הכרטיסיות למסגרת הלשוניות (מקומי)
+
+.table-wrap {
+  overflow-x: auto;                           // טבלה רחבה גוללת בתוך עצמה, לא כל העמוד
+}
+
+table {
+  @include table-skin;                        // מראה הטבלה המשותף (כותרת, קווים, ריחוף)
+  @include table-layout;
+}
+
+.clickable-row { cursor: pointer; }
+.clickable-row:focus-visible { @include focus-ring; }
+
+.empty { text-align: center; color: var(--color-text-muted); }
+.error { color: var(--color-danger-700); }
+
+.details { display: flex; flex-direction: column; gap: 12px; }
+```
+
+### 7.5 מה מתקבל אוטומטית ומה צריך להגדיר
+
+| חלק | מתקבל מהתשתית | מה מגדירים בעצמך | לא מגדירים מחדש |
+|---|---|---|---|
+| 1. מעטפת | ריווח, רוחב ויישור (`_page-shell.scss`) | – | ‏`:host { padding }`, ‏`max-width`, ‏`margin` |
+| 2–4. כותרת, משנה, אייקון | כל העיצוב, כולל מובייל | ‏`icon`, ‏`title`, ‏`subtitle` | גודל כותרת, צבע אייקון |
+| 5–6. הוספה וייצוא | צורת כותרת, צבעים, ‏hover, ‏focus | מחלקה (`btn-add` / `btn-secondary`), אייקון, ‏`(click)` | גובה, רדיוס, צבעים |
+| 7–8. כרטיסיות | פריסה בשורה אחת, ריחוף, נבחר, גוונים | ‏`button` או `div`, ‏`aria-pressed`, ‏`(click)`, נתונים | צבעי כיתוב ומספר |
+| 9. לשוניות | מסגרת, פס, מצב פעיל, מונה | משתנה הלשונית, ‏`(click)`, ‏`[class.active]` + `aria-pressed` | צבע לשונית פעילה |
+| 10–15. סינון | תיבה, שדות בגובה 45px, ניקוי (אייקון + Tooltip), שורת התוצאות, הרחבה | השדות, `filtersActive`, ‏`clearFilters()`, ‏`filtersExpanded` | כפתור ניקוי, טקסט התוצאות |
+| 16. טעינה | הרכיב עצמו, כולל נגישות | תנאי ההצגה והכיתוב | ספינר |
+| 17. ללא נתונים | – (אין רכיב משותף) | שורת `@empty` בטבלה | – |
+| 18. טבלה | ‏mixins‏ `table-skin` ו־`table-layout` (אופציונלי) | העמודות, ו־`overflow-x: auto` לעוטף | – |
+| 19–20. פרטים וחזרה | ‏`.ui-back-link` | מצב `selectedId` | עיצוב כפתור חזרה |
+
+**אין תשתית משותפת** למצב "ללא נתונים" ולטבלה מלאה. כל מסך מממש אותם מקומית.
+
+הדפוס המקובל:
+- מציגים טבלה עם כותרות ושורת `colspan` עם הודעה;
+- או `p.empty` עם `role="status"`, כמו ב־[parent-intakes.html](../src/app/pages/parent-intakes/parent-intakes.html).
+
+### 7.6 רשימת Imports מסוכמת
+
+| מה | מאיפה | למה |
+|---|---|---|
+| `PageHeaderComponent` | `shared/components/page-header/page-header.component` | כותרת |
+| `TabsFrameComponent` | `shared/components/tabs-frame/tabs-frame.component` | לשוניות |
+| `FilterPanelComponent` | `shared/components/filter-panel/filter-panel.component` | סינון (כולל Tooltip לניקוי) |
+| `LoadingPanelComponent` | `shared/components/loading-panel/loading-panel.component` | טעינה |
+| `FormsModule` | `@angular/forms` | ‏`ngModel` בשדות |
+| `CommonModule` | `@angular/common` | ‏`*ngIf` / pipes, אם משתמשים |
+| `MatTooltipModule` | `@angular/material/tooltip` | רק אם יש `matTooltip` ישירות בתבנית של המסך |
+| `MatIconModule` | `@angular/material/icon` | רק אם משתמשים ב־`<mat-icon>` במקום `.ui-icon` |
+| `@use 'ui' as *;` | ב־SCSS | רק אם משתמשים ב־mixins או ב־placeholders |
+
+---
+
+<a id="ch8"></a>
+## 8. מפת מסכים וקבצים
+
+**מקור הנתונים במפה:**
+- הנתיבים: [app.routes.ts](../src/app/app.routes.ts) ו־`src/admin*`.
+- האייקון והכותרת: מתוך `<app-page-header>` בתבנית.
+- הרכיבים המשותפים: חיפוש טקסט בתבנית.
+- "קבצים שהשתנו בענף": האם קובץ ה־TS, ה־HTML או ה־SCSS נמצאים בדיף של קומיטי העיצוב (`0891c14`, `fe45704`, `2716566`, `dde8369`).
+
+**גבולות המפה:**
+- לא כל מסך תועד ברמת פירוט זהה.
+- בשורה "שינויים שבוצעו" מתוארים רק שינויים שאומתו בקוד.
+- כשלא נמצא שינוי מיוחד מעבר להסבה הכללית, מופיע הנוסח הכללי.
+
+> **שימוש חוזר ברכיבים:** חלק מהנתיבים מציגים אותו רכיב:
+> - ‏`AppointmentSchedulerComponent`: מזכירה והורה;
+> - ‏`MonthlySummary`: מזכירה ומדריך;
+> - ‏`SecretarialRequestsPageComponent`: ארבעה תפקידים;
+> - ‏`BookingComponent`: ציבורי ואדמין.
+>
+> שינוי בקובץ כזה משפיע על כל הנתיבים שלו.
+
+### 8.1 מזכירה
+
+<details><summary><b>היום בחווה (בית מזכירה)</b> — <code>/secretary</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | היום בחווה (בית מזכירה) |
+| Route | `/secretary` |
+| Component | `SecretaryComponent` (`app-secretary`) |
+| TypeScript | [secretary.component.ts](../src/app/pages/secretary/secretary.component.ts) |
+| HTML | [secretary.component.html](../src/app/pages/secretary/secretary.component.html) |
+| SCSS | [secretary.component.scss](../src/app/pages/secretary/secretary.component.scss) |
+| כותרת | `icon="home"` · `היום בחווה` |
+| רכיבים משותפים | `app-page-header`, `ui-stat-card`, `btn-add`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | `headerNote` "פעילות היום עודכנה ב־…". רענון + "זימון תור" (`a.btn-add`). כרטיס "בקשות ממתינות" הוא `a.ui-stat-card`, בלי קו תחתון. עוטף `main` מקומי עם ריווח הוסר. |
+| הגדרות מקומיות | 125 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | כפתור הרענון משתמש ב־`<i class="material-icons">`, ולכן האייקון לא מסתובב. הכרטיסיות מוצגות רק עם התכונה `therapeutic_core`. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הורים בחווה</b> — <code>/secretary/parents</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הורים בחווה |
+| Route | `/secretary/parents` |
+| Component | `SecretaryParentsComponent` (`app-secretary-parents`) |
+| TypeScript | [secretary-parents.ts](../src/app/pages/secretary-parents/secretary-parents.ts) |
+| HTML | [secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html) |
+| SCSS | [secretary-parents.scss](../src/app/pages/secretary-parents/secretary-parents.scss) |
+| כותרת | `icon="groups"` · `הורים בחווה` |
+| רכיבים משותפים | `app-page-header`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | כותרת עם "יצוא לאקסל" (`btn-secondary` + `download`) לפני "הוספת הורה" (`btn-add`). זהה בעיצוב לכפתור הייצוא במדריכים. "חיפוש לפי" עם `ui-filter-field--medium`. כרטיסיות מידע. |
+| הגדרות מקומיות | 1038 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | כפתור "עמודות" נשאר בסרגל שמעל הטבלה (`.table-tools`). אין כפתור ייצוא כפול. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>מדריכים בחווה / מחליפים חיצוניים</b> — <code>/secretary/instructors</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | מדריכים בחווה / מחליפים חיצוניים |
+| Route | `/secretary/instructors` |
+| Component | `SecretaryInstructorsComponent` (`app-secretary-instructors`) |
+| TypeScript | [secretary-instructors.component.ts](../src/app/pages/secretary-instructors/secretary-instructors.component.ts) |
+| HTML | [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) |
+| SCSS | [secretary-instructors.component.scss](../src/app/pages/secretary-instructors/secretary-instructors.component.scss) |
+| כותרת | `icon="badge"` · `activeTab === 'instructors' ? 'מדריכים בחווה' : 'מחליפים חיצוניים'` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `app-external-substitutes`, `ui-stat-card`, `ui-search`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית (`[title]`/`[subtitle]`), שלושה כפתורי כותרת בלשונית מדריכים, ו"הוספת מחליף" בלשונית המחליפים. `app-tabs-frame` עם `app-external-substitutes [embedded]="true"`. שדה החיפוש `--wide` (סבב 3). |
+| הגדרות מקומיות | 651 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏7 × `!important` |
+| נקודות מיוחדות | `@ViewChild(ExternalSubstitutesComponent)` להפעלת `startNew()` מהכותרת. צבע מדריך ברירת מחדל `#4dabf7` בתבנית (נתון, לא עיצוב). |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>רוכבים עצמאיים</b> — <code>/secretary/independent-riders</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | רוכבים עצמאיים |
+| Route | `/secretary/independent-riders` |
+| Component | `SecretaryIndependentRidersComponent` (`app-secretary-independent-riders`) |
+| TypeScript | [secretary-independent-riders.ts](../src/app/pages/secretary-independent-riders/secretary-independent-riders.ts) |
+| HTML | [secretary-independent-riders.html](../src/app/pages/secretary-independent-riders/secretary-independent-riders.html) |
+| SCSS | [secretary-independent-riders.scss](../src/app/pages/secretary-independent-riders/secretary-independent-riders.scss) |
+| כותרת | `icon="rider"` · `רוכבים עצמאיים` |
+| רכיבים משותפים | `app-page-header`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 571 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ניהול סוסים</b> — <code>/secretary/horses</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ניהול סוסים |
+| Route | `/secretary/horses` |
+| Component | `SecretaryHorsesComponent` (`app-secretary-horses`) |
+| TypeScript | [secretary-horses.component.ts](../src/app/pages/secretary-horses/secretary-horses.component.ts) |
+| HTML | [secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html) |
+| SCSS | [secretary-horses.component.scss](../src/app/pages/secretary-horses/secretary-horses.component.scss) |
+| כותרת | `icon="horse"` · `ניהול סוסים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | `app-tabs-frame` עם `ui-tab-count` ו־`tabsHint`. סינון. |
+| הגדרות מקומיות | 734 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏38 × `!important` |
+| נקודות מיוחדות | במגירת הסוס יש פס `div.horses-tabs.ui-tabs` עצמאי. 38 × `!important` ב־SCSS. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ניהול מגרשים</b> — <code>/secretary/arenas</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ניהול מגרשים |
+| Route | `/secretary/arenas` |
+| Component | `SecretaryArenasComponent` (`app-secretary-arenas`) |
+| TypeScript | [secretary-arenas.component.ts](../src/app/pages/secretary-arenas/secretary-arenas.component.ts) |
+| HTML | [secretary-arenas.component.html](../src/app/pages/secretary-arenas/secretary-arenas.component.html) |
+| SCSS | [secretary-arenas.component.scss](../src/app/pages/secretary-arenas/secretary-arenas.component.scss) |
+| כותרת | `icon="fence"` · `ניהול מגרשים` |
+| רכיבים משותפים | `app-page-header`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 311 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>זימון שירות לסוס</b> — <code>/secretary/rider-services</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | זימון שירות לסוס |
+| Route | `/secretary/rider-services` |
+| Component | `SecretaryRiderServicesComponent` (`app-secretary-rider-services`) |
+| TypeScript | [secretary-rider-services.ts](../src/app/pages/secretary-rider-services/secretary-rider-services.ts) |
+| HTML | [secretary-rider-services.html](../src/app/pages/secretary-rider-services/secretary-rider-services.html) |
+| SCSS | [secretary-rider-services.scss](../src/app/pages/secretary-rider-services/secretary-rider-services.scss) |
+| כותרת | `icon="receipt_long"` · `הוספת שירות לסוס` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 121 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ניהול תקנונים</b> — <code>/secretary/regulations</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ניהול תקנונים |
+| Route | `/secretary/regulations` |
+| Component | `AgreementsAdminComponent` (`agreements-admin`) |
+| TypeScript | [agreements-admin.component.ts](../src/app/admin/agreements-admin.component/agreements-admin.component.ts) |
+| HTML | [agreements-admin.component.html](../src/app/admin/agreements-admin.component/agreements-admin.component.html) |
+| SCSS | [agreements-admin.component.scss](../src/app/admin/agreements-admin.component/agreements-admin.component.scss) |
+| כותרת | `icon="gavel"` · `ניהול תקנונים` |
+| רכיבים משותפים | `app-page-header`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 10 שורות SCSS מקומיות |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ילדים בחווה</b> — <code>/secretary/children</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ילדים בחווה |
+| Route | `/secretary/children` |
+| Component | `SecretaryChildrenComponent` (`app-secretary-children`) |
+| TypeScript | [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) |
+| HTML | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) |
+| SCSS | [secretary-children.component.scss](../src/app/pages/secretary-children/secretary-children.component.scss) |
+| כותרת | `icon="child_care"` · `ילדים בחווה` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `ui-back-link`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | **נקודת הייחוס של כל המערכת**: מעטפת, כותרת, כרטיסיות, סינון. כרטיסיות לחיצות (`chosen`) שמסננות. "סינון מתקדם" (`btn-secondary ui-filter-action`) פותח חלונית צפה. ניקוי סינון של החלונית ושל סרגל החשבוניות: אייקון בלבד. כרטיס הילד: `app-tabs-frame [flush]` עם אייקונים בלשוניות (`.current`), "חזרה לרשימה" (`flat ui-back-link`), חיפוש "מעבר לילד אחר" (`.find` → `%search`, שוחזר בסבב 3). |
+| הגדרות מקומיות | 1083 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏5 × `!important` |
+| נקודות מיוחדות | `filtersActive` לא סופר את סטטוס ברירת המחדל "פעילים". ארבעה אזורי טעינה נפרדים. `child-workspace.scss` מכיל את עיצוב הכרטיס. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>אינטק</b> — <code>/secretary/intakes</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | אינטק |
+| Route | `/secretary/intakes` |
+| Component | `SecretaryIntakesComponent` (``) |
+| TypeScript | [secretary-intakes.ts](../src/app/pages/secretary-intakes/secretary-intakes.ts) |
+| HTML | [secretary-intakes.html](../src/app/pages/secretary-intakes/secretary-intakes.html) |
+| SCSS | [secretary-intakes.scss](../src/app/pages/secretary-intakes/secretary-intakes.scss) |
+| כותרת | `icon="assignment"` · `אינטק` |
+| רכיבים משותפים | `app-page-header`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | עורך שאלוני האינטק (`intake-form-editor`, דיאלוג) משתמש ב־`app-tabs-frame` עם `tabsActions` "היסטוריית גרסאות", כמו לשוניות כרטיס הילד (סבב 3). רענון `btn-refresh` עם `.ui-icon`. |
+| הגדרות מקומיות | 66 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | "חזרה לרשימה" בהיסטוריית הגרסאות עדיין כפתור רגיל. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>לוח שיעורים (לו״ז ומעקב)</b> — <code>/secretary/schedule</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | לוח שיעורים (לו״ז ומעקב) |
+| Route | `/secretary/schedule` |
+| Component | `SecretaryScheduleComponent` (`app-secretary-schedule`) |
+| TypeScript | [secretary-schedule.ts](../src/app/pages/schedule/secretary-schedule/secretary-schedule.ts) |
+| HTML | [secretary-schedule.html](../src/app/pages/schedule/secretary-schedule/secretary-schedule.html) |
+| SCSS | [secretary-schedule.scss](../src/app/pages/schedule/secretary-schedule/secretary-schedule.scss) |
+| כותרת | `icon="calendar_month"` · `לוח שיעורים` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | כותרת עם `headerMeta` ("X מתוך Y מדריכים") ו־`headerBelow` (שורת בחירת מדריכים). מרווח הכותרת הותאם ל־16px. |
+| הגדרות מקומיות | 1426 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏30 × `!important` |
+| נקודות מיוחדות | תצוגת יום: "טוען לוח…" ב־`app-loading-panel`. מבט צוות בשבוע ובחודש: "טוענים את לוח המדריכים…". `secretary-schedule.scss` חורג מתקציב ה־build (31.11kB מתוך 30kB, אזהרה קיימת). |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>זימון תורים</b> — <code>/secretary/appointment</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | זימון תורים |
+| Route | `/secretary/appointment` |
+| Component | `AppointmentSchedulerComponent` (`app-appointment-scheduler`) |
+| TypeScript | [appointment-scheduler.component.ts](../src/app/appointment-scheduler/appointment-scheduler.component.ts) |
+| HTML | [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) |
+| SCSS | [appointment-scheduler.component.scss](../src/app/appointment-scheduler/appointment-scheduler.component.scss) |
+| כותרת | `icon="calendar_add_on"` · `זימון תורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `ui-select` |
+| שינויים שבוצעו (מימוש סופי) | לשוניות "סוג הזימון" ב־`app-tabs-frame` עם `.ui-tab-wrap` ללשונית נעולה ו־Tooltip `custom-tooltip`. `mat-select.ui-select` עם שורת חיפוש. |
+| הגדרות מקומיות | 722 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏17 × `!important` |
+| נקודות מיוחדות | אותו רכיב משמש גם את `/parent/appointment`. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>יצירת קשר (הודעה חדשה / היסטוריה)</b> — <code>/secretary/messages</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | יצירת קשר (הודעה חדשה / היסטוריה) |
+| Route | `/secretary/messages` |
+| Component | `SecretaryMessagesComponent` (`app-secretary-messages`) |
+| TypeScript | [secretary-messages.ts](../src/app/pages/messages/secretary-messages/secretary-messages.ts) |
+| HTML | [secretary-messages.html](../src/app/pages/messages/secretary-messages/secretary-messages.html) |
+| SCSS | [secretary-messages.scss](../src/app/pages/messages/secretary-messages/secretary-messages.scss) |
+| כותרת | `icon="mail"` · `tab() === 'compose' ? 'יצירת הודעה חדשה להורים' : 'היסטוריית שליחות'` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית. `app-tabs-frame`. רכיב טעינה. |
+| הגדרות מקומיות | 148 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | הטופס מוסתר **רק** בטעינה הראשונית (`optionsLoading`), והטיוטה לא אובדת בתצוגה מקדימה או בשליחה. "חזרה להיסטוריית שליחות" עדיין כפתור רגיל. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>משימות שירותים</b> — <code>/secretary/rider-service-tasks</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | משימות שירותים |
+| Route | `/secretary/rider-service-tasks` |
+| Component | `SecretaryRiderServiceTasksComponent` (`app-secretary-rider-service-tasks`) |
+| TypeScript | [secretary-rider-service-tasks.ts](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.ts) |
+| HTML | [secretary-rider-service-tasks.html](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.html) |
+| SCSS | [secretary-rider-service-tasks.scss](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.scss) |
+| כותרת | `icon="checklist"` · `משימות שירותים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 688 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>חיובי רוכבים עצמאיים</b> — <code>/secretary/rider-billing</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | חיובי רוכבים עצמאיים |
+| Route | `/secretary/rider-billing` |
+| Component | `SecretaryRiderBillingComponent` (`app-secretary-rider-billing`) |
+| TypeScript | [secretary-rider-billing.component.ts](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.ts) |
+| HTML | [secretary-rider-billing.component.html](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.html) |
+| SCSS | [secretary-rider-billing.component.scss](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.scss) |
+| כותרת | `icon="payments"` · `חיובי רוכבים עצמאיים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 644 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>טיפול בתביעות</b> — <code>/secretary/claims</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | טיפול בתביעות |
+| Route | `/secretary/claims` |
+| Component | `ClaimsPageComponent` (`app-claims-page`) |
+| TypeScript | [claims-page.component.ts](../src/app/pages/claims-page/claims-page.component.ts) |
+| HTML | [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) |
+| SCSS | [claims-page.component.scss](../src/app/pages/claims-page/claims-page.component.scss) |
+| כותרת | `icon="request_quote"` · `תביעות לקופות החולים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-stat-card`, `ui-search`, `btn-refresh`, `mat-table` |
+| שינויים שבוצעו (מימוש סופי) | כרטיסיות עם `tone-*` (רק אייקון) ו־`aria-pressed`. הצבעים המקומיים (`--ink`/`--shade`) הוסרו בסבב 3. לשוניות קופות ב־`app-tabs-frame [flush]` עם כלי תחזוקה ב־`tabsActions`. סינון מורחב (`[expanded]`). עיצוב הטבלה, ה־paginator והדיאלוג שוחזר בסבב 3 (כ־59 שורות שנמחקו בסבב 2). |
+| הגדרות מקומיות | 199 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | חודש דיווח (`input type="month"`) ב־`headerActions`. כפתור רענון עם `<mat-icon>`, ולכן האייקון לא מסתובב. צבעי סטטוס בטבלה (`.status[data-state]`) לא שונו. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>רשימת המתנה / ניהול התאמות</b> — <code>/secretary/waitlist</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | רשימת המתנה / ניהול התאמות |
+| Route | `/secretary/waitlist` |
+| Component | `WaitlistBoardPage` (`app-waitlist-board`) |
+| TypeScript | [waitlist-board.page.ts](../src/app/waitlist/waitlist-board.page.ts) |
+| HTML | [waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) |
+| SCSS | [waitlist-board.page.scss](../src/app/waitlist/waitlist-board.page.scss) |
+| כותרת | `icon="pending_actions"` · `selectedTab() === 'matching' ? 'ניהול התאמות' : 'ניהול רשימת המתנה'` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית ("ניהול רשימת המתנה" / "ניהול התאמות"). תיבת הסינון של מסך זה היא נקודת הייחוס של `app-filter-panel`. כפתורי חזרה בהתאמות: `.ui-back-link`. |
+| הגדרות מקומיות | 1144 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏4 × `!important` |
+| נקודות מיוחדות | רכיבי `waitlist/components/*` הגיעו מהמיזוג. `.is-unfiltered` ב־select ברירת מחדל. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ניהול הצעות</b> — <code>/secretary/parent-offers</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ניהול הצעות |
+| Route | `/secretary/parent-offers` |
+| Component | `SecretaryOffersManagement` (`app-secretary-offers-management`) |
+| TypeScript | [secretary-offers-management.ts](../src/app/pages/secretary-offers-management/secretary-offers-management.ts) |
+| HTML | [secretary-offers-management.html](../src/app/pages/secretary-offers-management/secretary-offers-management.html) |
+| SCSS | [secretary-offers-management.scss](../src/app/pages/secretary-offers-management/secretary-offers-management.scss) |
+| כותרת | `icon="checklist"` · `ניהול הצעות` |
+| רכיבים משותפים | `app-page-header`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | כרטיסיות מידע ב־`ui-stat-grid` בשורה אחת, לחיצות לסינון. 22 בלוקי עיצוב של הטבלה (שורות, עמודות, סטטוסים, היסטוריה) שנמחקו בסבב 2 שוחזרו מילה במילה מהגיבוי בסבב 3. |
+| הגדרות מקומיות | 542 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | המסך הגיע מענף `feature/waitlist` (המיזוג). העיצוב הותאם בענף. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>סיכום וגרפים</b> — <code>/secretary/monthly-summary</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | סיכום וגרפים |
+| Route | `/secretary/monthly-summary` |
+| Component | `MonthlySummaryComponent` (`app-monthly-summary`) |
+| TypeScript | [monthly-summary.ts](../src/app/pages/monthly-summary/monthly-summary.ts) |
+| HTML | [monthly-summary.html](../src/app/pages/monthly-summary/monthly-summary.html) |
+| SCSS | [monthly-summary.scss](../src/app/pages/monthly-summary/monthly-summary.scss) |
+| כותרת | `icon="bar_chart"` · `isInstructorView || fromChildCard() ? (mode() === 'month' ? monthlyTitle : yearlyTitle) : 'תמונת מצב החווה'` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-refresh`, `mat-table` |
+| שינויים שבוצעו (מימוש סופי) | כמו `/instructor/monthly-summary` (אותו רכיב), עם כפתור רענון למזכירה. |
+| הגדרות מקומיות | 639 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏13 × `!important` |
+| נקודות מיוחדות | ריווח מקומי (כולל 600px) הוסר בסבב 3. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>בקשות ואישורים</b> — <code>/secretary/requests</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בקשות ואישורים |
+| Route | `/secretary/requests` |
+| Component | `SecretarialRequestsPageComponent` (`app-secretarial-requests-page`) |
+| TypeScript | [secretarial-requests-page.component.ts](../src/app/secretarial-requests-page/secretarial-requests-page.component.ts) |
+| HTML | [secretarial-requests-page.component.html](../src/app/secretarial-requests-page/secretarial-requests-page.component.html) |
+| SCSS | [secretarial-requests-page.component.scss](../src/app/secretarial-requests-page/secretarial-requests-page.component.scss) |
+| כותרת | `icon="checklist"` · `בקשות ואישורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | `app-tabs-frame` + `app-filter-panel`. עוטף `.approvals-wrapper` בלי ריווח חיצוני. |
+| הגדרות מקומיות | 675 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | אותו רכיב משמש ארבעה אזורים (מזכירה, הורה, מדריך, עצמאי). |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>תשלומים וחשבוניות</b> — <code>/secretary/payments</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | תשלומים וחשבוניות |
+| Route | `/secretary/payments` |
+| Component | `SecretaryPaymentsComponent` (`app-secretary-payments`) |
+| TypeScript | [secretary-payments.component.ts](../src/app/pages/secretary-payments/secretary-payments.component.ts) |
+| HTML | [secretary-payments.component.html](../src/app/pages/secretary-payments/secretary-payments.component.html) |
+| SCSS | [secretary-payments.component.scss](../src/app/pages/secretary-payments/secretary-payments.component.scss) |
+| כותרת | `icon="credit_card"` · `תשלומים במערכת` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 272 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>ניהול חיובים</b> — <code>/secretary/billing</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | ניהול חיובים |
+| Route | `/secretary/billing` |
+| Component | `SecretaryParentBillingComponent` (`app-secretary-parent-billing`) |
+| TypeScript | [secretary-parent-billing.component.ts](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts) |
+| HTML | [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) |
+| SCSS | [secretary-parent-billing.component.scss](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.scss) |
+| כותרת | `icon="payments"` · `ניהול חיובים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | "סינון נוסף" נפתח בתוך `app-filter-panel` (`[expanded]`) במקום `<section class="more">`. כרטיסיות עם `tone-*`, ללא צבעי `--ink` מקומיים. שדה החיפוש `--wide` (סבב 3). |
+| הגדרות מקומיות | 756 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏9 × `!important` |
+| נקודות מיוחדות | כפתור "חזרה לרשימה" בתצוגת "נבחרו לגבייה" עדיין `class="link"`, לא `.ui-back-link`. רענון עם `<mat-icon>`, לא מסתובב. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הגדרות החווה</b> — <code>/secretary/settings</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הגדרות החווה |
+| Route | `/secretary/settings` |
+| Component | `FarmSettingsComponent` (`app-farm-settings`) |
+| TypeScript | [farm-settings.component.ts](../src/app/pages/farm-settings/farm-settings.component.ts) |
+| HTML | [farm-settings.component.html](../src/app/pages/farm-settings/farm-settings.component.html) |
+| SCSS | [farm-settings.component.scss](../src/app/pages/farm-settings/farm-settings.component.scss) |
+| כותרת | `icon="settings"` · `הגדרות החווה` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 1028 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏1 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+### 8.2 הורה
+
+<details><summary><b>בית הורה</b> — <code>/parent</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בית הורה |
+| Route | `/parent` |
+| Component | `ParentHomeComponent` (`app-parent-home`) |
+| TypeScript | [parent-home.ts](../src/app/parent-home/parent-home.ts) |
+| HTML | [parent-home.html](../src/app/parent-home/parent-home.html) |
+| SCSS | [parent-home.scss](../src/app/parent-home/parent-home.scss) |
+| כותרת | `icon="home"` · `ברוכים הבאים לאזור ההורים` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 68 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הילדים שלי</b> — <code>/parent/children</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הילדים שלי |
+| Route | `/parent/children` |
+| Component | `ParentChildrenComponent` (`app-parent-children`) |
+| TypeScript | [parent-children.ts](../src/app/pages/parent-children/parent-children.ts) |
+| HTML | [parent-children.html](../src/app/pages/parent-children/parent-children.html) |
+| SCSS | [parent-children.scss](../src/app/pages/parent-children/parent-children.scss) |
+| כותרת | `icon="child_care"` · `הילדים שלי` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 590 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏8 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>אינטקים</b> — <code>/parent/intakes</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | אינטקים |
+| Route | `/parent/intakes` |
+| Component | `ParentIntakesComponent` (``) |
+| TypeScript | [parent-intakes.ts](../src/app/pages/parent-intakes/parent-intakes.ts) |
+| HTML | [parent-intakes.html](../src/app/pages/parent-intakes/parent-intakes.html) |
+| SCSS | [parent-intakes.scss](../src/app/pages/parent-intakes/parent-intakes.scss) |
+| כותרת | `icon="assignment"` · `אינטקים` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `ui-tabs (עצמאי)` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 44 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>מערכת שיעורים</b> — <code>/parent/schedule</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | מערכת שיעורים |
+| Route | `/parent/schedule` |
+| Component | `ParentScheduleComponent` (`app-parent-schedule`) |
+| TypeScript | [parent-schedule.ts](../src/app/pages/schedule/parent-schedule/parent-schedule.ts) |
+| HTML | [parent-schedule.html](../src/app/pages/schedule/parent-schedule/parent-schedule.html) |
+| SCSS | [parent-schedule.scss](../src/app/pages/schedule/parent-schedule/parent-schedule.scss) |
+| כותרת | `icon="calendar_month"` · `מערכת שיעורים` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | כותרת משותפת. |
+| הגדרות מקומיות | 154 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏2 × `!important` |
+| נקודות מיוחדות | בסבב 3: `.child-chip { max-width: 100% }` ו־`.label` עם ellipsis, למניעת גלילה אופקית של 4px ב־390px. צבע ברירת מחדל `#f3f6e9` ב־`ngStyle` (תבנית). |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>זימון תורים</b> — <code>/parent/appointment</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | זימון תורים |
+| Route | `/parent/appointment` |
+| Component | `AppointmentSchedulerComponent` (`app-appointment-scheduler`) |
+| TypeScript | [appointment-scheduler.component.ts](../src/app/appointment-scheduler/appointment-scheduler.component.ts) |
+| HTML | [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) |
+| SCSS | [appointment-scheduler.component.scss](../src/app/appointment-scheduler/appointment-scheduler.component.scss) |
+| כותרת | `icon="calendar_add_on"` · `זימון תורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `ui-select` |
+| שינויים שבוצעו (מימוש סופי) | כמו `/secretary/appointment` (אותו רכיב). |
+| הגדרות מקומיות | 722 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏17 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>סיכום פעילות</b> — <code>/parent/activity-summary</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | סיכום פעילות |
+| Route | `/parent/activity-summary` |
+| Component | `ParentActivitySummaryComponent` (`app-parent-activity-summary`) |
+| TypeScript | [parent-activity-summary.ts](../src/app/pages/parent-activity-summary/parent-activity-summary.ts) |
+| HTML | [parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html) |
+| SCSS | [parent-activity-summary.scss](../src/app/pages/parent-activity-summary/parent-activity-summary.scss) |
+| כותרת | `icon="receipt_long"` · `סיכום פעילות` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 102 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>אמצעי תשלום</b> — <code>/parent/payments</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | אמצעי תשלום |
+| Route | `/parent/payments` |
+| Component | `ParentPaymentsComponent` (`app-parent-payments`) |
+| TypeScript | [parent-payments.component.ts](../src/app/pages/parent-payments/parent-payments.component.ts) |
+| HTML | [parent-payments.component.html](../src/app/pages/parent-payments/parent-payments.component.html) |
+| SCSS | [parent-payments.component.scss](../src/app/pages/parent-payments/parent-payments.component.scss) |
+| כותרת | `icon="credit_card"` · `אמצעי תשלום` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 187 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏2 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>יצירת קשר</b> — <code>/parent/messages</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | יצירת קשר |
+| Route | `/parent/messages` |
+| Component | `ParentMessagesComponent` (`app-parent-messages`) |
+| TypeScript | [parent-messages.ts](../src/app/pages/messages/parent-messages/parent-messages.ts) |
+| HTML | [parent-messages.html](../src/app/pages/messages/parent-messages/parent-messages.html) |
+| SCSS | [parent-messages.scss](../src/app/pages/messages/parent-messages/parent-messages.scss) |
+| כותרת | `icon="mail"` · `יצירת קשר` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 137 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הפרטים שלי</b> — <code>/parent/details</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הפרטים שלי |
+| Route | `/parent/details` |
+| Component | `ParentDetailsComponent` (`app-parent-details`) |
+| TypeScript | [parent-details.ts](../src/app/pages/parent-details/parent-details.ts) |
+| HTML | [parent-details.html](../src/app/pages/parent-details/parent-details.html) |
+| SCSS | [parent-details.scss](../src/app/pages/parent-details/parent-details.scss) |
+| כותרת | `icon="person"` · `הפרטים שלי` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 284 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>בקשות ואישורים</b> — <code>/parent/requests</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בקשות ואישורים |
+| Route | `/parent/requests` |
+| Component | `SecretarialRequestsPageComponent` (`app-secretarial-requests-page`) |
+| TypeScript | [secretarial-requests-page.component.ts](../src/app/secretarial-requests-page/secretarial-requests-page.component.ts) |
+| HTML | [secretarial-requests-page.component.html](../src/app/secretarial-requests-page/secretarial-requests-page.component.html) |
+| SCSS | [secretarial-requests-page.component.scss](../src/app/secretarial-requests-page/secretarial-requests-page.component.scss) |
+| כותרת | `icon="checklist"` · `בקשות ואישורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 675 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+### 8.3 מדריך
+
+<details><summary><b>הלוח שלי (לו״ז ומעקב)</b> — <code>/instructor/schedule</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הלוח שלי (לו״ז ומעקב) |
+| Route | `/instructor/schedule` |
+| Component | `InstructorScheduleComponent` (`app-instructor-schedule`) |
+| TypeScript | [instructor-schedule.ts](../src/app/pages/schedule/instructor-schedule/instructor-schedule.ts) |
+| HTML | [instructor-schedule.html](../src/app/pages/schedule/instructor-schedule/instructor-schedule.html) |
+| SCSS | [instructor-schedule.scss](../src/app/pages/schedule/instructor-schedule/instructor-schedule.scss) |
+| כותרת | `icon="calendar_month"` · `הלוח שלי` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 383 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>סיכום חודשי</b> — <code>/instructor/monthly-summary</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | סיכום חודשי |
+| Route | `/instructor/monthly-summary` |
+| Component | `MonthlySummaryComponent` (`app-monthly-summary`) |
+| TypeScript | [monthly-summary.ts](../src/app/pages/monthly-summary/monthly-summary.ts) |
+| HTML | [monthly-summary.html](../src/app/pages/monthly-summary/monthly-summary.html) |
+| SCSS | [monthly-summary.scss](../src/app/pages/monthly-summary/monthly-summary.scss) |
+| כותרת | `icon="bar_chart"` · `isInstructorView || fromChildCard() ? (mode() === 'month' ? monthlyTitle : yearlyTitle) : 'תמונת מצב החווה'` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-refresh`, `mat-table` |
+| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי מצב (חודשי / שנתי / "תמונת מצב החווה"). `app-tabs-frame`, `app-filter-panel`, `mat-table`. |
+| הגדרות מקומיות | 639 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏13 × `!important` |
+| נקודות מיוחדות | אותו רכיב גם ב־`/secretary/monthly-summary`. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הגדרות</b> — <code>/instructor/settings</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הגדרות |
+| Route | `/instructor/settings` |
+| Component | `InstructorSettingsComponent` (`app-instructor-settings`) |
+| TypeScript | [instructor-settings.ts](../src/app/pages/instructor-settings/instructor-settings.ts) |
+| HTML | [instructor-settings.html](../src/app/pages/instructor-settings/instructor-settings.html) |
+| SCSS | [instructor-settings.scss](../src/app/pages/instructor-settings/instructor-settings.scss) |
+| כותרת | `icon="settings"` · `הגדרות` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 436 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>האינטקים שלי</b> — <code>/instructor/intakes</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | האינטקים שלי |
+| Route | `/instructor/intakes` |
+| Component | `InstructorIntakesComponent` (``) |
+| TypeScript | [instructor-intakes.ts](../src/app/pages/instructor-intakes/instructor-intakes.ts) |
+| HTML | [instructor-intakes.html](../src/app/pages/instructor-intakes/instructor-intakes.html) |
+| SCSS | [parent-intakes.scss](../src/app/pages/parent-intakes/parent-intakes.scss) |
+| כותרת | `icon="assignment"` · `האינטקים שלי` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-refresh`, `ui-tabs (עצמאי)` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 44 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>העדפות זמינות</b> — <code>/instructor/availability</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | העדפות זמינות |
+| Route | `/instructor/availability` |
+| Component | `AvailabilityTabComponent` (`app-availability-tab`) |
+| TypeScript | [availability-tab.ts](../src/app/pages/availability-tab/availability-tab.ts) |
+| HTML | [availability-tab.html](../src/app/pages/availability-tab/availability-tab.html) |
+| SCSS | [availability-tab.scss](../src/app/pages/availability-tab/availability-tab.scss) |
+| כותרת | `icon="schedule"` · `העדפות זמינות` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 583 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>בקשות ואישורים</b> — <code>/instructor/requests</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בקשות ואישורים |
+| Route | `/instructor/requests` |
+| Component | `SecretarialRequestsPageComponent` (`app-secretarial-requests-page`) |
+| TypeScript | [secretarial-requests-page.component.ts](../src/app/secretarial-requests-page/secretarial-requests-page.component.ts) |
+| HTML | [secretarial-requests-page.component.html](../src/app/secretarial-requests-page/secretarial-requests-page.component.html) |
+| SCSS | [secretarial-requests-page.component.scss](../src/app/secretarial-requests-page/secretarial-requests-page.component.scss) |
+| כותרת | `icon="checklist"` · `בקשות ואישורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 675 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>בית מדריך</b> — <code>/instructor</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בית מדריך |
+| Route | `/instructor` |
+| Component | `GuideComponent` (`app-guide`) |
+| TypeScript | [guide.component.ts](../src/app/pages/guide/guide.component.ts) |
+| HTML | [guide.component.html](../src/app/pages/guide/guide.component.html) |
+| SCSS | [guide.component.scss](../src/app/pages/guide/guide.component.scss) |
+| כותרת | `icon="home"` · `ברוכים הבאים לאזור המדריכים` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | כותרת עם `headerNote`. |
+| הגדרות מקומיות | 70 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | בסבב 3 תוקן הסלקטור הראשי ב־`guide.component.scss` (`.parent-home` → `.instructor-home`). לפני כן העיצוב לא חל כלל. |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+### 8.4 רוכב עצמאי
+
+<details><summary><b>בית רוכב עצמאי</b> — <code>/independent</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בית רוכב עצמאי |
+| Route | `/independent` |
+| Component | `IndependentHomeComponent` (`app-independent-home`) |
+| TypeScript | [independent-home.component.ts](../src/app/pages/independent-home/independent-home.component.ts) |
+| HTML | [independent-home.component.html](../src/app/pages/independent-home/independent-home.component.html) |
+| SCSS | [independent-home.component.scss](../src/app/pages/independent-home/independent-home.component.scss) |
+| כותרת | `icon="home"` · `ברוכים הבאים לאזור הרוכבים העצמאיים` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | כותרת עם `headerNote`. אייקון סוס ייעודי (`ui-icon-horse`) בכרטיס. |
+| הגדרות מקומיות | 45 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>זימון שירות</b> — <code>/independent/appointment</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | זימון שירות |
+| Route | `/independent/appointment` |
+| Component | `IndependentServiceRequestComponent` (`app-independent-service-request`) |
+| TypeScript | [independent-service-request.component.ts](../src/app/pages/independent-service-request/independent-service-request.component.ts) |
+| HTML | [independent-service-request.component.html](../src/app/pages/independent-service-request/independent-service-request.component.html) |
+| SCSS | [independent-service-request.component.scss](../src/app/pages/independent-service-request/independent-service-request.component.scss) |
+| כותרת | `icon="calendar_add_on"` · `זימון שירות` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 193 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>השירותים שלי</b> — <code>/independent/my-services</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | השירותים שלי |
+| Route | `/independent/my-services` |
+| Component | `IndependentMyServicesComponent` (`app-independent-my-services`) |
+| TypeScript | [independent-my-services.ts](../src/app/pages/independent-my-services/independent-my-services.ts) |
+| HTML | [independent-my-services.html](../src/app/pages/independent-my-services/independent-my-services.html) |
+| SCSS | [independent-my-services.scss](../src/app/pages/independent-my-services/independent-my-services.scss) |
+| כותרת | `icon="receipt_long"` · `השירותים שלי` |
+| רכיבים משותפים | `app-page-header`, `app-filter-panel`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 149 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>אמצעי תשלום</b> — <code>/independent/payments</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | אמצעי תשלום |
+| Route | `/independent/payments` |
+| Component | `IndependentRiderPaymentsComponent` (`app-independent-rider-payments`) |
+| TypeScript | [independent-rider-payments.ts](../src/app/pages/independent-rider-payments/independent-rider-payments.ts) |
+| HTML | [independent-rider-payments.html](../src/app/pages/independent-rider-payments/independent-rider-payments.html) |
+| SCSS | [independent-rider-payments.scss](../src/app/pages/independent-rider-payments/independent-rider-payments.scss) |
+| כותרת | `icon="payments"` · `אמצעי תשלום` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel`, `btn-add` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 283 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏8 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>בקשות ואישורים</b> — <code>/independent/requests</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | בקשות ואישורים |
+| Route | `/independent/requests` |
+| Component | `SecretarialRequestsPageComponent` (`app-secretarial-requests-page`) |
+| TypeScript | [secretarial-requests-page.component.ts](../src/app/secretarial-requests-page/secretarial-requests-page.component.ts) |
+| HTML | [secretarial-requests-page.component.html](../src/app/secretarial-requests-page/secretarial-requests-page.component.html) |
+| SCSS | [secretarial-requests-page.component.scss](../src/app/secretarial-requests-page/secretarial-requests-page.component.scss) |
+| כותרת | `icon="checklist"` · `בקשות ואישורים` |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-search` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 675 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הפרטים שלי</b> — <code>/independent/details</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הפרטים שלי |
+| Route | `/independent/details` |
+| Component | `IndependentDetailsComponent` (`app-independent-details`) |
+| TypeScript | [independent-details.component.ts](../src/app/pages/independent-details/independent-details.component.ts) |
+| HTML | [independent-details.component.html](../src/app/pages/independent-details/independent-details.component.html) |
+| SCSS | [independent-details.component.scss](../src/app/pages/independent-details/independent-details.component.scss) |
+| כותרת | `icon="person"` · `הפרטים שלי` |
+| רכיבים משותפים | `app-page-header` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 406 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>הסוסים שלי</b> — <code>/independent/horses</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | הסוסים שלי |
+| Route | `/independent/horses` |
+| Component | `IndependentHorsesComponent` (`app-independent-horses`) |
+| TypeScript | [independent-horses.component.ts](../src/app/pages/independent-horses/independent-horses.component.ts) |
+| HTML | [independent-horses.component.html](../src/app/pages/independent-horses/independent-horses.component.html) |
+| SCSS | [independent-horses.component.scss](../src/app/pages/independent-horses/independent-horses.component.scss) |
+| כותרת | `icon="horse"` · `הסוסים שלי` |
+| רכיבים משותפים | `app-page-header`, `app-loading-panel` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 893 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏55 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+### 8.5 מנהל מערכת (admin)
+
+<details><summary><b>/admin/email</b> — <code>/admin/email</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /admin/email |
+| Route | `/admin/email` |
+| Component | `AdminEmailPage` (`app-admin-email`) |
+| TypeScript | [admin-email.page.ts](../src/admin-email/admin-email.page.ts) |
+| HTML | [admin-email.page.html](../src/admin-email/admin-email.page.html) |
+| SCSS | (none) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | אין קובץ SCSS |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 0 מתוך 3 |
+
+</details>
+
+<details><summary><b>/admin/clalit</b> — <code>/admin/clalit</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /admin/clalit |
+| Route | `/admin/clalit` |
+| Component | `AdminClalitPage` (`app-admin-clalit`) |
+| TypeScript | [admin-clalit.page.ts](../src/admin-clalit/admin-clalit.page.ts) |
+| HTML | [admin-clalit.page.html](../src/admin-clalit/admin-clalit.page.html) |
+| SCSS | (none) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | אין קובץ SCSS |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 0 מתוך 3 |
+
+</details>
+
+<details><summary><b>/admin/hmo-integrations</b> — <code>/admin/hmo-integrations</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /admin/hmo-integrations |
+| Route | `/admin/hmo-integrations` |
+| Component | `AdminHmoIntegrationsPage` (`app-admin-hmo-integrations`) |
+| TypeScript | [admin-hmo-integrations.page.ts](../src/admin-hmo/admin-hmo-integrations.page.ts) |
+| HTML | [admin-hmo-integrations.page.html](../src/admin-hmo/admin-hmo-integrations.page.html) |
+| SCSS | [admin-hmo-integrations.page.scss](../src/admin-hmo/admin-hmo-integrations.page.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 84 שורות SCSS מקומיות |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 0 מתוך 3 |
+
+</details>
+
+### 8.6 מסכים ציבוריים / ללא layout
+
+<details><summary><b>/platform/login</b> — <code>/platform/login</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /platform/login |
+| Route | `/platform/login` |
+| Component | `PlatformLogin` (``) |
+| TypeScript | [platform-login.ts](../src/app/admin/platform-login.ts) |
+| HTML | (inline template) |
+| SCSS | (none) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | אין קובץ SCSS |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 1 מתוך 3 |
+
+</details>
+
+<details><summary><b>מעקב תשלומי חוות</b> — <code>/platform/billing</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | מעקב תשלומי חוות |
+| Route | `/platform/billing` |
+| Component | `AdminBillingComponent` (`app-admin-billing`) |
+| TypeScript | [admin-billing.ts](../src/app/admin/admin-billing/admin-billing.ts) |
+| HTML | [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html) |
+| SCSS | [admin-billing.scss](../src/app/admin/admin-billing/admin-billing.scss) |
+| כותרת | `icon="payments"` · `מעקב תשלומי חוות` |
+| רכיבים משותפים | `app-page-header`, `btn-add`, `btn-refresh` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 153 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 3 מתוך 3 |
+
+</details>
+
+<details><summary><b>/home</b> — <code>/home</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /home |
+| Route | `/home` |
+| Component | `HomeComponent` (`app-home`) |
+| TypeScript | [home.component.ts](../src/app/pages/home/home.component.ts) |
+| HTML | [home.component.html](../src/app/pages/home/home.component.html) |
+| SCSS | [home.component.scss](../src/app/pages/home/home.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 237 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 1 מתוך 3 |
+
+</details>
+
+<details><summary><b>/accessibility</b> — <code>/accessibility</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /accessibility |
+| Route | `/accessibility` |
+| Component | `AccessibilityComponent` (`app-accessibility`) |
+| TypeScript | [accessibility.component.ts](../src/app/pages/accessibility/accessibility.component.ts) |
+| HTML | [accessibility.component.html](../src/app/pages/accessibility/accessibility.component.html) |
+| SCSS | [accessibility.component.scss](../src/app/pages/accessibility/accessibility.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 39 שורות SCSS מקומיות |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 2 מתוך 3 |
+
+</details>
+
+<details><summary><b>/privacy-policy</b> — <code>/privacy-policy</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /privacy-policy |
+| Route | `/privacy-policy` |
+| Component | `PrivacyPolicyComponent` (`app-privacy-policy`) |
+| TypeScript | [privacy-policy.component.ts](../src/app/pages/privacy-policy/privacy-policy.component.ts) |
+| HTML | [privacy-policy.component.html](../src/app/pages/privacy-policy/privacy-policy.component.html) |
+| SCSS | [privacy-policy.component.scss](../src/app/pages/privacy-policy/privacy-policy.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 39 שורות SCSS מקומיות |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 2 מתוך 3 |
+
+</details>
+
+<details><summary><b>/checkout/ride/:productId</b> — <code>/checkout/ride/:productId</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /checkout/ride/:productId |
+| Route | `/checkout/ride/:productId` |
+| Component | `OneTimePaymentComponent` (`app-one-time-payment`) |
+| TypeScript | [one-time-payment.component.ts](../src/app/billing/one-time-payment/one-time-payment.component.ts) |
+| HTML | [one-time-payment.component.html](../src/app/billing/one-time-payment/one-time-payment.component.html) |
+| SCSS | [one-time-payment.component.scss](../src/app/billing/one-time-payment/one-time-payment.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 234 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏2 × `!important` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 2 מתוך 3 |
+
+</details>
+
+<details><summary><b>/register-independent/:farm</b> — <code>/register-independent/:farm</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /register-independent/:farm |
+| Route | `/register-independent/:farm` |
+| Component | `IndependentPublicSignupComponent` (`app-independent-public-signup`) |
+| TypeScript | [independent-signup.component.ts](../src/app/independent-signup/independent-signup.component.ts) |
+| HTML | [independent-signup.component.html](../src/app/independent-signup/independent-signup.component.html) |
+| SCSS | [independent-signup.component.scss](../src/app/independent-signup/independent-signup.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 243 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 2 מתוך 3 |
+
+</details>
+
+<details><summary><b>/register/:farm</b> — <code>/register/:farm</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /register/:farm |
+| Route | `/register/:farm` |
+| Component | `ParentPublicSignupComponent` (`app-parent-public-signup`) |
+| TypeScript | [parent-signup.component.ts](../src/app/parent-signup/parent-signup.component.ts) |
+| HTML | [parent-signup.component.html](../src/app/parent-signup/parent-signup.component.html) |
+| SCSS | [parent-signup.component.scss](../src/app/parent-signup/parent-signup.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 240 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 2 מתוך 3 |
+
+</details>
+
+<details><summary><b>/booking/:type</b> — <code>/booking/:type</code></summary>
+
+| פריט | פירוט |
+|---|---|
+| שם המסך | /booking/:type |
+| Route | `/booking/:type` |
+| Component | `BookingComponent` (`app-booking`) |
+| TypeScript | [booking.component.ts](../src/app/pages/booking/booking.component.ts) |
+| HTML | [booking.component.html](../src/app/pages/booking/booking.component.html) |
+| SCSS | [booking.component.scss](../src/app/pages/booking/booking.component.scss) |
+| כותרת | `icon="—"` · — |
+| רכיבים משותפים | — |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| הגדרות מקומיות | 105 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
+| נקודות מיוחדות | — |
+| קבצים שהשתנו בענף | 1 מתוך 3 |
+
+</details>
+
+
+> **נתיבים שלא נכללו במפה:**
+> - ‏`admin/addChildren`: מוגדר ב־`app.routes.ts` אבל **בהערה** (לא פעיל).
+> - ‏`booking/:type`: מוגדר פעמיים ברמה העליונה (שורות 54 ו־334 ב־`app.routes.ts`). מופיע פעם אחת במפה.
+
+**הערה על מסכים ציבוריים ומסכי admin:**
+- הם מוצגים מחוץ ל־`layout`, ולכן **לא** מקבלים את `.content-area` ואת מעטפת המסכים (5.1).
+- רובם לא הוסבו ל־`app-page-header`.
+- מה שחל עליהם מהתשתית: משתני הצבע, הפונט, כפתורי `.btn-*` הגלובליים ועיצוב Material.
+
+<a id="ch8-dialogs"></a>
+### 8.7 דיאלוגים
+
+**הדיאלוגים מוצגים מעל ה־layout:**
+- אין להם מעטפת מסך;
+- אין להם `app-page-header`;
+- מקבלים עיצוב מ־`_overlays.scss` (`.confirm-dialog`) ומ־`_material.scss` (`mat-dialog`);
+- לשוניות בתוך דיאלוג: `nav.ui-tabs` עצמאי או `app-tabs-frame`.
+
+| דיאלוג | TS | השתנה בענף | הערות |
+|---|---|---|---|
+| אישור כללי | [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts) | לא | הדיאלוג המשותף (11 קבצים משתמשים בו) |
+| אישור (בקשות) | [confirm-dialog.component.ts](../src/app/secretarial-requests-page/confirm-dialog.component.ts) | לא | **כפילות**: דיאלוג אישור מקומי נוסף, ראו [פרק 12](#ch12) |
+| עורך טופסי אינטק | [intake-form-editor.ts](../src/app/pages/secretary-intakes/intake-form-editor.ts) | כן | ‏`app-tabs-frame` עם `.audience-frame` ו־`tabsActions` "היסטוריית גרסאות". "חזרה לרשימה" עדיין כפתור רגיל |
+| הוספת הורה | [add-parent-dialog.component.ts](../src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.ts) | כן | – |
+| הוספת מדריך | [add-instructor-dialog.component.ts](../src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.ts) | כן | – |
+| זמינות מדריך | [instructor-availability-dialog.component.ts](../src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.ts) | כן | – |
+| השפעת השבתת מדריך | [instructor-deactivation-impact-dialog.component.ts](../src/app/pages/secretary-instructors/instructor-deactivation-impact-dialog/instructor-deactivation-impact-dialog.component.ts) | לא | – |
+| ביטול שיעור (הורה) | [cancel-lesson-dialog.component.ts](../src/app/pages/schedule/parent-schedule/cancel-lesson-dialog/cancel-lesson-dialog.component.ts) | כן | – |
+| חיוב נוסף / זיכוי / גבייה (הורים) | [additional-charge-dialog.component.ts](../src/app/pages/secretary-parent-billing/additional-charge-dialog.component.ts), [credit-dialog.component.ts](../src/app/pages/secretary-parent-billing/credit-dialog.component.ts), [collect-payments-dialog.component.ts](../src/app/pages/secretary-parent-billing/collect-payments-dialog.component.ts) | כן | עיצוב inline ב־TS |
+| חיוב נוסף / זיכוי (רוכבים) | [rider-additional-charge-dialog.component.ts](../src/app/pages/secretary-rider-billing/rider-additional-charge-dialog.component.ts), [rider-credit-dialog.component.ts](../src/app/pages/secretary-rider-billing/rider-credit-dialog.component.ts) | כן | עיצוב inline ב־TS |
+| משימת שירות: פעולה / ביטול | [service-task-action-dialog.component.ts](../src/app/pages/secretary-rider-service-tasks/service-task-action-dialog.component.ts), [cancel-service-task-dialog.component.ts](../src/app/pages/secretary-rider-service-tasks/cancel-service-task-dialog.component.ts) | פעולה: כן. ביטול: לא | – |
+| החלטה מרוכזת / דו"ח הרצה | [bulk-decision-dialog.component.ts](../src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.ts), [bulk-run-report-dialog.component.ts](../src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.ts) | כן | – |
+| הצעות להורה | [parent-offers-dialog.component.ts](../src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.ts) | לא | – |
+| תאריך התחלה להצעה, התאמה, רשימת המתנה | `src/app/waitlist/components/*` | מיזוג waitlist | הגיעו מענף `feature/waitlist`. לכל רכיב קובץ SCSS משלו, לדוגמה [offer-start-date-dialog.component.scss](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss). הערות משותפות: [_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) |
+| אימות איפוס סיסמה | [reset-password-confirm-dialog.component.ts](../src/app/pages/login/reset-password-confirm-dialog/reset-password-confirm-dialog.component.ts) | כן | – |
+| אישור התנתקות | [logout-confirmation.ts](../src/app/logout-confirmation/logout-confirmation.ts) | כן | – |
+
+<a id="ch8-shared"></a>
+### 8.8 רכיבים משותפים ומבנה כללי
+
+| רכיב | קבצים | אחריות |
+|---|---|---|
+| Layout | [layout.html](../src/app/layout/layout.html), [layout.scss](../src/app/layout/layout.scss), [layout.ts](../src/app/layout/layout.ts) | מבנה Header, תפריט ו־`.content-area` |
+| Header | [header.html](../src/app/shared/header/header.html), [header.scss](../src/app/shared/header/header.scss) | פס עליון |
+| תפריט צד | [slider.ts](../src/app/shared/slider/slider.ts), [slider.html](../src/app/shared/slider/slider.html), [slider.scss](../src/app/shared/slider/slider.scss) | פריטי התפריט ומיפוי `.i-<key>` לאייקון |
+| כותרת מסך | [page-header.component.ts](../src/app/shared/components/page-header/page-header.component.ts) | [4.2](#c-header) |
+| מסגרת לשוניות | [tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) | [4.3](#c-tabs) |
+| תיבת סינון | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | [4.5](#c-filter) |
+| טעינה | [loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts) | [4.9](#c-loading) |
+| מחליפים חיצוניים | [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) | [4.10](#c-subs) |
+| דיאלוג אישור | [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts) | [4.17](#c-more) |
+| שכר מדריך | [instructor-payroll.component.ts](../src/app/shared/instructor-payroll/instructor-payroll.component.ts) | רכיב תצוגה משותף (לא רכיב עיצוב) |
+
+> התיקייה `src/app/shared/components/waitlist-styles/` קיימת בדיסק **ריקה**. Git לא עוקב אחרי תיקיות ריקות, ולכן היא שארית מקומית ואין בה קוד.
+
+<a id="ch8-ref"></a>
+### 8.9 מסכי הייחוס המומלצים
+
+| נושא | מסך הייחוס | קובץ |
+|---|---|---|
+| מעטפת, כותרת וכרטיסיות | ילדים בחווה | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) |
+| כותרת שמשתנה לפי לשונית | מדריכים / יצירת קשר / רשימת המתנה | [secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) |
+| כמה כפתורים בכותרת | מדריכים בחווה | שם |
+| כרטיסיות לחיצות לסינון | ילדים בחווה / טיפול בתביעות | ראו מפת המסכים |
+| כרטיסיות עם גוון אייקון (`tone-*`) | טיפול בתביעות / ניהול חיובים | [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) |
+| תיבת סינון בסיסית | רשימת המתנה / ילדים בחווה | ראו מפת המסכים |
+| סינון נוסף בתוך התיבה | ניהול חיובים | [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) |
+| לשוניות עם פעולות (`tabsActions`) | טיפול בתביעות / עורך האינטק | [intake-form-editor.html](../src/app/pages/secretary-intakes/intake-form-editor.html) |
+| לשונית נעולה עם Tooltip | זימון תורים | [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) |
+| חיפוש עצמאי (מחוץ לסינון) | כרטיס ילד, "מעבר לילד אחר" | [child-workspace.scss](../src/app/pages/secretary-children/child-workspace.scss) |
+| סדר סינון → טעינה → טבלה | מחליפים חיצוניים | [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) |
+| פרטים וחזרה | כרטיס ילד / התאמות | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) |
+
+---
+
+<a id="ch9"></a>
+## 9. מימושים שהוחלפו
+
+| נושא | קודם | עדכני | להשתמש | להימנע |
+|---|---|---|---|---|
+| קובץ סגנונות ראשי | `src/styles.scss` + `src/variables.scss` (נמחקו ב־`0891c14`) | [main.scss](../src/styles/main.scss) + שכבות `tokens` / `base` / `components` | `@use 'ui' as *` ברכיב | ליצור קובץ גלובלי חדש מחוץ ל־`src/styles` |
+| קובצי `.css` ברכיבים | ‏`*.css` | ‏`*.scss` (הסבה ב־`0891c14`) | ‏SCSS | להוסיף `.css` חדש |
+| ריווח מסך | ‏`:host { padding }` / `max-width` / עוטף `main` מקומי בכל מסך | `.content-area > router-outlet + *` עם `--page-shell-pad` | כלום (אוטומטי) | ריווח חיצוני מקומי |
+| כותרת מסך | ‏`h1`/`h2` מקומי + `.page-title` / `.header` מקומיים | ‏`app-page-header` | הרכיב | כותרת ידנית |
+| כפתורי פעולה | מחלקות מקומיות (`.add-btn`, ‏`.primary-btn`, ‏`.btn-main`…) | ‏`.btn-add` / `.btn-primary` / `.btn-secondary` | המחלקות הגלובליות | צבעי כפתור מקומיים |
+| `.action-btn` / `.delete-btn` | מחלקות מקומיות | **כינויים לגאסי** ב־`_buttons.scss`, שעדיין בשימוש | בקוד חדש: `.btn-secondary` / `.btn-delete` | להוסיף שימושים חדשים |
+| לשוניות | פסי לשוניות מקומיים (`.tabs`, ‏`mat-tab-group` בחלק מהמסכים) | ‏`app-tabs-frame` | הרכיב. בדיאלוג או במגירה: `nav.ui-tabs` | עיצוב לשוניות מקומי |
+| תיבת סינון | ‏`.filters` / `.toolbar` מקומיים, ו־`<section class="more">` ל"סינון נוסף" | ‏`app-filter-panel` (+ `[expanded]`) | הרכיב | פאנל סינון מקומי |
+| ניקוי סינון | כפתור טקסט "נקה" / "ניקוי" | כפתור אייקון `filter_alt_off` מובנה ב־`app-filter-panel` | ‏`(clear)` | כפתור ניקוי ידני בתוך התיבה |
+| טעינה | ‏`mat-spinner` / "טוען…" כטקסט / `.loading` מקומי | ‏`app-loading-panel` (הועבר מ־`waitlist/components` ל־`shared/components` ב־`2716566`) | הרכיב | ספינר מקומי |
+| כרטיסיות מידע | ‏`.stat`, ‏`.kpi`, ‏`.summary-card` מקומיים, עם צבעי `--ink`/`--shade` | ‏`.ui-stat-grid` / `.ui-stat-card` + `tone-*` | המחלקות הגלובליות | צבע כיתוב או רקע מקומי |
+| כפתור חזרה | ‏`button.link` / `.back` מקומי, חץ `arrow_back` | ‏`.ui-back-link` + `arrow_forward` | המחלקה | – |
+| אייקונים | פונט Material Icons מ־CDN / Roboto | ‏`material-symbols` (חבילה) + `material-icons` מקומי + `.ui-icon` | ‏`<span class="ui-icon">` | קישורי CDN חדשים |
+| טוקנים של חוות | קבצי טוקנים ישנים (נמחקו ב־`0891c14`) | ‏`src/styles/tokens/farms/tokens-*.scss`, נטענים בזמן ריצה | קובץ חווה חדש באותה תבנית | שם חווה בקוד רכיב |
+| הורה: רשימת המתנה | נתיב `parent/waitlist` → `waitlist-my.page` | הנתיב הוסר ב־`dde8369` | – | – |
+
+### 9.1 מימושים ישנים שעדיין בשימוש
+
+| מה | איפה | מצב |
+|---|---|---|
+| כפתור חזרה שאינו `.ui-back-link` | ‏`secretary-parent-billing` ("חזרה לרשימה", `class="link"`), ‏`intake-form-editor.html` (היסטוריה), ‏`secretary-messages.html` ("חזרה להיסטוריית שליחות"), ‏`quick-appointment.component.html` ("חזרה לכל ההשלמות") | טרם הוסבו |
+| ‏`nav.ui-tabs` עצמאי | ‏`parent-intakes`, ‏`instructor-intakes`, ‏`quick-appointment`, מגירת סוס, מגירת רוכב | מכוון (דיאלוגים ומגירות) |
+| ‏`.action-btn` / `.delete-btn` | מסכים ישנים | כינוי תואם, נשמר |
+| כפתור רענון עם `<mat-icon>` או `<i class="material-icons">` | ‏`claims-page`, ‏`secretary-parent-billing`, ‏`secretary` (בית) | עובד, אבל האייקון לא מסתובב |
+| קבצי `waitlist-my.page.*` | ‏`src/app/waitlist/` | הקבצים קיימים, אבל אין להם נתיב (ראו [פרק 12](#ch12)) |
+| ‏`select` גלובלי עם `!important` | ‏`_forms.scss` | ירושה מ־`styles.scss` הישן |
+
+---
+
+<a id="ch10"></a>
+## 10. פתרון תקלות
+
+### 10.1 עבודה עם Chrome DevTools
+
+1. לחיצה ימנית על הרכיב ← **Inspect**.
+2. בלשונית **Styles**:
+   - הכללים מסודרים מהספציפי ביותר לכללי ביותר;
+   - כלל עם קו חוצה נדרס;
+   - ליד כל כלל מופיע שם הקובץ: `styles.css` לגלובלי, או `<component>.scss` במצב פיתוח.
+3. בלשונית **Computed**:
+   - מחפשים את המאפיין, למשל `color`;
+   - פותחים את החץ ורואים מאיזה כלל הגיע הערך הסופי.
+4. מאפיין `_ngcontent-xxx` על אלמנט = הכלל המקומי של הרכיב. כלל מקומי כזה גובר על כלל גלובלי באותה ספציפיות.
+5. בדיקת משתנה: בלשונית Styles של `html` רואים את כל `--color-*`. אפשר לשנות ערך זמנית ולראות את ההשפעה.
+6. טוקנים של חווה: ב־**Elements**, בתוך `<head>`, מחפשים `<link id="tenant-tokens">` ובודקים את שם הקובץ.
+7. גודל מסך: **Toggle device toolbar** (‏Ctrl+Shift+M). בודקים ב־390, ‏1366, ‏1536 ו־1920.
+8. גלילה אופקית: בקונסול מריצים את הקוד הבא:
+
+   ```js
+   [...document.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1)
+   ```
+
+### 10.2 תקלות נפוצות
+
+| בעיה | סיבה נפוצה | איך מאתרים | פתרון |
+|---|---|---|---|
+| ריווח המסך שונה מ"ילדים בחווה" | ‏`:host { padding }`, ‏`max-width` או `margin` מקומי, או עוטף עם ריווח | ‏Computed ← `padding` / `margin` של הילד הראשון של `.content-area` | למחוק את הריווח המקומי |
+| כיתוב הכרטיסייה בצבע אחר | כלל מקומי `button { color: inherit }` גבר על `.ui-stat-card` | ‏Computed ← `color` מראה כלל עם `[_ngcontent]` | למחוק את הכלל המקומי. **דוגמה אמיתית:** בטיפול בתביעות הכיתוב יצא `rgb(25, 61, 48)` במקום `--color-text`. תוקן בסבב 3 ונוספה ספציפיות ב־`.ui-stat-grid > .ui-stat-card` |
+| עיצוב טבלה נעלם אחרי ניקוי SCSS | בלוקים מקומיים נמחקו יחד עם הקוד הכפול | השוואה מול `git show <commit>:<file>` | לשחזר את הבלוקים. **דוגמה:** ניהול הצעות (22 בלוקים) וטיפול בתביעות (כ־59 שורות) שוחזרו בסבב 3 |
+| התוכן נחתך בתוך המסגרת | ‏`overflow: hidden` במסגרת, ותוכן רחב | ‏Computed ← `overflow` | ‏`app-tabs-frame [flush]` או `overflow-x: auto` על עוטף הטבלה. **דוגמה:** מסגרת הקופות בתביעות |
+| חיפוש עצמאי מאבד עיצוב | מחלקה מקומית (`.find`) שלא יורשת מ־`%search` | ‏Styles ריק לאלמנט | ‏`@extend %search` או `class="ui-search"`. **דוגמה:** "מעבר לילד אחר" בכרטיס הילד, שוחזר בסבב 3 |
+| עיצוב המסך לא חל כלל | הסלקטור הראשי ב־SCSS לא תואם למחלקה ב־HTML | חיפוש המחלקה של העוטף ב־Elements והשוואה ל־SCSS | לתקן את הסלקטור. **דוגמה:** ‏`guide.component.scss` השתמש ב־`.parent-home` במקום `.instructor-home` |
+| רכיב הטעינה מוצג מעל תיבת הסינון | סדר שגוי ב־HTML | בדיקת סדר האלמנטים | סינון ← טעינה ← טבלה. **דוגמה:** מחליפים חיצוניים |
+| ה־placeholder נחתך | שדה צר מדי | ‏Computed ← `width` של `.ui-filter-field` | ‏`ui-filter-field--wide`. **דוגמה:** מדריכים וחיובים |
+| גלילה אופקית של כמה פיקסלים במובייל | תוכן ארוך בלי `max-width` או `ellipsis` | סקריפט הקונסול בסעיף 10.1 | ‏`max-width: 100%` + `text-overflow: ellipsis`. **דוגמה:** תגית ילד ב"מערכת שיעורים" (הורה), ‏4px ב־390 |
+| אייקון הרענון לא מסתובב | האנימציה חלה רק על `> .ui-icon` | ‏Elements: האייקון הוא `mat-icon` או `i` | להשתמש ב־`<span class="ui-icon">` |
+| ‏`mat-select` או תפריט צף מתחת לדיאלוג | ‏z-index | Elements ← `.cdk-overlay-container` | כבר מוגדר ב־`_material.scss`. לא לדרוס מקומית |
+| צבע לא מתעדכן לחווה | הצבע כתוב בקוד, או שקובץ הטוקנים של החווה לא נטען | ‏`<link id="tenant-tokens">`, וחיפוש `#` בקובץ | להשתמש ב־`var(--color-…)`. לוודא שהקובץ קיים ב־`angular.json` עם `inject:false` |
+| אזהרת budget ב־build | קובץ SCSS מקומי גדול מ־30kB | הודעת ה־build | לפצל, או להעביר עיצוב משותף לתשתית. כרגע 2 אזהרות קיימות |
+| ‏`::ng-deep` לא עובד או דולף | ‏`::ng-deep` בלי `:host` לפניו דולף לכל האתר | חיפוש בקוד | לכתוב `:host ::ng-deep .x`, או להשתמש במחלקה גלובלית |
+
+---
+
+<a id="ch11"></a>
+## 11. רשימת בדיקה לפני שמירת שינוי
+
+**מבנה**
+
+- [ ] ‏`app-page-header` עם `icon` זהה לתפריט הצד, ‏`title` ו־`subtitle`.
+- [ ] אין `:host { padding }`, ‏`max-width` או `margin` חיצוני במסך.
+- [ ] כפתורים ב־`headerActions`. הראשי (`btn-add` / `btn-primary`) אחרון, ומשניים `btn-secondary`.
+- [ ] כרטיסיות ב־`.ui-stat-grid` / `.ui-stat-card`. לחיצות כ־`button` עם `aria-pressed`. בלי צבע כיתוב מקומי.
+- [ ] לשוניות ב־`app-tabs-frame`. התוכן בתוך המסגרת, ופעולות ב־`tabsActions`.
+- [ ] סינון ב־`app-filter-panel`. ‏`[active]` לא סופר ברירות מחדל, ו־`(clear)` מחזיר את ברירות המחדל.
+- [ ] טעינה ב־`app-loading-panel`, מתחת לסינון ובמקום הטבלה. בסיום מוצגת טבלה או "אין נתונים".
+- [ ] חזרה ב־`.ui-back-link` + `arrow_forward`.
+
+**עיצוב**
+
+- [ ] רק `var(--color-…)`, בלי `#hex`, ‏`rgb()` או שמות צבעים.
+- [ ] אין שם חווה בקוד.
+- [ ] אין `!important` חדש (אם חייבים, להוסיף הערה עם הסיבה).
+- [ ] אין `::ng-deep` בלי `:host`.
+
+**בדיקה**
+
+- [ ] רוחב 1920, ‏1536, ‏1366 ו־390: בלי גלילה אופקית ובריווח זהה ל"ילדים בחווה".
+- [ ] מקלדת: Tab מגיע לכל כפתור, עם טבעת פוקוס.
+- [ ] ‏`npx ng build --configuration production` עובר. מותרות רק 2 אזהרות ה־budget הקיימות.
+- [ ] ‏`npx ng test`: ידועות 10 שגיאות קומפילציה קיימות בקובצי spec שאינן קשורות לעיצוב. לוודא שלא נוספו חדשות.
+- [ ] ‏`git diff --check` נקי.
+- [ ] **לא** שונתה פונקציונליות. השינוי חזותי בלבד.
+
+**תיעוד**
+
+- [ ] רכיב משותף חדש או קלט חדש: לעדכן את [פרק 4](#ch4) ואת [פרק 3](#ch3).
+- [ ] משתנה חדש: לעדכן את [פרק 6](#ch6).
+- [ ] מסך חדש: לעדכן את [פרק 8](#ch8).
+- [ ] לעדכן בראש המסמך את "תאריך עדכון" ואת "קומיט אחרון".
+
+---
+
+<a id="ch12"></a>
+## 12. הערות והמלצות להמשך
+
+> הבעיות כאן **תועדו ולא תוקנו** במסגרת משימת התיעוד.
+>
+> אין לראות בהן תיקונים שבוצעו. גם תיקונים שתוכננו לסבב 4 אינם מתוארים במסמך כאילו בוצעו.
+
+| # | בעיה | איפה | השפעה | המלצה |
+|---|---|---|---|---|
+| 12.1 | אייקון הרענון לא מסתובב | ‏`claims-page` ו־`secretary-parent-billing` (`<mat-icon>`), ‏`secretary` (`<i class="material-icons">`) | חזותית: אין חיווי טעינה על הכפתור | להחליף ל־`<span class="ui-icon">`, או להרחיב את `btn-refresh` |
+| 12.2 | ערך `red` בטוקן החווה | ‏`tokens-toranto_farm.scss`: ‏`--color-bg-gradient-start: red;` | רקע אדום בגרדיאנט אצל החווה הזו | לבדוק אם זה מכוון, ואם לא להחליף בצבע מהפלטה |
+| 12.3 | ממשקים לא בשימוש | ‏slot ‏`headerSubtitle`, ‏`filterFooter`, הקלטים `columns` / `resultText` / `showClear`, ‏`--narrow`, ‏`ui-search-input` | קוד מת, מבלבל | להשאיר ולתעד, או להסיר בסבב ניקוי |
+| 12.4 | ניסוח לא אחיד: "יצוא" / "ייצוא" | כפתורי ייצוא בכמה מסכים | עקביות טקסטואלית | לבחור נוסח אחד |
+| 12.5 | צבעים קשיחים ב־TS וב־HTML | ‏`instructor-schedule` (25), ‏`secretary-schedule` (14) צבעי לוח. ‏`#4dabf7` במדריכים. ‏`#f3f6e9` ב־parent-schedule | לא מתעדכנים לפי חווה | להעביר למשתנים, או לקרוא `getComputedStyle` |
+| 12.6 | שימוש כבד ב־`!important` ו־`::ng-deep` | ‏359 × `!important` ב־27 קבצים (בעיקר schedule: 86, ‏independent-horses: 55, ‏secretary-horses: 38). ‏54 × `::ng-deep` ב־6 קבצים | קשה לדרוס ולתחזק | לצמצם בהדרגה |
+| 12.7 | ‏`select` גלובלי עם `!important` | ‏`_forms.scss` | דורס כל `select` | לבדוק אם אפשר להסיר |
+| 12.8 | רדיוס קשיח ברכיב הטעינה | ‏`loading-panel.component.scss` ‏(18px) | חריגה מהמשתנים | ‏`var(--radius-lg)` או משתנה ייעודי |
+| 12.9 | אין תשתית לשדות תאריך | כל מסך מעצב בעצמו (`input type="date"` / `month`) | חוסר אחידות | להוסיף mixin או מחלקה |
+| 12.10 | אין רכיב "ללא נתונים" | מומש מקומית בכל מסך | חוסר אחידות | רכיב `app-empty-state` |
+| 12.11 | כפתורי חזרה לא אחידים | 4 מקומות ([9.1](#ch9)) | חזותית | הסבה ל־`.ui-back-link` |
+| 12.12 | קבצים בלי נתיב | ‏`src/app/waitlist/waitlist-my.page.*` (הנתיב הוסר ב־`dde8369`) | קוד מת | למחוק או להחזיר נתיב, בהחלטה מוצרית |
+| 12.13 | תיקייה ריקה | ‏`src/app/shared/components/waitlist-styles/` (לא במעקב Git) | אין | למחוק מקומית |
+| 12.14 | שני דיאלוגי אישור | ‏`shared/components/confirm-dialog` ו־`secretarial-requests-page/confirm-dialog.component.ts` | כפילות | לאחד |
+| 12.15 | חריגת budget | ‏`secretary-schedule.scss` ועוד קובץ אחד (2 אזהרות) | אזהרת build | לפצל |
+| 12.16 | אין טעינה בלוח מדריך יחיד (שבוע / חודש) | ‏`schedule` | אין חיווי | להוסיף `app-loading-panel` (שינוי שחורג מנראות בלבד, דורש אישור) |
+| 12.17 | נקודות שבירה בלי משתנים | ‏`1100` / `1023.98` / `1024` / `1000` / `720` / `360` מפוזרים | קשה לשנות | ‏mixin ‏`@include bp(md)` |
+| 12.18 | מסכי admin וציבוריים לא הוסבו | ‏`/admin/*`, ‏`/platform/*`, ‏`/home` ועוד | אין מעטפת וכותרת אחידות | להחליט אם להחיל עליהם את התשתית |
+| 12.19 | ‏`ng test` | 10 שגיאות קומפילציה קיימות בקובצי spec | בדיקות לא רצות | לתקן בנפרד |
+
+---
+
+<a id="ch13"></a>
+## 13. אימות איכות התיעוד ומגבלות
+
+| בדיקה | תוצאה |
+|---|---|
+| כל הקישורים היחסיים (`](../…)`) מצביעים לקובץ קיים | ‏✅ 697 קישורים ל־312 קבצים שונים. כולם קיימים (בדיקת סקריפט, 0 שבורים) |
+| עוגנים פנימיים (`](#…)`) קיימים במסמך | ‏✅ 62 קישורים פנימיים. כולם מצביעים לעוגן קיים |
+| שמות רכיבים, קלטים ו־slots תואמים לקוד | נבדק מול קובצי ה־TS של `page-header`, ‏`tabs-frame`, ‏`filter-panel` ו־`loading-panel` |
+| מידע אישי, נתוני חוות אמיתיים ומפתחות | אין. הדוגמאות כתובות בנתונים כלליים. שמות קובצי הטוקנים של החוות מופיעים רק כנתיבי קבצים |
+| ספירות השימוש (פרק 4) | חיפוש טקסט (`grep -l`) על `src/`, נכון ל־`dde8369` |
+
+**מגבלות:**
+- היסטוריית מימושי הביניים בין הקומיטים לא נשמרה בקומיטים, ולכן לא שוחזרה.
+- נספח א׳ מתאר רק את המצב שבין נקודת הבסיס לקצה הענף.
+- סיווג "מקור" בנספח מבוסס על רשימות הקבצים של כל קומיט. קובץ ששונה גם בעיצוב וגם במיזוג מסומן בשניהם.
+- המדידות (5.1, ‏5.19) נלקחו מבדיקות סבב 3 ולא חזרו עליהן במסגרת התיעוד.
+- עמודת "שינויים שבוצעו" בפרק 8 מפורטת למסכים העיקריים. בשאר המסכים היא כללית.
+
+---
+
+<a id="appA"></a>
+## נספח א׳: כל הקבצים שנוספו, שונו או נמחקו בענף
+
+**מקור הנתונים:** `git diff --name-status -M ee2ac40 UI-Design`. סך הכול 315 רשומות.
+
+**עמודת "מקור":**
+- **עיצוב**: הקובץ שונה באחד מקומיטי העיצוב (`0891c14`, `fe45704`, `2716566`, `dde8369`).
+- **מיזוג waitlist**: הקובץ הגיע או שונה בענף הפונקציונלי `feature/waitlist` (קומיט המיזוג `48f2887`).
+- **עיצוב + מיזוג waitlist**: שניהם, כלומר קובץ שנוצר בענף הפונקציונלי ואחר כך הוסב לעיצוב.
+
+**עמודת "תפקיד":** סיווג אוטומטי לפי סוג הקובץ.
+
+**קבצי `.css` שנמחקו:** ברוב המקרים Git מזהה אותם כ"שם שונה" ל־`.scss`. כשהתוכן השתנה מעבר לסף הזיהוי, הם מופיעים כ"נמחק", וקובץ `.scss` חדש מופיע באותה תיקייה.
+
+**angular.json/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [angular.json](../angular.json) | שונה | עיצוב | הגדרות / אחר |
+
+**functions/src/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [functions/src/automaticMatching.ts](../functions/src/automaticMatching.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [functions/src/email-builders/send-parent-offer-email.ts](../functions/src/email-builders/send-parent-offer-email.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [functions/src/index.ts](../functions/src/index.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+| [functions/src/notifyParentOffer.ts](../functions/src/notifyParentOffer.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+
+**package-lock.json/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [package-lock.json](../package-lock.json) | שונה | עיצוב | הגדרות / אחר |
+
+**package.json/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [package.json](../package.json) | שונה | עיצוב | הגדרות / אחר |
+
+**src/app/admin/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/admin/admin-billing/admin-billing.html](../src/app/admin/admin-billing/admin-billing.html) | שונה | עיצוב | תבנית |
+| [src/app/admin/admin-billing/admin-billing.scss](../src/app/admin/admin-billing/admin-billing.scss) | שם שונה (מ־`src/app/admin/admin-billing/admin-billing.css`) | עיצוב | עיצוב מקומי |
+| [src/app/admin/admin-billing/admin-billing.ts](../src/app/admin/admin-billing/admin-billing.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/admin/agreements-admin.component/agreements-admin.component.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/admin/agreements-admin.component/agreements-admin.component.html](../src/app/admin/agreements-admin.component/agreements-admin.component.html) | שונה | עיצוב | תבנית |
+| [src/app/admin/agreements-admin.component/agreements-admin.component.scss](../src/app/admin/agreements-admin.component/agreements-admin.component.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/admin/agreements-admin.component/agreements-admin.component.ts](../src/app/admin/agreements-admin.component/agreements-admin.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/admin/platform-login.ts](../src/app/admin/platform-login.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/app.routes.ts/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/app.routes.ts](../src/app/app.routes.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/appointment-scheduler/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/appointment-scheduler/appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) | שונה | עיצוב | תבנית |
+| [src/app/appointment-scheduler/appointment-scheduler.component.scss](../src/app/appointment-scheduler/appointment-scheduler.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/appointment-scheduler/appointment-scheduler.component.ts](../src/app/appointment-scheduler/appointment-scheduler.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/billing/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/billing/one-time-payment/one-time-payment.component.html](../src/app/billing/one-time-payment/one-time-payment.component.html) | שונה | עיצוב | תבנית |
+| [src/app/billing/one-time-payment/one-time-payment.component.scss](../src/app/billing/one-time-payment/one-time-payment.component.scss) | שונה | עיצוב | עיצוב מקומי |
+
+**src/app/consents/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| `src/app/consents/child-consents.component/child-consents.component.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/consents/child-consents.component/child-consents.component.scss](../src/app/consents/child-consents.component/child-consents.component.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/consents/child-consents.component/child-consents.component.ts](../src/app/consents/child-consents.component/child-consents.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/consents/consent-modal.component/consent-modal.component.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/consents/consent-modal.component/consent-modal.component.scss](../src/app/consents/consent-modal.component/consent-modal.component.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/consents/consent-modal.component/consent-modal.component.ts](../src/app/consents/consent-modal.component/consent-modal.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/custom-widget/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/custom-widget/schedule/instructor-agenda.html](../src/app/custom-widget/schedule/instructor-agenda.html) | שונה | עיצוב | תבנית |
+| [src/app/custom-widget/schedule/instructor-agenda.scss](../src/app/custom-widget/schedule/instructor-agenda.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/custom-widget/schedule/instructor-agenda.ts](../src/app/custom-widget/schedule/instructor-agenda.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/custom-widget/schedule/schedule.html](../src/app/custom-widget/schedule/schedule.html) | שונה | עיצוב | תבנית |
+| [src/app/custom-widget/schedule/schedule.scss](../src/app/custom-widget/schedule/schedule.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/custom-widget/schedule/schedule.ts](../src/app/custom-widget/schedule/schedule.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/independent-signup/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/independent-signup/independent-signup.component.html](../src/app/independent-signup/independent-signup.component.html) | שונה | עיצוב | תבנית |
+| [src/app/independent-signup/independent-signup.component.scss](../src/app/independent-signup/independent-signup.component.scss) | שונה | עיצוב | עיצוב מקומי |
+
+**src/app/layout/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/layout/layout.html](../src/app/layout/layout.html) | שונה | עיצוב | תבנית |
+| [src/app/layout/layout.scss](../src/app/layout/layout.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/layout/layout.ts](../src/app/layout/layout.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/logout-confirmation/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/logout-confirmation/logout-confirmation.scss](../src/app/logout-confirmation/logout-confirmation.scss) | שונה | עיצוב | עיצוב מקומי |
+
+**src/app/pages/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/pages/Notes/note.component.html](../src/app/pages/Notes/note.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/Notes/note.component.scss](../src/app/pages/Notes/note.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/accessibility/accessibility.component.scss](../src/app/pages/accessibility/accessibility.component.scss) | שם שונה (מ־`src/app/pages/accessibility/accessibility.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/accessibility/accessibility.component.ts](../src/app/pages/accessibility/accessibility.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/add-child-wizard/add-child-wizard.component.html](../src/app/pages/add-child-wizard/add-child-wizard.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/add-child-wizard/add-child-wizard.component.scss](../src/app/pages/add-child-wizard/add-child-wizard.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/availability-tab/availability-tab.html](../src/app/pages/availability-tab/availability-tab.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/availability-tab/availability-tab.scss](../src/app/pages/availability-tab/availability-tab.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/availability-tab/availability-tab.ts](../src/app/pages/availability-tab/availability-tab.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/booking/booking.component.scss](../src/app/pages/booking/booking.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/child-terms-sign/child-terms-sign.component.html](../src/app/pages/child-terms-sign/child-terms-sign.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/child-terms-sign/child-terms-sign.component.scss](../src/app/pages/child-terms-sign/child-terms-sign.component.scss) | שם שונה (מ־`src/app/pages/child-terms-sign/child-terms-sign.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/child-terms-sign/child-terms-sign.component.ts](../src/app/pages/child-terms-sign/child-terms-sign.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/claims-page/claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/claims-page/claims-page.component.scss](../src/app/pages/claims-page/claims-page.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/claims-page/claims-page.component.ts](../src/app/pages/claims-page/claims-page.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/farm-settings/farm-settings.component.html](../src/app/pages/farm-settings/farm-settings.component.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/farm-settings/farm-settings.component.scss](../src/app/pages/farm-settings/farm-settings.component.scss) | שונה | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/farm-settings/farm-settings.component.ts](../src/app/pages/farm-settings/farm-settings.component.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/farm-settings/special-day-impact-dialog/special-day-impact-dialog.component.html](../src/app/pages/farm-settings/special-day-impact-dialog/special-day-impact-dialog.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/farm-settings/special-day-impact-dialog/special-day-impact-dialog.component.scss](../src/app/pages/farm-settings/special-day-impact-dialog/special-day-impact-dialog.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/guide/guide.component.html](../src/app/pages/guide/guide.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/guide/guide.component.scss](../src/app/pages/guide/guide.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/guide/guide.component.ts](../src/app/pages/guide/guide.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/home/home.component.scss](../src/app/pages/home/home.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-details/independent-details.component.html](../src/app/pages/independent-details/independent-details.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-details/independent-details.component.scss](../src/app/pages/independent-details/independent-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-details/independent-details.component.ts](../src/app/pages/independent-details/independent-details.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/independent-home/independent-home.component.html](../src/app/pages/independent-home/independent-home.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-home/independent-home.component.scss](../src/app/pages/independent-home/independent-home.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-home/independent-home.component.ts](../src/app/pages/independent-home/independent-home.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/independent-horses/independent-horses.component.html](../src/app/pages/independent-horses/independent-horses.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-horses/independent-horses.component.scss](../src/app/pages/independent-horses/independent-horses.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-horses/independent-horses.component.ts](../src/app/pages/independent-horses/independent-horses.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/independent-my-services/independent-my-services.html](../src/app/pages/independent-my-services/independent-my-services.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-my-services/independent-my-services.scss](../src/app/pages/independent-my-services/independent-my-services.scss) | שם שונה (מ־`src/app/pages/independent-my-services/independent-my-services.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-my-services/independent-my-services.ts](../src/app/pages/independent-my-services/independent-my-services.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/independent-rider-payments/independent-rider-payments.html](../src/app/pages/independent-rider-payments/independent-rider-payments.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-rider-payments/independent-rider-payments.scss](../src/app/pages/independent-rider-payments/independent-rider-payments.scss) | שם שונה (מ־`src/app/pages/independent-rider-payments/independent-rider-payments.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-rider-payments/independent-rider-payments.ts](../src/app/pages/independent-rider-payments/independent-rider-payments.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/independent-service-request/independent-service-request.component.html](../src/app/pages/independent-service-request/independent-service-request.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/independent-service-request/independent-service-request.component.scss](../src/app/pages/independent-service-request/independent-service-request.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/independent-service-request/independent-service-request.component.ts](../src/app/pages/independent-service-request/independent-service-request.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/instructor-intakes/instructor-intakes.html](../src/app/pages/instructor-intakes/instructor-intakes.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/instructor-intakes/instructor-intakes.ts](../src/app/pages/instructor-intakes/instructor-intakes.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/instructor-intakes/intake-details.ts](../src/app/pages/instructor-intakes/intake-details.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/instructor-settings/instructor-settings.html](../src/app/pages/instructor-settings/instructor-settings.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/instructor-settings/instructor-settings.scss](../src/app/pages/instructor-settings/instructor-settings.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/instructor-settings/instructor-settings.ts](../src/app/pages/instructor-settings/instructor-settings.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/login/login.component.html](../src/app/pages/login/login.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/login/login.component.scss](../src/app/pages/login/login.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/login/reset-password-confirm-dialog/reset-password-confirm-dialog.component.scss](../src/app/pages/login/reset-password-confirm-dialog/reset-password-confirm-dialog.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/messages/parent-messages/parent-messages.html](../src/app/pages/messages/parent-messages/parent-messages.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/messages/parent-messages/parent-messages.scss](../src/app/pages/messages/parent-messages/parent-messages.scss) | שם שונה (מ־`src/app/pages/messages/parent-messages/parent-messages.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/messages/parent-messages/parent-messages.ts](../src/app/pages/messages/parent-messages/parent-messages.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/pages/messages/secretary-messages/secretary-messages.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/pages/messages/secretary-messages/secretary-messages.html](../src/app/pages/messages/secretary-messages/secretary-messages.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/messages/secretary-messages/secretary-messages.scss](../src/app/pages/messages/secretary-messages/secretary-messages.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/pages/messages/secretary-messages/secretary-messages.ts](../src/app/pages/messages/secretary-messages/secretary-messages.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/monthly-summary/monthly-summary.html](../src/app/pages/monthly-summary/monthly-summary.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/monthly-summary/monthly-summary.scss](../src/app/pages/monthly-summary/monthly-summary.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/monthly-summary/monthly-summary.ts](../src/app/pages/monthly-summary/monthly-summary.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/pages/parent-activity-summary/parent-activity-summary.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/pages/parent-activity-summary/parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/parent-activity-summary/parent-activity-summary.scss](../src/app/pages/parent-activity-summary/parent-activity-summary.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/pages/parent-activity-summary/parent-activity-summary.ts](../src/app/pages/parent-activity-summary/parent-activity-summary.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/parent-children/parent-children.html](../src/app/pages/parent-children/parent-children.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/parent-children/parent-children.scss](../src/app/pages/parent-children/parent-children.scss) | שם שונה (מ־`src/app/pages/parent-children/parent-children.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/parent-children/parent-children.ts](../src/app/pages/parent-children/parent-children.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/parent-details/parent-details.html](../src/app/pages/parent-details/parent-details.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/parent-details/parent-details.scss](../src/app/pages/parent-details/parent-details.scss) | שם שונה (מ־`src/app/pages/parent-details/parent-details.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/parent-details/parent-details.ts](../src/app/pages/parent-details/parent-details.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/pages/parent-intakes/parent-intakes.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/pages/parent-intakes/parent-intakes.html](../src/app/pages/parent-intakes/parent-intakes.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/parent-intakes/parent-intakes.scss](../src/app/pages/parent-intakes/parent-intakes.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/pages/parent-intakes/parent-intakes.ts](../src/app/pages/parent-intakes/parent-intakes.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/parent-payments/parent-payments.component.html](../src/app/pages/parent-payments/parent-payments.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/parent-payments/parent-payments.component.scss](../src/app/pages/parent-payments/parent-payments.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/parent-payments/parent-payments.component.ts](../src/app/pages/parent-payments/parent-payments.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/privacy-policy/privacy-policy.component.scss](../src/app/pages/privacy-policy/privacy-policy.component.scss) | שם שונה (מ־`src/app/pages/privacy-policy/privacy-policy.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/privacy-policy/privacy-policy.component.ts](../src/app/pages/privacy-policy/privacy-policy.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/schedule/instructor-schedule/instructor-schedule.html](../src/app/pages/schedule/instructor-schedule/instructor-schedule.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/schedule/instructor-schedule/instructor-schedule.scss](../src/app/pages/schedule/instructor-schedule/instructor-schedule.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/schedule/instructor-schedule/instructor-schedule.ts](../src/app/pages/schedule/instructor-schedule/instructor-schedule.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/schedule/parent-schedule/cancel-lesson-dialog/cancel-lesson-dialog.component.html](../src/app/pages/schedule/parent-schedule/cancel-lesson-dialog/cancel-lesson-dialog.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/schedule/parent-schedule/cancel-lesson-dialog/cancel-lesson-dialog.component.scss](../src/app/pages/schedule/parent-schedule/cancel-lesson-dialog/cancel-lesson-dialog.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/schedule/parent-schedule/parent-schedule.html](../src/app/pages/schedule/parent-schedule/parent-schedule.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/schedule/parent-schedule/parent-schedule.scss](../src/app/pages/schedule/parent-schedule/parent-schedule.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/schedule/parent-schedule/parent-schedule.ts](../src/app/pages/schedule/parent-schedule/parent-schedule.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.html](../src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.scss](../src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.html](../src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.scss](../src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.scss) | שונה | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts](../src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/schedule/secretary-schedule/secretary-schedule.html](../src/app/pages/schedule/secretary-schedule/secretary-schedule.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/schedule/secretary-schedule/secretary-schedule.scss](../src/app/pages/schedule/secretary-schedule/secretary-schedule.scss) | שם שונה (מ־`src/app/pages/schedule/secretary-schedule/secretary-schedule.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/schedule/secretary-schedule/secretary-schedule.ts](../src/app/pages/schedule/secretary-schedule/secretary-schedule.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/schedule/secretary-schedule/staff-overview.scss](../src/app/pages/schedule/secretary-schedule/staff-overview.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-arenas/secretary-arenas.component.html](../src/app/pages/secretary-arenas/secretary-arenas.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-arenas/secretary-arenas.component.scss](../src/app/pages/secretary-arenas/secretary-arenas.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-arenas/secretary-arenas.component.ts](../src/app/pages/secretary-arenas/secretary-arenas.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-children/child-workspace.scss](../src/app/pages/secretary-children/child-workspace.scss) | שם שונה (מ־`src/app/pages/secretary-children/child-workspace.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-children/secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-children/secretary-children.component.scss](../src/app/pages/secretary-children/secretary-children.component.scss) | שם שונה (מ־`src/app/pages/secretary-children/secretary-children.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-children/secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/secretary-horses/secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-horses/secretary-horses.component.scss](../src/app/pages/secretary-horses/secretary-horses.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-horses/secretary-horses.component.ts](../src/app/pages/secretary-horses/secretary-horses.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-independent-riders/secretary-independent-riders.html](../src/app/pages/secretary-independent-riders/secretary-independent-riders.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-independent-riders/secretary-independent-riders.scss](../src/app/pages/secretary-independent-riders/secretary-independent-riders.scss) | שם שונה (מ־`src/app/pages/secretary-independent-riders/secretary-independent-riders.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-independent-riders/secretary-independent-riders.ts](../src/app/pages/secretary-independent-riders/secretary-independent-riders.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.scss](../src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.scss) | שם שונה (מ־`src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.ts](../src/app/pages/secretary-instructors/add-instructor-dialog/add-instructor-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.html](../src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.scss](../src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.scss) | שם שונה (מ־`src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.ts](../src/app/pages/secretary-instructors/instructor-availability-dialog/instructor-availability-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-instructors/secretary-instructors.component.html](../src/app/pages/secretary-instructors/secretary-instructors.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-instructors/secretary-instructors.component.scss](../src/app/pages/secretary-instructors/secretary-instructors.component.scss) | שם שונה (מ־`src/app/pages/secretary-instructors/secretary-instructors.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-instructors/secretary-instructors.component.ts](../src/app/pages/secretary-instructors/secretary-instructors.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| `src/app/pages/secretary-intakes/intake-form-editor.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/pages/secretary-intakes/intake-form-editor.html](../src/app/pages/secretary-intakes/intake-form-editor.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-intakes/intake-form-editor.scss](../src/app/pages/secretary-intakes/intake-form-editor.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-intakes/intake-form-editor.ts](../src/app/pages/secretary-intakes/intake-form-editor.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-intakes/secretary-intakes.html](../src/app/pages/secretary-intakes/secretary-intakes.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-intakes/secretary-intakes.scss](../src/app/pages/secretary-intakes/secretary-intakes.scss) | שם שונה (מ־`src/app/pages/secretary-intakes/secretary-intakes.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-intakes/secretary-intakes.ts](../src/app/pages/secretary-intakes/secretary-intakes.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-intakes/secretary-response-editor.scss](../src/app/pages/secretary-intakes/secretary-response-editor.scss) | שם שונה (מ־`src/app/pages/secretary-intakes/secretary-response-editor.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-intakes/secretary-response-editor.ts](../src/app/pages/secretary-intakes/secretary-response-editor.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-offers-management/secretary-offers-management.html](../src/app/pages/secretary-offers-management/secretary-offers-management.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/secretary-offers-management/secretary-offers-management.scss](../src/app/pages/secretary-offers-management/secretary-offers-management.scss) | נוסף | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/secretary-offers-management/secretary-offers-management.ts](../src/app/pages/secretary-offers-management/secretary-offers-management.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/secretary-parent-billing/additional-charge-dialog.component.ts](../src/app/pages/secretary-parent-billing/additional-charge-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-parent-billing/collect-payments-dialog.component.ts](../src/app/pages/secretary-parent-billing/collect-payments-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-parent-billing/credit-dialog.component.ts](../src/app/pages/secretary-parent-billing/credit-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-parent-billing/secretary-parent-billing.component.scss](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.scss](../src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.scss) | שם שונה (מ־`src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.ts](../src/app/pages/secretary-parents/add-parent-dialog/add-parent-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-parents/secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-parents/secretary-parents.scss](../src/app/pages/secretary-parents/secretary-parents.scss) | שם שונה (מ־`src/app/pages/secretary-parents/secretary-parents.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-parents/secretary-parents.ts](../src/app/pages/secretary-parents/secretary-parents.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-payments/secretary-payments.component.html](../src/app/pages/secretary-payments/secretary-payments.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-payments/secretary-payments.component.scss](../src/app/pages/secretary-payments/secretary-payments.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-payments/secretary-payments.component.ts](../src/app/pages/secretary-payments/secretary-payments.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-billing/rider-additional-charge-dialog.component.ts](../src/app/pages/secretary-rider-billing/rider-additional-charge-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-billing/rider-credit-dialog.component.ts](../src/app/pages/secretary-rider-billing/rider-credit-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-billing/secretary-rider-billing.component.html](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-rider-billing/secretary-rider-billing.component.scss](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-rider-billing/secretary-rider-billing.component.ts](../src/app/pages/secretary-rider-billing/secretary-rider-billing.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.html](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.scss](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.scss) | שם שונה (מ־`src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.ts](../src/app/pages/secretary-rider-service-tasks/secretary-rider-service-tasks.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-service-tasks/service-task-action-dialog.component.ts](../src/app/pages/secretary-rider-service-tasks/service-task-action-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary-rider-services/secretary-rider-services.html](../src/app/pages/secretary-rider-services/secretary-rider-services.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary-rider-services/secretary-rider-services.scss](../src/app/pages/secretary-rider-services/secretary-rider-services.scss) | שם שונה (מ־`src/app/pages/secretary-rider-services/secretary-rider-services.css`) | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary-rider-services/secretary-rider-services.ts](../src/app/pages/secretary-rider-services/secretary-rider-services.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/pages/secretary/secretary.component.html](../src/app/pages/secretary/secretary.component.html) | שונה | עיצוב | תבנית |
+| [src/app/pages/secretary/secretary.component.scss](../src/app/pages/secretary/secretary.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/secretary/secretary.component.ts](../src/app/pages/secretary/secretary.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/parent-home/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| `src/app/parent-home/parent-home.css` | נמחק | עיצוב (הוחלף בקובץ `.scss` באותה תיקייה) | עיצוב מקומי |
+| [src/app/parent-home/parent-home.html](../src/app/parent-home/parent-home.html) | שונה | עיצוב | תבנית |
+| [src/app/parent-home/parent-home.scss](../src/app/parent-home/parent-home.scss) | נוסף | עיצוב | עיצוב מקומי |
+| [src/app/parent-home/parent-home.ts](../src/app/parent-home/parent-home.ts) | שונה | עיצוב | לוגיקה / רכיב |
+
+**src/app/parent-offers/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.html](../src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.html) | נוסף | מיזוג waitlist | תבנית |
+| [src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.scss](../src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.scss) | נוסף | מיזוג waitlist | עיצוב מקומי |
+| [src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.ts](../src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/parent-signup/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/parent-signup/parent-signup.component.html](../src/app/parent-signup/parent-signup.component.html) | שונה | עיצוב | תבנית |
+| [src/app/parent-signup/parent-signup.component.scss](../src/app/parent-signup/parent-signup.component.scss) | שונה | עיצוב | עיצוב מקומי |
+
+**src/app/secretarial-requests-page/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.scss](../src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.scss) | שם שונה (מ־`src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.ts](../src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.scss](../src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.scss) | שם שונה (מ־`src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.ts](../src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.html](../src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.html) | שונה | עיצוב | תבנית |
+| [src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.scss](../src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.ts](../src/app/secretarial-requests-page/request-add-child-details/request-add-child-details.component.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/secretarial-requests-page/request-add-independent-details/request-add-independent-details.component.scss](../src/app/secretarial-requests-page/request-add-independent-details/request-add-independent-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-add-parent-details/request-add-parent-details.component.scss](../src/app/secretarial-requests-page/request-add-parent-details/request-add-parent-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-cancel-occurrence-details/request-cancel-occurrence-details.component.scss](../src/app/secretarial-requests-page/request-cancel-occurrence-details/request-cancel-occurrence-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-fill-in-details/request-fill-in-details.component.scss](../src/app/secretarial-requests-page/request-fill-in-details/request-fill-in-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-instructor-day-off-details/request-instructor-day-off-details.component.scss](../src/app/secretarial-requests-page/request-instructor-day-off-details/request-instructor-day-off-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-makeup-lesson-details/request-makeup-lesson-details.component.scss](../src/app/secretarial-requests-page/request-makeup-lesson-details/request-makeup-lesson-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-new-series-details/request-new-series-details.component.html](../src/app/secretarial-requests-page/request-new-series-details/request-new-series-details.component.html) | שונה | עיצוב | תבנית |
+| [src/app/secretarial-requests-page/request-new-series-details/request-new-series-details.component.scss](../src/app/secretarial-requests-page/request-new-series-details/request-new-series-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-remove-child-details/request-remove-child-details.component.scss](../src/app/secretarial-requests-page/request-remove-child-details/request-remove-child-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-rider-service-details/request-rider-service-details.component.scss](../src/app/secretarial-requests-page/request-rider-service-details/request-rider-service-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/request-single-lesson-details/request-single-lesson-details.component.html](../src/app/secretarial-requests-page/request-single-lesson-details/request-single-lesson-details.component.html) | שונה | עיצוב | תבנית |
+| [src/app/secretarial-requests-page/request-single-lesson-details/request-single-lesson-details.component.scss](../src/app/secretarial-requests-page/request-single-lesson-details/request-single-lesson-details.component.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/secretarial-requests-page.component.html](../src/app/secretarial-requests-page/secretarial-requests-page.component.html) | שונה | עיצוב | תבנית |
+| [src/app/secretarial-requests-page/secretarial-requests-page.component.scss](../src/app/secretarial-requests-page/secretarial-requests-page.component.scss) | שם שונה (מ־`src/app/secretarial-requests-page/secretarial-requests-page.component.css`) | עיצוב | עיצוב מקומי |
+| [src/app/secretarial-requests-page/secretarial-requests-page.component.ts](../src/app/secretarial-requests-page/secretarial-requests-page.component.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/services/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/services/matching-booking.service.ts](../src/app/services/matching-booking.service.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/services/matching.service.ts](../src/app/services/matching.service.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/services/parent-offers-management.service.ts](../src/app/services/parent-offers-management.service.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/services/parent-offers.service.ts](../src/app/services/parent-offers.service.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/services/tokens.service.ts](../src/app/services/tokens.service.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/services/ui-dialog.service.ts](../src/app/services/ui-dialog.service.ts) | שונה | מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/shared/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/shared/components/confirm-dialog/confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts) | שונה | מיזוג waitlist | רכיב משותף |
+| [src/app/shared/components/filter-panel/filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | נוסף | עיצוב | רכיב משותף |
+| [src/app/shared/components/loading-panel/loading-panel.component.html](../src/app/shared/components/loading-panel/loading-panel.component.html) | נוסף | עיצוב | רכיב משותף |
+| [src/app/shared/components/loading-panel/loading-panel.component.scss](../src/app/shared/components/loading-panel/loading-panel.component.scss) | נוסף | עיצוב | רכיב משותף |
+| [src/app/shared/components/loading-panel/loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts) | נוסף | עיצוב | רכיב משותף |
+| `src/app/shared/components/matching-results/matching-results.component.html` | נמחק | מיזוג waitlist | רכיב משותף |
+| `src/app/shared/components/matching-results/matching-results.component.scss` | נמחק | עיצוב | רכיב משותף |
+| `src/app/shared/components/matching-results/matching-results.component.ts` | נמחק | מיזוג waitlist | רכיב משותף |
+| [src/app/shared/components/page-header/page-header.component.ts](../src/app/shared/components/page-header/page-header.component.ts) | נוסף | עיצוב | רכיב משותף |
+| `src/app/shared/components/request-matching-dialog/request-matching-dialog.component.html` | נמחק | עיצוב + מיזוג waitlist | רכיב משותף |
+| `src/app/shared/components/request-matching-dialog/request-matching-dialog.component.ts` | נמחק | מיזוג waitlist | רכיב משותף |
+| [src/app/shared/components/tabs-frame/tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) | נוסף | עיצוב | רכיב משותף |
+| [src/app/shared/external-substitutes/external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/shared/header/header.html](../src/app/shared/header/header.html) | שונה | עיצוב | תבנית |
+| [src/app/shared/header/header.scss](../src/app/shared/header/header.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/shared/instructor-payroll/instructor-payroll.component.ts](../src/app/shared/instructor-payroll/instructor-payroll.component.ts) | שונה | עיצוב | לוגיקה / רכיב |
+| [src/app/shared/slider/slider.html](../src/app/shared/slider/slider.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/shared/slider/slider.scss](../src/app/shared/slider/slider.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/shared/slider/slider.ts](../src/app/shared/slider/slider.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+
+**src/app/waitlist/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/app/waitlist/components/button-loading-content/button-loading-content.component.ts](../src/app/waitlist/components/button-loading-content/button-loading-content.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.html`) | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/matching-results/matching-results.component.html](../src/app/waitlist/components/matching-results/matching-results.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/waitlist/components/matching-results/matching-results.component.scss](../src/app/waitlist/components/matching-results/matching-results.component.scss) | נוסף | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/components/matching-results/matching-results.component.ts](../src/app/waitlist/components/matching-results/matching-results.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/matching-skips.component.ts](../src/app/waitlist/components/matching-skips.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html) | נוסף | מיזוג waitlist | תבנית |
+| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss) | נוסף | מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog-host.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.html](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.html) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.html`) | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/waitlist/waitlist-board.page.scss](../src/app/waitlist/waitlist-board.page.scss) | שונה | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/waitlist/waitlist-board.page.ts](../src/app/waitlist/waitlist-board.page.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/waitlist/waitlist-my.page.scss](../src/app/waitlist/waitlist-my.page.scss) | שונה | עיצוב | עיצוב מקומי |
+
+**src/assets/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| `src/assets/fonts/material-icon/MaterialIcons-Regular.woff2` | נמחק | עיצוב | נכס (פונט / אייקון / תמונה) |
+| `src/assets/fonts/material-icon/material-icons.css` | נמחק | עיצוב | עיצוב מקומי |
+| `src/assets/icons/feather-slim.svg` | נמחק | עיצוב | נכס (פונט / אייקון / תמונה) |
+
+**src/index.html/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/index.html](../src/index.html) | שונה | עיצוב | תבנית |
+
+**src/styles/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| [src/styles/_ui.scss](../src/styles/_ui.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/abstracts/_mixins.scss](../src/styles/abstracts/_mixins.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/abstracts/_placeholders.scss](../src/styles/abstracts/_placeholders.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/base/_base.scss](../src/styles/base/_base.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/base/_icons.scss](../src/styles/base/_icons.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/base/_page-shell.scss](../src/styles/base/_page-shell.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_buttons.scss](../src/styles/components/_buttons.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_forms.scss](../src/styles/components/_forms.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_overlays.scss](../src/styles/components/_overlays.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_page-header.scss](../src/styles/components/_page-header.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_search-filter.scss](../src/styles/components/_search-filter.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_surfaces.scss](../src/styles/components/_surfaces.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/components/_tables.scss](../src/styles/components/_tables.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/features/_request-details-common.scss](../src/styles/features/_request-details-common.scss) | שם שונה (מ־`src/styles/request-details-common.scss`) | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/features/_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) | שם שונה (מ־`src/app/shared/components/waitlist-styles/_waitlist-notes.scss`) | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/main.scss](../src/styles/main.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/_colors.scss](../src/styles/tokens/_colors.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/_design.scss](../src/styles/tokens/_design.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/bereshit_farm-tokens.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/farms/tokens-bereshit_farm.scss](../src/styles/tokens/farms/tokens-bereshit_farm.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/farms/tokens-good_point_farm.scss](../src/styles/tokens/farms/tokens-good_point_farm.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/farms/tokens-moacha_atarim_app.scss](../src/styles/tokens/farms/tokens-moacha_atarim_app.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/farms/tokens-raanana_farm.scss](../src/styles/tokens/farms/tokens-raanana_farm.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/tokens/farms/tokens-toranto_farm.scss](../src/styles/tokens/farms/tokens-toranto_farm.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/header.tokens.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/sidebar.tokens.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/tokens-good_point_farm.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/tokens-moacha_atarim_app.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/tokens-public.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/tokens-raanana_farm.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/tokens/toranto_farm-tokens.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| `src/styles/variables.scss` | נמחק | עיצוב | תשתית עיצוב גלובלית |
+| [src/styles/vendors/_material.scss](../src/styles/vendors/_material.scss) | נוסף | עיצוב | תשתית עיצוב גלובלית |
+
+**src/styles.scss/**
+
+| קובץ | סטטוס | מקור | תפקיד |
+|---|---|---|---|
+| `src/styles.scss` | נמחק | עיצוב | עיצוב מקומי |
