@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   getSupabaseClient,
   dbTenant,
-  ensureTenantContextReady,
+  ensureTenantContextReady, requireTenant,
 } from './supabaseClient.service';
 
 /** ========= TYPES ========= **/
@@ -33,6 +33,9 @@ export type ChargeRow = {
 
 // שורת חיוב/טיוטה למסך "חיובים להורה" – מה־VIEW v_parent_charges
 export type ParentChargeRow = {
+  charge_kind?: string;
+  billing_month?: string;
+  raw_status?: string;
   id: string;
   parent_uid: string;
   parent_name?: string | null;
@@ -250,6 +253,14 @@ if (opts.dateTo) {
   }): Promise<ParentCreditRow> {
     const dbc = await this.dbc();
 
+    if (requireTenant().schema === 'bereshit_farm') {
+      const { data, error } = await dbc.rpc('edit_parent_billing', {
+        p_action: 'credit', p_parent_uid: payload.parentUid, p_amount: payload.amountAgorot,
+        p_reason: payload.reason, p_charge_id: payload.relatedChargeId ?? null,
+      });
+      if (error) throw error;
+      return data as ParentCreditRow;
+    }
     const { data, error } = await dbc
       .from('parent_credits')
       .insert({

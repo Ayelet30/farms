@@ -1,3 +1,5 @@
+import { collectApproved, approvedAmount, ApprovalError } from './approved-collection';
+import { monthlyBillingSchema } from './parent-billing-run';
 import { authorizeTenant } from './tenant-access';
 // functions/src/index.ts
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
@@ -399,6 +401,7 @@ async function chargeByToken(args: {
   provider_id: string | null;
   raw: any;
   error?: string;
+  declined?: boolean;
 }> {
   const {
     terminalName,
@@ -495,6 +498,7 @@ async function chargeByToken(args: {
 
   const resp = await fetch(url, {
     method: 'POST',
+    redirect: 'error',
 
     headers,
 
@@ -596,6 +600,7 @@ async function chargeByToken(args: {
     raw,
 
     error: String(errorMessage),
+    declined: resp.ok && /^[0-9]{3}$/.test(processorCode) && processorCode !== '000',
   };
 }
 
@@ -1159,7 +1164,10 @@ export const chargeSelectedChargesForParent = onRequest(
         return;
       }
 
-      if (!await authorizeTenant(req, res, tenantSchema, { permission: 'parent', owner: parentUid })) return;
+      const protectedFarm = tenantSchema === monthlyBillingSchema;
+      const actor = await authorizeTenant(req, res, tenantSchema, protectedFarm ? {} : { permission: 'parent', owner: parentUid });
+      if (!actor) return;
+      if (protectedFarm) approvedAmount(req.body, 'credit_card');
       const sb = getSupabaseForTenant(tenantSchema);
 
 
@@ -1199,7 +1207,7 @@ export const chargeSelectedChargesForParent = onRequest(
         return;
       }
 
-      const tokenTerminalPassword = await accessSecret(terminal.secret_key_charge_token!);
+
 
 
 
@@ -1218,6 +1226,38 @@ export const chargeSelectedChargesForParent = onRequest(
       if (pErr) throw pErr;
       if (!profiles?.length) {
         res.status(400).json({ ok: false, error: 'no active payment profiles for parent' });
+        return;
+      }
+
+      if (protectedFarm) {
+        const { data: charge, error } = await sb.from('charges').select('description')
+          .eq('id', req.body.chargeId).eq('parent_uid', parentUid).maybeSingle();
+        if (error || !charge) throw new ApprovalError();
+        const now = new Date();
+        const profile = profiles.find(p => {
+          const year = toTranzilaExpireYearYY(p.expiry_year);
+          const month = Number(toTranzilaExpireMonth(p.expiry_month));
+          return !!p.token_ref?.trim() && year !== null && month >= 1 && month <= 12 &&
+            Date.UTC(2000 + Number(year), month, 1) > now.getTime();
+        });
+        if (!profile) throw new ApprovalError('אין כרטיס פעיל בתוקף');
+        const {paymentId, providerId} = await collectApproved(sb, actor, req.body, 'credit_card', {
+          profile: profile.id,
+          send: amountAgorot => chargeByToken({
+            terminalName: terminal.tok_terminal_name!, appKey: tenantAppKey, apiSecret: tenantApiSecret,
+            token: profile.token_ref, amountAgorot, description: charge.description ?? 'Monthly charge',
+            expiryMonth: profile.expiry_month, expiryYear: profile.expiry_year,
+          }),
+        });
+        try {
+          await ensureTranzilaInvoiceForPaymentInternal({tenantSchema, paymentId, extraLinesByChild: invoiceExtraLinesByChild});
+        } catch {
+          await sb.from('payments').update({invoice_status: 'failed', invoice_updated_at: new Date().toISOString()})
+            .eq('id', paymentId);
+        }
+        res.json({ok: true, successfulCount: 1, failedCount: 0, skippedCount: 0,
+          results: [{ok: true, chargeId: req.body.chargeId, attemptId: req.body.attemptId,
+            amountAgorot: req.body.expectedRemainingAgorot, paymentId, providerId}]});
         return;
       }
 
@@ -1301,7 +1341,7 @@ export const chargeSelectedChargesForParent = onRequest(
         }
 
         if (!charged) {
-          await sb
+          const { error: failureUpdate } = await sb
             .from('charges')
             .update({
               status: 'failed',
@@ -1318,7 +1358,7 @@ export const chargeSelectedChargesForParent = onRequest(
         //שליחה במייל להורה - שוהם 
         // שוהם - שמירת חשבונית בענן לפי תקיית חווה+ תקיית
         // הצלחה: עדכון charge
-        await sb
+        const { error: paidUpdate } = await sb
           .from('charges')
           .update({
             status: 'paid',
@@ -1451,6 +1491,7 @@ export const chargeSelectedChargesForParent = onRequest(
         skippedCount: skippedResults.length,
       });
     } catch (e: any) {
+      if (e instanceof ApprovalError) { res.status(409).json({ok: false, error: e.message}); return; }
       console.error('[chargeSelectedChargesForParent] error:', e);
       res.status(500).json({ ok: false, error: e?.message ?? 'internal error' });
     }
@@ -1535,7 +1576,10 @@ export const
           return;
         }
 
-        if (!await authorizeTenant(req, res, tenantSchema)) return;
+        const actor = await authorizeTenant(req, res, tenantSchema);
+        if (!actor) return;
+        const protectedFarm = tenantSchema === monthlyBillingSchema;
+        if (protectedFarm) approvedAmount(req.body, paymentMethod);
         const sb = getSupabaseForTenant(tenantSchema);
 
         const { data: charge, error: chargeErr } = await sb
@@ -1555,6 +1599,7 @@ export const
           return;
         }
 
+        if (protectedFarm && !['draft','partial','open'].includes(charge.status)) throw new ApprovalError();
         if (String(charge.status) === 'paid' || String(charge.status) === 'succeeded') {
           res.json({
             ok: true,
@@ -1575,6 +1620,7 @@ export const
 
         const amountAgorot = Number(amountRow?.remaining_agorot ?? 0);
 
+        if (protectedFarm && amountAgorot !== req.body.expectedRemainingAgorot) throw new ApprovalError();
         if (!Number.isFinite(amountAgorot) || amountAgorot <= 0) {
           res.json({
             ok: true,
@@ -1602,37 +1648,41 @@ export const
           officeNote = 'תשלום מזומן';
         }
 
-        const { data: paymentRow, error: paymentErr } = await sb
-          .from('payments')
-          .insert({
-            parent_uid: parentUid,
-            amount: amountNis,
-            date: today,
-            method: paymentMethod,
-            payment_method: paymentMethod,
-            payment_profile_id: null,
-            invoice_url: null,
-            charge_id: chargeId,
-            office_note: officeNote,
-            invoice_status: shouldCreateInvoice ? 'pending' : 'none',
-          })
-          .select('id')
-          .single();
+        let paymentId: string;
+        if (protectedFarm) {
+          ({paymentId} = await collectApproved(sb, actor, req.body, paymentMethod, {note: officeNote}));
+        } else {
+          const { data: paymentRow, error: paymentErr } = await sb
+            .from('payments')
+            .insert({
+              parent_uid: parentUid,
+              amount: amountNis,
+              date: today,
+              method: paymentMethod,
+              payment_method: paymentMethod,
+              payment_profile_id: null,
+              invoice_url: null,
+              charge_id: chargeId,
+              office_note: officeNote,
+              invoice_status: shouldCreateInvoice ? 'pending' : 'none',
+            })
+            .select('id')
+            .single();
 
-        if (paymentErr) throw new Error(paymentErr.message);
+          if (paymentErr) throw new Error(paymentErr.message);
 
-        const paymentId = paymentRow.id as string;
+          paymentId = paymentRow.id as string;
 
-        await sb
-          .from('charges')
-          .update({
-            status: 'paid',
-            provider_id: null,
-            profile_id: null,
-            updated_at: nowIso,
-          })
-          .eq('id', chargeId);
-
+          const { error: paidUpdate } = await sb
+            .from('charges')
+            .update({
+              status: 'paid',
+              provider_id: null,
+              profile_id: null,
+              updated_at: nowIso,
+            })
+            .eq('id', chargeId);
+        }
         let invoiceUrl: string | null = null;
         let invoiceError: string | null = null;
 
@@ -1678,6 +1728,7 @@ export const
           invoiceError,
         });
       } catch (e: any) {
+        if (e instanceof ApprovalError) { res.status(409).json({ok: false, error: e.message}); return; }
         console.error('[createManualPaymentAndInvoice] error:', e);
         res.status(500).json({
           ok: false,

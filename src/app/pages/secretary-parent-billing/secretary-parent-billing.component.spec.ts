@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { bindAttempts, parseVerified, checkChoices } from './verified-selection';
 import { SecretaryParentBillingComponent } from './secretary-parent-billing.component';
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
 import { ListParentChargesOpts, ParentChargeRow, PaymentsService } from '../../services/payments.service';
@@ -30,6 +31,11 @@ describe('Secretary billing list', () => {
   const db = {
     from(table: string) {
       const records: Record<string, any[]> = {
+        instructors: [{id_number:'i1',uid:'uid1',first_name:'טל',last_name:'כהן'},
+          {id_number:'i2',uid:'uid2',first_name:'יעל',last_name:'לוי'}],
+        lesson_billing_items: [{charge_id:'1',instructor_id:'i1'},{charge_id:'1',instructor_id:'uid2'},
+          {charge_id:'26',instructor_id:'i1'}],
+        charges: data.map(row => ({id: row.id, status: row.status, charge_kind: 'monthly', billing_month: '2026-12-01'})),
         payment_profiles: [{ parent_uid: 'p1' }, { parent_uid: 'p2', expiry_year: 2000, expiry_month: 1 }],
         payments: [{ charge_id: '27', payment_method: 'cash' }],
         charge_details_with_office_note: [{ charge_id: '27', child_name: 'נועם לוי' }],
@@ -75,6 +81,100 @@ describe('Secretary billing list', () => {
   afterEach(() => {
     fixture?.destroy();
     resetDbForTests();
+  });
+
+  const id = '00000000-0000-4000-9000-000000000001';
+  const id2 = '00000000-0000-4000-9000-000000000002';
+  const id3 = '00000000-0000-4000-9000-000000000003';
+  const input = (text:string) => ({files:[new File([text],'charges.csv')],value:''} as any);
+
+  it('selects only imported matches across periods, without payment, auto-expansion or stale reuse',async () => {
+    data[0].id=id; data[25].id=id2;
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    page.toggleChargeSelection('2',true);
+    const pay=spyOn(page,'collectSelectedPayments');
+    await page.importFile(input('מזהה חיוב,יתרה בשקלים\n'+id+',100.00\n'+id2+',50.50\n'+id3+',100'));
+    expect(page.importErrors().length).toBe(2);
+    expect(page.selectedRows().map(r=>r.id)).toEqual([id]);
+    page.toggleSelectAllVisible(true);
+    expect(page.selectedTotal()).toBe(10000);
+    await page.openChargeSelectedDialog();
+    expect(open).not.toHaveBeenCalled();
+    expect(pay).not.toHaveBeenCalled();
+    data[0]={...data[0],charge_amount_agorot:9999,remaining_agorot:9999};
+    await page.loadCharges();
+    expect(page.selectedRows()).toEqual([]);
+    expect(page.importErrors().length).toBe(3);
+    await page.exitImport();
+    expect(page.imported()).toBeNull();
+  });
+
+  it('parses quotes, BOM and exact agorot and rejects repeats, invalid prices and nonmatches',()=>{
+    expect(parseVerified('\uFEFFמזהה חיוב,שם,יתרה בשקלים\r\n'+id+',"א, ב",1.01')[0].expectedRemainingAgorot).toBe(101);
+    const head='chargeId,expectedRemainingAgorot\n';
+    expect(parseVerified(head+id+',101')[0].expectedRemainingAgorot).toBe(101);
+    for (const bad of ['0','1.5','-4','NaN','1e2','2147483648','2\n'+id+',2'])
+      expect(()=>parseVerified(head+id+','+bad)).toThrow();
+    expect(()=>parseVerified('charge_id,expected_ils,result\n'+id+',45,STOP')).toThrow();
+    expect(()=>parseVerified('charge_id,expected_ils\n'+id+',45.001')).toThrow();
+  });
+
+  it('rejects swapped or duplicated confirmed charges and altered server approvals',()=>{
+    const choice={chargeId:'1',parentUid:'p1',amountAgorot:10000,paymentMethod:'credit_card'};
+    expect(()=>checkChoices(data.slice(0,2),[choice,choice])).toThrow();
+    expect(()=>checkChoices([data[0]],[{...choice,chargeId:'26'}])).toThrow();
+    const row={chargeId:id,parentUid:'p1',expectedRemainingAgorot:10000,paymentMethod:'credit_card',sourceStatus:'draft',viewStatus:'draft'};
+    const response={approvalId:id2,rows:[{...row,attemptId:id3}]};
+    expect(bindAttempts([row],response)[0].attemptId).toBe(id3);
+    response.rows[0].expectedRemainingAgorot++;
+    expect(()=>bindAttempts([row],response)).toThrow();
+  });
+
+  it('sends only the imported ID and approved amount after confirmation and a matching server ticket', async () => {
+    data[0].id=id; data[25].id=id2;
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    const approval = jasmine.createSpy('rpc').and.callFake(async (name, payload) => {
+      expect(name).toBe('approve_collection');
+      expect(payload.p_rows).toEqual([{chargeId:id,parentUid:'p1',expectedRemainingAgorot:10000,
+        sourceStatus:'draft',viewStatus:'draft',paymentMethod:'credit_card'}]);
+      return {data:{approvalId:id2,rows:[{...payload.p_rows[0],attemptId:id3}]}};
+    });
+    const service = TestBed.inject(TranzilaService);
+    const send = jasmine.createSpy('send').and.resolveTo({ok:true,results:[{chargeId:id,attemptId:id3,amountAgorot:10000,ok:true,paymentId:'receipt'}]});
+    Object.assign(service,{chargeSelectedChargesForParent:send});
+    Object.assign(db,{rpc:approval});
+    try {
+      await page.importFile(input('chargeId,expectedRemainingAgorot\n'+id+',10000'));
+      expect(approval).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+      open.and.callFake((component, config) => {
+        if (component !== CollectPaymentsDialogComponent) {
+          expect(config.data.succeededCount).toBe(1);
+          return {afterClosed:()=>of(true)};
+        }
+        expect(approval).not.toHaveBeenCalled();
+        return {afterClosed:()=>of({confirmed:true,rows:[{...config.data.charges[0],paymentMethod:'credit_card'}]})};
+      });
+      await page.openChargeSelectedDialog();
+      expect(approval).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledOnceWith(jasmine.objectContaining({chargeIds:[id],chargeId:id,
+        tenantSchema:'bereshit_farm',expectedRemainingAgorot:10000,attemptId:id3,approvalId:id2,parentUid:'p1'}));
+      expect(page.anySelected()).toBeFalse();
+    } finally { delete (db as any).rpc; }
+  });
+
+  it('filters by instructor across pages without changing the charge or the selection', async ()=>{
+    page.toggleChargeSelection('2',true);
+    await page.searchInstructors('טל');
+    expect(page.filteredCharges().map(c=>c.id)).toEqual(['1','26']);
+    await page.searchInstructors('יעל');
+    expect(page.filteredCharges().map(c=>c.id)).toEqual(['1']);
+    expect(page.chargesSummary().balance).toBe(10000);
+    expect(page.selectedRows().map(r=>r.id)).toEqual(['2']);
+    page.resetFilters();
+    expect(page.instructorFilter()).toBe('');
   });
 
   it('retains page-one selections, including two different charges for one parent, through review and cancel', async () => {
@@ -197,6 +297,62 @@ describe('Secretary billing list', () => {
     (page['currentSchema'] as jasmine.Spy).and.returnValue('another_billing');
     await page['changeFarm']('another_billing');
     expect(page.selectedChargeIds().size).toBe(0);
+  });
+
+  it('restricts Bereshit edits to the raw current monthly draft even when the view shows paid', async () => {
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    const now = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
+    const c: ParentChargeRow = {...charge(1),raw_status:'draft',status:'paid',charge_kind:'monthly',billing_month:now.slice(0,7)+'-01'};
+    expect(page.canRecalculateParentCharge(c)).toBeTrue();
+    for (const patch of [{raw_status:'failed'}, {raw_status:'paid'}, {billing_month:'2024-01-01'},
+      {charge_kind:'missing_lessons'}, {paid_agorot:100}]) {
+      expect(page.canRecalculateParentCharge({...c,...patch})).toBeFalse();
+    }
+    page.charges.set([c]);
+    page.detailsOpenFor.set('1');
+    expect(page.canRemoveDraftItem({occur_date:now})).toBeTrue();
+    expect(page.canRemoveDraftItem({occur_date:'2024-01-01'})).toBeFalse();
+    expect(page.canRemoveDraftItem({item_code:'prior_month_lesson_credit'})).toBeFalse();
+  });
+
+  it('previews Bereshit without saving, then requires a matching review for the same billing day', async () => {
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    const date = '2026-12-10';
+    const rpc = jasmine.createSpy('rpc').and.callFake(async () => ({
+      data: { date, parentUid: 'p1', parentName: 'משפחה', token: 'v1', expiresAt: new Date(Date.now()+1800000).toISOString(), requiresApproval: true, before: 4500, after: 0, remaining: 0,
+        changes: [{ day: '2026-11-22', amount: -4500, kind: 'offset' }], issues: [] },
+    }));
+    setDbTenantForTests(() => ({
+      rpc, from(name: string) {
+        if (name !== 'parents') return db.from(name);
+        return {
+          select() { return this; }, eq() { return this; }, order() { return this; },
+          range() { return { data: [{ uid: 'p1' }], count: 1, error: null }; },
+        };
+      },
+    }));
+    page.billingRunDate.set(date);
+    page.billingToolsOpen.set(true);
+    await page.runbilling();
+    fixture.detectChanges();
+    expect(rpc).toHaveBeenCalledOnceWith('reconcile_parent_month', jasmine.objectContaining({
+      p_parent_uid: 'p1', p_mode: 'preview', p_expected: null,
+    }));
+    expect(fixture.nativeElement.querySelector('.monthly-preview').textContent).toContain('קיזוז שיעור ששולם');
+    page.billingRunDate.set('2026-12-11');
+    await page.calculateMonthly(true);
+    expect(rpc.calls.count()).toBe(1);
+    page.billingRunDate.set(date);
+    await page.calculateMonthly(true);
+    expect(rpc.calls.count()).toBe(1);
+    fixture.nativeElement.querySelector('.monthly-preview input[type=checkbox]').click();
+    await page.calculateMonthly(true);
+    expect(page.historyApproved()).toBeFalse();
+    expect(rpc.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ p_expected: 'v1', p_mode: 'apply', p_approve_history: true }));
+    expect(page.monthlyRun()?.mode).toBe('apply');
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('fits the filters, charge rows and selection controls on phone and desktop', async () => {

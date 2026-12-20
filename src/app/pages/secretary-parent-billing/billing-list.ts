@@ -42,7 +42,7 @@ async function relatedRows<T>(query: () => any): Promise<T[]> {
 
 export async function readBillingRows(
   payments: PaymentsService, db: Db, opts: ListParentChargesOpts,
-  isExpired: (profile: any) => boolean,
+  isExpired: (profile: any) => boolean, includeDraftState = false,
 ): Promise<BillingRow[]> {
   const read = (options: ListParentChargesOpts) => readPages<ParentChargeRow>(
     offset => payments.listParentCharges({ ...options, offset, limit: 500 })
@@ -54,6 +54,20 @@ export async function readBillingRows(
     throw new Error('הרשימה השתנתה בזמן הטעינה. יש לרענן אותה.');
   }
 
+  // The display view reports zero balances as paid and derives dates from lesson rows.
+  if (includeDraftState) {
+    const details = await batches(rows.map(row => row.id), ids =>
+      relatedRows<{id: string; billing_month: string; charge_kind: string; status: string}>(() =>
+        db.from('charges').select('id,billing_month,charge_kind,status', { count: 'exact' })
+          .in('id', ids).order('id')));
+    const states = new Map(details.map(d => [d.id, d]));
+    for (const row of rows) {
+      const state = states.get(row.id);
+      row.raw_status = state?.status;
+      row.billing_month = state?.billing_month;
+      row.charge_kind = state?.charge_kind;
+    }
+  }
   const parents = [...new Set(rows.map(c => c.parent_uid))];
   const paid = rows.filter(c => c.paid_agorot > 0).map(c => c.id);
   const [profiles, receipts] = await Promise.all([
@@ -92,4 +106,26 @@ export async function readChargeChildren(db: Db, ids: string[]) {
     names.get(charge_id)!.add(child_name);
   }
   return new Map([...names].map(([id, children]) => [id, [...children].join(' · ')]));
+}
+
+// Filter by the instructor saved on a billed lesson, including mixed family bills.
+export async function readChargeInstructors(db: Db, ids: string[]) {
+  const items = await batches(ids, batch => relatedRows<{charge_id:string;instructor_id:string}>(() =>
+    db.from('lesson_billing_items').select('charge_id,instructor_id', {count:'exact'})
+      .in('charge_id', batch).not('instructor_id','is',null).order('id')));
+  const teachers = await relatedRows<{uid:string;id_number:string;first_name:string;last_name:string}>(() =>
+    db.from('instructors').select('uid,id_number,first_name,last_name', {count:'exact'}).order('id_number'));
+  const byId = new Map<string, string>();
+  for (const t of teachers) {
+    const name = [t.first_name, t.last_name].filter(Boolean).join(' ').trim();
+    if (name) for (const id of [t.id_number,t.uid]) if (id) byId.set(String(id),name);
+  }
+  const names = new Map<string, Set<string>>();
+  for (const i of items) {
+    const name = byId.get(String(i.instructor_id));
+    if (!name) continue;
+    if (!names.has(i.charge_id)) names.set(i.charge_id,new Set());
+    names.get(i.charge_id)!.add(name);
+  }
+  return new Map([...names].map(([id,set]) => [id,[...set].join(' · ')]));
 }

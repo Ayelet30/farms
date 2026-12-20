@@ -1,0 +1,262 @@
+CREATE OR REPLACE FUNCTION bereshit_farm.create_lesson_billing_items_for_parent(p_parent_uid text, p_charge_id uuid, p_billing_date date)
+ RETURNS void
+ LANGUAGE plpgsql
+AS $function$
+
+declare
+    v_billing_mode text;
+    v_period_start date;
+    v_period_end date;
+
+begin
+
+    select billing_mode
+    into v_billing_mode
+    from bereshit_farm.farm_settings
+    order by updated_at desc
+    limit 1;
+
+
+    if v_billing_mode = 'month_back' then
+
+        v_period_start :=
+            date_trunc(
+                'month',
+                p_billing_date - interval '1 month'
+            )::date;
+
+        v_period_end :=
+            date_trunc(
+                'month',
+                p_billing_date
+            )::date - 1;
+
+
+    elsif v_billing_mode = 'month_ahead' then
+
+        v_period_start :=
+            date_trunc(
+                'month',
+                p_billing_date
+            )::date;
+
+        v_period_end :=
+            date_trunc(
+                'month',
+                p_billing_date + interval '1 month'
+            )::date - 1;
+
+    else
+
+        raise exception
+            'Unknown billing_mode: %',
+            v_billing_mode;
+
+    end if;
+
+
+    insert into bereshit_farm.lesson_billing_items (
+        charge_id,
+        lesson_id,
+        occur_date,
+        child_id,
+        instructor_id,
+        start_datetime,
+        end_datetime,
+        unit_price_agorot,
+        quantity,
+        amount_agorot,
+        billing_source,
+        is_cancelled_billable
+    )
+
+    select
+
+        p_charge_id,
+
+        lo.lesson_id,
+        lo.occur_date,
+        lo.child_id,
+        lo.instructor_id,
+        lo.start_datetime,
+        lo.end_datetime,
+
+
+        /*
+         * מחיר יחידה
+         */
+        case
+
+            /*
+             * שיעור השלמה:
+             * אם השיעור המקורי כבר היה בר-חיוב,
+             * לא מחייבים שוב.
+             */
+            when l.base_lesson_uid is not null
+             and base_e.id is not null
+             and coalesce(base_e.is_billable, false) = true
+
+            then 0
+
+
+            /*
+             * יש עדיין זכאות בקופה:
+             * המחיר כבר חושב ב-lessons_occurrences
+             * לפי המסלול התקף בתאריך.
+             */
+            when coalesce(c.kupah_remaining_lessons, 0) > 0
+
+            then coalesce(
+                lo.lesson_price_agorot,
+                bereshit_farm.get_default_lesson_price_agorot()
+            )
+
+
+            /*
+             * אין יתרה בקופה.
+             */
+            else
+                bereshit_farm.get_default_lesson_price_agorot()
+
+        end,
+
+
+        1,
+
+
+        /*
+         * סכום השורה
+         */
+        case
+
+            when l.base_lesson_uid is not null
+             and base_e.id is not null
+             and coalesce(base_e.is_billable, false) = true
+
+            then 0
+
+
+            when coalesce(c.kupah_remaining_lessons, 0) > 0
+
+            then coalesce(
+                lo.lesson_price_agorot,
+                bereshit_farm.get_default_lesson_price_agorot()
+            )
+
+
+            else
+                bereshit_farm.get_default_lesson_price_agorot()
+
+        end,
+
+
+        /*
+         * מקור החיוב / תיאור
+         */
+        case
+
+            when lo.status = 'בוטל'
+            then coalesce(
+                nullif(trim(e.note), ''),
+                'ביטול בתשלום'
+            )
+
+
+            when l.base_lesson_uid is not null
+             and base_e.id is not null
+             and coalesce(base_e.is_billable, false) = true
+
+            then 'שיעור השלמה ללא חיוב'
+
+
+            when lo.status = 'אושר'
+            then 'שיעור שאושר'
+
+
+            when lo.status = 'הושלם'
+            then 'שיעור שהושלם'
+
+
+            when lo.status = 'בוצע'
+            then 'שיעור שבוצע'
+
+
+            else null
+
+        end,
+
+
+        (
+            lo.status = 'בוטל'
+            and e.id is not null
+            and coalesce(e.is_billable, false) = true
+        )
+
+
+    from bereshit_farm.lessons_occurrences lo
+
+
+    join bereshit_farm.lessons l
+        on l.id = lo.lesson_id
+
+
+    join bereshit_farm.children c
+        on c.child_uuid = lo.child_id
+
+
+    left join bereshit_farm.lesson_occurrence_exceptions e
+        on e.lesson_id = lo.lesson_id
+       and e.occur_date = lo.occur_date
+
+
+    left join bereshit_farm.lesson_occurrence_exceptions base_e
+        on base_e.id = l.base_lesson_uid
+
+
+    where
+        
+    c.parent_uid = p_parent_uid
+    AND NOT EXISTS (
+      SELECT 1
+      FROM bereshit_farm.farm_days_off d
+      WHERE d.is_active = true
+        AND lo.occur_date BETWEEN d.start_date AND d.end_date
+        AND (
+          d.day_type::text = 'FULL_DAY'
+          OR (
+            d.day_type::text IN ('HALF_DAY', 'HOURS')
+            AND lo.start_time < d.end_time
+            AND lo.end_time > d.start_time
+          )
+        )
+    )
+  
+
+        and lo.occur_date
+            between v_period_start and v_period_end
+
+        and (
+            lo.status in (
+                'אושר',
+                'הושלם',
+                'בוצע'
+            )
+
+            or (
+                lo.status = 'בוטל'
+                and e.id is not null
+                and coalesce(e.is_billable, false) = true
+            )
+        )
+
+
+    on conflict (
+        charge_id,
+        lesson_id,
+        occur_date
+    )
+    do nothing;
+
+end;
+
+$function$

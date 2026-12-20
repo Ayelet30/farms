@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { billingPeriod, israelBillingDate, runParentBilling } from './parent-billing-run';
+import { billingPeriod, israelBillingDate, reconcileMonthlyBilling, runParentBilling } from './parent-billing-run';
 
 const previous = '2026-02-01';
 const current = '2026-03-01';
@@ -66,7 +66,7 @@ function fixture() {
   };
   const options = { failedUid: '', noop: false, failVerification: false };
   const run = () => runParentBilling(db as any, runDate, (date, uid) => errors.push(date + '/' + uid));
-  return { run, parents, missing, statuses, writes, errors, options };
+  return { db, run, parents, missing, statuses, writes, errors, options };
 }
 
 test('Israel midnight, month-end and year boundaries', () => {
@@ -137,4 +137,70 @@ test('no parents on this billing day means no charges', async () => {
   f.missing[previous] = ['other-day'];
   assert.equal((await f.run()).parents, 0);
   assert.deepEqual(f.writes, []);
+});
+
+test('692 families use refreshed clients, bounded preview concurrency and serialized saves', async () => {
+  const f=fixture();
+  f.parents.splice(0,2,...Array.from({length:692},(_,i)=>String(i)));
+  let count=0, pending=0, peak=0;
+  const current=() => ({
+    async rpc(_name: string,args: any) {
+      pending++;
+      peak=Math.max(peak,pending);
+      await Promise.resolve();
+      pending--;
+      count++;
+      return {data:{parentUid:args.p_parent_uid,date:runDate,requiresApproval:false,
+        expiresAt:new Date(Date.now()+1800000).toISOString(),token:'t'+args.p_parent_uid,
+        before:0,after:0,remaining:0,changes:[],issues:[]}};
+    },
+  } as any);
+  const preview=await reconcileMonthlyBilling(f.db as any,runDate,{mode:'preview'},()=>true,current);
+  assert.equal(peak,4);
+  assert.equal(preview.plans.length,692);
+  peak=0;
+  const saved=await reconcileMonthlyBilling(f.db as any,runDate,{mode:'apply',preview},()=>true,current);
+  assert.equal(peak,1);
+  assert.equal(saved.plans.length,692);
+  assert.equal(count,1384);
+  assert.equal(f.writes.length,0);
+});
+
+test('review uses the entire billing day, separates supplements, and only saves reviewed families', async () => {
+  const f = fixture();
+  const calls: string[] = [];
+  const db = {
+    ...f.db,
+    async rpc(name: string, args: any) {
+      assert.equal(name, 'reconcile_parent_month');
+      const uid = args.p_parent_uid;
+      calls.push(args.p_mode + '/' + uid);
+      assert.equal(args.p_approve_history, args.p_mode === 'apply');
+      assert.equal(args.p_expected, args.p_mode === 'apply' ? 'review-' + uid : null);
+      if (uid === 'b' && args.p_mode === 'apply') return { error: { message: 'stale' } };
+      return { data: {
+        date: runDate, parentUid: uid, token: 'review-' + uid, expiresAt: new Date(Date.now()+1800000).toISOString(), issues: [], requiresApproval: true,
+        changes: uid === 'a' ? [{ kind: 'offset', amount: -4500 }] :
+          [{ kind: 'missing', amount: 18000 }, { kind: 'remove', amount: -4500 }],
+        before: 4500, after: uid === 'a' ? 0 : 4500, remaining: uid === 'a' ? 0 : 4500,
+      } };
+    },
+  } as any;
+  const preview = await reconcileMonthlyBilling(db, runDate, { mode: 'preview' });
+  assert.deepEqual(calls, ['preview/a', 'preview/b']);
+  assert.deepEqual([preview.offsets, preview.missing, preview.removed, preview.remaining], [4500, 18000, 4500, 4500]);
+  await assert.rejects(reconcileMonthlyBilling(db, runDate, { mode: 'apply', preview }), /אישור מפורש/);
+  const expired = { ...preview, plans: preview.plans.map(p => ({ ...p, expiresAt: '2020-01-01' })) };
+  await assert.rejects(reconcileMonthlyBilling(db, runDate, {mode:'apply',preview:expired,approveHistory:true}), /פג/);
+  f.parents.push('c');
+  await assert.rejects(reconcileMonthlyBilling(db, runDate, { mode: 'apply', preview, approveHistory: true }));
+  assert.equal(calls.length, 2);
+  f.parents.pop();
+  const saved = await reconcileMonthlyBilling(db, runDate, { mode: 'apply', preview, approveHistory: true });
+  assert.equal(saved.plans.length, 1);
+  assert.deepEqual(saved.failed, [{ uid: 'b', message: 'stale' }]);
+  assert.deepEqual(calls.slice(2), ['apply/a', 'apply/b']);
+  await assert.rejects(reconcileMonthlyBilling(db, runDate, { mode: 'apply', preview: saved, approveHistory: true }));
+  await assert.rejects(reconcileMonthlyBilling(db, runDate, { mode: 'preview' }, () => false));
+  assert.equal(calls.length, 4);
 });

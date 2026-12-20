@@ -40,7 +40,7 @@ import {
 } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AddChildWizardComponent } from '../add-child-wizard/add-child-wizard.component';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 type SeriesReferral = {
@@ -217,7 +217,8 @@ type HelmetFilter =
     MatDialogModule,
     AddChildWizardComponent,
     WaitingListDialog,
-    RequestMatchingDialogHostComponent
+    RequestMatchingDialogHostComponent,
+    RouterLink,
   ],
   templateUrl: './secretary-children.component.html',
   styleUrls: ['./secretary-children.component.css', './child-workspace.css'],

@@ -2,7 +2,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions/v2';
 import { defineSecret } from 'firebase-functions/params';
 import { createClient } from '@supabase/supabase-js';
-import { israelBillingDate, runParentBilling } from './parent-billing-run';
+import { israelBillingDate, monthlyBillingSchema, reconcileMonthlyBilling, runParentBilling } from './parent-billing-run';
 
 const SUPABASE_URL_S = defineSecret('SUPABASE_URL');
 const SUPABASE_KEY_S = defineSecret('SUPABASE_SERVICE_KEY');
@@ -26,6 +26,7 @@ export const runDailyBilling = onSchedule(
     schedule: '0 2 * * *',          // כל יום ב-02:00
     timeZone: 'Asia/Jerusalem',
     secrets: [SUPABASE_URL_S, SUPABASE_KEY_S],
+    timeoutSeconds: 1800,
     maxInstances: 1,                 // נגד חפיפות
   },
   async () => {
@@ -71,6 +72,13 @@ export const runDailyBilling = onSchedule(
           continue;
         }
 
+        if (schema === monthlyBillingSchema) {
+          const run = await reconcileMonthlyBilling(supa, billingDate, { mode: 'scheduled' });
+          const summary = { schema, billingDate, families: run.plans.length, failed: run.failed.length, issues: run.issues };
+          if (run.failed.length || run.issues) logger.warn('billing requires review', summary);
+          else logger.info('tenant billing done', summary);
+          continue;
+        }
         const result = await runParentBilling(supa, billingDate, (date, parentUid, error) => {
           logger.error('billing calculation failed', { schema, date, parentUid, error });
         });

@@ -16,6 +16,7 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
         <span>{{ rows.length }} חיובים מכל העמודים · {{ parentCount }} הורים</span>
         <strong>סה״כ {{ total / 100 | number:'1.2-2' }} ₪</strong>
       </div>
+      <p *ngIf="data.imported">יש לוודא את המזהים והסכומים. אם אין כרטיס בתוקף יש לבחור במפורש כיצד התקבל התשלום.</p>
       <p *ngIf="manualCount">ל־{{ manualCount }} חיובים אין כרטיס בתוקף. מזומן נבחר עבורם מראש. יש לוודא שהתשלום התקבל לפני האישור.</p>
 <div class="rows-scroll">
 
@@ -23,11 +24,13 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
         <div class="info">
           <b>{{ row.parentName }}</b>
           <small>{{ row.period }}</small>
+          <small *ngIf="data.imported" dir="ltr">{{ row.chargeId }}</small>
           <small class="warning" *ngIf="row.officeNote">קיימת הערת משרד</small>
           <span>{{ row.amountAgorot / 100 | number:'1.2-2' }} ₪</span>
         </div>
 
         <select [(ngModel)]="row.paymentMethod" [attr.aria-label]="'אמצעי תשלום עבור ' + row.parentName">
+          <option *ngIf="data.imported" value="" disabled>בחירת אמצעי תשלום</option>
           <option value="credit_card" [disabled]="!row.hasPaymentMethod || row.hasExpiredPaymentMethod">
             אשראי
           </option>
@@ -186,7 +189,7 @@ export class CollectPaymentsDialogComponent {
   ) {
     this.rows = (data.charges ?? []).map((c: any) => ({
       ...c,
-      paymentMethod: c.hasPaymentMethod && !c.hasExpiredPaymentMethod ? 'credit_card' : 'cash',
+      paymentMethod: c.hasPaymentMethod && !c.hasExpiredPaymentMethod ? 'credit_card' : data.imported ? '' : 'cash',
       reference: '',
       checkNumber: '',
       shouldCreateInvoice: true,
@@ -202,6 +205,10 @@ export class CollectPaymentsDialogComponent {
 
   confirm() {
     for (const row of this.rows) {
+      if (!row.paymentMethod) {
+        this.error.set('נדרש אמצעי תשלום לכל חיוב');
+        return;
+      }
       if (row.paymentMethod === 'bank_transfer' || row.paymentMethod === 'check') {
         if (row.paymentMethod === 'bank_transfer' && !String(row.reference || '').trim()) {
           this.error.set('חובה להזין מספר אסמכתא עבור העברה בנקאית');

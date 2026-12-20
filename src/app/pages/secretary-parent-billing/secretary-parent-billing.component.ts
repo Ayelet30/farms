@@ -19,8 +19,12 @@ import { AdditionalChargeDialogComponent } from './additional-charge-dialog.comp
 import { MailService } from '../../services/mail.service';
 import { dbTenant, dbPublic, onTenantChange, requireTenant } from '../../services/supabaseClient.service';
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
-import { billingPeriod, israelBillingDate, runParentBilling } from '../../../../functions/src/parent-billing-run';
-import { readBillingRows, readChargeChildren, type BillingRow as ChargeWithPaymentStatus } from './billing-list';
+import {
+  billingPeriod, israelBillingDate, runParentBilling, monthlyBillingSchema,
+  reconcileMonthlyBilling, type MonthlyRun,
+} from '../../../../functions/src/parent-billing-run';
+import { parseVerified, matchVerified, checkChoices, bindAttempts, type VerifiedCharge } from './verified-selection';
+import { readBillingRows, readChargeChildren, readChargeInstructors, type BillingRow as ChargeWithPaymentStatus } from './billing-list';
 type ParentChildEmailInfo = {
   first_name: string | null;
   last_name: string | null;
@@ -71,6 +75,13 @@ export class SecretaryParentBillingComponent implements OnInit {
   creditsOnly = signal(false);
   minimumDue = signal<number | null>(null);
   sortBy = signal('period');
+  instructorFilter = signal('');
+  instructorsByCharge = signal<Map<string,string> | null>(null);
+  instructorError = signal(false);
+  loadingInstructors = signal(false);
+  imported = signal<VerifiedCharge[] | null>(null);
+  importErrors = signal<string[]>([]);
+  acceptSubset = signal(false);
   childFilter = signal('');
   childrenByCharge = signal<Map<string, string> | null>(null);
   loadingChildren = signal(false);
@@ -80,7 +91,7 @@ export class SecretaryParentBillingComponent implements OnInit {
   reviewing = signal(false);
   busy = computed(() => this.loading() || this.billingRunning() || this.paymentProcessing() ||
     this.paymentReportOpen() || this.reviewing() || this.recalculatingChargeIds().size > 0);
-  extraCount = computed(() => [this.childFilter().trim(), this.cardFilter(), this.methodFilter(),
+  extraCount = computed(() => [this.childFilter().trim(), this.instructorFilter().trim(), this.cardFilter(), this.methodFilter(),
     this.creditsOnly(), this.minimumDue()].filter(Boolean).length);
   private generation = 0;
   private loadedSchema = '';
@@ -91,15 +102,30 @@ export class SecretaryParentBillingComponent implements OnInit {
 
 removingDraftItem = signal<string | null>(null);
 
-canRemoveDraftItem(): boolean {
+isCurrentDraft(charge: ParentChargeRow): boolean {
+  return charge.raw_status === 'draft' && charge.charge_kind === 'monthly' &&
+    charge.billing_month === israelBillingDate().slice(0,7) + '-01' && this.paidAgorot(charge) === 0;
+}
+
+canEditCredit(charge: ParentChargeRow): boolean {
+  return !this.usesMonthlyPreview() || this.isCurrentDraft(charge);
+}
+
+canRemoveDraftItem(item: any): boolean {
   const charge = this.activeDetailsCharge();
 
+  if (this.usesMonthlyPreview()) {
+    const day = item.occur_date ?? item.item_date;
+    return !!charge && this.isCurrentDraft(charge) && item.item_code !== 'prior_month_lesson_credit' &&
+      item.source_table !== 'lesson_billing_items' && !item.metadata?.exception_id &&
+      (!day || String(day).slice(0,7) === charge.billing_month?.slice(0,7));
+  }
   return !!charge &&
     (charge.status === 'draft' || charge.status === 'failed');
 }
 
 async removeDraftItem(item: any): Promise<void> {
-  if (item.is_removed) return;
+  if (item.is_removed || !this.canRemoveDraftItem(item)) return;
 
   const confirmed = window.confirm(
     'להסיר את השורה מהטיוטה?\n' +
@@ -112,7 +138,7 @@ async removeDraftItem(item: any): Promise<void> {
 }
 
 async restoreDraftItem(item: any): Promise<void> {
-  if (!item.is_removed) return;
+  if (!item.is_removed || !this.canRemoveDraftItem(item)) return;
 
   await this.changeDraftItem(item, true);
 }
@@ -125,7 +151,7 @@ private async changeDraftItem(
 
   if (
     !chargeId ||
-    !this.canRemoveDraftItem() ||
+    !this.canRemoveDraftItem(item) ||
     this.removingDraftItem() !== null
   ) {
     return;
@@ -224,6 +250,52 @@ private async changeDraftItem(
   invoiceExtraLinesByChild = signal<Record<string, string>>({});
   billingRunDate = signal(israelBillingDate());
   billingRunning = signal(false);
+  monthlyRun = signal<MonthlyRun | null>(null);
+  readonly reviewExpiry = computed(() => {
+    const run = this.monthlyRun();
+    if (run?.mode !== 'preview' || !run.plans.length) return null;
+    return Math.min(...run.plans.map(p => Date.parse(p.expiresAt!)));
+  });
+  readonly historyApproved = signal(false);
+  readonly needsHistoryApproval = computed(() => this.monthlyRun()?.plans.some(p => p.requiresApproval) ?? false);
+  readonly changeLabels = {
+    offset: 'קיזוז שיעור ששולם', remove: 'הסרה מטיוטה', missing: 'חיוב השלמה נפרד',
+    reprice: 'עדכון מחיר שיעור', lesson: 'שיעור חודשי', special: 'חיוב מיוחד',
+  };
+  usesMonthlyPreview() { return this.loadedSchema === monthlyBillingSchema; }
+
+  async calculateMonthly(save = false) {
+    const date = this.billingRunDate();
+    const preview = this.monthlyRun();
+    if (!date || this.busy() || !this.usesMonthlyPreview() || this.currentSchema() !== monthlyBillingSchema) return;
+    if (save && (!preview || preview.mode !== 'preview' || preview.date !== date ||
+        preview.failed.length || !preview.plans.length)) return;
+    const approveHistory = save && this.needsHistoryApproval() && this.historyApproved();
+    if (save && this.needsHistoryApproval() && !approveHistory) return;
+    this.historyApproved.set(false);
+    const generation = this.generation;
+    const active = () => generation === this.generation && this.currentSchema() === monthlyBillingSchema;
+    this.billingRunning.set(true);
+    this.monthlyRun.set(null);
+    this.billingResult.set(null);
+    this.error.set(null);
+    this.successMessage.set(null);
+    try {
+      const result = await reconcileMonthlyBilling(dbTenant(), date,
+        save && preview ? { mode: 'apply', preview, approveHistory } : { mode: 'preview' }, active, dbTenant);
+      if (!active()) return;
+      this.monthlyRun.set(result);
+      if (save) {
+        this.clearSelection();
+        this.closeChargeDetails();
+        await this.loadCharges();
+      }
+    } catch (e: any) {
+      if (generation === this.generation) this.error.set(e?.message || 'החישוב הופסק');
+    } finally {
+      this.billingRunning.set(false);
+    }
+  }
   billingResult = signal<Awaited<ReturnType<typeof runParentBilling>> | null>(null);
   private creditDialogOpen = false;
   private additionalChargeDialogOpen = false;
@@ -297,11 +369,13 @@ private async changeDraftItem(
     const base = this.activeTab() === 'open' ? this.openCharges() : this.charges();
     const words = this.parentNameFilter().trim().toLowerCase().split(/\s+/);
     const child = this.childFilter().trim().toLowerCase();
+    const instructor = this.instructorFilter().trim().toLowerCase();
     const min = Math.round((this.minimumDue() ?? 0) * 100);
     const result = base.filter(c => {
       const text = [this.chargeParentName(c), c.description, this.officeNotePreview(c)].join(' ').toLowerCase();
       const card = !c.hasPaymentMethod ? 'missing' : c.hasExpiredPaymentMethod ? 'expired' : 'valid';
       return words.every(word => text.includes(word)) &&
+        (!instructor || this.instructorsByCharge()?.get(c.id)?.toLowerCase().includes(instructor)) &&
         (!child || this.childrenByCharge()?.get(c.id)?.toLowerCase().includes(child)) &&
         this.matchesQuick(c, this.quick()) &&
         (!this.statusFilter() || this.statusFilter() === this.displayStatus(c)) &&
@@ -339,7 +413,61 @@ private async changeDraftItem(
 
   anySelected() { return this.selectedRows().length > 0; }
 
+  async searchInstructors(value: string) {
+    this.instructorFilter.set(value);
+    this.pageIndex.set(0);
+    if (!value.trim() || this.instructorsByCharge() || this.loadingInstructors()) return;
+    const generation = this.generation;
+    this.loadingInstructors.set(true);
+    this.instructorError.set(false);
+    try {
+      const index = await readChargeInstructors(dbTenant(), this.charges().map(c => c.id));
+      if (generation === this.generation) this.instructorsByCharge.set(index);
+    } catch {
+      if (generation === this.generation) this.instructorError.set(true);
+    } finally {
+      if (generation === this.generation) this.loadingInstructors.set(false);
+    }
+  }
+
+  async importFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.busy() || !this.usesMonthlyPreview()) return;
+    const generation = this.generation;
+    this.reviewing.set(true);
+    this.clearSelection();
+    this.error.set(null);
+    this.successMessage.set(null);
+    try {
+      if (file.size > 4_000_000) throw new Error('קובץ גדול מדי');
+      const entries = parseVerified(await file.text());
+      if (generation !== this.generation || this.currentSchema() !== this.loadedSchema) return;
+      this.resetFilters();
+      this.billingToolsOpen.set(false);
+      this.closeChargeDetails();
+      this.imported.set(entries);
+      await this.loadCharges();
+      if (this.imported() === entries && this.anySelected()) this.onTabChange('selected');
+    } catch (e: any) {
+      if (generation === this.generation) {
+        this.error.set(e?.message || 'ייבוא הרשימה נכשל');
+      }
+    } finally {
+      this.reviewing.set(false);
+    }
+  }
+
+  async exitImport() {
+    const wasImported = this.imported();
+    this.clearSelection();
+    if (wasImported) await this.loadCharges();
+  }
+
   clearSelection() {
+    this.imported.set(null);
+    this.importErrors.set([]);
+    this.acceptSubset.set(false);
     this.selectedChargeIds.set(new Set());
     if (this.activeTab() === 'selected') this.returnToList();
   }
@@ -407,6 +535,7 @@ private async changeDraftItem(
 
   private async changeFarm(schema?: string) {
     if (schema === this.loadedSchema) return;
+    this.monthlyRun.set(null);
     this.generation++;
     this.loadedSchema = '';
     this.reviewRef?.close();
@@ -435,18 +564,28 @@ private async changeDraftItem(
   async loadCharges(preserveUntilReport = false) {
     const generation = ++this.generation;
     this.loading.set(true);
+    this.loadingInstructors.set(false);
+    this.instructorsByCharge.set(null);
+    this.instructorError.set(false);
     this.loadingChildren.set(false);
     this.childrenByCharge.set(null);
     this.childError.set(false);
     this.error.set(null);
     try {
       this.loadedSchema = this.currentSchema();
-      const rows = await readBillingRows(this.payments, dbTenant(), {
+      const batch = this.imported();
+      const rows = await readBillingRows(this.payments, dbTenant(), batch ? {chargeIds:batch.map(r => r.chargeId)} : {
         dateFrom: this.dateFrom(), dateTo: this.dateTo(),
-      }, profile => this.isCardExpired(profile));
+      }, profile => this.isCardExpired(profile), this.usesMonthlyPreview());
       if (generation !== this.generation) return;
       this.charges.set(rows);
-      if (!preserveUntilReport) this.reconcileSelection();
+      if (!preserveUntilReport && batch) {
+        const {selected, errors} = matchVerified(batch,rows);
+        this.importErrors.set(errors);
+        this.acceptSubset.set(false);
+        this.updateSelection(selected);
+      } else if (!preserveUntilReport) this.reconcileSelection();
+      if (this.instructorFilter()) void this.searchInstructors(this.instructorFilter());
       this.clampPage();
       if (this.childFilter()) void this.searchChildren(this.childFilter());
     } catch (e: any) {
@@ -482,6 +621,7 @@ private async changeDraftItem(
   // === בחירת חיובים ===
 
   toggleChargeSelection(chargeId: string, checked: boolean) {
+    if (this.imported()) return;
     const next = new Set(this.selectedChargeIds());
 
     if (this.busy()) return;
@@ -494,6 +634,7 @@ private async changeDraftItem(
     this.updateSelection(next);
   }
   toggleSelectAllVisible(checked: boolean) {
+    if (this.imported()) return;
     if (this.busy()) return;
     const next = new Set(this.selectedChargeIds());
     for (const charge of this.selectableVisibleCharges()) {
@@ -508,6 +649,7 @@ private async changeDraftItem(
   }
 
  canRecalculateParentCharge(charge: ParentChargeRow): boolean {
+  if (this.usesMonthlyPreview()) return this.isCurrentDraft(charge);
   const isMonthly =
     String((charge as any).charge_kind ?? 'monthly') === 'monthly';
 
@@ -533,7 +675,8 @@ private async changeDraftItem(
     const parentName = this.chargeParentName(charge);
     const confirmed = window.confirm(
   `לחשב מחדש את החיוב של ${parentName}?\n\n` +
-  `שורות השיעורים ייבנו מחדש לפי הנתונים וההגדרות העדכניים.`
+  (this.usesMonthlyPreview() ? 'יעודכנו מחירי השיעורים ויתווספו שיעורים חסרים בחודש השוטף. תיקוני עבר והסרות דורשים תצוגה מקדימה ואישור.' :
+    'שורות השיעורים ייבנו מחדש לפי הנתונים וההגדרות העדכניים.')
 );
 
     if (!confirmed) return;
@@ -589,95 +732,10 @@ private async changeDraftItem(
     this.toggleChargeSelection(chargeId, checked);
   }
 
-  // === חיוב חיובים נבחרים ===
-
-  async chargeSelected() {
-    if (!this.anySelected()) return;
-
-    try {
-      this.loading.set(true);
-      this.error.set(null);
-
-      const farm = getCurrentFarmMetaSync();
-      const schema = farm?.schema_name ?? 'public';
-
-      const grouped = this.getSelectedChargesGroupedByParent();
-      const entries = Object.entries(grouped);
-
-      if (!entries.length) {
-        this.error.set('לא נבחרו חיובים לחיוב');
-        return;
-      }
-
-      const failures: string[] = [];
-
-      for (const [parentUid, chargeIds] of entries) {
-        try {
-          //         if (parentUid === 'zXWaxymcPSWzbUXYKNzASkhaZaz1') {
-          //   throw new Error('בדיקת כישלון חיוב יזומה');
-          // }
-          await this.tranzila.chargeSelectedChargesForParent({
-            tenantSchema: schema,
-            parentUid,
-            chargeIds,
-            secretaryEmail: '',
-            invoiceExtraLinesByChild: this.invoiceExtraLinesByChild(),
-          });
-        } catch (e: any) {
-          console.error('[ParentBilling] charge failed for parent', parentUid, e);
-          failures.push(parentUid);
-
-          this.failedChargeIds.update(ids => new Set([...ids, ...chargeIds]));
-
-          const parentCharge = this.openCharges().find(c => c.parent_uid === parentUid);
-          const parentName =
-            parentCharge?.parent_name ||
-            `${parentCharge?.first_name || ''} ${parentCharge?.last_name || ''}`.trim() ||
-            parentUid;
-
-          const farm = getCurrentFarmMetaSync();
-          const tenantSchema = farm?.schema_name ?? 'public';
-          const farmName = farm?.name ?? 'Smart Farm';
-          const children = await this.getParentChildrenForEmail(parentUid);
-          const email = this.buildPaymentFailedEmail({
-            parentName,
-            parentUid,
-            chargeIds,
-            farmName,
-            errorMessage: e?.message ?? null,
-            children,
-          });
-
-          const secretaryEmails = await this.getSecretaryEmailsForCurrentTenant();
-
-          if (secretaryEmails.length) {
-            await this.mailService.sendEmailGmail({
-              tenantSchema,
-              to: secretaryEmails,
-              subject: email.subject,
-              html: email.html,
-              text: email.text,
-            });
-          }
-        }
-      }
-
-      await this.loadCharges();
-
-      if (failures.length) {
-        this.error.set(`חלק מהחיובים לא חויבו. מספר הורים שנכשלו: ${failures.length}`);
-      }
-    } catch (e: any) {
-      this.error.set(e?.message ?? 'שגיאה בחיוב');
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
   // === זיכוי הורה ===
 
   async openCreditForCharge(c: ParentChargeRow) {
-    if (this.creditDialogOpen) return;
+    if (this.creditDialogOpen || !this.canEditCredit(c)) return;
 
     this.creditDialogOpen = true;
 
@@ -950,6 +1008,7 @@ const allDetailItems = [
 
 
   async runbilling(runDate?: string) {
+    if (this.currentSchema() === monthlyBillingSchema) return this.calculateMonthly();
     if (this.billingRunning() || this.paymentProcessing()) return;
     this.billingRunning.set(true);
     this.loading.set(true);
@@ -978,22 +1037,6 @@ const allDetailItems = [
     await this.setPeriod(result.period.previousStart, result.period.previousEnd, true);
   }
 
-  private getSelectedChargesGroupedByParent(): Record<string, string[]> {
-    const ids = this.selectedChargeIds();
-    const grouped: Record<string, string[]> = {};
-
-    for (const c of this.openCharges()) {
-      if (!ids.has(c.id)) continue;
-
-      if (!grouped[c.parent_uid]) {
-        grouped[c.parent_uid] = [];
-      }
-
-      grouped[c.parent_uid].push(c.id);
-    }
-
-    return grouped;
-  }
   async openAdditionalChargeDialog(c: ParentChargeRow) {
     if (this.additionalChargeDialogOpen) return;
 
@@ -1056,7 +1099,16 @@ const allDetailItems = [
     const itemDate = isoNow.slice(0, 10);
     const billingMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
+    if (this.loadedSchema !== this.currentSchema()) throw new Error('החווה השתנתה');
     const sb = dbTenant();
+    if (this.usesMonthlyPreview()) {
+      const { data, error } = await sb.rpc('edit_parent_billing', {
+        p_action: 'extra', p_parent_uid: args.parentUid, p_child_id: args.childId,
+        p_amount: args.amountAgorot, p_reason: args.description,
+      });
+      if (error) throw error;
+      return data.id as string;
+    }
 
     let chargeId: string;
 
@@ -1150,25 +1202,35 @@ const allDetailItems = [
   canSelectForPayment(c: ChargeWithPaymentStatus): boolean {
     return (
       this.remainingAgorot(c) > 0 &&
+      (!this.usesMonthlyPreview() || (['draft','open','partial'].includes(c.raw_status ?? '') &&
+        ['draft','open','partial'].includes(c.status) && c.remaining_agorot === this.remainingAgorot(c))) &&
       c.status !== 'cancelled' && c.status !== 'paid'
     );
   }
   async openChargeSelectedDialog() {
     const selected = this.selectedRows();
-    if (this.busy() || !selected.length) return;
+    if (this.busy() || !selected.length || (this.importErrors().length && !this.acceptSubset())) return;
+    const batch = this.imported();
+    if (batch) {
+      const {selected: valid} = matchVerified(batch,this.charges());
+      if (selected.length !== valid.size || selected.some(c => !valid.has(c.id))) {
+        this.error.set('הבחירה אינה תואמת לקובץ. יש לרענן ולבדוק שוב');
+        return;
+      }
+    }
     const generation = this.generation;
     this.reviewing.set(true);
     this.error.set(null);
     try {
       // Balances and card availability may have changed while moving through the list.
       const rows = await readBillingRows(this.payments, dbTenant(),
-        { chargeIds: selected.map(c => c.id) }, profile => this.isCardExpired(profile));
+        { chargeIds: selected.map(c => c.id) }, profile => this.isCardExpired(profile), this.usesMonthlyPreview());
       if (generation !== this.generation || this.loadedSchema !== this.currentSchema()) return;
       const latest = new Map(rows.map(c => [c.id, c]));
-      const changed = selected.some(c => {
+      const changed = latest.size !== selected.length || selected.some(c => {
         const now = latest.get(c.id);
         return !now || !this.canSelectForPayment(now) || now.parent_uid !== c.parent_uid ||
-          now.status !== c.status || this.remainingAgorot(now) !== this.remainingAgorot(c) ||
+          now.raw_status !== c.raw_status || now.status !== c.status || this.remainingAgorot(now) !== this.remainingAgorot(c) ||
           now.paymentBlockReason !== c.paymentBlockReason || now.office_note !== c.office_note;
       });
       if (changed) {
@@ -1184,12 +1246,13 @@ const allDetailItems = [
       }));
       const ref = this.dialog.open(CollectPaymentsDialogComponent, {
         width: '820px', maxWidth: '96vw', maxHeight: '90vh', autoFocus: false,
-        panelClass: 'collect-payments-dialog-panel', data: { charges },
+        panelClass: 'collect-payments-dialog-panel', data: { charges, imported: !!batch },
       });
       this.reviewRef = ref;
       const result = await firstValueFrom(ref.afterClosed());
       if (generation !== this.generation || this.loadedSchema !== this.currentSchema() ||
           !result?.confirmed || !Array.isArray(result.rows)) return;
+      checkChoices(selected.map(c => ({...c,remaining_agorot:this.remainingAgorot(c)})), result.rows);
       await this.collectSelectedPayments(result.rows);
     } catch (e: any) {
       this.error.set(e?.message ?? 'לא ניתן לאמת את החיובים שנבחרו. נסו לרענן.');
@@ -1211,21 +1274,48 @@ const allDetailItems = [
       const schema = this.currentSchema();
       if (schema !== this.loadedSchema) throw new Error('החווה השתנתה. יש לרענן את הרשימה.');
 
-      // Continue with the remaining rows when one payment fails.
-      for (const row of rows) {
+      const generation = this.generation;
+      const protectedFarm = schema === monthlyBillingSchema;
+      const approved = rows.map(row => ({...row}));
+      let attempts: ReturnType<typeof bindAttempts> = [];
+      if (protectedFarm) {
+        const selected = this.selectedRows();
+        checkChoices(selected,approved);
+        const byId = new Map(selected.map(c => [c.id,c]));
+        const requested = approved.map(row => ({
+          chargeId: row.chargeId, parentUid: row.parentUid, expectedRemainingAgorot: row.amountAgorot,
+          sourceStatus: byId.get(row.chargeId)!.raw_status!, viewStatus: byId.get(row.chargeId)!.status,
+          paymentMethod: row.paymentMethod,
+        }));
+        const {data,error} = await dbTenant().rpc('approve_collection', {p_rows: requested});
+        if (error) throw new Error('אישור הרשימה נדחה. יש לרענן ולבדוק שוב את ההרשאות והיתרות');
+        attempts = bindAttempts(requested,data);
+      }
+      for (const [i,row] of approved.entries()) {
+        if (generation !== this.generation || this.currentSchema() !== schema) {
+          throw new Error('החווה או הרשימה השתנתה. הגבייה הופסקה. יש לבדוק פעולות שכבר נשלחו');
+        }
+        const proof = attempts[i];
         try {
           if (row.paymentMethod === 'credit_card') {
-            await this.tranzila.chargeSelectedChargesForParent({
+            const receipt = await this.tranzila.chargeSelectedChargesForParent({
+              ...proof,
               tenantSchema: schema,
               parentUid: row.parentUid,
               chargeIds: [row.chargeId],
               secretaryEmail: '',
               invoiceExtraLinesByChild: this.invoiceExtraLinesByChild(),
             });
+            const paid = receipt?.results?.[0];
+            if (protectedFarm && (!receipt?.ok || receipt.results?.length !== 1 || !paid?.ok ||
+                paid.chargeId !== row.chargeId || paid.attemptId !== proof.attemptId ||
+                paid.amountAgorot !== row.amountAgorot || !paid.paymentId))
+              throw new Error('אין אישור תואם לעסקה. נדרש בירור מול הספק');
           } else {
-            await this.tranzila.createManualPaymentAndInvoice({
+            const manual = await this.tranzila.createManualPaymentAndInvoice({
               tenantSchema: schema,
               parentUid: row.parentUid,
+              ...proof,
               chargeId: row.chargeId,
               paymentMethod: row.paymentMethod,
               reference: row.reference || null,
@@ -1233,6 +1323,9 @@ const allDetailItems = [
               shouldCreateInvoice: row.shouldCreateInvoice === true,
               invoiceExtraLinesByChild: this.invoiceExtraLinesByChild(),
             });
+            if (protectedFarm && (!manual?.ok || !manual.paymentId || manual.chargeId !== row.chargeId ||
+                manual.amountAgorot !== row.amountAgorot))
+              throw new Error('אין אישור תשלום תואם. יש לברר לפני ניסיון נוסף');
           }
           reportRows.push({
             parentName: row.parentName || row.parentUid || 'הורה לא ידוע',
@@ -1241,19 +1334,21 @@ const allDetailItems = [
             reason: 'החיוב עבר בהצלחה',
           });
         } catch (rowError: any) {
-          console.error('[collectSelectedPayments] charge failed:', row, rowError);
+          if (generation !== this.generation) throw new Error('החווה השתנתה. יש לבדוק תשלומים שכבר נשלחו');
           this.failedChargeIds.update(ids => new Set([...ids, row.chargeId]));
           reportRows.push({
             parentName: row.parentName || row.parentUid || 'הורה לא ידוע',
             amountAgorot: Number(row.amountAgorot ?? 0),
             status: 'failed',
-            reason: paymentFailureReason(rowError),
+            reason: protectedFarm ? (rowError?.status === 409 ? rowError.error?.error :
+              'אין אישור תואם. יש לבדוק את התשלום לפני ניסיון נוסף') : paymentFailureReason(rowError),
           });
         } finally {
           this.paymentProgress.update(progress => ({ ...progress, completed: progress.completed + 1 }));
         }
       }
 
+      if (generation !== this.generation || this.currentSchema() !== schema) throw new Error('החווה השתנתה');
       // Refresh the amounts without clearing the selection ahead of report approval.
       await this.loadCharges(true);
       const failedCount = reportRows.filter(row => row.status === 'failed').length;
@@ -1270,9 +1365,9 @@ const allDetailItems = [
           rows: reportRows,
         },
       });
-      const approved = await firstValueFrom(reportRef.afterClosed());
-      if (approved === true) {
-        this.clearSelection();
+      const acknowledged = await firstValueFrom(reportRef.afterClosed());
+      if (acknowledged === true) {
+        await this.exitImport();
         this.successMessage.set(
           `הגבייה הסתיימה: ${reportRows.length - failedCount} הצליחו, ${failedCount} נכשלו.`
         );
@@ -1494,6 +1589,7 @@ const allDetailItems = [
     this.cardFilter.set('');
     this.methodFilter.set('');
     this.childFilter.set('');
+    this.instructorFilter.set('');
     this.creditsOnly.set(false);
     this.minimumDue.set(null);
     this.quick.set('');
@@ -1527,7 +1623,7 @@ const allDetailItems = [
     const changed = from !== this.dateFrom() || to !== this.dateTo();
     if (changed && this.anySelected() &&
         !window.confirm('שינוי התקופה ינקה את הבחירה של ' + this.selectedRows().length + ' חיובים. להמשיך?')) return;
-    if (changed) this.clearSelection();
+    if (changed || this.imported()) this.clearSelection();
     if (showAll) {
       this.activeTab.set('all');
       this.resetFilters();
@@ -1701,10 +1797,13 @@ const allDetailItems = [
         this.detailsLoading.set(true);
         this.error.set(null);
 
-        const { error } = await dbTenant()
-          .from('parent_credits')
-          .delete()
-          .eq('id', credit.id);
+        if (this.loadedSchema !== this.currentSchema()) throw new Error('החווה השתנתה');
+        const { error } = this.usesMonthlyPreview()
+          ? await dbTenant().rpc('edit_parent_billing', {
+              p_action: 'delete_credit', p_parent_uid: this.activeDetailsCharge()?.parent_uid,
+              p_charge_id: chargeId, p_credit_id: credit.id,
+            })
+          : await dbTenant().from('parent_credits').delete().eq('id', credit.id);
 
         if (error) throw error;
 
