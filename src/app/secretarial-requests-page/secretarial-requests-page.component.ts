@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { InstructorMessage } from './instructor-message';
 import { requestTypeLabel } from './request-type-label';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -199,7 +200,7 @@ export class SecretarialRequestsPageComponent implements OnInit {
     { value: 'PARENT_SIGNUP', label: 'הרשמת הורה', roles: ['secretary'] },
     { value: 'INDEPENDENT_SIGNUP', label: 'הרשמת רוכב עצמאי', roles: ['secretary'] },
     { value: 'RIDER_SERVICE_REQUEST', label: 'בקשת שירות רוכב', roles: ['independent', 'secretary'] },
-    { value: 'OTHER_REQUEST' as RequestType, label: 'אחר', roles: ['secretary'] },
+    { value: 'OTHER_REQUEST' as RequestType, label: 'פניות והודעות', roles: ['secretary','instructor'] },
   ];
   get visibleRequestTypeOptions(): RequestTypeOption[] {
     if (this.isSecretary) {
@@ -336,7 +337,12 @@ export class SecretarialRequestsPageComponent implements OnInit {
   }
 
 
-  getDetailsComponent(type: string) {
+  private isMessage(row: UiRequest) {
+    return row.requestType === 'OTHER_REQUEST' && row.requesterRole === 'instructor';
+  }
+
+  getDetailsComponent(type: string, row?:UiRequest) {
+    if (row && this.isMessage(row)) return InstructorMessage;
     return this.REQUEST_DETAILS_COMPONENT[type] || null;
   }
 
@@ -742,6 +748,7 @@ export class SecretarialRequestsPageComponent implements OnInit {
     return requestTypeLabel(type);
   }
   getRequestTypeLabelRow(r: UiRequest): string {
+    if (this.isMessage(r)) return 'הודעה למשרד';
     if (r.requestType === 'INSTRUCTOR_DAY_OFF') {
       return this.getDayOffCategoryLabel(r.payload);
     }
@@ -749,6 +756,7 @@ export class SecretarialRequestsPageComponent implements OnInit {
   }
 
   getRequestTypeIconRow(r: UiRequest): string {
+    if (this.isMessage(r)) return 'chat_bubble_outline';
     if (r.requestType === 'INSTRUCTOR_DAY_OFF') {
       const key = String(r.payload?.category ?? '').toUpperCase().trim();
       switch (key) {
@@ -896,7 +904,7 @@ export class SecretarialRequestsPageComponent implements OnInit {
   }
 
   isRowSelectable(row: UiRequest): boolean {
-    return this.isSecretary && row.status === 'PENDING';
+    return this.isSecretary && row.status === 'PENDING' && !this.isMessage(row);
   }
 
   isSelected(row: UiRequest): boolean {

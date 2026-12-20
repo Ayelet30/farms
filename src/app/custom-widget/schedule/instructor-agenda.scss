@@ -27,4 +27,9 @@ small { font-size:14px; color:#50665c }
 .closure,.closure .time { color:#604080; background:#f3eefb }
 .pending .badge,.pending .time { color:#8e520c; background:#fff2d9 }
 .pause,.pause .time { background:#edf2f3; color:#405663 }
+.time { grid-row:1 / span 2 }
+.marks { display:flex; gap:8px; padding:0 10px 10px; grid-column:2 }
+.marks button { flex:1; color:#175941; background:#e7f5ed; font-weight:600; border-radius:12px }
+.marks button + button { color:#953b36; background:#fcedeb }
+.marks button[aria-pressed=true] { box-shadow:inset 0 0 0 2px currentColor }
 p { text-align:center; padding:26px 6px; border-radius:16px; background:white }

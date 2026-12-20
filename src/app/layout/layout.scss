@@ -94,6 +94,12 @@
   z-index: 1;
 }
 
+// Keep instructor dialogs above the fixed header, drawer toggle and floating button.
+.main-content:has(app-instructor-schedule [aria-modal="true"]),
+.main-content:has(app-instructor-schedule .fullscreen) {
+  z-index: 7100;
+}
+
 .content-area{
   height: calc(100dvh - var(--header-h));
   overflow: auto;

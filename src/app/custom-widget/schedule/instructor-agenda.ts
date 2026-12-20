@@ -3,13 +3,21 @@ import { ScheduleItem } from '../../models/schedule-item.model';
 import { dateKey, offsetDate } from './schedule-dates';
 
 type Selection = { item: ScheduleItem; event: MouseEvent };
+export type AttendanceChoice = { item: ScheduleItem; status: 'present' | 'absent' | null };
+
+export function canMarkLesson(item: ScheduleItem, now: Date): boolean {
+  const start = new Date(item.start);
+  return !!item.meta?.['child_id'] && !!item.meta?.['lesson_id'] &&
+    !/pending|ממתין|cancel|בוטל|מבוטל/i.test(item.status || item.meta?.['status'] || '') &&
+    dateKey(start) <= dateKey(now) && start.getTime() <= now.getTime() + 3600000;
+}
 
 function agendaRow(item: ScheduleItem) {
   const meta = item.meta;
   const pause = !!meta?.['is_break'];
   const closure = !!(meta?.['isFarmDayOff'] || meta?.['isInstructorDayOff'] ||
     meta?.['isPendingInstructorDayOff'] || meta?.['isDirectInstructorUnavailability']);
-  const cancelled = /cancel|בוטל/i.test(item.status);
+  const cancelled = /cancel|בוטל|מבוטל/i.test(item.status);
   const pending = !!meta?.['isPendingInstructorDayOff'] || /pending|ממתין/i.test(item.status);
   const attendance = meta?.['attendance_status'];
   const status = cancelled ? 'בוטל' : pending ? 'ממתין לאישור'
@@ -36,6 +44,7 @@ export class InstructorAgendaComponent implements OnChanges, OnDestroy {
   @Input() loading = false;
   @Output() pickDate = new EventEmitter<Date>();
   @Output() lesson = new EventEmitter<Selection>();
+  @Output() attendance = new EventEmitter<AttendanceChoice>();
   @Output() itemActions = new EventEmitter<Selection>();
   @Output() dayActions = new EventEmitter<{ jsEvent: MouseEvent; dateStr: string }>();
 
@@ -43,6 +52,8 @@ export class InstructorAgendaComponent implements OnChanges, OnDestroy {
   days: { day: Date; name: string; key: string; label: string }[] = [];
   rows: ReturnType<typeof agendaRow>[] = [];
   count = 0;
+  participants = new Map<string, number>();
+  canMark = canMarkLesson;
   next?: ReturnType<typeof agendaRow>;
   now = new Date();
   private timer = setInterval(() => this.updateClock(), 60000);
@@ -60,7 +71,11 @@ export class InstructorAgendaComponent implements OnChanges, OnDestroy {
       }
       return (item.meta?.['occur_date'] || key) === this.date;
     }).map(agendaRow).sort((a, b) => a.start.localeCompare(b.start));
-    this.count = this.rows.filter(r => r.active).length;
+    this.participants.clear();
+    for (const row of this.rows.filter(r => r.active)) {
+      this.participants.set(row.start, (this.participants.get(row.start) ?? 0) + 1);
+    }
+    this.count = this.participants.size;
     this.updateClock();
   }
 

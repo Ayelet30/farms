@@ -34,7 +34,7 @@ import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid';
 
 import { ScheduleItem } from '../../models/schedule-item.model';
 import { staffPeriod } from './schedule-dates';
-import { InstructorAgendaComponent } from './instructor-agenda';
+import { AttendanceChoice, canMarkLesson, InstructorAgendaComponent } from './instructor-agenda';
 
 type ViewName = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay';
 
@@ -153,6 +153,8 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
 
   @Output() autoAssignRequested = new EventEmitter<void>();
   @Output() eventClick = new EventEmitter<EventClickArg>();
+  @Output() attendance = new EventEmitter<AttendanceChoice>();
+  canMark(item: ScheduleItem) { return canMarkLesson(item, new Date()); }
   @Output() dateClick = new EventEmitter<DateClickArg>();
   @Output() freeSlot = new EventEmitter<{ date: string; time: string; instructorId: string; instructorName: string }>();
   @Output() viewRange = new EventEmitter<{

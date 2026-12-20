@@ -43,6 +43,18 @@
           </div>
           <span class="arrow" aria-hidden="true">‹</span>
         </button>
+        @if (r.active && canMark(r.item, now)) {
+          <div class="marks" role="group" [attr.aria-label]="'נוכחות · ' + r.item.title">
+            @if ((participants.get(r.start) ?? 0) > 1) {
+              <button type="button" (click)="attendance.emit({item:r.item,status:null})">נוכחות ודיווח לקבוצה</button>
+            } @else {
+              <button type="button" [attr.aria-pressed]="r.status === 'הגיע'"
+                (click)="attendance.emit({item:r.item,status:'present'})">✓ הגיע</button>
+              <button type="button" [attr.aria-pressed]="r.status === 'לא הגיע'"
+                (click)="attendance.emit({item:r.item,status:'absent'})">× לא הגיע</button>
+            }
+          </div>
+        }
       }
     </div>
   } @empty {

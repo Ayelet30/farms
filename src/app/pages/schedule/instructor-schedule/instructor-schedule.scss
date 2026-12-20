@@ -200,6 +200,7 @@
   display: block;
 }
 .instructor-page {
+  isolation:isolate;
   min-width: 0;
   --line: #dce6dd;
   --olive-50: #eff6f1;
@@ -210,6 +211,9 @@
   [role=alert] { color: #903434; background: #fff2f0; padding: 12px; border-radius: 12px; }
 }
 
+@media (max-width:1023px) {
+  .instructor-page h2 { padding-inline:48px; min-height:42px }
+}
 @media (max-width: 760px) {
   .instructor-page h2 { font-size: 19px; margin-bottom: 6px; }
   :host .modal-backdrop { padding: 10px; }
@@ -364,12 +368,36 @@
   color: #fff;
 }
 
+.attendance-backdrop { padding:12px; box-sizing:border-box }
+.slot-attendance-modal .modal-content { padding:16px; overscroll-behavior:contain }
+.slot-attendance-modal .modal-close { width:44px; height:44px; font-size:24px; z-index:1 }
+.slot-attendance-modal .slot-attendance-row {
+  color:#193b30; border-color:#dce7df;
+  button { min-height:44px; color:#1a664e; background:#edf6f0; border-color:#dce7df }
+  textarea { font-size:16px; background:white; border-color:#abc7b9 }
+  .slot-attendance-actions button { flex:1; font-weight:600 }
+  button.confirm:not(:disabled) { color:white; background:#1a664e; border-color:#1a664e }
+}
+.office {
+  padding:10px 12px; border-radius:12px; color:#70410a; background:#fff3dc; overflow-wrap:anywhere;
+  p { margin:4px 0; white-space:pre-wrap }
+  summary { cursor:pointer; padding-block:6px }
+}
+@media (max-width:600px) {
+  :host .attendance-backdrop { padding:0; align-items:flex-end }
+  .attendance-backdrop .slot-attendance-modal {
+    width:100%; max-height:95dvh; border-radius:22px 22px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+    .modal-content { padding:16px 10px 6px }
+    .slot-attendance-row { padding:12px }
+  }
+}
 .slot-attendance-modal {
   width: min(42rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  background: #fffdf7;
-  border: 1px solid #dce2ce;
+  background: #f5f9f6;
+  border: 1px solid #dce7df;
 }
 
 .slot-attendance-row {

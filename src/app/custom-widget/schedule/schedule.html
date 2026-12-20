@@ -70,6 +70,7 @@
     <ng-content></ng-content>
   </div>
   <app-instructor-agenda *ngIf="showAgenda" [day]="customDayDate" [items]="items" [loading]="rangeLoading"
+    (attendance)="attendance.emit($event)"
     (pickDate)="goToDay($event)" (lesson)="onCustomItemClick($event.item, $event.event)"
     (dayActions)="rightClickDay.emit($event)" (itemActions)="onCustomItemRightClick($event.item, $event.event)" />
 
@@ -175,6 +176,14 @@
               {{ getCustomDaySecondaryText(item) }}
             </div>
           </button>
+          @if (isInstructorView && cluster.items.length === 1 && canMark(cluster.items[0])) {
+            <div class="day-marks" role="group" [attr.aria-label]="'נוכחות · ' + cluster.items[0].title">
+              <button type="button" [attr.aria-pressed]="isPresentItem(cluster.items[0])"
+                (click)="attendance.emit({item:cluster.items[0],status:'present'})">✓ הגיע</button>
+              <button type="button" [attr.aria-pressed]="isAbsentItem(cluster.items[0])"
+                (click)="attendance.emit({item:cluster.items[0],status:'absent'})">× לא הגיע</button>
+            </div>
+          }
         </div>
       </div>
     </div>

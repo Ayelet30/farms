@@ -136,6 +136,11 @@ export const routes: Routes = [
 
       {
         path: '',
+        loadComponent: () => import('./pages/instructor-dashboard/instructor-dashboard')
+          .then(m => m.InstructorDashboard)
+      },
+      {
+        path: 'guide',
         loadComponent: () =>
           import('./pages/guide/guide.component')
             .then(m => m.GuideComponent)

@@ -11,6 +11,7 @@
     "src/app/pages/claims-page/claims-page.component.spec.ts",
     "src/app/pages/secretary-parent-billing/secretary-parent-billing.component.spec.ts",
     "src/app/pages/Notes/note.component.spec.ts",
+    "src/app/pages/instructor-dashboard/instructor-dashboard.spec.ts",
     "src/app/pages/schedule/secretary-schedule/staff-overview.spec.ts",
     "src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.spec.ts",
     "src/app/pages/schedule/instructor-schedule/instructor-schedule.spec.ts"

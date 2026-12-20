@@ -159,6 +159,7 @@ onScheduleFullscreenChange(event: Event): void {
 
       case 'instructor':
         this.menuItems = [
+          { path: 'instructor', label: 'היום שלי', icon: 'user' },
           { path: 'instructor/schedule', label: 'לו״ז ומעקב', icon: 'calendar' },
           { path: '/instructor/availability', label: 'העדפות זמינות', icon: 'clock' },
           { path: 'instructor/monthly-summary', label: 'סיכום חודשי', icon: 'bar_chart' },
@@ -255,6 +256,7 @@ onScheduleFullscreenChange(event: Event): void {
 
   /** בדיקה אם הנתיב פעיל */
   isActive(path: string): boolean {
+    if (path === 'instructor') return this.router.url.split(/[?#]/)[0] === '/instructor';
     return this.router.url.includes(path);
   }
 
