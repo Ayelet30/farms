@@ -5,10 +5,10 @@
     <p>לכל שאלה, בקשה או עדכון ניתן לפנות אלינו כאן</p>
   </div>
 
-  <nav class="chat-tabs-nav">
-    <button [class.active]="tab() === 'new'" (click)="tab.set('new')">פנייה חדשה</button>
-    <button [class.active]="tab() === 'threads'" (click)="tab.set('threads'); loadThreads()">השיחות שלי</button>
-    <button [class.active]="tab() === 'announcements'" (click)="tab.set('announcements'); loadAnnouncements()">הודעות מהחווה</button>
+  <nav class="chat-tabs-nav ui-tabs">
+    <button class="ui-tab" [class.active]="tab() === 'new'" (click)="tab.set('new')">פנייה חדשה</button>
+    <button class="ui-tab" [class.active]="tab() === 'threads'" (click)="tab.set('threads'); loadThreads()">השיחות שלי</button>
+    <button class="ui-tab" [class.active]="tab() === 'announcements'" (click)="tab.set('announcements'); loadAnnouncements()">הודעות מהחווה</button>
   </nav>
 
   <div class="chat-page-container" *ngIf="tab() === 'new'">
@@ -131,9 +131,7 @@
 
   <div class="announcements-container" *ngIf="tab() === 'announcements'">
     
-    <div *ngIf="loadingAnn()" class="empty-state">
-      טוען הודעות מערכת... <span class="ui-icon" aria-hidden="true">hourglass_top</span>
-    </div>
+    <app-loading-panel *ngIf="loadingAnn()" message="טוענים הודעות מהחווה…"></app-loading-panel>
 
     <div *ngIf="!loadingAnn() && announcements().length === 0" class="empty-state">
       אין הודעות מערכת חדשות.

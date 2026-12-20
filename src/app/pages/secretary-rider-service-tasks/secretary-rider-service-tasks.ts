@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { dbTenant } from '../../services/supabaseClient.service';
@@ -74,7 +76,7 @@ type ServiceTaskStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
 @Component({
   selector: 'app-secretary-rider-service-tasks',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule],
+  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, DragDropModule],
   templateUrl: './secretary-rider-service-tasks.html',
   styleUrls: ['./secretary-rider-service-tasks.scss'],
 })

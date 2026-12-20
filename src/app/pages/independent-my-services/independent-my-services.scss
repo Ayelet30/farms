@@ -143,40 +143,9 @@
     }
 }
 
-.filters-card {
-    @extend %card;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(220px, 1fr)) auto;
-    gap: 14px;
-    align-items: end;
-    padding: 16px;
-    margin-bottom: 20px;
-}
-
-.field label {
+.services-filters {
     display: block;
-    margin-bottom: 6px;
-    font-weight: 700;
-    color: var(--color-success-700);
-}
-
-.field select {
-    @extend %input;
-    width: 100%;
-    height: 42px;
-    padding: 0 12px;
-}
-
-.clear-btn {
-    @extend %btn-secondary;
-    height: 42px;
-    padding: 0 18px;
-}
-
-@media (max-width: 700px) {
-    .filters-card {
-        grid-template-columns: 1fr;
-    }
+    margin-bottom: 20px;
 }
 
 @media (max-width: 600px) {

@@ -16,7 +16,7 @@
 <div class="context-menu" *ngIf="contextMenu.visible" [style.top.px]="contextMenu.y" [style.left.px]="contextMenu.x"
   (click)="$event.stopPropagation()">
 
-  <button class="context-close" (click)="closeContextMenu()">×</button>
+  <button type="button" class="context-close" aria-label="סגירה" (click)="closeContextMenu()"><span class="ui-icon" aria-hidden="true">close</span></button>
 
   <button *ngIf="canAddBreakFromContext()" (click)="openAddBreakModal()">
     הוסף הפסקה

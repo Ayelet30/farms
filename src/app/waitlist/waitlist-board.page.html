@@ -54,7 +54,7 @@
           [disabled]="saving() || loadingFarmChildren()"
           (click)="openChildPicker()"
         >
-          <span class="wl-main-btn-icon" aria-hidden="true">+</span>
+          <span class="ui-icon" aria-hidden="true">add</span>
           הוספה לרשימת המתנה
         </button>
 
@@ -72,7 +72,7 @@
 
   <!-- לשוניות -->
   <section class="wl-top-toolbar">
-    <div class="wl-tabs">
+    <div class="wl-tabs ui-tabs">
       <button
         type="button"
         class="wl-tab"
@@ -122,32 +122,39 @@
     <span class="wl-toolbar-note"> לחצי על רשומה לפרטים ולעריכה. </span>
   </section>
 
-  <!-- סינונים - בקשות פעילות ומושהות -->
-  <section
-    class="wl-filter-card"
-    *ngIf="selectedTab() === 'active' || selectedTab() === 'paused'"
-  >
-    <div class="wl-filter-grid">
+  <!-- תוכן הלשונית — משטח אחד עם הלשונית הפעילה -->
+  <div class="wl-tab-panel ui-tab-panel">
+    <!-- סינונים - בקשות פעילות ומושהות -->
+    <app-filter-panel
+      *ngIf="selectedTab() === 'active' || selectedTab() === 'paused'"
+      [resultText]="hasActiveFilters && !loading()
+        ? 'נמצאו ' + (selectedTab() === 'active' ? activeEntries().length : pausedEntries().length) + ' רשומות התואמות לסינון שלך'
+        : ''"
+      (clear)="childSearch.set('');
+               selectedRidingTypeId.set('none');
+               selectedInstructorId.set('none')"
+    >
       <!-- חיפוש ילד -->
-      <div class="wl-filter-field">
-        <label for="wl-child-search">חיפוש ילד/ה</label>
-
-        <input
-          id="wl-child-search"
-          type="search"
-          placeholder="חיפוש לפי שם הילד/ה"
-          [value]="childSearch()"
-          (input)="childSearch.set($any($event.target).value)"
-        />
-      </div>
+      <label class="ui-filter-field" for="wl-child-search">
+        <span>חיפוש ילד/ה</span>
+        <span class="ui-search">
+          <span class="ui-icon" aria-hidden="true">search</span>
+          <input
+            id="wl-child-search"
+            type="search"
+            placeholder="חיפוש לפי שם הילד/ה"
+            [value]="childSearch()"
+            (input)="childSearch.set($any($event.target).value)"
+          />
+        </span>
+      </label>
 
       <!-- סוג רכיבה -->
-      <div class="wl-filter-field">
-        <label for="wl-riding-filter">סוג רכיבה</label>
-
+      <label class="ui-filter-field" for="wl-riding-filter">
+        <span>סוג רכיבה</span>
         <select
           id="wl-riding-filter"
-          [class.wl-filter-empty]="selectedRidingTypeId() === 'none'"
+          [class.ui-filter-empty]="selectedRidingTypeId() === 'none'"
           [value]="selectedRidingTypeId()"
           (change)="selectedRidingTypeId.set($any($event.target).value)"
         >
@@ -158,15 +165,14 @@
             {{ type.name }}
           </option>
         </select>
-      </div>
+      </label>
 
       <!-- העדפת מדריך -->
-      <div class="wl-filter-field">
-        <label for="wl-instructor-filter">העדפת מדריך</label>
-
+      <label class="ui-filter-field" for="wl-instructor-filter">
+        <span>העדפת מדריך</span>
         <select
           id="wl-instructor-filter"
-          [class.wl-filter-empty]="selectedInstructorId() === 'none'"
+          [class.ui-filter-empty]="selectedInstructorId() === 'none'"
           [value]="selectedInstructorId()"
           (change)="selectedInstructorId.set($any($event.target).value)"
         >
@@ -180,331 +186,315 @@
             {{ instructor.name }}
           </option>
         </select>
-      </div>
+      </label>
+    </app-filter-panel>
 
-      <!-- ניקוי סינון -->
-      <div class="wl-filter-actions">
-        <button
-          type="button"
-          class="wl-clear-btn"
-          (click)="childSearch.set('');
-                 selectedRidingTypeId.set('none');
-                 selectedInstructorId.set('none')"
-        >
-          ניקוי סינון
-        </button>
-      </div>
-    </div>
-
-    <!-- מספר תוצאות הסינון -->
+    <!-- הודעות -->
     <div
-      class="wl-toolbar-note wl-filter-results"
-      *ngIf="hasActiveFilters && !loading()"
+      class="wl-state wl-error"
+      *ngIf="errorText() &&
+      (selectedTab() === 'active' || selectedTab() === 'paused')"
     >
-      נמצאו {{ selectedTab() === 'active' ? activeEntries().length :
-      pausedEntries().length }} רשומות התואמות לסינון שלך
+      {{ errorText() }}
     </div>
-  </section>
 
-  <!-- הודעות -->
-  <div
-    class="wl-state wl-error"
-    *ngIf="errorText() &&
-    (selectedTab() === 'active' || selectedTab() === 'paused')"
-  >
-    {{ errorText() }}
-  </div>
+    <app-loading-panel
+      *ngIf="loading() &&
+      (selectedTab() === 'active' || selectedTab() === 'paused')"
+      message="טוענים את רשימת ההמתנה..."
+    >
+    </app-loading-panel>
 
-  <app-loading-panel
-    *ngIf="loading() &&
-    (selectedTab() === 'active' || selectedTab() === 'paused')"
-    message="טוענים את רשימת ההמתנה..."
-  >
-  </app-loading-panel>
-
-  <!-- בקשות פעילות -->
-  <ng-container *ngIf="!loading() && selectedTab() === 'active'">
-    <!-- עדיפות גבוהה -->
-    <section class="wl-priority-block">
-      <div class="wl-priority-head">
-        <div class="wl-priority-title-wrap">
-          <h2>עדיפות גבוהה</h2>
-          <span class="wl-priority-meta">
-            {{ totalHighPriorityEntries() }} בקשות
-            <span class="wl-filtered-count" *ngIf="hasActiveFilters">
-              ({{ highPriorityEntries().length }} בסינון)
+    <!-- בקשות פעילות -->
+    <ng-container *ngIf="!loading() && selectedTab() === 'active'">
+      <!-- עדיפות גבוהה -->
+      <section class="wl-priority-block">
+        <div class="wl-priority-head">
+          <div class="wl-priority-title-wrap">
+            <h2>עדיפות גבוהה</h2>
+            <span class="wl-priority-meta">
+              {{ totalHighPriorityEntries() }} בקשות
+              <span class="wl-filtered-count" *ngIf="hasActiveFilters">
+                ({{ highPriorityEntries().length }} בסינון)
+              </span>
             </span>
-          </span>
+          </div>
         </div>
-      </div>
 
-      <div class="wl-divider"></div>
+        <div class="wl-divider"></div>
 
-      <div class="wl-table-card">
-        <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
+        <div class="wl-table-card">
+          <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
 
-        <div
-          class="wl-table-body"
-          cdkDropList
-          [cdkDropListData]="highPriorityEntries()"
-          [cdkDropListDisabled]="saving() || hasActiveFilters"
-          (cdkDropListDropped)="drop($event, 2)"
-        >
           <div
-            class="wl-table-row"
-            *ngFor="let entry of highPriorityEntries(); let i = index"
-            cdkDrag
-            cdkDragPreviewContainer="parent"
-            [cdkDragDisabled]="saving() || hasActiveFilters"
-            [class.selected]="expandedEntryId() === entry.id"
-            (click)="toggleExpanded(entry.id)"
+            class="wl-table-body"
+            cdkDropList
+            [cdkDropListData]="highPriorityEntries()"
+            [cdkDropListDisabled]="saving() || hasActiveFilters"
+            (cdkDropListDropped)="drop($event, 2)"
           >
-            <ng-container
-              *ngTemplateOutlet="activeRow;
-    context: {
-      $implicit: entry,
-      position: priorityQueuePositions()[entry.id] ?? '—'
-    }"
+            <div
+              class="wl-table-row"
+              *ngFor="let entry of highPriorityEntries(); let i = index"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
+              [cdkDragDisabled]="saving() || hasActiveFilters"
+              [class.selected]="expandedEntryId() === entry.id"
+              (click)="toggleExpanded(entry.id)"
             >
-            </ng-container>
-          </div>
-
-          <div class="wl-empty-row" *ngIf="highPriorityEntries().length === 0">
-            אין בקשות בעדיפות גבוהה
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- עדיפות בינונית -->
-    <section class="wl-priority-block">
-      <div class="wl-priority-head">
-        <div class="wl-priority-title-wrap">
-          <h2>עדיפות בינונית</h2>
-          <span class="wl-priority-meta">
-            {{ totalMediumPriorityEntries() }} בקשות
-            <span class="wl-filtered-count" *ngIf="hasActiveFilters">
-              ({{ mediumPriorityEntries().length }} בסינון)
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <div class="wl-divider"></div>
-
-      <div class="wl-table-card">
-        <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
-
-        <div
-          class="wl-table-body"
-          cdkDropList
-          [cdkDropListData]="mediumPriorityEntries()"
-          [cdkDropListDisabled]="saving() || hasActiveFilters"
-          (cdkDropListDropped)="drop($event, 1)"
-        >
-          <div
-            class="wl-table-row"
-            *ngFor="let entry of mediumPriorityEntries(); let i = index"
-            cdkDrag
-            cdkDragPreviewContainer="parent"
-            [cdkDragDisabled]="saving() || hasActiveFilters"
-            [class.selected]="expandedEntryId() === entry.id"
-            (click)="toggleExpanded(entry.id)"
-          >
-            <ng-container
-              *ngTemplateOutlet="activeRow;
-    context: {
-      $implicit: entry,
-      position: priorityQueuePositions()[entry.id] ?? '—'
-    }"
-            >
-            </ng-container>
-          </div>
-
-          <div
-            class="wl-empty-row"
-            *ngIf="mediumPriorityEntries().length === 0"
-          >
-            אין בקשות בעדיפות בינונית
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- עדיפות נמוכה -->
-    <section class="wl-priority-block">
-      <div class="wl-priority-head">
-        <div class="wl-priority-title-wrap">
-          <h2>עדיפות נמוכה</h2>
-          <span class="wl-priority-meta">
-            {{ totalLowPriorityEntries() }} בקשות
-            <span class="wl-filtered-count" *ngIf="hasActiveFilters">
-              ({{ lowPriorityEntries().length }} בסינון)
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <div class="wl-divider"></div>
-
-      <div class="wl-table-card">
-        <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
-
-        <div
-          class="wl-table-body"
-          cdkDropList
-          [cdkDropListData]="lowPriorityEntries()"
-          [cdkDropListDisabled]="saving() || hasActiveFilters"
-          (cdkDropListDropped)="drop($event, 0)"
-        >
-          <div
-            class="wl-table-row"
-            *ngFor="let entry of lowPriorityEntries(); let i = index"
-            cdkDrag
-            cdkDragPreviewContainer="parent"
-            [cdkDragDisabled]="saving() || hasActiveFilters"
-            [class.selected]="expandedEntryId() === entry.id"
-            (click)="toggleExpanded(entry.id)"
-          >
-            <ng-container
-              *ngTemplateOutlet="activeRow;
-    context: {
-      $implicit: entry,
-      position: priorityQueuePositions()[entry.id] ?? '—'
-    }"
-            >
-            </ng-container>
-          </div>
-
-          <div class="wl-empty-row" *ngIf="lowPriorityEntries().length === 0">
-            אין בקשות בעדיפות נמוכה
-          </div>
-        </div>
-      </div>
-    </section>
-  </ng-container>
-
-  <!-- בקשות מושהות -->
-  <ng-container *ngIf="!loading() && selectedTab() === 'paused'">
-    <section class="wl-priority-block">
-      <div class="wl-priority-head">
-        <div class="wl-priority-title-wrap">
-          <h2>בקשות מושהות</h2>
-          <span class="wl-priority-meta">
-            {{ totalPausedEntries() }} בקשות
-            <span class="wl-filtered-count" *ngIf="hasActiveFilters">
-              ({{ pausedEntries().length }} בסינון)
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <div class="wl-divider"></div>
-
-      <div class="wl-table-card">
-        <div class="wl-table-head paused-head">
-          <div>מיקום בתור</div>
-          <div>שם הילד/ה</div>
-          <div>עדיפות</div>
-          <div>סוג רכיבה</div>
-          <div>העדפת מדריך</div>
-          <div>העדפת שעות</div>
-          <div>פעולות</div>
-        </div>
-
-        <div class="wl-table-body paused-body">
-          <div
-            class="wl-table-row paused-row"
-            *ngFor="let entry of pausedEntries()"
-            [class.selected]="expandedEntryId() === entry.id"
-            (click)="toggleExpanded(entry.id)"
-          >
-            <div class="wl-col queue-col">
-              <span class="queue-number">—</span>
-            </div>
-
-            <div class="wl-col child-col">
-              <strong>{{ childName(entry.child_uuid) }}</strong>
-            </div>
-
-            <ng-container
-              *ngTemplateOutlet="priorityDropdown;
-                context: { $implicit: entry }"
-            >
-            </ng-container>
-
-            <div class="wl-col">
-              {{ preferenceLabel(entry.all_riding_types, 'סוגים נבחרים', 'כל
-              סוגי הרכיבה') }}
-            </div>
-
-            <div class="wl-col">
-              {{ preferenceLabel(entry.all_instructors, 'מדריכים נבחרים', 'כל
-              המדריכים') }}
-            </div>
-
-            <div class="wl-col">
-              {{ preferenceLabel(entry.all_times, 'זמנים נבחרים', 'כל הימים
-              והשעות') }}
-            </div>
-
-            <div class="wl-col actions-col">
-              <button
-                type="button"
-                class="row-action-btn"
-                [disabled]="saving()"
-                (click)="$event.stopPropagation(); togglePause(entry)"
+              <ng-container
+                *ngTemplateOutlet="activeRow;
+      context: {
+        $implicit: entry,
+        position: priorityQueuePositions()[entry.id] ?? '—'
+      }"
               >
-                הפעלה
-              </button>
+              </ng-container>
+            </div>
 
-              <button
-                type="button"
-                class="row-action-btn danger"
-                [disabled]="saving()"
-                (click)="$event.stopPropagation(); deleteRequest(entry)"
-              >
-                מחיקה
-              </button>
+            <div class="wl-empty-row" *ngIf="highPriorityEntries().length === 0">
+              אין בקשות בעדיפות גבוהה
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="wl-empty-row" *ngIf="pausedEntries().length === 0">
-            אין בקשות מושהות
+      <!-- עדיפות בינונית -->
+      <section class="wl-priority-block">
+        <div class="wl-priority-head">
+          <div class="wl-priority-title-wrap">
+            <h2>עדיפות בינונית</h2>
+            <span class="wl-priority-meta">
+              {{ totalMediumPriorityEntries() }} בקשות
+              <span class="wl-filtered-count" *ngIf="hasActiveFilters">
+                ({{ mediumPriorityEntries().length }} בסינון)
+              </span>
+            </span>
           </div>
         </div>
-      </div>
-    </section>
-  </ng-container>
 
-  <!-- =====================================
-     WAITLIST - EXTERNAL REQUESTS
-     ===================================== -->
+        <div class="wl-divider"></div>
 
-  <ng-container *ngIf="selectedTab() === 'external'">
-    <!-- סינונים - בקשות ממקור חיצוני -->
-    <section class="wl-filter-card">
-      <div class="wl-filter-grid">
+        <div class="wl-table-card">
+          <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
+
+          <div
+            class="wl-table-body"
+            cdkDropList
+            [cdkDropListData]="mediumPriorityEntries()"
+            [cdkDropListDisabled]="saving() || hasActiveFilters"
+            (cdkDropListDropped)="drop($event, 1)"
+          >
+            <div
+              class="wl-table-row"
+              *ngFor="let entry of mediumPriorityEntries(); let i = index"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
+              [cdkDragDisabled]="saving() || hasActiveFilters"
+              [class.selected]="expandedEntryId() === entry.id"
+              (click)="toggleExpanded(entry.id)"
+            >
+              <ng-container
+                *ngTemplateOutlet="activeRow;
+      context: {
+        $implicit: entry,
+        position: priorityQueuePositions()[entry.id] ?? '—'
+      }"
+              >
+              </ng-container>
+            </div>
+
+            <div
+              class="wl-empty-row"
+              *ngIf="mediumPriorityEntries().length === 0"
+            >
+              אין בקשות בעדיפות בינונית
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- עדיפות נמוכה -->
+      <section class="wl-priority-block">
+        <div class="wl-priority-head">
+          <div class="wl-priority-title-wrap">
+            <h2>עדיפות נמוכה</h2>
+            <span class="wl-priority-meta">
+              {{ totalLowPriorityEntries() }} בקשות
+              <span class="wl-filtered-count" *ngIf="hasActiveFilters">
+                ({{ lowPriorityEntries().length }} בסינון)
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="wl-divider"></div>
+
+        <div class="wl-table-card">
+          <ng-container *ngTemplateOutlet="activeTableHead"></ng-container>
+
+          <div
+            class="wl-table-body"
+            cdkDropList
+            [cdkDropListData]="lowPriorityEntries()"
+            [cdkDropListDisabled]="saving() || hasActiveFilters"
+            (cdkDropListDropped)="drop($event, 0)"
+          >
+            <div
+              class="wl-table-row"
+              *ngFor="let entry of lowPriorityEntries(); let i = index"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
+              [cdkDragDisabled]="saving() || hasActiveFilters"
+              [class.selected]="expandedEntryId() === entry.id"
+              (click)="toggleExpanded(entry.id)"
+            >
+              <ng-container
+                *ngTemplateOutlet="activeRow;
+      context: {
+        $implicit: entry,
+        position: priorityQueuePositions()[entry.id] ?? '—'
+      }"
+              >
+              </ng-container>
+            </div>
+
+            <div class="wl-empty-row" *ngIf="lowPriorityEntries().length === 0">
+              אין בקשות בעדיפות נמוכה
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- בקשות מושהות -->
+    <ng-container *ngIf="!loading() && selectedTab() === 'paused'">
+      <section class="wl-priority-block">
+        <div class="wl-priority-head">
+          <div class="wl-priority-title-wrap">
+            <h2>בקשות מושהות</h2>
+            <span class="wl-priority-meta">
+              {{ totalPausedEntries() }} בקשות
+              <span class="wl-filtered-count" *ngIf="hasActiveFilters">
+                ({{ pausedEntries().length }} בסינון)
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="wl-divider"></div>
+
+        <div class="wl-table-card">
+          <div class="wl-table-head paused-head">
+            <div>מיקום בתור</div>
+            <div>שם הילד/ה</div>
+            <div>עדיפות</div>
+            <div>סוג רכיבה</div>
+            <div>העדפת מדריך</div>
+            <div>העדפת שעות</div>
+            <div>פעולות</div>
+          </div>
+
+          <div class="wl-table-body paused-body">
+            <div
+              class="wl-table-row paused-row"
+              *ngFor="let entry of pausedEntries()"
+              [class.selected]="expandedEntryId() === entry.id"
+              (click)="toggleExpanded(entry.id)"
+            >
+              <div class="wl-col queue-col">
+                <span class="queue-number">—</span>
+              </div>
+
+              <div class="wl-col child-col">
+                <strong>{{ childName(entry.child_uuid) }}</strong>
+              </div>
+
+              <ng-container
+                *ngTemplateOutlet="priorityDropdown;
+                  context: { $implicit: entry }"
+              >
+              </ng-container>
+
+              <div class="wl-col">
+                {{ preferenceLabel(entry.all_riding_types, 'סוגים נבחרים', 'כל
+                סוגי הרכיבה') }}
+              </div>
+
+              <div class="wl-col">
+                {{ preferenceLabel(entry.all_instructors, 'מדריכים נבחרים', 'כל
+                המדריכים') }}
+              </div>
+
+              <div class="wl-col">
+                {{ preferenceLabel(entry.all_times, 'זמנים נבחרים', 'כל הימים
+                והשעות') }}
+              </div>
+
+              <div class="wl-col actions-col">
+                <button
+                  type="button"
+                  class="row-action-btn"
+                  [disabled]="saving()"
+                  (click)="$event.stopPropagation(); togglePause(entry)"
+                >
+                  הפעלה
+                </button>
+
+                <button
+                  type="button"
+                  class="row-action-btn danger"
+                  [disabled]="saving()"
+                  (click)="$event.stopPropagation(); deleteRequest(entry)"
+                >
+                  מחיקה
+                </button>
+              </div>
+            </div>
+
+            <div class="wl-empty-row" *ngIf="pausedEntries().length === 0">
+              אין בקשות מושהות
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- =====================================
+       WAITLIST - EXTERNAL REQUESTS
+       ===================================== -->
+
+    <ng-container *ngIf="selectedTab() === 'external'">
+      <!-- סינונים - בקשות ממקור חיצוני -->
+      <app-filter-panel
+        [resultText]="hasExternalFilters && externalListLoaded() && !externalLoading()
+          ? 'נמצאו ' + filteredExternalEntries().length + ' רשומות התואמות לסינון שלך'
+          : ''"
+        (clear)="externalSearch.set('');
+                 externalRidingTypeId.set('none');
+                 externalDateFilter.set('')"
+      >
         <!-- חיפוש בקשה -->
-        <div class="wl-filter-field">
-          <label for="external-search">חיפוש בקשה</label>
-
-          <input
-            id="external-search"
-            type="search"
-            placeholder="שם ילד, שם הורה או טלפון"
-            [value]="externalSearch()"
-            (input)="externalSearch.set($any($event.target).value)"
-          />
-        </div>
+        <label class="ui-filter-field" for="external-search">
+          <span>חיפוש בקשה</span>
+          <span class="ui-search">
+            <span class="ui-icon" aria-hidden="true">search</span>
+            <input
+              id="external-search"
+              type="search"
+              placeholder="שם ילד, שם הורה או טלפון"
+              [value]="externalSearch()"
+              (input)="externalSearch.set($any($event.target).value)"
+            />
+          </span>
+        </label>
 
         <!-- סוג רכיבה -->
-        <div class="wl-filter-field">
-          <label for="external-riding-type">סוג רכיבה</label>
-
+        <label class="ui-filter-field" for="external-riding-type">
+          <span>סוג רכיבה</span>
           <select
             id="external-riding-type"
-            [class.wl-filter-empty]="externalRidingTypeId() === 'none'"
+            [class.ui-filter-empty]="externalRidingTypeId() === 'none'"
             [value]="externalRidingTypeId()"
             (change)="externalRidingTypeId.set($any($event.target).value)"
           >
@@ -515,194 +505,175 @@
               {{ type.name }}
             </option>
           </select>
-        </div>
+        </label>
 
         <!-- תאריך הגשת בקשה -->
-        <div class="wl-filter-field">
-          <label for="external-date-filter"> תאריך הגשת הבקשה </label>
-
+        <label class="ui-filter-field" for="external-date-filter">
+          <span>תאריך הגשת הבקשה</span>
           <input
             id="external-date-filter"
             type="date"
-            [class.wl-filter-empty]="!externalDateFilter()"
+            [class.ui-filter-empty]="!externalDateFilter()"
             [value]="externalDateFilter()"
             (change)="externalDateFilter.set($any($event.target).value)"
           />
-        </div>
+        </label>
 
-        <!-- ניקוי סינון -->
-        <div class="wl-filter-actions">
-          <button
-            type="button"
-            class="wl-clear-btn"
-            (click)="externalSearch.set('');
-                 externalRidingTypeId.set('none');
-                 externalDateFilter.set('')"
+        <!-- סנכרון -->
+        <button
+          filterActions
+          type="button"
+          class="wl-sync-btn"
+          matTooltip="סנכרון בקשות"
+          matTooltipPosition="above"
+          [attr.aria-label]="externalLoading()
+      ? 'מסנכרנים בקשות'
+      : 'סנכרון בקשות'"
+          [attr.aria-busy]="externalLoading()"
+          [disabled]="externalLoading() || saving() || externalCloseSaving()"
+          (click)="loadExternalRequests()"
+        >
+          <app-button-loading-content
+            label=""
+            [showRefreshIcon]="true"
+            [busy]="externalLoading()"
           >
-            ניקוי סינון
-          </button>
-          <button
-            type="button"
-            class="wl-main-btn wl-sync-btn"
-            matTooltip="סנכרון בקשות"
-            matTooltipPosition="above"
-            [attr.aria-label]="externalLoading()
-    ? 'מסנכרנים בקשות'
-    : 'סנכרון בקשות'"
-            [attr.aria-busy]="externalLoading()"
-            [disabled]="externalLoading() || saving() || externalCloseSaving()"
-            (click)="loadExternalRequests()"
-          >
-            <app-button-loading-content
-              label=""
-              [showRefreshIcon]="true"
-              [busy]="externalLoading()"
-            >
-            </app-button-loading-content>
-          </button>
-        </div>
-      </div>
+          </app-button-loading-content>
+        </button>
+      </app-filter-panel>
 
-      <!-- מספר תוצאות הסינון החיצוני -->
-      <div
-        class="wl-toolbar-note wl-filter-results"
-        *ngIf="hasExternalFilters && externalListLoaded() && !externalLoading()"
+      <!-- טעינה ושגיאות -->
+      <app-loading-panel
+        *ngIf="externalLoading()"
+        message="טוענים בקשות ממקור חיצוני..."
       >
-        נמצאו {{ filteredExternalEntries().length }} רשומות התואמות לסינון שלך
+      </app-loading-panel>
+
+      <div class="wl-state wl-error" *ngIf="externalError()">
+        {{ externalError() }}
       </div>
-    </section>
 
-    <!-- טעינה ושגיאות -->
-    <app-loading-panel
-      *ngIf="externalLoading()"
-      message="טוענים בקשות ממקור חיצוני..."
-    >
-    </app-loading-panel>
+      <ng-container *ngIf="!externalLoading()  && externalListLoaded()">
+        <!-- ===============================
+           בקשות פתוחות
+           =============================== -->
 
-    <div class="wl-state wl-error" *ngIf="externalError()">
-      {{ externalError() }}
-    </div>
+        <section class="wl-priority-block">
+          <div class="wl-priority-head">
+            <div class="wl-priority-title-wrap">
+              <h2>בקשות פתוחות</h2>
 
-    <ng-container *ngIf="!externalLoading()  && externalListLoaded()">
-      <!-- ===============================
-         בקשות פתוחות
-         =============================== -->
-
-      <section class="wl-priority-block">
-        <div class="wl-priority-head">
-          <div class="wl-priority-title-wrap">
-            <h2>בקשות פתוחות</h2>
-
-            <span class="wl-priority-meta">
-              {{ totalOpenExternalEntries() }} בקשות
-              <span class="wl-filtered-count" *ngIf="hasExternalFilters">
-                ({{ openExternalEntries().length }} בסינון)
+              <span class="wl-priority-meta">
+                {{ totalOpenExternalEntries() }} בקשות
+                <span class="wl-filtered-count" *ngIf="hasExternalFilters">
+                  ({{ openExternalEntries().length }} בסינון)
+                </span>
               </span>
-            </span>
+            </div>
           </div>
-        </div>
 
-        <div class="wl-divider"></div>
+          <div class="wl-divider"></div>
 
-        <div class="wl-table-card">
-          <ng-container *ngTemplateOutlet="externalTableHead"> </ng-container>
+          <div class="wl-table-card">
+            <ng-container *ngTemplateOutlet="externalTableHead"> </ng-container>
 
-          <div
-            class="wl-table-body"
-            cdkDropList
-            [cdkDropListData]="openExternalEntries()"
-            [cdkDropListDisabled]="saving() || externalLoading() || hasExternalFilters"
-            (cdkDropListDropped)="dropExternal($event)"
-          >
             <div
-              class="wl-table-row external-row"
-              *ngFor="let entry of openExternalEntries()"
-              cdkDrag
-              cdkDragPreviewContainer="parent"
-              [cdkDragDisabled]="saving() || externalLoading() || hasExternalFilters"
-              [class.selected]="selectedExternalEntryId() === entry.id"
-              (click)="toggleExternalDetails(entry.id)"
+              class="wl-table-body"
+              cdkDropList
+              [cdkDropListData]="openExternalEntries()"
+              [cdkDropListDisabled]="saving() || externalLoading() || hasExternalFilters"
+              (cdkDropListDropped)="dropExternal($event)"
             >
-              <ng-container
-                *ngTemplateOutlet="externalTableRow; context: { $implicit: entry }"
+              <div
+                class="wl-table-row external-row"
+                *ngFor="let entry of openExternalEntries()"
+                cdkDrag
+                cdkDragPreviewContainer="parent"
+                [cdkDragDisabled]="saving() || externalLoading() || hasExternalFilters"
+                [class.selected]="selectedExternalEntryId() === entry.id"
+                (click)="toggleExternalDetails(entry.id)"
               >
-              </ng-container>
-            </div>
+                <ng-container
+                  *ngTemplateOutlet="externalTableRow; context: { $implicit: entry }"
+                >
+                </ng-container>
+              </div>
 
-            <div
-              class="wl-empty-row"
-              *ngIf="openExternalEntries().length === 0"
-            >
-              אין בקשות פתוחות ממקור חיצוני
+              <div
+                class="wl-empty-row"
+                *ngIf="openExternalEntries().length === 0"
+              >
+                אין בקשות פתוחות ממקור חיצוני
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ===============================
-         בקשות סגורות
-         =============================== -->
+        <!-- ===============================
+           בקשות סגורות
+           =============================== -->
 
-      <section class="wl-priority-block">
-        <div class="wl-priority-head">
-          <div class="wl-priority-title-wrap">
-            <h2>בקשות סגורות</h2>
+        <section class="wl-priority-block">
+          <div class="wl-priority-head">
+            <div class="wl-priority-title-wrap">
+              <h2>בקשות סגורות</h2>
 
-            <span class="wl-priority-meta">
-              {{ totalClosedExternalEntries() }} בקשות
-              <span class="wl-filtered-count" *ngIf="hasExternalFilters">
-                ({{ closedExternalEntries().length }} בסינון)
+              <span class="wl-priority-meta">
+                {{ totalClosedExternalEntries() }} בקשות
+                <span class="wl-filtered-count" *ngIf="hasExternalFilters">
+                  ({{ closedExternalEntries().length }} בסינון)
+                </span>
               </span>
-            </span>
+            </div>
           </div>
-        </div>
 
-        <div class="wl-divider"></div>
+          <div class="wl-divider"></div>
 
-        <div class="wl-table-card">
-          <ng-container *ngTemplateOutlet="externalTableHead"> </ng-container>
+          <div class="wl-table-card">
+            <ng-container *ngTemplateOutlet="externalTableHead"> </ng-container>
 
-          <div class="wl-table-body">
-            <div
-              class="wl-table-row external-row paused-row"
-              *ngFor="let entry of closedExternalEntries()"
-              [class.selected]="selectedExternalEntryId() === entry.id"
-              (click)="toggleExternalDetails(entry.id)"
-            >
-              <ng-container
-                *ngTemplateOutlet="externalTableRow; context: { $implicit: entry }"
+            <div class="wl-table-body">
+              <div
+                class="wl-table-row external-row paused-row"
+                *ngFor="let entry of closedExternalEntries()"
+                [class.selected]="selectedExternalEntryId() === entry.id"
+                (click)="toggleExternalDetails(entry.id)"
               >
-              </ng-container>
-            </div>
+                <ng-container
+                  *ngTemplateOutlet="externalTableRow; context: { $implicit: entry }"
+                >
+                </ng-container>
+              </div>
 
-            <div
-              class="wl-empty-row"
-              *ngIf="closedExternalEntries().length === 0"
-            >
-              אין בקשות סגורות ממקור חיצוני
+              <div
+                class="wl-empty-row"
+                *ngIf="closedExternalEntries().length === 0"
+              >
+                אין בקשות סגורות ממקור חיצוני
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </ng-container>
     </ng-container>
-  </ng-container>
 
-  <!-- לשונית התאמות שיעורים -->
-  <app-matching-results
-    #matchingResults
-    [hidden]="selectedTab() !== 'matching'"
-    [active]="selectedTab() === 'matching'"
-    [searchVersion]="matchingSearchVersion()"
-    [freshnessVersion]="matchingFreshnessVersion()"
-    [runEvent]="matchingRunEvent()"
-    [internalEntries]="entries()"
-    [externalEntries]="externalEntries()"
-    [childNamesById]="childNamesById()"
-    [instructors]="filterInstructors()"
-    [priorityQueuePositions]="priorityQueuePositions()"
-    (bookingSaved)="refresh()"
-  >
-  </app-matching-results>
+    <!-- לשונית התאמות שיעורים -->
+    <app-matching-results
+      #matchingResults
+      [hidden]="selectedTab() !== 'matching'"
+      [active]="selectedTab() === 'matching'"
+      [searchVersion]="matchingSearchVersion()"
+      [freshnessVersion]="matchingFreshnessVersion()"
+      [runEvent]="matchingRunEvent()"
+      [internalEntries]="entries()"
+      [externalEntries]="externalEntries()"
+      [childNamesById]="childNamesById()"
+      [instructors]="filterInstructors()"
+      [priorityQueuePositions]="priorityQueuePositions()"
+      (bookingSaved)="refresh()"
+    >
+    </app-matching-results>
+  </div>
 
   <!-- כותרות משותפות לטבלאות חיצוניות -->
   <ng-template #externalTableHead>

@@ -5,7 +5,6 @@
 :host {
   display: block;
   direction: rtl;
-  background: var(--color-neutral-50);
   min-height: 100%;
 }
 
@@ -25,7 +24,6 @@
   flex-direction: column;
   gap: 18px;
 
-  background: var(--color-neutral-50);
   color: var(--color-text);
 }
 
@@ -72,12 +70,6 @@
   gap: 12px;
 }
 
-.wl-main-btn,
-.wl-clear-btn,
-.row-action-btn {
-  @extend %btn-ghost;
-}
-
 .wl-secondary-btn {
   @extend %btn-secondary;
 }
@@ -87,7 +79,6 @@
 }
 
 .wl-main-btn {
-  @extend %btn-ghost;
   height: 48px;
   min-height: 48px;
   box-sizing: border-box;
@@ -120,17 +111,10 @@
 .wl-main-btn {
   @extend %btn-primary;
 
-  .wl-main-btn-icon {
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-
-    font-size: 18px;
+  > .ui-icon {
+    font-size: 20px;
     line-height: 1;
-    background: color-mix(in srgb, var(--color-white) 20%, transparent);
+    vertical-align: 0;
   }
 }
 
@@ -173,54 +157,35 @@
 .wl-top-toolbar {
   direction: rtl;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
   min-width: 0;
+  margin-bottom: -18px; /* הלשוניות יושבות על המשטח שמתחתן */
+  border-bottom: 1px solid var(--color-border);
 }
 
 .wl-tabs {
-  direction: rtl;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
+  @extend %tabs;
+  flex: 1 1 auto;
+  border-bottom: 0;
 }
 
 .wl-tab {
   @extend %tab;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  margin-bottom: -1px;
+}
 
-  min-height: 46px;
-  padding: 8px 18px;
+.wl-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+}
 
-  font-size: 0.9rem;
-  white-space: nowrap;
-
-  .count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    min-width: 28px;
-    height: 28px;
-    padding: 0 5px;
-    box-sizing: border-box;
-
-    background: var(--color-primary-100);
-    border-radius: 999px;
-    color: var(--color-primary-800);
-  }
-
-  &.active {
-
-    .count {
-      color: var(--color-white);
-      background: color-mix(in srgb, var(--color-white) 20%, transparent);
-    }
-  }
+.wl-top-toolbar .wl-toolbar-note {
+  padding-bottom: 10px;
 }
 
 .wl-toolbar-note {
@@ -231,24 +196,6 @@
 /* =========================================
    FILTERS
    ========================================= */
-
-.wl-filter-card {
-  @extend %card;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 18px 20px;
-}
-
-.wl-filter-grid {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
-
-  align-items: end;
-  gap: 14px;
-  width: 100%;
-  min-width: 0;
-}
 
 .wl-filter-field {
   display: flex;
@@ -292,21 +239,6 @@
     color: var(--color-neutral-400);
   }
 
-}
-
-.wl-filter-actions {
-  display: flex;
-  align-items: flex-end;
-  gap: 13px;
-}
-
-.wl-clear-btn {
-  @extend %btn-secondary;
-  height: 45px;
-  padding: 0 15px;
-
-  white-space: nowrap;
-  font-size: 0.9rem;
 }
 
 /* =========================================
@@ -1034,18 +966,6 @@
    RESPONSIVE
    ========================================= */
 
-@media (max-width: 1050px) {
-  .wl-filter-card {
-    overflow-x: auto;
-  }
-
-  /* שומרים על שורת סינון אחת גם
-     כשהתוכן של האתר צר יחסית */
-  .wl-filter-grid {
-    min-width: 760px;
-  }
-}
-
 @media (max-width: 820px) {
   .wl-page {
     padding: 12px;
@@ -1641,15 +1561,8 @@
 }
 
 /* מספר הרשומות התואמות לסינון */
-.wl-filtered-count,
-.wl-filter-results {
+.wl-filtered-count {
   color: var(--color-primary-700);
-}
-
-/* הזזת הודעת תוצאות הסינון כלפי מטה */
-.wl-filter-results {
-  position: relative;
-  top: 2mm;
 }
 
 .actions-col.active-row-actions {
@@ -1682,7 +1595,10 @@
 }
 
 
-.wl-main-btn.wl-sync-btn {
+.wl-sync-btn {
+  @extend %btn-secondary;
+  display: inline-flex;
+  align-items: center;
   width: 45px;
   min-width: 45px;
   min-height: 45px;

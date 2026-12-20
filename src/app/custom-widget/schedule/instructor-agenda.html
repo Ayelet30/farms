@@ -7,7 +7,7 @@
   }
 </nav>
 @if (loading) {
-  <p role="status">טוען את סדר היום…</p>
+  <app-loading-panel message="טוענים את סדר היום…"></app-loading-panel>
 } @else {
   <header>
     <h3>{{ count === 1 ? 'שיעור פעיל אחד' : count + ' שיעורים פעילים' }}</h3>

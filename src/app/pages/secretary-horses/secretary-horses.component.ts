@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -91,7 +92,7 @@ type PerformerOption = {
 @Component({
   selector: 'app-secretary-horses',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FilterPanelComponent],
   templateUrl: './secretary-horses.component.html',
   styleUrls: ['./secretary-horses.component.scss'],
 })

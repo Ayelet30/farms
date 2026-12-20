@@ -1,4 +1,5 @@
 // src/app/pages/availability-tab/availability-tab.component.ts
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -113,7 +114,7 @@ type InstructorWeeklyRow = {
   standalone: true,
   templateUrl: './availability-tab.html',
   styleUrls: ['./availability-tab.scss'],
-  imports: [CommonModule, FormsModule, MatSlideToggleModule, MatButtonModule, MatIconModule],
+  imports: [LoadingPanelComponent, CommonModule, FormsModule, MatSlideToggleModule, MatButtonModule, MatIconModule],
 })
 export class AvailabilityTabComponent implements OnInit {
 

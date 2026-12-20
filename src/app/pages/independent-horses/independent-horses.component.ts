@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { dbTenant, getCurrentUserData } from '../../services/legacy-compat';
@@ -55,7 +56,7 @@ type RiderService = {
 @Component({
     selector: 'app-independent-horses',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [LoadingPanelComponent, CommonModule, FormsModule],
     templateUrl: './independent-horses.component.html',
     styleUrls: ['./independent-horses.component.scss'],
 })

@@ -5,28 +5,28 @@
             <p>כאן ניתן לצפות בכל השירותים שהוזמנו עבור הסוסים שלך.</p>
         </div>
     </div>
-    <section class="filters-card" *ngIf="!loading">
-        <div class="field">
-            <label>סינון לפי סוס</label>
+    <app-filter-panel class="services-filters" *ngIf="!loading" (clear)="clearFilters()">
+        <label class="ui-filter-field">
+            <span>סינון לפי סוס</span>
             <select [(ngModel)]="selectedHorseUid" (change)="onFiltersChanged()">
                 <option value="">כל הסוסים</option>
                 <option *ngFor="let horse of horses" [value]="horse.id">
                     {{ horse.name }}
                 </option>
             </select>
-        </div>
+        </label>
 
-        <div class="field">
-            <label>סינון לפי שירות</label>
+        <label class="ui-filter-field">
+            <span>סינון לפי שירות</span>
             <select [(ngModel)]="selectedServiceTypeId" (change)="onFiltersChanged()">
                 <option value="">כל השירותים</option>
                 <option *ngFor="let service of serviceTypes" [value]="service.id">
                     {{ service.name }}
                 </option>
             </select>
-        </div>
-        <div class="field">
-            <label>סינון לפי סטטוס</label>
+        </label>
+        <label class="ui-filter-field">
+            <span>סינון לפי סטטוס</span>
 
             <select [(ngModel)]="selectedStatus" (change)="onFiltersChanged()">
 
@@ -38,16 +38,11 @@
                 </option>
 
             </select>
-        </div>
+        </label>
 
-        <button type="button" class="clear-btn" (click)="clearFilters()">
-            ניקוי סינון
-        </button>
-    </section>
+    </app-filter-panel>
 
-    <div *ngIf="loading" class="state-card">
-        טוען שירותים...
-    </div>
+    <app-loading-panel *ngIf="loading" message="טוענים שירותים…"></app-loading-panel>
 
     <div *ngIf="!loading && error" class="state-card error">
         {{ error }}

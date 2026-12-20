@@ -60,12 +60,14 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 //  כפתורים
 // =====================================================================
 
-/// מראה בסיסי לכל כפתור במערכת
+/// מראה בסיסי לכל כפתור במערכת — "האבא של כולם".
+/// כפתור שיורש רק ממנו נראה ככפתור משני: רקע משטח ומסגרת בצבע.
+/// הווריאנטים (ראשי, מחיקה, אייקון…) דורסים צבעים בלבד.
 @mixin btn-skin {
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text);
+  background: var(--color-surface);
+  color: var(--color-primary-700);
   font-family: var(--font-family);
   font-weight: var(--font-weight-bold);
   text-decoration: none;
@@ -75,6 +77,12 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
     border-color var(--transition-fast),
     color var(--transition-fast),
     box-shadow var(--transition-fast);
+
+  &:hover:not(:disabled):not(.disabled) {
+    background: var(--color-hover);
+    border-color: var(--color-primary);
+    color: var(--color-primary-800);
+  }
 
   &:focus-visible {
     @include focus-ring;
@@ -145,11 +153,11 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   );
 }
 
-/// כפתור שקט — ללא מסגרת
+/// כפתור שקט — רקע שקוף, עם מסגרת כמו כל כפתור
 @mixin btn-ghost {
   @include btn-variant(
-    transparent, var(--color-primary-700), transparent,
-    var(--color-hover), var(--color-primary-800), transparent
+    transparent, var(--color-primary-700), var(--color-border-strong),
+    var(--color-hover), var(--color-primary-800), var(--color-primary)
   );
 }
 
@@ -169,13 +177,27 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   );
 }
 
-/// כפתור אייקון עגול
+/// כפתור אייקון עגול — האייקון תמיד ממורכז בעיגול
 @mixin btn-icon {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
   border-radius: var(--radius-round);
   @include btn-variant(
     transparent, var(--color-text-muted), transparent,
     var(--color-hover), var(--color-text), transparent
   );
+
+  > .ui-icon,
+  > mat-icon,
+  > .mat-icon,
+  > .material-icons {
+    display: block;
+    margin: 0;
+    line-height: 1;
+    vertical-align: 0;
+  }
 }
 
 @mixin btn-icon-layout {
@@ -191,6 +213,37 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
     font-size: var(--icon-size-md);
     width: var(--icon-size-md);
     height: var(--icon-size-md);
+  }
+}
+
+/// כפתור רענון: <button class="btn-refresh"><span class="ui-icon">refresh</span>רענון</button>
+/// האייקון מסתובב כשהכפתור במצב טעינה (.is-busy / aria-busy)
+@mixin btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  > .ui-icon {
+    font-size: var(--icon-size-sm);
+    line-height: 1;
+    vertical-align: 0;
+  }
+
+  &.is-busy > .ui-icon,
+  &[aria-busy='true'] > .ui-icon {
+    animation: btn-refresh-spin 0.9s linear infinite;
+  }
+
+  @keyframes btn-refresh-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &.is-busy > .ui-icon,
+    &[aria-busy='true'] > .ui-icon {
+      animation: none;
+    }
   }
 }
 
@@ -299,33 +352,64 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 }
 
 // =====================================================================
-//  טאבים
+//  טאבים — בסגנון לשוניות דפדפן (ללא איקס)
 // =====================================================================
+//  השורה מסתיימת בקו תחתון. הלשונית הפעילה מקבלת את רקע המשטח,
+//  מסגרת מלמעלה ומהצדדים, ו"יושבת" על הקו, כך שהיא והכרטיס
+//  שמתחתיה (tab-panel) נראים כמשטח אחד.
+//  מונה בתוך לשונית (.count / .tab-count / b) נשאר גלוי גם כשהיא פעילה.
 
 @mixin tabs-skin {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-alt);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 @mixin tabs-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 var(--space-2);
+  margin: 0;
+}
+
+@mixin tab-count-skin {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-100);
+  color: var(--color-primary-800);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  opacity: 1;
+  visibility: visible;
 }
 
 @mixin tab-skin {
+  position: relative;
+  margin-bottom: -1px;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   background: transparent;
   color: var(--color-text-muted);
   font-family: var(--font-family);
   font-weight: var(--font-weight-semibold);
+  box-shadow: none;
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 
-  &:hover {
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-surface) 60%, transparent);
     color: var(--color-text);
   }
 
@@ -333,13 +417,37 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
     @include focus-ring;
   }
 
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  > .count,
+  > .tab-count,
+  > .ui-tab-count,
+  > b {
+    @include tab-count-skin;
+  }
+
   &.active,
+  &.current,
   &.selected,
-  &[aria-selected='true'] {
+  &[aria-selected='true'],
+  &[aria-pressed='true'],
+  &[aria-current='page'] {
+    z-index: 1;
     background: var(--color-surface);
     border-color: var(--color-border);
     color: var(--color-primary-700);
-    box-shadow: var(--shadow-xs);
+    box-shadow: none;
+
+    > .count,
+    > .tab-count,
+    > .ui-tab-count,
+    > b {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+    }
   }
 }
 
@@ -348,9 +456,26 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--control-height-sm);
+  min-height: 42px;
   padding: 0 var(--space-4);
   font-size: var(--font-size-md);
+  white-space: nowrap;
+
+  .mat-icon,
+  mat-icon,
+  .ui-icon {
+    font-size: var(--icon-size-sm);
+    width: var(--icon-size-sm);
+    height: var(--icon-size-sm);
+  }
+}
+
+/// הכרטיס שמתחת לשורת הלשוניות — ממשיך את הלשונית הפעילה
+@mixin tab-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 // =====================================================================
@@ -467,6 +592,10 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
     color: var(--color-text-subtle);
   }
 
+  &:hover:where(:not(:disabled):not(:focus)) {
+    border-color: var(--color-border-strong);
+  }
+
   &:focus {
     border-color: var(--color-primary);
     @include focus-ring;
@@ -483,4 +612,246 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   min-height: var(--control-height-md);
   padding: 0 var(--space-3);
   font-size: var(--font-size-md);
+}
+
+// =====================================================================
+//  תיבת חיפוש — עיצוב אחד לכל המערכת
+// =====================================================================
+//  מסגרת אחת בלבד, על העוטף. השדה שבתוכו שקוף וללא מסגרת,
+//  כך שאין "מסגרת כפולה". hover ו-focus זהים בכל מקום.
+//    <label class="ui-search"><span class="ui-icon">search</span><input type="search"></label>
+
+@mixin search-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  box-shadow: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-within {
+    border-color: var(--color-primary);
+    color: var(--color-primary-700);
+    @include focus-ring;
+  }
+
+  > .ui-icon,
+  > mat-icon,
+  > .mat-icon,
+  > .search-icon {
+    flex-shrink: 0;
+    font-size: var(--icon-size-sm);
+    width: auto;
+    height: auto;
+    line-height: 1;
+    color: inherit;
+  }
+
+  input {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 0;
+    height: auto;
+    min-height: calc(var(--control-height-md) - 2px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-text);
+    font: inherit;
+
+    &::placeholder {
+      color: var(--color-text-subtle);
+    }
+
+    &:hover,
+    &:focus {
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+    }
+
+    &::-webkit-search-cancel-button {
+      cursor: pointer;
+    }
+  }
+}
+
+/// שדה חיפוש בודד (בלי עוטף) — אותו מראה בדיוק
+@mixin search-input {
+  box-sizing: border-box;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-md);
+  @include input-skin;
+}
+
+// =====================================================================
+//  פאנל סינון — הרכיב היחיד לכל הסינונים (כמו "התאמות שיעורים")
+// =====================================================================
+
+@mixin filter-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-neutral-100);
+}
+
+@mixin filter-grid {
+  display: grid;
+  grid-template-columns: var(--filter-columns, repeat(auto-fit, minmax(170px, 1fr)));
+  align-items: end;
+  gap: 14px;
+}
+
+@mixin filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+
+  > span,
+  > label {
+    color: var(--color-neutral-600);
+    font-size: 0.92rem;
+    font-weight: var(--font-weight-bold);
+  }
+
+  > input:not([type='checkbox']):not([type='radio']),
+  > select,
+  > .ui-search {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 45px;
+    font-size: 0.95rem;
+  }
+
+  > input:not([type='checkbox']):not([type='radio']),
+  > select {
+    padding: 0 12px;
+    @include input-skin;
+  }
+
+  > .ui-search {
+    @include search-box;
+    & { min-height: 45px; }
+  }
+}
+
+@mixin filter-clear {
+  @include btn-skin;
+  @include btn-ghost;
+
+  & {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    height: 45px;
+    padding: 0 15px;
+    border-radius: 11px;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+}
+
+// =====================================================================
+//  כרטיס מידע / נתון (כמו "ילדים בחווה")
+// =====================================================================
+//    <div class="ui-stat-card">
+//      <span class="ui-stat-icon"><span class="ui-icon">groups</span></span>
+//      <span class="ui-stat-label">כל הילדים</span>
+//      <strong class="ui-stat-value">42</strong>
+//    </div>
+
+@mixin stat-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-shadow) 4%, transparent);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  text-align: start;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+/// מצב נבחר / hover לכרטיס מידע לחיץ
+@mixin stat-card-active {
+  background: var(--color-neutral-100);
+  border-color: var(--color-success-400);
+  box-shadow: inset 0 0 0 1px var(--color-success-400);
+}
+
+@mixin stat-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-100);
+  color: var(--color-primary-600);
+  font-size: 22px;
+  line-height: 1;
+}
+
+@mixin stat-value {
+  color: var(--color-text);
+  font-size: 23px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+// =====================================================================
+//  כרטיס "קופץ" ב-hover — המסגרת מתחלפת, הרקע לא
+// =====================================================================
+
+@mixin card-lift {
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+
+  &:hover:not(:disabled),
+  &.selected {
+    border-color: var(--color-warning-600);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--color-shadow) 8%, transparent);
+    transform: translateY(-2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover:not(:disabled),
+    &.selected {
+      transform: none;
+    }
+  }
 }

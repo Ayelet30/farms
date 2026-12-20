@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { ScheduleItem } from '../../models/schedule-item.model';
 import { dateKey, offsetDate } from './schedule-dates';
@@ -27,6 +28,7 @@ function agendaRow(item: ScheduleItem) {
 @Component({
   selector: 'app-instructor-agenda',
   standalone: true,
+  imports: [LoadingPanelComponent],
   templateUrl: './instructor-agenda.html',
   styleUrl: './instructor-agenda.scss',
 })

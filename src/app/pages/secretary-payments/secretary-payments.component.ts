@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { getAuth } from 'firebase/auth';
 // app/secretary/billing/secretary-payments.component.ts
 import {
@@ -83,7 +85,7 @@ function writeInvoiceLoadingPage(win: Window) {
 @Component({
   selector: 'app-secretary-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './secretary-payments.component.html',
   styleUrls: ['./secretary-payments.component.scss'],
 })

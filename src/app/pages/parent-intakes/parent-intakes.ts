@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
@@ -13,7 +14,7 @@ const labels: Record<string, string> = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-intakes.html',
   styleUrls: ['./parent-intakes.scss']
 })

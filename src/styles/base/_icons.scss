@@ -19,8 +19,10 @@
   @include icon-font(inherit);
 }
 
-// mat-icon: גודל ברירת מחדל של Material
-.mat-icon.material-icons {
+// mat-icon: גודל ברירת מחדל של Material.
+// ספציפיות נמוכה (:where) — כדי שגודל שמוגדר ברכיב (width/height/font-size)
+// יגבר, והאייקון לא יחרוג מהתיבה שלו וייחתך.
+.mat-icon:where(.material-icons) {
   font-size: 24px;
 }
 

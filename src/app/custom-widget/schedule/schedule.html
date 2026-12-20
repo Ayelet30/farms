@@ -64,7 +64,7 @@
   </div>
 
   <div class="staff-period" *ngIf="showOverview">
-    @if (rangeLoading) { <p role="status">טוען את לוח המדריכים…</p> }
+    @if (rangeLoading) { <app-loading-panel message="טוענים את לוח המדריכים…"></app-loading-panel> }
     <ng-content></ng-content>
   </div>
   <app-instructor-agenda *ngIf="showAgenda" [day]="customDayDate" [items]="items" [loading]="rangeLoading"

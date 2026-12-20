@@ -133,19 +133,15 @@
 }
 
 /* טאבים – תואם cta-btn/צ'יפ */
+/* לשוניות בסגנון דפדפן (הכפתורים עטופים ב-.tab-wrap) */
 .appt-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 14px 0 10px;
-  justify-content: center;
-  flex-wrap: wrap;
+  @extend %tabs;
+  margin: 14px 0 16px;
 }
 
 .appt-tab {
   @extend %tab;
   appearance: none;
-  padding: 6px 16px;
-  font-size: 13px;
 }
 
 /* שורות טופס פנימיות */

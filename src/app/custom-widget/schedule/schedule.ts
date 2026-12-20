@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -96,7 +97,7 @@ type ViewerMode = 'manager' | 'secretary' | 'instructor' | 'parent';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent],
+  imports: [LoadingPanelComponent, CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent],
   templateUrl: './schedule.html',
   styleUrls: ['./schedule.scss'],
   encapsulation: ViewEncapsulation.None,

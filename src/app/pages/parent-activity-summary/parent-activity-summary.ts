@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ChangeDetectionStrategy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -115,7 +116,7 @@ export const ParentActivityDeps = {
 @Component({
   selector: 'app-parent-activity-summary',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FilterPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-activity-summary.html',
   styleUrls: ['./parent-activity-summary.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

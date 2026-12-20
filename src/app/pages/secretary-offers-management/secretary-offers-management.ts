@@ -1,4 +1,5 @@
 
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -22,7 +23,7 @@ import { ParentOffersManagementService } from '../../services/parent-offers-mana
 import { MatchingBookingService } from '../../services/matching-booking.service';
 import { UiDialogService } from '../../services/ui-dialog.service';
 import { finalize, Subscription } from 'rxjs';
-import { LoadingPanelComponent } from '../../waitlist/components/loading-panel/loading-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 type OfferStatus =
@@ -73,7 +74,7 @@ interface OfferRow extends OfferRecord {
 @Component({
   selector: 'app-secretary-offers-management',
   standalone: true,
-  imports: [
+  imports: [FilterPanelComponent, 
     CommonModule,
     A11yModule,
     LoadingPanelComponent,

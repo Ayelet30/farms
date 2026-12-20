@@ -1,3 +1,5 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,7 +31,7 @@ interface Intake {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, IntakeFormEditor, SecretaryResponseEditor],
+  imports: [FilterPanelComponent, LoadingPanelComponent, CommonModule, FormsModule, IntakeFormEditor, SecretaryResponseEditor],
   templateUrl: './secretary-intakes.html',
   styleUrls: ['./secretary-intakes.scss']
 })

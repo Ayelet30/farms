@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import {
   Component,
   OnInit,
@@ -209,7 +210,7 @@ type HelmetFilter =
 @Component({
   selector: 'app-secretary-children',
   standalone: true,
-  imports: [
+  imports: [LoadingPanelComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

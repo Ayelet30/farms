@@ -259,9 +259,7 @@
         <p>בחרי מועד חדש לשיעור.</p>
       </div>
 
-      <div class="impact-box" *ngIf="impactMoveSlotsModal.loading">
-        טוען אפשרויות פנויות...
-      </div>
+      <app-loading-panel *ngIf="impactMoveSlotsModal.loading" message="טוענים אפשרויות פנויות…"></app-loading-panel>
 
       <div class="slot-error" *ngIf="impactMoveSlotsModal.error">
         {{ impactMoveSlotsModal.error }}

@@ -1,3 +1,5 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, OnDestroy, computed, signal, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -278,7 +280,7 @@ interface AnnualActivity {
   standalone: true,
   templateUrl: './monthly-summary.html',
   styleUrls: ['./monthly-summary.scss'],
-  imports: [
+  imports: [FilterPanelComponent, LoadingPanelComponent, 
     CommonModule,
     FormsModule,
     MatCardModule,

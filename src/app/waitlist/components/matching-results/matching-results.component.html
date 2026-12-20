@@ -1,68 +1,67 @@
 <section class="matching-page" dir="rtl">
-  <section class="matching-filters" *ngIf="!selectedSlot() || loading()">
-    <div class="matching-filter-grid">
-      <label class="matching-filter-field">
-        <span>חיפוש ילד/ה</span>
+  <app-filter-panel
+    *ngIf="!selectedSlot() || loading()"
+    columns="minmax(0, 1.05fr) minmax(0, 1.35fr) repeat(2, minmax(0, 0.85fr)) auto"
+    [resultText]="hasFilters() && !loading() && searched()
+      ? 'נמצאו ' + filteredSlots().length + ' משבצות התואמות לחיפוש שלך'
+      : ''"
+    (clear)="clearFilters()"
+  >
+    <label class="ui-filter-field">
+      <span>חיפוש ילד/ה</span>
+      <span class="ui-search">
+        <span class="ui-icon" aria-hidden="true">search</span>
         <input
           type="search"
           placeholder="חיפוש לפי שם הילד/ה"
           [value]="childSearchText()"
           (input)="childSearchText.set($any($event.target).value)"
         />
-      </label>
-      <label class="matching-filter-field">
-        <span>חיפוש משבצת</span>
+      </span>
+    </label>
+    <label class="ui-filter-field">
+      <span>חיפוש משבצת</span>
+      <span class="ui-search">
+        <span class="ui-icon" aria-hidden="true">search</span>
         <input
           type="search"
           placeholder="חיפוש לפי מדריך, סוג רכיבה, שעה"
           [value]="searchText()"
           (input)="searchText.set($any($event.target).value)"
         />
-      </label>
-      <label class="matching-filter-field">
-        <span>יום בשבוע</span>
-        <select
-          [class.is-unfiltered]="selectedDay() === 'all'"
-          [value]="selectedDay()"
-          (change)="selectedDay.set($any($event.target).value)"
-        >
-          <option value="all">כל הימים</option>
-          <option value="0">יום ראשון</option>
-          <option value="1">יום שני</option>
-          <option value="2">יום שלישי</option>
-          <option value="3">יום רביעי</option>
-          <option value="4">יום חמישי</option>
-          <option value="5">יום שישי</option>
-          <option value="6">שבת</option>
-        </select>
-      </label>
+      </span>
+    </label>
+    <label class="ui-filter-field">
+      <span>יום בשבוע</span>
+      <select
+        [class.is-unfiltered]="selectedDay() === 'all'"
+        [value]="selectedDay()"
+        (change)="selectedDay.set($any($event.target).value)"
+      >
+        <option value="all">כל הימים</option>
+        <option value="0">יום ראשון</option>
+        <option value="1">יום שני</option>
+        <option value="2">יום שלישי</option>
+        <option value="3">יום רביעי</option>
+        <option value="4">יום חמישי</option>
+        <option value="5">יום שישי</option>
+        <option value="6">שבת</option>
+      </select>
+    </label>
 
-      <label class="matching-filter-field">
-        <span>סוג משבצת</span>
-        <select
-          [class.is-unfiltered]="selectedKind() === 'all'"
-          [value]="selectedKind()"
-          (change)="selectedKind.set($any($event.target).value)"
-        >
-          <option value="all">כל סוגי המשבצות</option>
-          <option value="new_slot">סדרה חדשה</option>
-          <option value="existing_group">קבוצה קיימת</option>
-        </select>
-      </label>
-
-      <button type="button" class="matching-clear" (click)="clearFilters()">
-        ניקוי סינון
-      </button>
-    </div>
-
-    <p
-      *ngIf="hasFilters() && !loading() && searched()"
-      class="matching-filter-count"
-      role="status"
-    >
-      נמצאו {{ filteredSlots().length }} משבצות התואמות לחיפוש שלך
-    </p>
-  </section>
+    <label class="ui-filter-field">
+      <span>סוג משבצת</span>
+      <select
+        [class.is-unfiltered]="selectedKind() === 'all'"
+        [value]="selectedKind()"
+        (change)="selectedKind.set($any($event.target).value)"
+      >
+        <option value="all">כל סוגי המשבצות</option>
+        <option value="new_slot">סדרה חדשה</option>
+        <option value="existing_group">קבוצה קיימת</option>
+      </select>
+    </label>
+  </app-filter-panel>
 
   <div
     *ngIf="!loading() && searched() && isRunStale() && !checkingFreshness()"

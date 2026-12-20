@@ -28,7 +28,8 @@ import {
 import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
 import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistEntry } from '../../../Types/waitlist.types';
-import { LoadingPanelComponent } from '../loading-panel/loading-panel.component';
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../../shared/components/filter-panel/filter-panel.component';
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 import { MatchingSkipsComponent } from '../matching-skips.component';
 
@@ -52,6 +53,7 @@ interface MatchingSlot {
     CommonModule,
     MatchingSkipsComponent,
     LoadingPanelComponent,
+    FilterPanelComponent,
     ButtonLoadingContentComponent
   ],
   templateUrl: './matching-results.component.html',

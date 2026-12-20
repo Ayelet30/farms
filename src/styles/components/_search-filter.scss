@@ -1,0 +1,63 @@
+// =====================================================================
+//  🔎 חיפוש וסינון — מחלקות גלובליות
+// =====================================================================
+//  תיבת חיפוש (מסגרת אחת, על העוטף בלבד):
+//    <label class="ui-search">
+//      <span class="ui-icon" aria-hidden="true">search</span>
+//      <input type="search" placeholder="חיפוש">
+//    </label>
+//
+//  פאנל סינון — דרך הרכיב <app-filter-panel> (shared/components/filter-panel),
+//  שמשתמש במחלקות שכאן. כל שדה:
+//    <label class="ui-filter-field"><span>כותרת</span><select>…</select></label>
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// [class] מגביר ספציפיות, כדי שכללי input כלליים של מסך לא יחזירו מסגרת לשדה הפנימי
+.ui-search[class] { @extend %search; }
+
+// שדה חיפוש בודד, בלי עוטף
+input.ui-search-input { @extend %search-input; }
+
+.ui-filter-panel { @extend %filter-panel; }
+.ui-filter-grid  { @extend %filter-grid; }
+.ui-filter-field { @extend %filter-field; }
+.ui-filter-clear { @extend %filter-clear; }
+
+.ui-filter-actions {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ui-filter-count {
+  margin: 10px 0 0;
+  color: var(--color-primary-700);
+  font-size: 0.93rem;
+  text-align: start;
+}
+
+.ui-filter-field > select.is-unfiltered,
+.ui-filter-field > select.ui-filter-empty {
+  color: var(--color-neutral-400);
+}
+
+.ui-filter-field > select option {
+  color: var(--color-primary-900);
+}
+
+.ui-filter-field--check {
+  flex-direction: row;
+  align-items: center;
+  min-height: 45px;
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  .ui-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

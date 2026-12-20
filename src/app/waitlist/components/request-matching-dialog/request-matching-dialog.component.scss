@@ -215,9 +215,13 @@
   min-height: 0;
 }
 
+/* כרטיס התאמה: ב-hover הכרטיס קופץ מעט והמסגרת מתחלפת, הרקע לא */
 .matching-card-button {
-  @extend %btn-ghost;
+  @extend %card-lift;
   display: block;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
   inline-size: 100%;
   block-size: 100%;
   font: inherit;
@@ -225,11 +229,6 @@
 
   &:focus-visible {
     outline-offset: 2px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .matching-card-button {
   }
 }
 

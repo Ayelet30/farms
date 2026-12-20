@@ -76,13 +76,18 @@
   </section>
 
   <section class="card">
-    <div class="filters">
-      <label class="search">
-        <mat-icon>search</mat-icon>
-        <input type="search" aria-label="חיפוש בתביעות" [(ngModel)]="filters.childText" (ngModelChange)="applyFilters()"
+    <app-filter-panel class="claims-filter" clearLabel="איפוס סינון" (clear)="resetFilters()">
+      <label class="ui-filter-field">
+        <span>חיפוש</span>
+        <span class="ui-search">
+          <span class="ui-icon" aria-hidden="true">search</span>
+          <input type="search" aria-label="חיפוש בתביעות" [(ngModel)]="filters.childText" (ngModelChange)="applyFilters()"
           [placeholder]="activeTab === 'CLALIT' ? 'שם ילד, ת״ז או מספר תביעה' : 'שם ילד או תעודת זהות'" />
+        </span>
       </label>
-      <select aria-label="מצב דיווח" [(ngModel)]="filters.reportState" (ngModelChange)="applyFilters()">
+      <label class="ui-filter-field">
+        <span>מצב דיווח</span>
+        <select aria-label="מצב דיווח" [(ngModel)]="filters.reportState" (ngModelChange)="applyFilters()">
         <option value="ALL">כל מצבי הדיווח</option>
         <option value="REPORTABLE">מוכנים לדיווח</option>
         <option value="OUTSTANDING">תביעות שטרם הוגשו</option>
@@ -98,16 +103,13 @@
           <option *ngFor="let opt of reportNoteOptions" [value]="opt.value">{{ opt.label }}</option>
         </optgroup>
       </select>
-      <button class="btn" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
-        <mat-icon>tune</mat-icon>סינון נוסף
-      </button>
-      <button class="link" (click)="resetFilters()">איפוס סינון</button>
-    </div>
-    <div *ngIf="filtersExpanded" class="more">
-      <label class="filter-field">מדריך
+      </label>
+      <ng-container *ngIf="filtersExpanded">
+      <label class="ui-filter-field">
+        <span>מדריך</span>
         <input type="search" [(ngModel)]="filters.instructorText" (ngModelChange)="applyFilters()" placeholder="שם המדריך" />
       </label>
-      <label class="filter-field">
+      <label class="ui-filter-field">
         <span>נוכחות</span>
 
         <mat-select
@@ -121,7 +123,7 @@
         </mat-select>
       </label>
 
-      <label class="filter-field">
+      <label class="ui-filter-field">
         <span>התקיים</span>
 
         <mat-select
@@ -134,7 +136,7 @@
         </mat-select>
       </label>
 
-      <label class="filter-field">
+      <label class="ui-filter-field">
         <span>מחויב לקופה</span>
 
         <mat-select
@@ -149,7 +151,7 @@
 
       <label
         *ngIf="activeTab === 'MACCABI' || activeTab === 'CLALIT'"
-        class="filter-field"
+        class="ui-filter-field"
       >
         <span>תעודת זהות</span>
 
@@ -163,7 +165,7 @@
         </mat-select>
       </label>
 
-      <label class="filter-field">
+      <label class="ui-filter-field">
         <span>מתאריך</span>
 
         <input
@@ -174,7 +176,7 @@
         />
       </label>
 
-      <label class="filter-field">
+      <label class="ui-filter-field">
         <span>עד תאריך</span>
 
         <input
@@ -184,8 +186,11 @@
           [min]="filters.dateFrom || null"
         />
       </label>
-
-    </div>
+      </ng-container>
+      <button filterActions class="btn" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
+        <mat-icon>tune</mat-icon>סינון נוסף
+      </button>
+    </app-filter-panel>
 
     <div class="table-tools" #feedback tabindex="-1">
       <strong>{{ dataSource.data.length }} תוצאות</strong>

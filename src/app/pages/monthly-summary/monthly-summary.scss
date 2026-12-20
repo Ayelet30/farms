@@ -45,7 +45,6 @@
   direction: rtl;
   text-align: right;
   padding: 24px 32px;
-  background: var(--color-neutral-100); /* רקע כללי כמו האתר*/
   min-height: 100vh;
   font-family: var(--font-family);
   color: var(--color-neutral-900);
@@ -61,44 +60,22 @@
       color: var(--color-primary-900);
     }
   }
-  /* שורה עליונה – מצב חודשי/שנתי + שנה/חודש */
+  /* שורה עליונה – פאנל הסינון האחיד + מצב חודשי/שנתי */
   .filters-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    display: block;
     margin-bottom: 20px;
-    flex-wrap: wrap;
-    .mode-toggle {
-      display: flex;
-      gap: 6px;
-      button {
-        border-radius: 999px;
-        padding: 4px 16px;
-        font-size: 14px;
-        border: 1px solid var(--color-neutral-300);
-        background: var(--color-neutral-50);
-        color: var(--color-neutral-700);
-        transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-        &.active {
-          background: var(--color-primary-600);
-          color: var(--color-white);
-          box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary-600) 30%, transparent);
-        }
-      }
-    }
-    mat-select {
-      width: 140px;
-      background: var(--color-neutral-50);
-      border-radius: 999px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      padding-inline: 12px;
-      border: 1px solid var(--color-neutral-300);
-      .mat-mdc-select-trigger {
-        font-size: 14px;
-        color: var(--color-neutral-700);
-      }
+  }
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+  }
+  .mode-btn {
+    @extend %btn-secondary;
+    min-height: 45px;
+    padding: 0 18px;
+    font-size: 14px;
+    &.active {
+      @extend %btn-primary;
     }
   }
   /* ספינר טעינה */
@@ -109,54 +86,25 @@
   }
   /* כרטיסי KPI */
   .kpis {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
     margin: 18px 0 28px;
     .kpi {
-      flex: 1 1 160px;
-      min-width: 140px;
-      max-width: 140px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: var(--color-neutral-50);
-      border: 1px solid var(--color-neutral-300);
-      box-shadow: 0 2px 5px color-mix(in srgb, var(--color-shadow) 3%, transparent);
-      color: var(--color-neutral-800);
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
+      @extend %stat-card;
       mat-icon {
-        font-size: 22px;
-        margin-bottom: 6px;
-        color: var(--color-primary-600);
+        @extend %stat-icon;
+        width: 40px;
+        height: 40px;
       }
-      .value {
-        font-size: 20px;
-        font-weight: 700;
-        margin-bottom: 2px;
-      }
-      .label {
-        font-size: 13px;
-        color: var(--color-neutral-600);
-      }
-      &:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 3px 10px color-mix(in srgb, var(--color-shadow) 6%, transparent);
-      }
+      .value { @extend %stat-value; }
+      .label { color: var(--color-text-muted); font-size: 13px; }
     }
-    /* הקוביות לחיצות + נבחרות */
+    /* כרטיסי מידע לחיצים + נבחרים — כמו במסך ילדים */
     .kpi.clickable {
       cursor: pointer;
-      &.selected {
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-600) 45%, transparent);
-        background: var(--color-primary-50);
-        mat-icon {
-          color: var(--color-primary-700);
-        }
-      }
+      &:hover,
+      &.selected { @extend %stat-card-active; }
     }
   }
   /* טוגל תצוגה: גרפים / דוחות */
@@ -371,75 +319,20 @@
         }
       }
     }
-    /* סינונים – הגרסה החדשה */
-    .filters {
-      display: flex;
-      align-items: flex-end;
-      justify-content: flex-start;
-      gap: 16px;
+    /* סינונים — פאנל הסינון האחיד */
+    .report-filters {
+      display: block;
       margin-bottom: 18px;
-      flex-wrap: wrap;
-      .filter-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 180px;
-      }
-      .filter-label {
-        font-size: 14px;
-        font-weight: 700;
-        color: var(--color-primary-900);
-        margin-bottom: 6px;
-        letter-spacing: 0.2px;
-      }
-      .search-field {
-        flex: 1;
-        min-width: 260px;
-      }
-      .search {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        background: var(--color-neutral-100);
-        border-radius: 999px;
-        padding: 0 10px;
-        height: 38px;
-        border: 1px solid var(--color-secondary-300);
-        mat-icon {
-          color: var(--color-neutral-500);
-          margin-left: 6px;
-          font-size: 18px;
-        }
-        input {
-          @extend %input;
-          flex: 1;
-          background: transparent;
-          font-size: 14px;
-          padding: 6px 0;
-          &::placeholder {
-            color: var(--color-neutral-400);
-          }
-        }
-        button {
-          width: 32px;
-          height: 32px;
-        }
-      }
     }
-    /* מובייל – הסינונים אחד על השני */
-    @media (max-width: 600px) {
-      .filters {
-        flex-direction: column;
-        align-items: stretch;
-        .filter-field {
-          width: 100%;
-          min-width: 100%;
-        }
-        .search-field .search {
-          max-width: 100%;
-        }
-      }
+    .search-clear {
+      @extend %btn-close;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      font-size: 18px;
+      mat-icon { width: 18px; height: 18px; font-size: 18px; }
     }
+
     /* טבלה */
     table {
       width: 100%;
@@ -613,12 +506,6 @@
   }
   /* רספונסיביות לטאבלט */
   @media (max-width: 1024px) {
-    .kpis {
-      .kpi {
-        flex: 1 1 25%;
-        max-width: 25%;
-      }
-    }
   }
   /* רספונסיביות למובייל – עד פלאפון */
   @media (max-width: 600px) {
@@ -629,22 +516,9 @@
         font-size: 20px;
       }
     }
-    .filters-row {
-      flex-direction: column-reverse;
-      align-items: stretch;
-      .mode-toggle {
-        justify-content: center;
-      }
-      mat-select {
-        width: 100%;
-      }
-    }
+
     .kpis {
       margin-top: 16px;
-      .kpi {
-        flex: 1 1 100%;
-        max-width: 100%;
-      }
     }
     .charts-section {
       padding: 14px;
@@ -745,29 +619,20 @@
 .management { margin:18px 0 0; padding:0; border:0; background:transparent; color:var(--color-primary-900); }
 .management-context { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--color-neutral-600); font-size:13px; }
 .management-context small { color:var(--color-neutral-500); }
-.filters-row { flex-wrap:wrap; gap:10px; }
-.filters-row .instructor-select,.filters-row .fund-select {
-  @extend %input; box-sizing:border-box; min-width:180px; width:200px; padding:12px 16px; }
-.management-refresh { min-height:40px; border-color:var(--color-neutral-300)!important; color:var(--color-neutral-600)!important; }
-.management-refresh mat-icon { margin-inline-end:5px; }
-.management-tabs {
-  @extend %tabs; display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 18px; padding-bottom:10px; border-bottom:1px solid var(--color-neutral-300); }
-.management-tabs button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:10px 15px; border:1px solid transparent; border-radius:11px; background:transparent; color:var(--color-neutral-600); font:inherit; font-size:13px; cursor:pointer; }
-.management-tabs button:hover { background:var(--color-neutral-200); }
-.management-tabs button.active { border-color:var(--color-primary-300); background:var(--color-primary-50); color:var(--color-primary-800); font-weight:700; }
-.management-tabs button:focus-visible,.management-detail summary:focus-visible,.management-method summary:focus-visible { outline:2px solid var(--color-primary-500); outline-offset:2px; }
-.management-tabs mat-icon { width:18px; height:18px; font-size:18px; }
+.management-refresh {
+  @extend %btn-refresh; min-height:45px; padding:0 16px; }
+.management-tabs { margin-top:12px; }
+.management-tab-panel { padding:18px; }
+.management-detail summary:focus-visible,.management-method summary:focus-visible { outline:2px solid var(--color-primary-500); outline-offset:2px; }
 .management-cards,.management-skeletons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
-.management-cards article { min-height:126px; box-sizing:border-box; padding:18px; border:1px solid var(--color-neutral-300); border-radius:16px; background:var(--color-neutral-50); box-shadow:0 3px 12px color-mix(in srgb, var(--color-primary-900) 3.5%, transparent); }
+.management-cards article { @extend %stat-card; & { min-height:126px; padding:16px 18px; } }
 .management-skeleton-card {
   @extend %card; min-height:126px; box-sizing:border-box; padding:18px; }
-.management-cards article { display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
+.management-cards article { display:flex; flex-direction:column; justify-content:space-between; gap:10px; color:var(--color-text-muted); }
 .metric-label { display:flex; align-items:center; gap:8px; color:var(--color-neutral-600); font-size:13px; font-weight:600; }
-.metric-label mat-icon { width:19px; height:19px; font-size:19px; color:var(--color-primary-500); }
+.metric-label mat-icon { @extend %stat-icon; & { grid-row:auto; width:34px; height:34px; font-size:20px; } }
 .management-cards strong { color:var(--color-primary-900); font-size:clamp(22px,2.2vw,32px); font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
 .management-cards small { color:var(--color-neutral-500); font-size:11px; line-height:1.5; }
-.management-cards .forecast-card {
-  @extend %card; }
 .management-overview { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:16px; align-items:start; }
 .management-panel { margin-top:16px; padding:20px; box-sizing:border-box; min-width:0; border:1px solid var(--color-neutral-300); border-radius:16px; background:var(--color-neutral-50); }
 .panel-heading { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
@@ -813,4 +678,4 @@
 @media(prefers-reduced-motion:reduce) { .skeleton-line { animation:none; } }
 @media(max-width:1100px) { .management-overview { grid-template-columns:1fr; } }
 @media(max-width:1000px) { .management-cards,.management-skeletons { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:600px) { .management-cards,.management-skeletons { grid-template-columns:1fr; } .management-panel { padding:14px; } .management-tabs { gap:4px; } .management-tabs button { flex:1; padding:9px 7px; font-size:12px; } .filters-row .instructor-select,.filters-row .fund-select { width:100%; } .management-error button { margin-inline-start:0; } }
+@media(max-width:600px) { .management-cards,.management-skeletons { grid-template-columns:1fr; } .management-panel { padding:14px; } .management-tabs .ui-tab { flex:1; padding:0 7px; font-size:12px; } .management-tab-panel { padding:12px; } .management-error button { margin-inline-start:0; } }

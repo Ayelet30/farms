@@ -1,5 +1,5 @@
 <div class="children-container" dir="rtl">
-  <div *ngIf="loading">טוען...</div>
+  <app-loading-panel *ngIf="loading" message="טוענים את הילדים…"></app-loading-panel>
   <div *ngIf="!loading && children.length === 0">
     <button (click)="openAddChildWizard()" class="child-chip add-button" type="button">
       <span class="icon ui-icon" aria-hidden="true">add</span>

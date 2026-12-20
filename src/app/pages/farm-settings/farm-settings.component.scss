@@ -23,7 +23,7 @@ button:focus-visible, input:focus-visible + .switch-ui {
   container: page / inline-size;
   min-height: 100%;
   padding: clamp(12px, 2vw, 32px);
-  background: var(--color-bg);
+
 }
 
 .settings-header, .farm-settings-shell {
@@ -98,7 +98,7 @@ button:focus-visible, input:focus-visible + .switch-ui {
   mat-icon { flex-shrink: 0; width: 20px; height: 20px; font-size: 20px; }
 }
 
-.topic-search, .topic-picker, .topic-group button {
+.topic-picker, .topic-group button {
   display: flex;
   width: 100%;
   gap: 10px;
@@ -120,19 +120,8 @@ button:focus-visible, input:focus-visible + .switch-ui {
   mat-icon:last-child { margin-inline-start: auto; }
 }
 
-.topic-search {
-  border: 1px solid var(--color-primary-200);
-  background: var(--color-surface-alt);
-  cursor: text;
-  input {
-    @extend %input;
-    min-width: 0;
-    width: 100%;
-    background: transparent;
-    &::placeholder { color: var(--color-text-muted); }
-  }
-  &:focus-within { box-shadow: var(--color-focus-ring); border-color: var(--color-success-600); }
-}
+/* תיבת חיפוש — העיצוב האחיד של המערכת */
+.topic-search { @extend %search; width: 100%; }
 
 .topic-group {
   h2 {

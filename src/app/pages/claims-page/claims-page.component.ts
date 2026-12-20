@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import {
   AfterViewInit,
   Component,
@@ -124,7 +125,7 @@ interface FiltersState {
 @Component({
   selector: 'app-claims-page',
   standalone: true,
-  imports: [
+  imports: [FilterPanelComponent, 
     CommonModule,
     FormsModule,
     MatIconModule,

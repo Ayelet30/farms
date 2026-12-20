@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ type Option = { id: string; name: string };
 @Component({
   selector: 'app-secretary-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
   styleUrls: ['./secretary-messages.scss'],
 })

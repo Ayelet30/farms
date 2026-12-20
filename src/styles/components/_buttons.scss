@@ -7,7 +7,7 @@
 //
 //  וריאנטים:  btn-primary | btn-secondary | btn-ghost | btn-danger
 //              btn-delete  | btn-icon      | btn-link
-//  פעולות:    btn-save | btn-add | btn-cancel | btn-edit | btn-close
+//  פעולות:    btn-save | btn-add | btn-cancel | btn-edit | btn-close | btn-refresh
 //  גדלים:     btn-sm | btn-lg      רוחב מלא: btn-block
 // =====================================================================
 
@@ -34,7 +34,8 @@ button {
 .btn-save,
 .btn-add,
 .btn-cancel,
-.btn-edit {
+.btn-edit,
+.btn-refresh {
   @extend %btn-global-layout;
 }
 
@@ -63,6 +64,7 @@ button {
 .btn-cancel { @extend %btn-cancel; }
 .btn-edit   { @extend %btn-edit; }
 .btn-close  { @extend %btn-close; }
+.btn-refresh { @extend %btn-refresh; }
 
 .btn-sm    { @include btn-sm; }
 .btn-lg    { @include btn-lg; }

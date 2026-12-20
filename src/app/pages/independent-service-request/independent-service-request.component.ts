@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ type HorseOption = {
 @Component({
     selector: 'app-independent-service-request',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [LoadingPanelComponent, CommonModule, FormsModule],
     templateUrl: './independent-service-request.component.html',
     styleUrls: ['./independent-service-request.component.scss'],
 })

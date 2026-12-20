@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
 import {
   Component,
   OnInit,
@@ -135,7 +136,7 @@ type BulkRunReport = {
 @Component({
   selector: 'app-secretarial-requests-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
+  imports: [FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretarial-requests-page.component.html',
   styleUrls: ['./secretarial-requests-page.component.scss'],

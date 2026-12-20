@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -98,7 +100,7 @@ interface InstructorUnavailabilityRow {
 @Component({
   selector: 'app-secretary-instructors',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
+  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
   templateUrl: './secretary-instructors.component.html',
   styleUrls: ['./secretary-instructors.component.scss'],
 })

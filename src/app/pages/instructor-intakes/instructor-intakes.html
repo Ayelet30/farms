@@ -5,7 +5,7 @@
   </header>
   <p *ngIf="notice" role="status">{{notice}}</p>
   <p *ngIf="openError" role="alert">{{openError}}</p>
-  <p *ngIf="loading">טוען אינטקים…</p>
+  <app-loading-panel *ngIf="loading" message="טוענים אינטקים…"></app-loading-panel>
   <p *ngIf="failed" role="alert">טעינת האינטקים נכשלה. נסו לרענן.</p>
   <ng-container *ngIf="!loading && !failed">
     <nav aria-label="מצב האינטק">

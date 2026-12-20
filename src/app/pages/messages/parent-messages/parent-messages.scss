@@ -1,13 +1,5 @@
 @use 'ui' as *;
 
-.chat-tabs-nav {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .5rem;
-}
-
-.chat-tabs-nav button.active,
 .thread-row.active,
 .message-bubble.my-message {
   background: var(--color-primary-50);
@@ -35,7 +27,6 @@
 }
 
 .send-action-btn {
-  @extend %btn-ghost;
   width: auto;
   min-width: 5rem;
   min-height: 2.55rem;
@@ -46,7 +37,7 @@
   @extend %btn-primary;
 }
 
-:is(.chat-tabs-nav button, .send-action-btn, .minimal-select, .thread-row):focus-visible {
+:is(.send-action-btn, .minimal-select, .thread-row):focus-visible {
   outline: 2px solid var(--color-primary-800);
   outline-offset: 3px;
 }
@@ -62,15 +53,6 @@
 .chat-welcome-section h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 4vw, 2.8rem); }
 .chat-welcome-section p { margin: 0; color: var(--color-neutral-700); }
 .chat-tabs-nav { margin-block: 1.25rem; }
-.chat-tabs-nav button {
-  font: inherit;
-  padding: .65rem 1rem;
-  color: var(--color-primary-900);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: .75rem;
-  cursor: pointer;
-}
 .chat-page-container .input-container, .announcements-container {
   padding: clamp(.85rem, 3vw, 1.5rem);
   background: var(--color-neutral-50);
@@ -103,7 +85,7 @@
 .minimal-select {
   @extend %input; padding: .5rem .65rem; }
 .send-action-btn:not(:disabled) {
-  @extend %btn-ghost; }
+   }
 .split-chat-layout {
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);

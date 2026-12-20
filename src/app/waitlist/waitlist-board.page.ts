@@ -32,7 +32,8 @@ import { ExternalWaitlistEditComponent } from './components/external-waitlist-ed
 import { MatchingResultsComponent } from './components/matching-results/matching-results.component';
 import { RequestMatchingDialogData } from './components/request-matching-dialog/request-matching-dialog.component';
 import { RequestMatchingDialogHostComponent } from './components/request-matching-dialog/request-matching-dialog-host.component';
-import { LoadingPanelComponent } from './components/loading-panel/loading-panel.component';
+import { LoadingPanelComponent } from '../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
 type Priority = 0 | 1 | 2;
 
 @Component({
@@ -48,6 +49,7 @@ type Priority = 0 | 1 | 2;
     RequestMatchingDialogHostComponent,
     MatSidenavModule,
     LoadingPanelComponent,
+    FilterPanelComponent,
     MatTooltipModule,
     ButtonLoadingContentComponent,
   ],

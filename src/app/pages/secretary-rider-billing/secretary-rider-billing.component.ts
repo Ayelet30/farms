@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +33,7 @@ type RiderChargeRow = {
 @Component({
     selector: 'app-secretary-rider-billing',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatIconModule],
+    imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
     templateUrl: './secretary-rider-billing.component.html',
     styleUrls: ['./secretary-rider-billing.component.scss'],
 })

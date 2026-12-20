@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
@@ -94,7 +96,7 @@ type ParentColumnDef = {
 @Component({
   selector: 'app-secretary-parents',
   standalone: true,
-  imports: [
+  imports: [LoadingPanelComponent, FilterPanelComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

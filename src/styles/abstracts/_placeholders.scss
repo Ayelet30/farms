@@ -12,14 +12,18 @@
 //  ירושה:
 //      %btn
 //       ├─ %btn-primary ── %btn-save, %btn-add
-//       ├─ %btn-secondary ─ %btn-cancel, %btn-edit
+//       ├─ %btn-secondary ─ %btn-cancel, %btn-edit, %btn-refresh
 //       ├─ %btn-ghost
 //       ├─ %btn-danger
 //       ├─ %btn-delete
 //       ├─ %btn-icon ───── %btn-close
 //       └─ %btn-link
 //      %chip ── %chip-primary / -success / -warning / -danger / -info / -neutral / -accent / -violet
-//      %card · %tabs · %tab · %menu · %menu-item · %list-item · %table · %input
+//      %card · %card-lift · %stat-card (+ %stat-icon, %stat-value)
+//      %tabs · %tab · %tab-count · %tab-panel
+//      %search · %search-input
+//      %filter-panel · %filter-grid · %filter-field · %filter-clear
+//      %menu · %menu-item · %list-item · %table · %input
 // =====================================================================
 
 @use 'mixins' as *;
@@ -41,6 +45,7 @@
 %btn-cancel { @extend %btn-secondary; }
 %btn-edit   { @extend %btn-secondary; }
 %btn-close  { @extend %btn-icon; }
+%btn-refresh { @extend %btn-secondary; @include btn-refresh; }
 
 // ---------- תגיות ----------
 %chip { @include chip-skin; }
@@ -57,11 +62,20 @@
 %count-badge { @include count-badge; }
 
 // ---------- משטחים ----------
-%card { @include card; }
+%card      { @include card; }
+%card-lift { @include card-lift; }
+
+// כרטיס מידע / נתון
+%stat-card        { @include stat-card; }
+%stat-card-active { @include stat-card-active; }
+%stat-icon        { @include stat-icon; }
+%stat-value       { @include stat-value; }
 
 // ---------- ניווט ----------
-%tabs      { @include tabs-skin; }
-%tab       { @include tab-skin; }
+%tabs      { @include tabs-skin; @include tabs-layout; }
+%tab       { @include tab-skin; & { @include tab-layout; } }
+%tab-count { @include tab-count-skin; }
+%tab-panel { @include tab-panel; }
 %menu      { @include menu; }
 %menu-item { @include menu-item-skin; }
 
@@ -69,3 +83,12 @@
 %list-item { @include list-item-skin; }
 %table     { @include table-skin; }
 %input     { @include input-skin; }
+
+// ---------- חיפוש וסינון ----------
+%search       { @include search-box; }
+%search-input { @include search-input; }
+
+%filter-panel { @include filter-panel; }
+%filter-grid  { @include filter-grid; }
+%filter-field { @include filter-field; }
+%filter-clear { @include filter-clear; }

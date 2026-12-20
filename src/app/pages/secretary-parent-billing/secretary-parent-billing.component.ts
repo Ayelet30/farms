@@ -1,5 +1,7 @@
 // src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts
 
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +37,7 @@ type PaymentRunReportRow = {
 @Component({
   selector: 'app-secretary-parent-billing',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './secretary-parent-billing.component.html',
   styleUrls: ['./secretary-parent-billing.component.scss'],
 })

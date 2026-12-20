@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -65,7 +66,7 @@ type WorkingHourVm = WorkingHourRow & {
 @Component({
   selector: 'app-parent-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-messages.html',
   styleUrls: ['./parent-messages.scss']
 })

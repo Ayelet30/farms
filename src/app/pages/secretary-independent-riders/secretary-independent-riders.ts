@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -58,7 +60,7 @@ type RiderPaymentProfileRow = {
 @Component({
   selector: 'app-secretary-independent-riders',
   standalone: true,
-  imports: [
+  imports: [LoadingPanelComponent, FilterPanelComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

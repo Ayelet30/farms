@@ -113,9 +113,58 @@
   font-weight: var(--font-weight-bold);
 }
 
-// ---------- טאבים ----------
-.tabs { @extend %tabs; @include tabs-layout; }
-.tab  { @extend %tab; @include tab-layout; }
+// ---------- טאבים (לשוניות דפדפן) ----------
+//  <nav class="ui-tabs">
+//    <button class="ui-tab" [class.active]="…">בקשות <span class="ui-tab-count">4</span></button>
+//  </nav>
+//  <section class="ui-tab-panel">…</section>
+.ui-tabs,
+.tabs { @extend %tabs; }
+
+// בתוך .ui-tabs הספציפיות מוגברת (0,2,0), כדי שכללי button כלליים של מסך לא ידרסו
+.ui-tab,
+.tab,
+.ui-tabs > :is(.ui-tab, button, a) { @extend %tab; }
+
+.ui-tab-count { @extend %tab-count; }
+.ui-tab-panel { @extend %tab-panel; }
+
+// ---------- כרטיס מידע / נתון ----------
+.ui-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.ui-stat-card { @extend %stat-card; }
+
+button.ui-stat-card,
+a.ui-stat-card {
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &.chosen,
+  &.active,
+  &[aria-pressed='true'] {
+    @extend %stat-card-active;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.ui-stat-icon  { @extend %stat-icon; }
+
+// גוונים לכרטיס מידע (כמו "ממתינים" / "ללא הורה" במסך ילדים)
+.ui-stat-card.tone-info    .ui-stat-icon { color: var(--color-info-700);    background: var(--color-info-50); }
+.ui-stat-card.tone-warning .ui-stat-icon { color: var(--color-warning-700); background: var(--color-secondary-200); }
+.ui-stat-card.tone-danger  .ui-stat-icon { color: var(--color-danger-700);  background: var(--color-danger-50); }
+.ui-stat-label { min-width: 0; }
+.ui-stat-value { @extend %stat-value; }
+
+// ---------- כרטיס קופץ ----------
+.ui-card-lift { @extend %card-lift; }
 
 // ---------- תפריט ----------
 .menu      { @extend %menu; padding: var(--space-1); }

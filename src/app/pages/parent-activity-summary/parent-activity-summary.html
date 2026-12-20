@@ -9,17 +9,17 @@
   </header>
 
   <!-- Tabs -->
-  <nav class="tabs">
-    <button class="tab" [class.active]="tab()==='month'" (click)="tab.set('month')"><span class="ui-icon" aria-hidden="true">calendar_month</span> פרטי חודש</button>
-    <button class="tab" [class.active]="tab()==='year'"  (click)="tab.set('year')"><span class="ui-icon" aria-hidden="true">trending_up</span> פרטי שנה</button>
-    <button class="tab" [class.active]="tab()==='all'"   (click)="tab.set('all')"><span class="ui-icon" aria-hidden="true">menu_book</span> כל הפרטים</button>
+  <nav class="tabs ui-tabs">
+    <button class="tab ui-tab" [class.active]="tab()==='month'" (click)="tab.set('month')"><span class="ui-icon" aria-hidden="true">calendar_month</span> פרטי חודש</button>
+    <button class="tab ui-tab" [class.active]="tab()==='year'"  (click)="tab.set('year')"><span class="ui-icon" aria-hidden="true">trending_up</span> פרטי שנה</button>
+    <button class="tab ui-tab" [class.active]="tab()==='all'"   (click)="tab.set('all')"><span class="ui-icon" aria-hidden="true">menu_book</span> כל הפרטים</button>
   </nav>
 
   <!-- Filters bar (matches screenshots) -->
-  <section class="filters">
+  <app-filter-panel class="activity-filters" [showClear]="false">
     <!-- Child -->
-   <div class="filter">
-  <label>ילד</label>
+   <label class="ui-filter-field">
+  <span>ילד</span>
  <select #childSel (change)="onChildChange(childSel.value)">
 <option value="">כל הילדים</option>
 <option *ngFor="let c of children()" [value]="c.child_uuid">
@@ -31,18 +31,18 @@
 
 
 
-</div>
+</label>
 
  <!-- Month -->
-<div class="filter" *ngIf="tab()!=='year'">
-  <label>חודש</label>
+<label class="ui-filter-field" *ngIf="tab()!=='year'">
+  <span>חודש</span>
   <select [ngModel]="month()" (ngModelChange)="month.set($event)">
     <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
   </select>
-</div>
+</label>
 
-<div class="filter">
-  <label>סוג שיעור</label>
+<label class="ui-filter-field">
+  <span>סוג שיעור</span>
  <select (change)="selectedRidingTypeId.set($any($event.target).value || undefined)">
   <option value="">כל סוגי השיעורים</option>
   <option *ngFor="let rt of ridingTypeOptions()" [value]="rt.id">
@@ -50,26 +50,26 @@
   </option>
 </select>
 
-</div>
-<div class="filter">
-  <label>סטטוס תשלום</label>
+</label>
+<label class="ui-filter-field">
+  <span>סטטוס תשלום</span>
   <select (change)="selectedChargeStatus.set($any($event.target).value || undefined)">
     <option value="">כל הסטטוסים</option>
     <option *ngFor="let s of chargeStatusOptions()" [value]="s">
       {{ s }}
     </option>
   </select>
-</div>
+</label>
 
    <!-- Year -->
-<div class="filter">
-  <label>שנה</label>
+<label class="ui-filter-field">
+  <span>שנה</span>
   <select [ngModel]="year()" (ngModelChange)="onYearChange($event)">
     <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
   </select>
-</div>
+</label>
 
-  </section>
+  </app-filter-panel>
 
   <!-- MONTH VIEW -->
   <section *ngIf="tab()==='month'" class="panel">

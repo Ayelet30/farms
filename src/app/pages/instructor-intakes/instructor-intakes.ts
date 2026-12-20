@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ interface PendingIntake extends IntakeRow {
 
 @Component({
   standalone:true,
-  imports:[CommonModule,FormsModule,IntakeGoals,IntakeDetailsComponent],
+  imports:[LoadingPanelComponent, CommonModule,FormsModule,IntakeGoals,IntakeDetailsComponent],
   templateUrl:'./instructor-intakes.html',
   styleUrls:['../parent-intakes/parent-intakes.scss'],
   styles:[`

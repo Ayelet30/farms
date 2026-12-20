@@ -26,7 +26,7 @@
 
   <div class="top-flash success" role="status" *ngIf="success()">{{ success() }}</div>
   <div class="top-flash error" role="alert" *ngIf="error()">{{ error() }}</div>
-  <div *ngIf="loading()" class="loading" role="status">טעינת הגדרות החווה…</div>
+  <app-loading-panel *ngIf="loading()" message="טוענים את הגדרות החווה…"></app-loading-panel>
 
   <div class="farm-settings-shell" [hidden]="loading()">
     <nav class="topic-nav" aria-label="נושאי הגדרות" (keydown.escape)="menuOpen.set(false); search.set('')">

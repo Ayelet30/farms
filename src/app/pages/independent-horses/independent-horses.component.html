@@ -6,9 +6,7 @@
         </div>
     </div>
 
-    <div *ngIf="loading" class="state-card">
-        טוען סוסים...
-    </div>
+    <app-loading-panel *ngIf="loading" message="טוענים סוסים…"></app-loading-panel>
 
     <div *ngIf="!loading && error" class="state-card error">
         {{ error }}

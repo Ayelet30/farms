@@ -3,7 +3,7 @@
 :host { display: block; }
 
 .activity-summary{
-  background:var(--color-bg); color:var(--color-text);
+  color:var(--color-text);
   padding:16px; border-radius:16px;
 }
 
@@ -15,18 +15,11 @@ h1{ margin:0; font-size:22px; font-weight:800; }
 .btn.primary{
   @extend %btn-primary; }
 
-/* Tabs */
-.tabs{ display:flex; gap:8px; margin-bottom:12px; }
-.tab{
-  @extend %tab; padding:6px 12px; }
+/* Tabs — הלשוניות האחידות (.tabs/.tab גלובליים) */
+.tabs{ margin-bottom:14px; }
 
 /* Filters row */
-.filters{ display:grid; grid-template-columns: repeat(3, minmax(160px, 220px)); gap:12px; align-items:end;
-  background:var(--color-white); padding:12px; border-radius:14px; box-shadow:0 1px 0 color-mix(in srgb, var(--color-shadow) 6%, transparent), 0 1px 8px color-mix(in srgb, var(--color-shadow) 5%, transparent); margin-bottom:14px; }
-.filter{ display:grid; gap:6px; }
-.filter > label{ font-weight:700; font-size:13px; }
-select{
-  @extend %input; padding:8px 10px; }
+.activity-filters{ display:block; margin-bottom:14px; }
 
 /* Panel */
 .panel{ background:var(--color-white); border-radius:16px; box-shadow:0 1px 0 color-mix(in srgb, var(--color-shadow) 6%, transparent), 0 1px 8px color-mix(in srgb, var(--color-shadow) 5%, transparent); padding:14px; }
@@ -38,12 +31,13 @@ select{
 
 /* Stat cards */
 .cards{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-.stat{ background:var(--color-neutral-50); border:1px solid var(--color-neutral-200); border-radius:12px; padding:12px; min-width:180px; }
-.stat .stat-title{ color:var(--color-neutral-700); font-size:13px; }
-.stat .stat-value{ font-weight:800; font-size:20px; margin-top:6px; }
-.stat.pink{ background:var(--color-danger-100); border-color:var(--color-danger-200); }
-.stat.violet{ background:var(--color-violet-100); border-color:var(--color-violet-200); }
-.stat.green{ background:var(--color-success-100); border-color:var(--color-success-200); }
+/* כרטיסי מידע — העיצוב האחיד (כמו במסך ילדים) */
+.stat{ @extend %stat-card; & { display:flex; flex-direction:column; align-items:flex-start; min-width:180px; } }
+.stat .stat-title{ color:var(--color-text-muted); font-size:13px; }
+.stat .stat-value{ @extend %stat-value; }
+.stat.pink   .stat-value{ color:var(--color-danger-700); }
+.stat.violet .stat-value{ color:var(--color-violet-700); }
+.stat.green  .stat-value{ color:var(--color-success-700); }
 
 /* Monthly list items */
 .list{ display:grid; gap:10px; }
@@ -128,5 +122,4 @@ select{
 .export{ display:flex; gap:8px; }
 
 @media (max-width: 900px){
-  .filters{ grid-template-columns:1fr; }
 }

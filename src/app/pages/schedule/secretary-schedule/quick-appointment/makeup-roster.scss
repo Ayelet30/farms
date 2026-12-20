@@ -7,12 +7,9 @@ h4 { font-size:18px; margin:0 }
 small { display:block; font-weight:400; color:var(--color-neutral-700); font-size:13px }
 .filters { margin:12px 0 }
 button { font:inherit; font-size:14px; border:1px solid var(--color-success-200); background:var(--color-white); color:inherit; padding:9px 12px; border-radius:11px; cursor:pointer; min-height:42px }
-input {
-  @extend %input; font:inherit; font-size:14px; padding:9px 12px; cursor:pointer; min-height:42px }
-input { flex:1 1 200px; min-width:0; cursor:text }
+input[type=search] { @extend %search-input; flex:1 1 200px; min-width:0; }
 button:hover,button[aria-pressed=true] { background:var(--color-neutral-100); border-color:var(--color-success-500) }
 button:focus-visible { outline:2px solid var(--color-success-500); outline-offset:-2px }
-input:focus-visible { outline-offset:-2px }
 .roster { max-height:min(38dvh,360px); overflow:auto; overscroll-behavior:contain }
 .person { width:100%; display:grid; grid-template-columns:1.3fr 1fr auto 70px; gap:10px; text-align:start; align-items:center; border-radius:0; border:0; border-top:1px solid var(--color-neutral-200); padding:12px 8px; overflow-wrap:anywhere }
 .name { font-weight:700; font-size:16px }
