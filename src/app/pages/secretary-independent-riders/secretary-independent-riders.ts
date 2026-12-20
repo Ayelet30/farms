@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener } from '@angular/core';
@@ -60,7 +61,7 @@ type RiderPaymentProfileRow = {
 @Component({
   selector: 'app-secretary-independent-riders',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, 
+  imports: [PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -265,6 +266,11 @@ export class SecretaryIndependentRidersComponent implements OnInit {
 
   onFiltersChanged(): void {
     this.updateStats();
+  }
+
+  /** האם מופעל סינון (לשורת מספר התוצאות) */
+  get filtersActive(): boolean {
+    return !!this.searchText.trim() || this.statusFilter !== 'all';
   }
 
   clearFilters(): void {

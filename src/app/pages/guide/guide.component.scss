@@ -1,37 +1,15 @@
 @use 'ui' as *;
 
-.parent-home {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px 16px 40px;
+/* שורש התבנית הוא .instructor-home (הקובץ כוון בטעות ל-.parent-home ולכן לא הוחל).
+   הריווח החיצוני מגיע ממעטפת המסך המשותפת. */
+.instructor-home {
   color: var(--color-neutral-600);
   background: transparent;
 
-  h1 {
-    font-size: 2rem;
-    margin: 0 0 8px;
-    font-weight: 800;
-    color: var(--color-text-strong);
-  }
-
-  .subtitle {
-    margin: 0 0 16px;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--color-primary-400);
-  }
-
+  /* משפט העזר מוצג כהערה בכותרת המשותפת */
   .home-hint {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    margin-bottom: 24px;
-    border-radius: 999px;
-    font-size: 0.9rem;
-        font-weight: 800;
-    color: var(--color-primary-400);
-    border: 1px solid color-mix(in srgb, var(--color-black) 5%, transparent);
+    color: var(--color-primary-600);
+    font-weight: 500;
   }
 
   .cards-grid {
@@ -50,13 +28,21 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    cursor: default;
+    transition: background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
 
-    &:hover {
-      border-color: var(--color-primary);
+    /* שפת כרטיסיות המידע של המערכת: מסגרת, רקע והרמה קלה */
+    &:hover { @include stat-card-hover; }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+      &:hover { transform: none; }
     }
 
     h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       margin: 0;
       font-size: 1.1rem;
       font-weight: 700;
@@ -87,5 +73,11 @@
       font-weight: 700;
       color: var(--color-primary);
     }
+  }
+
+  .guide-icon {
+    @include stat-icon;
+    flex: 0 0 auto;
+    font-size: 22px;
   }
 }

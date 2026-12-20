@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener } from '@angular/core';
@@ -100,7 +102,7 @@ interface InstructorUnavailabilityRow {
 @Component({
   selector: 'app-secretary-instructors',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
   templateUrl: './secretary-instructors.component.html',
   styleUrls: ['./secretary-instructors.component.scss'],
 })
@@ -233,6 +235,8 @@ closePayrollRates(): void {
 }
 
   @ViewChild('drawer') drawer!: MatSidenav;
+  /** לשונית מחליפים חיצוניים — כפתור ההוספה בכותרת המסך מפעיל את הרכיב */
+  @ViewChild(ExternalSubstitutesComponent) substitutes?: ExternalSubstitutesComponent;
   selectedIdNumber: string | null = null;
   drawerLoading = false;
   drawerInstructor: InstructorDetailsRow | null = null;
@@ -379,6 +383,11 @@ closePayrollRates(): void {
     }
 
     return rows;
+  }
+
+  /** האם מופעל סינון (לשורת מספר התוצאות) */
+  get filtersActive(): boolean {
+    return !!this.searchText?.trim() || this.statusFilter !== 'all' || this.makeupFilter !== 'all' || this.genderFilter !== 'all';
   }
 
   clearFilters() {

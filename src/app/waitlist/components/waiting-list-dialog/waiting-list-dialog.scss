@@ -508,23 +508,9 @@
 }
 
 /* הוספת טווח שעות */
+/* כפתור ההוספה המשותף (btn-add) — כאן רק ברוחב מלא */
 .waiting-add-range {
   width: 100%;
-  padding: 10px;
-
-  background: var(--color-primary-50);
-  border: 1px dashed var(--color-primary-600);
-  border-radius: 10px;
-
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.waiting-add-range:hover {
-  background: var(--color-primary-100);
 }
 
 /* מחיקת טווח */

@@ -1,4 +1,5 @@
 // src/app/pages/parent-payments/parent-payments.component.ts
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, AfterViewInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -62,7 +63,7 @@ export type SavePaymentMethodResult =
 @Component({
   selector: 'app-parent-payments',
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-payments.component.html',
   styleUrls: ['./parent-payments.component.scss'],
 })

@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ const labels: Record<string, string> = {
 
 @Component({
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-intakes.html',
   styleUrls: ['./parent-intakes.scss']
 })

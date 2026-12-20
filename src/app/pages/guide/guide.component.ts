@@ -1,8 +1,9 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-guide',
-  imports: [],
+  imports: [PageHeaderComponent, ],
   templateUrl: './guide.component.html',
   styleUrl: './guide.component.scss'
 })

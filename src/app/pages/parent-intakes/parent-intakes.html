@@ -1,14 +1,14 @@
 <main dir="rtl">
-  <h1><span class="ui-icon" aria-hidden="true">assignment_turned_in</span>אינטקים</h1>
+  <app-page-header icon="assignment" title="אינטקים" subtitle="שאלוני קליטה למילוי לפני תחילת הרכיבה, ושאלונים שכבר נשלחו"></app-page-header>
   <p *ngIf="historyFailed" role="alert">לא הצלחנו לטעון את השאלונים שנשלחו. <button (click)="load()">ניסיון נוסף</button></p>
   <p *ngIf="submitted" role="status">השאלון נשלח בהצלחה וממתין למדריך.</p>
   <app-loading-panel *ngIf="loading" message="טוענים אינטקים…"></app-loading-panel>
   <p *ngIf="failed" role="alert">לא הצלחנו לטעון את האינטקים. <button (click)="load()">ניסיון נוסף</button></p>
   <ng-container *ngIf="!loading && !failed">
-    <nav *ngIf="cards.length" aria-label="סינון אינטקים">
-      <button [attr.aria-pressed]="filter==='all'" (click)="filter='all'">הכול</button>
-      <button [attr.aria-pressed]="filter==='pending'" (click)="filter='pending'">למילוי <b *ngIf="pending" role="status">{{ pending }}</b></button>
-      <button [attr.aria-pressed]="filter==='sent'" (click)="filter='sent'" [disabled]="historyFailed">נשלחו</button>
+    <nav *ngIf="cards.length" class="ui-tabs intake-tabs" aria-label="סינון אינטקים">
+      <button type="button" class="ui-tab" [class.active]="filter==='all'" [attr.aria-pressed]="filter==='all'" (click)="filter='all'">הכול</button>
+      <button type="button" class="ui-tab" [class.active]="filter==='pending'" [attr.aria-pressed]="filter==='pending'" (click)="filter='pending'">למילוי <b *ngIf="pending" role="status">{{ pending }}</b></button>
+      <button type="button" class="ui-tab" [class.active]="filter==='sent'" [attr.aria-pressed]="filter==='sent'" (click)="filter='sent'" [disabled]="historyFailed">נשלחו</button>
     </nav>
     <p class="empty" role="status" *ngIf="!visibleCards.length">
       {{ filter==='pending' ? 'אין שאלונים שממתינים למילוי' : filter==='sent' ? 'עדיין לא שלחת שאלונים' : 'עדיין אין אינטקים להצגה' }}

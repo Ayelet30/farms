@@ -23,6 +23,7 @@
 
 @use 'base/base';
 @use 'base/icons';
+@use 'base/page-shell';
 
 @use 'vendors/material';
 
@@ -31,4 +32,5 @@
 @use 'components/tables';
 @use 'components/forms';
 @use 'components/search-filter';
+@use 'components/page-header';
 @use 'components/overlays';

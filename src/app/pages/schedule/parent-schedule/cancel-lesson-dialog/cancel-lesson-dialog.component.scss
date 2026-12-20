@@ -140,3 +140,17 @@ h2[mat-dialog-title] {
     justify-content: center;
   }
 }
+
+/* שדה סיבת הביטול — Dropdown אחיד */
+.reason-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.reason-label {
+  color: var(--color-neutral-600);
+  font-size: 0.92rem;
+  font-weight: 700;
+}

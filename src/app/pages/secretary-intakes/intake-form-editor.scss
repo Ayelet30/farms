@@ -10,7 +10,9 @@ fieldset header { margin-top:12px; gap:6px }
 .summary.draft { background:var(--color-warning-50); color:var(--color-warning-700) }
 strong + small { margin-top:4px }
 footer small { flex:1 1 200px }
-.audience { display:flex; gap:4px; padding:4px; border-radius:13px; background:var(--color-neutral-100); margin-inline-end:auto }
+.audience-frame { display:block; margin-top:12px }
+.audience-frame header:first-child { margin-top:0 }
+.intake-manage-btn { @include btn-header-shape; }
 .preview-title { margin-top:12px; padding:10px 14px; border-inline-start:4px solid var(--color-success-600); background:var(--color-neutral-100); border-radius:10px }
 .preview-title h3 { margin:0 0 3px; font-size:1.08rem }
 article { max-height:46dvh; overflow:auto; background:var(--color-neutral-50); margin-top:12px; padding:12px; border-radius:14px }

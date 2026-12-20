@@ -1,4 +1,5 @@
 /* -------------  IMPORTS ------------- */
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import {
   Component,
   OnInit,
@@ -112,7 +113,7 @@ interface SlotAttendanceRow {
 @Component({
   selector: 'app-instructor-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, ScheduleComponent, NoteComponent],
+  imports: [PageHeaderComponent, CommonModule, FormsModule, ScheduleComponent, NoteComponent],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })

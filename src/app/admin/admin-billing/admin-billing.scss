@@ -6,26 +6,6 @@
   color: var(--color-neutral-800);
 }
 
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 24px;
-
-  h1 {
-    margin: 0;
-    font-size: 30px;
-    font-weight: 800;
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--color-neutral-600);
-  }
-}
-
-.header-actions,
 .form-actions {
   display: flex;
   align-items: center;
@@ -71,7 +51,8 @@ select {
   box-sizing: border-box;
 }
 
-button {
+/* כפתורי התוכן; כפתורי הכותרת המשותפת (headerActions) בעיצוב המערכת */
+button:where(:not([headerActions])) {
   border: 0;
   border-radius: 999px;
   padding: 11px 18px;
@@ -190,10 +171,6 @@ th {
 @media (max-width: 900px) {
   .billing-page {
     padding: 14px;
-  }
-
-  .page-header {
-    flex-direction: column;
   }
 
   .form-grid {

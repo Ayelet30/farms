@@ -1,13 +1,10 @@
 @use 'ui' as *;
 
-main { max-width: 910px; margin: auto; padding: clamp(1rem,3vw,2rem); color: var(--color-success-700) }
+main {  color: var(--color-success-700) }
 .ui-icon { font-size: 1.18em; vertical-align: 0 }
-h1, nav, .cards button, nav button { display:flex; align-items:center; gap:.45rem }
+.cards button { display:flex; align-items:center; gap:.45rem }
 .badge { display:flex; align-items:center; gap:.45rem }
-h1 { margin:0 0 1.2rem; font-size:1.55rem; font-weight:650 }
-nav { width:fit-content; padding:4px; gap:2px; background:var(--color-neutral-200); border-radius:14px; margin-bottom:1.25rem }
-nav button { color:var(--color-success-600); font-size:.9rem; padding:.55rem clamp(.6rem,2vw,1.15rem); background:transparent }
-nav button[aria-pressed=true] { background:var(--color-white); color:var(--color-success-700); box-shadow:0 1px 5px color-mix(in srgb, var(--color-success-800) 12.5%, transparent); font-weight:600 }
+.intake-tabs { margin-bottom:1.25rem }
 nav b { background:var(--color-warning-200); color:var(--color-warning-800); font-size:.78rem; line-height:1.25rem; min-width:1.25rem; border-radius:1rem }
 .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:1rem }
 .cards article { display:flex; flex-direction:column; align-items:start; background:var(--color-white); padding:1.15rem; border:1px solid var(--color-neutral-200); border-radius:18px; box-shadow:0 4px 14px color-mix(in srgb, var(--color-success-700) 3.1%, transparent) }
@@ -18,12 +15,12 @@ nav b { background:var(--color-warning-200); color:var(--color-warning-800); fon
 .cards h2 { margin:1rem 0 .22rem; overflow-wrap:anywhere; max-width:100% }
 time { font-size:.84rem; color:var(--color-neutral-600); margin-bottom:1.25rem }
 .cards button { width:100%; justify-content:center; margin-top:auto; font-size:.94rem; min-height:44px }
-button:hover:not(:disabled) { filter:brightness(.94) }
+button:not(.ui-tab):not([headerActions]):hover:not(:disabled) { background:var(--color-primary-hover) }
 button:focus-visible { outline:2px solid var(--color-success-500); outline-offset:2px }
 .empty { color:var(--color-neutral-600); text-align:center; padding:2rem 0 }
 h2 { margin: 0 0 .7rem; font-size: 1.2rem }
 div { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; padding-block:.8rem; border-top:1px solid var(--color-neutral-100) }
-button { font:inherit; background:var(--color-success-600); color:var(--color-white); border:0; padding:.65rem 1rem; border-radius:10px; cursor:pointer }
+button:not(.ui-tab):not([headerActions]) { font:inherit; background:var(--color-primary); color:var(--color-white); border:0; padding:.65rem 1rem; border-radius:10px; cursor:pointer }
 button:disabled { opacity:.6 }
 dialog { width:min(560px,92vw); color:inherit; border:0; border-radius:18px; padding:0 }
 dialog::backdrop { background:color-mix(in srgb, var(--color-success-900) 60%, transparent) }

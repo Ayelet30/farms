@@ -247,15 +247,8 @@
 }
 
 .matching-back {
+  /* המראה — .ui-back-link המשותף (כמו "חזרה לרשימה" בכרטיס הילד) */
   width: fit-content;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-primary-600);
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
 }
 
 .matching-detail-heading {

@@ -1,20 +1,18 @@
-<button class="primary" (click)="open(editor)">ניהול שאלוני אינטק</button>
+<button type="button" class="primary intake-manage-btn" (click)="open(editor)"><span class="ui-icon" aria-hidden="true">edit_note</span>ניהול שאלוני אינטק</button>
 <dialog #editor dir="rtl" aria-labelledby="editor-title" (cancel)="$event.preventDefault(); close(editor)">
   <header>
     <h2 id="editor-title">ניהול שאלוני אינטק</h2>
-    <button (click)="close(editor)" [disabled]="busy">סגירה</button>
+    <button type="button" class="btn-close" (click)="close(editor)" [disabled]="busy" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
   </header>
   <p *ngIf="busy" role="status">מעדכן…</p>
   <p *ngIf="error" role="alert">{{error}}</p>
   <p *ngIf="notice" role="status">{{notice}}</p>
   <fieldset *ngIf="work as w" [disabled]="busy">
-    <header>
-      <div class="audience" role="group" aria-label="בחירת שאלון">
-        <button [class.primary]="section==='PARENT'" [attr.aria-pressed]="section==='PARENT'" (click)="switchSection('PARENT'); questionsList.scrollTop=0">שאלון הורים{{hasChanges('PARENT') ? ' *' : ''}}</button>
-        <button [class.primary]="section==='INSTRUCTOR'" [attr.aria-pressed]="section==='INSTRUCTOR'" (click)="switchSection('INSTRUCTOR'); questionsList.scrollTop=0">שאלון מדריכים{{hasChanges('INSTRUCTOR') ? ' *' : ''}}</button>
-      </div>
-      <button (click)="history=undefined; versionsDialog.showModal()">היסטוריית גרסאות</button>
-    </header>
+    <!-- לשוניות השאלונים — מסגרת הלשוניות המשותפת (כמו בכרטיס הילד); התוכן בתוך המסגרת -->
+    <app-tabs-frame class="audience-frame" label="בחירת שאלון">
+      <button uiTab type="button" class="ui-tab" [class.active]="section==='PARENT'" [attr.aria-pressed]="section==='PARENT'" (click)="switchSection('PARENT'); questionsList.scrollTop=0">שאלון הורים{{hasChanges('PARENT') ? ' *' : ''}}</button>
+      <button uiTab type="button" class="ui-tab" [class.active]="section==='INSTRUCTOR'" [attr.aria-pressed]="section==='INSTRUCTOR'" (click)="switchSection('INSTRUCTOR'); questionsList.scrollTop=0">שאלון מדריכים{{hasChanges('INSTRUCTOR') ? ' *' : ''}}</button>
+      <button tabsActions (click)="history=undefined; versionsDialog.showModal()">היסטוריית גרסאות</button>
     <ng-container *ngIf="!editing">
       <header class="summary" *ngIf="activeVersion as active">
         <div>
@@ -79,6 +77,7 @@
       <button [disabled]="!dirty" (click)="sync('save')">שמירת טיוטה</button>
       <button class="primary" [disabled]="!dirty && w.state!=='draft'" (click)="sync('publish')">פרסום {{sectionTitle}}</button>
     </footer>
+    </app-tabs-frame>
   </fieldset>
 </dialog>
 <dialog #versionsDialog dir="rtl" aria-labelledby="versions-title" (close)="history=undefined">

@@ -1,16 +1,17 @@
 <main dir="rtl">
-  <header>
-    <h1>האינטקים שלי</h1>
-    <button class="secondary" (click)="load()" [disabled]="loading || !!opening">↻ רענון</button>
-  </header>
+  <app-page-header icon="assignment" title="האינטקים שלי" subtitle="שאלוני קליטה שממתינים למילוי שלך ואינטקים שכבר הושלמו">
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" (click)="load()" [disabled]="loading || !!opening">
+      <span class="ui-icon" aria-hidden="true">refresh</span>רענון
+    </button>
+  </app-page-header>
   <p *ngIf="notice" role="status">{{notice}}</p>
   <p *ngIf="openError" role="alert">{{openError}}</p>
   <app-loading-panel *ngIf="loading" message="טוענים אינטקים…"></app-loading-panel>
   <p *ngIf="failed" role="alert">טעינת האינטקים נכשלה. נסו לרענן.</p>
   <ng-container *ngIf="!loading && !failed">
-    <nav aria-label="מצב האינטק">
-      <button [attr.aria-pressed]="!history" (click)="history=false">ממתינים למילוי <b>{{rows.length}}</b></button>
-      <button [disabled]="!!opening" [attr.aria-pressed]="history" (click)="history=true">אינטקים שהושלמו ({{completed.length}})</button>
+    <nav class="ui-tabs intake-tabs" aria-label="מצב האינטק">
+      <button type="button" class="ui-tab" [class.active]="!history" [attr.aria-pressed]="!history" (click)="history=false">ממתינים למילוי <b>{{rows.length}}</b></button>
+      <button type="button" class="ui-tab" [class.active]="history" [disabled]="!!opening" [attr.aria-pressed]="history" (click)="history=true">אינטקים שהושלמו ({{completed.length}})</button>
     </nav>
     <ng-container *ngIf="history; else pending">
       <p *ngIf="!completed.length" class="empty">עדיין לא הגשת אינטקים.</p>

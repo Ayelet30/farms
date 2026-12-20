@@ -139,14 +139,14 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
       background:white;
       border:1px solid #cbd8cd;
       font:inherit;
-      color:#2b6247;
+      color:var(--color-primary);
       padding: 8px 16px;
       font-weight: 700;
       cursor: pointer;
     }
 
     .primary {
-      background:#2b6247;
+      background:var(--color-primary);
       color: white;
     }
 .rows-scroll {
@@ -171,7 +171,9 @@ type PaymentMethod = 'credit_card' | 'cash' | 'bank_transfer' | 'check';
       .reference-input { grid-column:1/-1; }
       .actions { flex-wrap:wrap; }
     }
-  `],
+
+  .primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+`],
 })
 export class CollectPaymentsDialogComponent {
   error = signal<string | null>(null);

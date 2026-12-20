@@ -1,22 +1,6 @@
 @use 'ui' as *;
 
 .my-services-page {
-    padding: 24px;
-}
-
-.page-header {
-    margin-bottom: 20px;
-
-    h2 {
-        margin: 0;
-        font-size: 28px;
-        color: var(--color-success-800);
-    }
-
-    p {
-        margin: 6px 0 0;
-        color: var(--color-neutral-600);
-    }
 }
 
 .state-card {
@@ -151,7 +135,6 @@
 @media (max-width: 600px) {
 
     .my-services-page {
-        padding: 12px;
         width: 100%;
         box-sizing: border-box;
         overflow-x: hidden;

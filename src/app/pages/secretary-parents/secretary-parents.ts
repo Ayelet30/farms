@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener, TemplateRef } from '@angular/core';
@@ -96,7 +97,7 @@ type ParentColumnDef = {
 @Component({
   selector: 'app-secretary-parents',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, 
+  imports: [PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -352,6 +353,11 @@ export class SecretaryParentsComponent implements OnInit {
 
   onFiltersChanged(): void {
     this.updateStats();
+  }
+
+  /** האם מופעל סינון (לשורת מספר התוצאות בפאנל הסינון) */
+  get filtersActive(): boolean {
+    return !!this.searchText?.trim() || this.statusFilter !== 'all' || this.childrenFilter !== 'all' || this.paymentFilter !== 'all';
   }
 
   clearFilters() {

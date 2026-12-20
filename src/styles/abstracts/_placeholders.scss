@@ -41,7 +41,8 @@
 
 // כפתורי פעולה — יורשים מהווריאנטים
 %btn-save   { @extend %btn-primary; }
-%btn-add    { @extend %btn-primary; }
+// כפתור הוספה / יצירה — כמו "הוספת ילד/ה" במסך ילדים בחווה (תמיד עם אייקון)
+%btn-add    { @extend %btn-primary; @include btn-header-shape; }
 %btn-cancel { @extend %btn-secondary; }
 %btn-edit   { @extend %btn-secondary; }
 %btn-close  { @extend %btn-icon; }

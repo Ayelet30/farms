@@ -149,15 +149,11 @@
 
   <!-- ===== תוכן העמוד ===== -->
 
-  <header class="page-header">
-    <div>
-      <p>הגדרת ימי עבודה, טווחי שעות וסוג רכיבה לכל טווח.</p>
-    </div>
-
-    <button class="btn primary" (click)="saveAvailability()" [disabled]=" isBusy() || !isDirty">
-      שמור זמינות
+  <app-page-header icon="schedule" title="העדפות זמינות" subtitle="הגדרת ימי עבודה, טווחי שעות וסוג רכיבה לכל טווח.">
+    <button headerActions type="button" class="btn-primary" (click)="saveAvailability()" [disabled]=" isBusy() || !isDirty">
+      <span class="ui-icon" aria-hidden="true">save</span>שמור זמינות
     </button>
-  </header>
+  </app-page-header>
 
   <main class="cards-layout">
 
@@ -228,7 +224,7 @@
 
             </div>
 
-            <button class="link-btn" type="button" (click)="addSlot(day)" [class.disabled]="!allowEdit"
+            <button class="btn-add slot-add-btn" type="button" (click)="addSlot(day)" [class.disabled]="!allowEdit"
               [disabled]="!allowEdit">
               <mat-icon>add</mat-icon>
               הוספת טווח זמן חדש

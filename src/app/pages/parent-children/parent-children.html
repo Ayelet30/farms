@@ -1,7 +1,8 @@
 <div class="children-container" dir="rtl">
+  <app-page-header icon="child_care" title="הילדים שלי" subtitle="פרטי הילדים, מצב הרישום ופעולות לכל ילד/ה"></app-page-header>
   <app-loading-panel *ngIf="loading" message="טוענים את הילדים…"></app-loading-panel>
   <div *ngIf="!loading && children.length === 0">
-    <button (click)="openAddChildWizard()" class="child-chip add-button" type="button">
+    <button (click)="openAddChildWizard()" class="add-button btn-add" type="button">
       <span class="icon ui-icon" aria-hidden="true">add</span>
       <span>הוסף ילד</span>
     </button>
@@ -24,7 +25,7 @@
     </button>
 
 
-    <button (click)="openAddChildWizard()" class="child-chip add-button" type="button">
+    <button (click)="openAddChildWizard()" class="add-button btn-add" type="button">
       <span class="icon ui-icon" aria-hidden="true">add</span>
       <span>הוסף ילד</span>
     </button>

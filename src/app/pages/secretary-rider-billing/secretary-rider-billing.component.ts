@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
@@ -33,7 +35,7 @@ type RiderChargeRow = {
 @Component({
     selector: 'app-secretary-rider-billing',
     standalone: true,
-    imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
+    imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
     templateUrl: './secretary-rider-billing.component.html',
     styleUrls: ['./secretary-rider-billing.component.scss'],
 })

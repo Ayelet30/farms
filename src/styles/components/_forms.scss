@@ -19,6 +19,29 @@ option {
   color: var(--color-text) !important;
 }
 
+// מצבי ריחוף ומיקוד — כמו שדה "סוג רכיבה" (input-skin)
+select:hover:where(:not(:disabled):not(:focus)) {
+  border-color: var(--color-border-strong) !important;
+}
+
+select:focus {
+  border-color: var(--color-primary) !important;
+  outline: 0;
+  box-shadow: var(--shadow-focus);
+}
+
+select:disabled {
+  background-color: var(--color-disabled-bg) !important;
+  color: var(--color-disabled-text) !important;
+  cursor: not-allowed;
+}
+
+// האפשרות הנבחרת ברשימה הפתוחה (בדפדפנים שמאפשרים עיצוב option)
+option:checked {
+  background-color: var(--color-selected) !important;
+  color: var(--color-primary-800) !important;
+}
+
 // ---------- צ'קבוקס שעות עבודה ----------
 .list-block .wh-check {
   -webkit-appearance: none;

@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
@@ -76,7 +78,7 @@ type ServiceTaskStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
 @Component({
   selector: 'app-secretary-rider-service-tasks',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, DragDropModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, DragDropModule],
   templateUrl: './secretary-rider-service-tasks.html',
   styleUrls: ['./secretary-rider-service-tasks.scss'],
 })
@@ -396,6 +398,17 @@ notes,
     } else {
       this.expandedServiceIds.add(serviceId);
     }
+  }
+
+  get filtersActive(): boolean {
+    return !!(this.selectedServiceTypeId || this.selectedDateFrom || this.selectedDateTo || this.selectedHorseUid || this.selectedRiderUid);
+  }
+
+  /** ניקוי סינון — כל שדות הסינון חוזרים לברירת המחדל */
+  clearAllFilters() {
+    this.selectedHorseUid = '';
+    this.selectedRiderUid = '';
+    this.clearFilters();
   }
 
   clearFilters() {

@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ interface Arena {
 @Component({
   selector: 'app-secretary-arenas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './secretary-arenas.component.html',
   styleUrls: ['./secretary-arenas.component.scss'],
 })

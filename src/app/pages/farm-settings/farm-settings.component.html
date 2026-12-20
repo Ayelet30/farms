@@ -1,12 +1,7 @@
 <!-- src/app/pages/farm-settings/farm-settings.component.html -->
 <div class="farm-settings-page" dir="rtl">
-  <header class="settings-header">
-    <div class="header-icon"><mat-icon>tune</mat-icon></div>
-    <div>
-      <h1>הגדרות החווה</h1>
-      <p>שעות פעילות, שיעורים, תשלומים והודעות להורים</p>
-    </div>
-    <svg class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
+  <app-page-header icon="settings" title="הגדרות החווה" subtitle="שעות פעילות, שיעורים, תשלומים והודעות להורים">
+    <svg headerAside class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
       <circle cx="83" cy="29" r="20" style="fill: var(--color-secondary-400)"/>
       <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" style="fill: var(--color-primary-200)"/>
       <path d="M0 71Q140 32 260 80H0Z" style="fill: var(--color-primary-300)"/>
@@ -22,7 +17,7 @@
         <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" style="stroke: var(--color-primary-300)"/>
       </g>
     </svg>
-  </header>
+  </app-page-header>
 
   <div class="top-flash success" role="status" *ngIf="success()">{{ success() }}</div>
   <div class="top-flash error" role="alert" *ngIf="error()">{{ error() }}</div>
@@ -1305,8 +1300,8 @@
           <ng-template #noRiderServiceTypes>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו שירותים לרוכבים עצמאיים.</div>
-              <button type="button" class="btn btn-ghost" (click)="showNewRiderServiceTypeForm.set(true)">
-                הוספת שירות ראשון
+              <button type="button" class="btn-add" (click)="showNewRiderServiceTypeForm.set(true)">
+                <span class="ui-icon" aria-hidden="true">add</span>הוספת שירות ראשון
               </button>
             </div>
           </ng-template>
@@ -1466,8 +1461,8 @@
           <ng-template #noRidingTypes>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו סוגי רכיבה.</div>
-              <button type="button" class="btn btn-ghost" (click)="showNewRidingTypeForm.set(true)">
-                הוספת סוג ראשון
+              <button type="button" class="btn-add" (click)="showNewRidingTypeForm.set(true)">
+                <span class="ui-icon" aria-hidden="true">add</span>הוספת סוג ראשון
               </button>
             </div>
           </ng-template>
@@ -1940,7 +1935,7 @@
           <ng-template #noPlans>
             <div class="empty-state">
               <div class="empty-text">עדיין אין מסלולי תשלום מוגדרים.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewPlanForm()">הוספת מסלול ראשון</button>
+              <button type="button" class="btn-add" (click)="toggleNewPlanForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת מסלול ראשון</button>
             </div>
           </ng-template>
         </ng-container>
@@ -2046,7 +2041,7 @@
           <ng-template #noFunding>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו גורמי מימון.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewFundingForm()">הוספת גורם ראשון</button>
+              <button type="button" class="btn-add" (click)="toggleNewFundingForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת גורם ראשון</button>
             </div>
           </ng-template>
         </ng-container>
@@ -2119,7 +2114,7 @@
           <ng-template #noListNotes>
             <div class="empty-state">
               <div class="empty-text">עדיין אין הודעות מובנות.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewListNoteForm()">הוספת הודעה ראשונה</button>
+              <button type="button" class="btn-add" (click)="toggleNewListNoteForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת הודעה ראשונה</button>
             </div>
           </ng-template>
         </ng-container>

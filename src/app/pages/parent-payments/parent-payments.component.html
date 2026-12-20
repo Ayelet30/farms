@@ -1,14 +1,12 @@
 <!-- src/app/pages/parent-payments/parent-payments.component.html -->
 
-<div class="card" *ngIf="!loading(); else loadingTpl" dir="rtl">
-  <div class="top-row">
-    <h2 class="title">אמצעי תשלום</h2>
+<app-page-header icon="credit_card" title="אמצעי תשלום" subtitle="כרטיסי האשראי השמורים והחשבוניות שהופקו עבורך" dir="rtl">
+  <button headerActions class="btn-add" type="button" (click)="openAddCardModal()" [disabled]="loading()">
+    <span class="ui-icon" aria-hidden="true">add_card</span>הוספת כרטיס חדש
+  </button>
+</app-page-header>
 
-    <!-- נשאר למעלה בימין -->
-    <button class="btn primary" type="button" (click)="openAddCardModal()">
-      הוספת כרטיס חדש
-    </button>
-  </div>
+<div class="card" *ngIf="!loading(); else loadingTpl" dir="rtl">
 
   <!-- הודעת שגיאה כללית -->
   <div class="error" *ngIf="error()">{{ error() }}</div>

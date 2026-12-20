@@ -37,28 +37,9 @@
   padding: 4px 8px
 }
 
+/* כרטיסיות המידע המשותפות (ui-stat-grid / ui-stat-card) */
 .summary-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
   margin-bottom: 14px;
-}
-
-.summary-card {
-  @extend %card;
-  padding: 14px;
-
-  .summary-label {
-    color: var(--color-neutral-500);
-    font-size: 13px;
-    margin-bottom: 8px;
-  }
-
-  .summary-value {
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--color-success-700);
-  }
 }
 
 .date-strip {

@@ -22,36 +22,10 @@ button:focus-visible, input:focus-visible + .switch-ui {
 .farm-settings-page {
   container: page / inline-size;
   min-height: 100%;
-  padding: clamp(12px, 2vw, 32px);
 
 }
 
-.settings-header, .farm-settings-shell {
-  max-width: 1420px;
-  margin-inline: auto;
-}
-
-.settings-header {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 0 4px 16px;
-  h1 { font: inherit; font-size: 30px; font-weight: 800; line-height: 1.25; margin: 0; }
-  p { color: var(--color-text-muted); margin: 3px 0 0; font-size: 15px; }
-}
-
-.header-icon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: var(--color-primary-100);
-  color: var(--color-success-700);
-  mat-icon { font-size: 30px; width: 30px; height: 30px; }
-}
-
-.farm-scene { width: 290px; margin-inline-start: auto; }
+.farm-scene { display: block; width: 290px; }
 .loading { padding: 40px; text-align: center; }
 
 .top-flash {
@@ -1161,12 +1135,6 @@ input[type="time"],
 
 @container page (max-width: 680px) {
   .farm-scene { display: none; }
-  .settings-header {
-    gap: 10px;
-    h1 { font-size: 24px; }
-    p { font-size: 13px; }
-  }
-  .header-icon { flex: 0 0 44px; height: 44px; }
   .modal-card { padding: 14px; }
   .modal-card .form-grid, .split-inline { display: flex; flex-direction: column; }
   .day-select { width: 100%; flex: auto; }

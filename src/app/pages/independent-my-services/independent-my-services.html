@@ -1,11 +1,6 @@
 <div class="my-services-page" dir="rtl">
-    <div class="page-header">
-        <div>
-            <h2>השירותים שלי</h2>
-            <p>כאן ניתן לצפות בכל השירותים שהוזמנו עבור הסוסים שלך.</p>
-        </div>
-    </div>
-    <app-filter-panel class="services-filters" *ngIf="!loading" (clear)="clearFilters()">
+    <app-page-header icon="receipt_long" title="השירותים שלי" subtitle="כאן ניתן לצפות בכל השירותים שהוזמנו עבור הסוסים שלך."></app-page-header>
+    <app-filter-panel class="services-filters" *ngIf="!loading" [active]="!!(selectedHorseUid || selectedServiceTypeId || selectedStatus)" [resultCount]="services.length" (clear)="clearFilters()">
         <label class="ui-filter-field">
             <span>סינון לפי סוס</span>
             <select [(ngModel)]="selectedHorseUid" (change)="onFiltersChanged()">

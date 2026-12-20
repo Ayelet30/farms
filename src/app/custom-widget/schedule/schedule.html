@@ -181,10 +181,8 @@
       @if (staffOverview && !rangeLoading) {
         <p role="status">אין מדריכים להצגה ביום הזה. אפשר לבחור מדריכים בסרגל העליון.</p>
       } @else {
-        <div class="day-loading-placeholder" role="status">
-          <div class="day-loading-spinner"></div>
-          <span>טוען לוח…</span>
-        </div>
+        <!-- רכיב הטעינה המשותף במקום אזור הלוח שנטען -->
+        <app-loading-panel class="day-loading-panel" message="טוען לוח…"></app-loading-panel>
       }
     </ng-template>
 

@@ -10,6 +10,8 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { FilterPanelComponent } from '../components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../components/loading-panel/loading-panel.component';
 
 import {
   PayrollApiService,
@@ -27,25 +29,24 @@ export interface ExternalSubstitute {
 @Component({
   selector: 'app-external-substitutes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FilterPanelComponent, LoadingPanelComponent],
 
   template: `
-    <section class="substitutes" dir="rtl">
-      <header>
+    <section class="substitutes" [class.embedded]="embedded" dir="rtl">
+      <!-- במסך "מדריכים בחווה" הכותרת וכפתור ההוספה נמצאים בכותרת המסך -->
+      <header *ngIf="!embedded">
         <h3>מחליפים חיצוניים</h3>
 
         <button
           type="button"
+          class="btn-add"
           (click)="startNew()"
           [disabled]="busy"
         >
+          <span class="ui-icon" aria-hidden="true">person_add</span>
           הוספת מחליף
         </button>
       </header>
-
-      <p *ngIf="loading" role="status">
-        טוען מחליפים…
-      </p>
 
       <p *ngIf="error" class="error" role="alert">
         {{ error }}
@@ -55,17 +56,28 @@ export interface ExternalSubstitute {
         {{ success }}
       </p>
 
-      <label class="search">
-        חיפוש מחליף
+      <app-filter-panel class="search-filter"
+        [active]="!!search.trim()"
+        [resultCount]="filteredPeople.length"
+        (clear)="search = ''">
+        <label class="ui-filter-field ui-filter-field--wide">
+          <span>חיפוש מחליף</span>
+          <span class="ui-search">
+            <span class="ui-icon" aria-hidden="true">search</span>
+            <input
+              type="search"
+              [(ngModel)]="search"
+              placeholder="שם, טלפון או מייל"
+            />
+          </span>
+        </label>
+      </app-filter-panel>
 
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="שם, טלפון או מייל"
-        />
-      </label>
+      <!-- בזמן הטעינה: רכיב הטעינה מתחת לתיבת הסינון, בלי הטבלה ובלי כותרות העמודות.
+           אחרי הטעינה: הטבלה עם הנתונים, או טבלה ריקה עם הכותרות והודעת "לא נמצאו מחליפים." -->
+      <app-loading-panel *ngIf="loading" message="טוענים מחליפים…"></app-loading-panel>
 
-      <div class="table-wrap">
+      <div class="table-wrap" *ngIf="!loading">
         <table>
           <thead>
             <tr>
@@ -93,14 +105,14 @@ export interface ExternalSubstitute {
 
               <td class="actions">
                 <button
-                  type="button"
+                  type="button" class="btn-secondary"
                   (click)="edit(person)"
                   [disabled]="busy"
                 >
                   עריכה
                 </button>
                 <button
-  type="button"
+  type="button" class="btn-secondary"
   (click)="showLessons(person)"
   [disabled]="busy || lessonsLoading"
 >
@@ -109,7 +121,7 @@ export interface ExternalSubstitute {
 
                 <button
                   *ngIf="selectionMode && person.is_active"
-                  type="button"
+                  type="button" class="btn-primary"
                   (click)="selected.emit(person)"
                   [disabled]="busy"
                 >
@@ -134,7 +146,7 @@ export interface ExternalSubstitute {
     </h4>
 
     <button
-      type="button"
+      type="button" class="btn-secondary"
       (click)="closeLessons()"
       [disabled]="lessonsLoading"
     >
@@ -282,7 +294,7 @@ export interface ExternalSubstitute {
 
           <div class="actions">
             <button
-              type="button"
+              type="button" class="btn-primary"
               (click)="save()"
               [disabled]="!draft.full_name.trim()"
             >
@@ -290,7 +302,7 @@ export interface ExternalSubstitute {
             </button>
 
             <button
-              type="button"
+              type="button" class="btn-secondary"
               (click)="cancelEdit()"
             >
               ביטול
@@ -308,10 +320,10 @@ export interface ExternalSubstitute {
 
     .substitutes {
       padding: 20px;
-      background: white;
-      border: 1px solid #e3e8dc;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
       border-radius: 14px;
-      color: #30382a;
+      color: var(--color-text);
     }
 
     header,
@@ -332,18 +344,11 @@ export interface ExternalSubstitute {
       font: inherit;
     }
 
-    button {
-      padding: 8px 14px;
-      border: 1px solid #cbd7b9;
-      border-radius: 8px;
-      background: #f6f8f1;
-      color: #344227;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: default;
+    /* כפתורים — מחלקות הכפתורים הגלובליות (btn-secondary / btn-add) */
+    .actions .btn-secondary,
+    header .btn-secondary {
+      min-height: 34px;
+      padding: 0 14px;
     }
 
     label {
@@ -355,15 +360,25 @@ export interface ExternalSubstitute {
     input,
     textarea {
       padding: 9px;
-      border: 1px solid #ced7c5;
+      border: 1px solid var(--color-border-strong);
       border-radius: 8px;
       box-sizing: border-box;
       min-width: 0;
     }
 
-    .search {
-      max-width: 420px;
+    .search-filter {
       margin: 14px 0;
+    }
+
+    /* מוטמע במסך: בלי מסגרת חיצונית — מסגרת הלשוניות של המסך מקיפה אותו */
+    .substitutes.embedded {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .substitutes.embedded .search-filter {
+      margin-top: 0;
     }
 
     .table-wrap {
@@ -379,17 +394,17 @@ export interface ExternalSubstitute {
     td {
       text-align: right;
       padding: 12px;
-      border-bottom: 1px solid #e6eadd;
+      border-bottom: 1px solid var(--color-divider);
     }
 
     th {
-      background: #f4f7ef;
+      background: var(--color-neutral-100);
     }
 
     .editor {
       margin-top: 20px;
       padding: 16px;
-      border: 1px solid #e3e8dc;
+      border: 1px solid var(--color-border);
       border-radius: 12px;
     }
 
@@ -424,18 +439,20 @@ export interface ExternalSubstitute {
     }
 
     .error {
-      color: #a52222;
-      background: #fff1f0;
+      color: var(--color-danger-700);
+      background: var(--color-danger-50);
     }
 
     .success {
-      color: #315d27;
-      background: #eff9eb;
+      color: var(--color-success-700);
+      background: var(--color-success-50);
     }
   `],
 })
 export class ExternalSubstitutesComponent implements OnInit {
   @Input() selectionMode = false;
+  /** מוטמע במסך עם כותרת משלו (מדריכים בחווה) — בלי כותרת וכפתור הוספה פנימיים */
+  @Input() embedded = false;
 
   @Output()
   selected = new EventEmitter<ExternalSubstitute>();

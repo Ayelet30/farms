@@ -1,135 +1,103 @@
 <div class="wl-page" dir="rtl">
-  <!-- כותרת העמוד -->
-  <section class="wl-hero-card">
-    <div class="wl-hero-text">
-      <h1>
-        {{ selectedTab() === 'matching' ? 'ניהול התאמות' : 'ניהול רשימת המתנה'
-        }}
-      </h1>
-      <p>
-        {{ selectedTab() === 'matching' ? 'חיפוש משבצות שבועיות מתאימות לשיבוץ
-        ילדים מרשימת ההמתנה.' : 'ניהול בקשות המתנה, מיקומים וסדרי עדיפויות.' }}
-      </p>
-    </div>
+  <!-- כותרת העמוד — משתנה לפי הלשונית הפעילה -->
+  <app-page-header icon="pending_actions"
+    [title]="selectedTab() === 'matching' ? 'ניהול התאמות' : 'ניהול רשימת המתנה'"
+    [subtitle]="selectedTab() === 'matching'
+      ? 'חיפוש משבצות שבועיות מתאימות לשיבוץ ילדים מרשימת ההמתנה.'
+      : 'ניהול בקשות המתנה, מיקומים וסדרי עדיפויות.'">
+    <!-- התאמות שיעורים -->
+    <button headerActions *ngIf="selectedTab() === 'matching'"
+      type="button"
+      class="btn-primary"
+      [disabled]="matchingResults.loading()"
+      [attr.aria-label]="matchingResults.loading()
+        ? 'טוענים התאמות'
+        : matchingResults.searched() ? 'חיפוש מחדש' : 'חיפוש התאמות'"
+      [attr.aria-busy]="matchingResults.loading()"
+      (click)="matchingResults.search()">
+      <app-button-loading-content
+        [label]="matchingResults.searched() ? 'חיפוש מחדש' : 'חיפוש התאמות'"
+        [showRefreshIcon]="true"
+        [busy]="matchingResults.loading()">
+      </app-button-loading-content>
+    </button>
+    <span headerNote *ngIf="selectedTab() === 'matching' && matchingResults.lastRunAt()">
+      עודכן לאחרונה {{ matchingResults.lastRunAt() | date:'dd/MM/yyyy HH:mm' }}
+    </span>
 
-    <div class="wl-hero-actions">
-      <div
-        *ngIf="selectedTab() === 'matching'; else waitlistActions"
-        class="wl-matching-actions"
-      >
-        <button
-          type="button"
-          class="wl-main-btn"
-          [disabled]="matchingResults.loading()"
-          [attr.aria-label]="matchingResults.loading()
-    ? 'טוענים התאמות'
-    : matchingResults.searched()
-      ? 'חיפוש מחדש'
-      : 'חיפוש התאמות'"
-          [attr.aria-busy]="matchingResults.loading()"
-          (click)="matchingResults.search()"
-        >
-          <app-button-loading-content
-            [label]="matchingResults.searched()
-      ? 'חיפוש מחדש'
-      : 'חיפוש התאמות'"
-            [showRefreshIcon]="true"
-            [busy]="matchingResults.loading()"
-          >
-          </app-button-loading-content>
-        </button>
+    <!-- בקשות פעילות / מושהות / חיצוניות -->
+    <button headerActions *ngIf="selectedTab() !== 'matching'"
+      type="button"
+      class="btn-add"
+      [disabled]="saving() || loadingFarmChildren()"
+      (click)="openChildPicker()">
+      <span class="ui-icon" aria-hidden="true">add</span>
+      הוספה לרשימת המתנה
+    </button>
+    <button headerActions *ngIf="selectedTab() !== 'matching'"
+      type="button"
+      class="btn-secondary"
+      [disabled]="saving()"
+      (click)="openMatchingTab()">
+      <span class="ui-icon" aria-hidden="true">manage_search</span>
+      חיפוש התאמות
+    </button>
+  </app-page-header>
 
-        <span
-          class="wl-matching-updated-at"
-          *ngIf="matchingResults.lastRunAt() as completedAt"
-        >
-          עודכן לאחרונה {{ completedAt | date:'dd/MM/yyyy HH:mm' }}
-        </span>
-      </div>
-
-      <ng-template #waitlistActions>
-        <button
-          type="button"
-          class="wl-main-btn"
-          [disabled]="saving() || loadingFarmChildren()"
-          (click)="openChildPicker()"
-        >
-          <span class="ui-icon" aria-hidden="true">add</span>
-          הוספה לרשימת המתנה
-        </button>
-
-        <button
-          type="button"
-          class="wl-secondary-btn"
-          [disabled]="saving()"
-          (click)="openMatchingTab()"
-        >
-          חיפוש התאמות
-        </button>
-      </ng-template>
-    </div>
-  </section>
-
-  <!-- לשוניות -->
-  <section class="wl-top-toolbar">
-    <div class="wl-tabs ui-tabs">
-      <button
-        type="button"
-        class="wl-tab"
+  <!-- לשוניות + תוכן הלשונית — מסגרת אחת -->
+  <app-tabs-frame class="wl-tab-panel" label="סוגי בקשות">
+      <button uiTab
+      type="button"
+      class="wl-tab ui-tab"
         [class.active]="selectedTab() === 'active'"
         (click)="changeTab('active')"
       >
         בקשות פעילות
-        <span class="count">{{ totalActiveEntries() }}</span>
+        <span class="ui-tab-count">{{ totalActiveEntries() }}</span>
       </button>
 
-      <button
-        type="button"
-        class="wl-tab"
+      <button uiTab
+      type="button"
+      class="wl-tab ui-tab"
         [class.active]="selectedTab() === 'paused'"
         (click)="changeTab('paused')"
       >
         בקשות מושהות
-        <span class="count">{{ totalPausedEntries() }}</span>
+        <span class="ui-tab-count">{{ totalPausedEntries() }}</span>
       </button>
 
-      <button
-        type="button"
-        class="wl-tab"
+      <button uiTab
+      type="button"
+      class="wl-tab ui-tab"
         [class.active]="selectedTab() === 'external'"
         (click)="changeTab('external')"
       >
         בקשות חיצוניות
-        <span class="count">
+        <span class="ui-tab-count">
           {{ externalListLoaded() ? externalEntries().length : '—' }}
         </span>
       </button>
 
-      <button
-        type="button"
-        class="wl-tab"
+      <button uiTab
+      type="button"
+      class="wl-tab ui-tab"
         [class.active]="selectedTab() === 'matching'"
         (click)="changeTab('matching')"
       >
         התאמות שיעורים
-        <span class="count">
+        <span class="ui-tab-count">
           {{ matchingResults.searched() ? matchingResults.slots().length : '—'
           }}
         </span>
       </button>
-    </div>
 
-    <span class="wl-toolbar-note"> לחצי על רשומה לפרטים ולעריכה. </span>
-  </section>
+    <span tabsHint>לחצי על רשומה לפרטים ולעריכה.</span>
 
-  <!-- תוכן הלשונית — משטח אחד עם הלשונית הפעילה -->
-  <div class="wl-tab-panel ui-tab-panel">
     <!-- סינונים - בקשות פעילות ומושהות -->
     <app-filter-panel
       *ngIf="selectedTab() === 'active' || selectedTab() === 'paused'"
-      [resultText]="hasActiveFilters && !loading()
-        ? 'נמצאו ' + (selectedTab() === 'active' ? activeEntries().length : pausedEntries().length) + ' רשומות התואמות לסינון שלך'
-        : ''"
+      [active]="hasActiveFilters && !loading()"
+      [resultCount]="selectedTab() === 'active' ? activeEntries().length : pausedEntries().length"
       (clear)="childSearch.set('');
                selectedRidingTypeId.set('none');
                selectedInstructorId.set('none')"
@@ -467,9 +435,8 @@
     <ng-container *ngIf="selectedTab() === 'external'">
       <!-- סינונים - בקשות ממקור חיצוני -->
       <app-filter-panel
-        [resultText]="hasExternalFilters && externalListLoaded() && !externalLoading()
-          ? 'נמצאו ' + filteredExternalEntries().length + ' רשומות התואמות לסינון שלך'
-          : ''"
+        [active]="hasExternalFilters && externalListLoaded() && !externalLoading()"
+        [resultCount]="filteredExternalEntries().length"
         (clear)="externalSearch.set('');
                  externalRidingTypeId.set('none');
                  externalDateFilter.set('')"
@@ -673,7 +640,7 @@
       (bookingSaved)="refresh()"
     >
     </app-matching-results>
-  </div>
+    </app-tabs-frame>
 
   <!-- כותרות משותפות לטבלאות חיצוניות -->
   <ng-template #externalTableHead>

@@ -1,19 +1,15 @@
 <section class="billing-page" dir="rtl">
-  <header class="page-header">
-    <div>
-      <h1>מעקב תשלומי חוות</h1>
-      <p>ניהול תשלום התקנה, חיוב חודשי, חיובים חד פעמיים, זיכויים ותשלומים שהתקבלו בדרך אחרת</p>
-    </div>
-
-    <div class="header-actions">
-      <button class="secondary" (click)="exit()">יציאה מניהול הפלטפורמה</button>
-      <button class="secondary" (click)="loadData()" [disabled]="loading()">רענון</button>
-
-      <button (click)="showCustomerForm = !showCustomerForm">
-        {{ showCustomerForm ? 'סגירת הוספה' : 'הוספת חווה לחיוב' }}
-      </button>
-    </div>
-  </header>
+  <app-page-header icon="payments" title="מעקב תשלומי חוות" subtitle="ניהול תשלום התקנה, חיוב חודשי, חיובים חד פעמיים, זיכויים ותשלומים שהתקבלו בדרך אחרת">
+    <button headerActions type="button" class="btn-secondary" (click)="exit()">
+      <span class="ui-icon" aria-hidden="true">logout</span>יציאה מניהול הפלטפורמה
+    </button>
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" (click)="loadData()" [disabled]="loading()">
+      <span class="ui-icon" aria-hidden="true">refresh</span>רענון
+    </button>
+    <button headerActions type="button" [class.btn-add]="!showCustomerForm" [class.btn-secondary]="showCustomerForm" (click)="showCustomerForm = !showCustomerForm">
+      <span class="ui-icon" aria-hidden="true">{{ showCustomerForm ? 'close' : 'add_business' }}</span>{{ showCustomerForm ? 'סגירת הוספה' : 'הוספת חווה לחיוב' }}
+    </button>
+  </app-page-header>
 
   <div *ngIf="loading()" class="notice loading">טוען...</div>
   <div *ngIf="error()" class="notice error">{{ error() }}</div>

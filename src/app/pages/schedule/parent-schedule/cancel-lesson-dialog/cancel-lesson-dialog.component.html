@@ -34,10 +34,11 @@
   <div class="cancel-block" *ngIf="data.canCancel; else cannotCancelTpl">
     <h3>בקשת ביטול שיעור</h3>
 
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>סיבת ביטול</mat-label>
+    <!-- Dropdown אחיד (ui-select) -->
+    <label class="reason-field">
+      <span class="reason-label">סיבת ביטול</span>
 
-      <mat-select [(ngModel)]="reasonType">
+      <mat-select class="ui-select" aria-label="סיבת ביטול" [(ngModel)]="reasonType">
 
         <mat-select-trigger>
           {{
@@ -64,7 +65,7 @@
         </mat-option>
 
       </mat-select>
-    </mat-form-field>
+    </label>
 
     <mat-form-field *ngIf="reasonType === 'other' || reasonType === 'personal'" appearance="outline" class="full-width">
       <mat-label>פירוט נוסף (אופציונלי)</mat-label>

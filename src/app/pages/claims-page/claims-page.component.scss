@@ -19,7 +19,7 @@ input,select {
   @extend %input; font:inherit; }
 button,summary { cursor:pointer; }
 select { cursor:pointer; }
-button { border:0; background:none; padding:0; font-weight:600; }
+button:where(:not(.ui-stat-card, [headerActions], .btn-add, .ui-tab, .ui-filter-clear)) { border:0; background:none; padding:0; font-weight:600; }
 button:disabled { cursor:default; opacity:.55; }
 button:focus-visible, summary:focus-visible {
   outline:3px solid var(--color-success-500);
@@ -49,19 +49,15 @@ mat-select,.month {
   min-width:0;
 }
 input,select { width:100%; }
-mat-select { width:100%; }
 mat-icon { font-size:19px; width:19px; height:19px; flex:none; }
 mat-table,table,th,td,mat-paginator { font-family:inherit; }
 
 .claims {
   container: claims / inline-size;
-  max-width:1600px;
-  margin:auto;
-  padding:clamp(12px,2vw,30px);
   min-height:100%;
 }
 
-.page-header,.toolbar,.table-tools,.selection,.dialog-head,footer,.row,.filters,.heading,.month,nav,.tools summary,.option,.review label {
+.table-tools,.selection,.dialog-head,footer,.row,.month,.tools summary,.option,.review label {
   display:flex;
   align-items:center;
   gap:10px;
@@ -72,15 +68,8 @@ mat-table,table,th,td,mat-paginator { font-family:inherit; }
   align-items:center;
   gap:10px;
 }
-.page-header,.toolbar,.table-tools,.selection,.dialog-head,footer,.review label { justify-content:space-between; }
-.page-header,.toolbar,.row,.table-tools,.selection,.filters { flex-wrap:wrap; }
-.page-header { gap:18px; margin-bottom:22px; }
-.heading { gap:14px; p { font-size:15px; margin-top:4px; } }
-.symbol {
-  display:grid; place-items:center; flex:none;
-  width:54px; height:54px; color:var(--color-success); background:var(--color-neutral-200); border-radius:16px;
-  mat-icon { font-size:29px; width:29px; height:29px; }
-}
+.table-tools,.selection,.dialog-head,footer,.review label { justify-content:space-between; }
+.row,.table-tools,.selection { flex-wrap:wrap; }
 .month {
   font-weight:650; padding-block:4px;
   input {
@@ -88,31 +77,28 @@ mat-table,table,th,td,mat-paginator { font-family:inherit; }
 }
 .btn {
   display:inline-flex; justify-content:center; gap:7px;
-  &.send { color:var(--color-white); background:var(--color-success); border-color:transparent; }
+  &.send { color:var(--color-white); background:var(--color-primary); border-color:transparent; }
+  &.send:not(:disabled):hover { background:var(--color-primary-hover); }
 }
 .link,a { color:var(--color-success); text-decoration:underline; text-underline-offset:4px; }
 .link { padding:5px 4px; }
 .link:hover { color:var(--color-success-800); }
-.toolbar { position:relative; margin-bottom:16px; }
-nav {
-  background:var(--color-neutral-200); padding:4px; border-radius:13px; gap:4px;
-  button {
-    padding:8px 24px; border-radius:10px;
-    &[aria-pressed=true] { color:var(--color-white); background:var(--color-success); box-shadow:var(--shadow); }
-    &:hover:not(:disabled,[aria-pressed=true]) { background:var(--color-white); }
-  }
-}
+/* לשוניות הקופות — מסגרת הלשוניות המשותפת; הכלים בצד שמאל, בתוך המסגרת */
+.claims-frame { display:block; }
+.claims-frame .ui-tab { min-width:96px; }
+.claims-body { display:block; min-width:0; }
+.claims-filter { display:block; margin:16px 18px 6px; }
+.claims-filter .ui-filter-field > :is(input, select) { min-height:45px; padding:0 12px; }
+.claims-body .info { margin:0; }
 .tools {
+  position:relative;
   gap:16px;
   summary { font-weight:600; gap:6px; min-height:36px; }
   details[open] summary { color:var(--color-success); }
 }
 .dot { width:9px; height:9px; border-radius:50%; background:var(--color-warning-500); }
 .online { background:var(--color-success-500); }
-.card {
-  @extend %card;
-}
-.popover,dialog,.summaries button {
+.popover,dialog {
   border:1px solid var(--color-border); border-radius:17px; box-shadow:var(--shadow); background:var(--color-white);
 }
 .popover {
@@ -120,39 +106,10 @@ nav {
   padding:18px; max-height:65vh; overflow:auto; box-shadow:0 12px 32px color-mix(in srgb, var(--color-success-700) 16.1%, transparent);
   p { margin:8px 0; }
 }
-.summaries {
-  display:grid;
-  grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:12px;
-  margin-bottom:18px;
-  button {
-    --ink:var(--color-text); --shade:var(--color-neutral-200);
-    display:grid;
-    grid-template-columns:1fr auto;
-    grid-template-areas:"label icon" "count icon";
-    gap:3px;
-    align-items:center; text-align:start;
-    padding:14px;
-    color:var(--color-text-muted);
-    &[data-kind=PENDING] { --ink:var(--color-warning-700); --shade:var(--color-secondary-200); }
-    &[data-kind=FAILED] { --ink:var(--color-danger-700); --shade:var(--color-accent-100); }
-    &[data-kind=DONE] { --ink:var(--color-success-600); --shade:var(--color-success-100); }
-    &[data-kind=BLOCKED] { --ink:var(--color-neutral-700); --shade:var(--color-white); }
-    &[data-kind=REPORTABLE] { --ink:var(--color-info-700); --shade:var(--color-white); }
-    &[aria-pressed=true],&:hover { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
-    &[aria-pressed=true] { background:color-mix(in srgb, var(--shade) 42%, var(--color-white)); }
-  }
-  mat-icon {
-    grid-area:icon; width:35px; height:35px; padding:8px;
-    background:var(--shade); color:var(--ink); border-radius:11px;
-  }
-  strong { grid-area:count; font-size:26px; color:var(--ink); line-height:1.2; }
-  span { grid-area:label; }
-}
-
-.claims-filter { display:block; margin:16px 18px 6px; }
-.claims-filter .ui-filter-field > :is(input, select) { min-height:45px; }
-.claims-filter mat-select { box-sizing:border-box; min-height:45px; display:flex; align-items:center; background:var(--color-surface); border-color:var(--color-border); border-radius:var(--radius-sm); }
+/* כרטיסיות המידע — העיצוב המשותף (.ui-stat-card) במלואו: כיתוב, מספר, מסגרת, בחירה וריחוף
+   כמו במסך ילדים בחווה. רק צבע האייקון משתנה לפי מצב, דרך גווני tone-* המשותפים. */
+.summaries { margin-bottom:18px; }
+/* טבלה, סרגל בחירה, הודעות ודיאלוג — משוחזר מקומית בדיוק כפי שהיה לפני האחידות */
 .table-tools { padding:4px 18px 12px; outline:none; scroll-margin-top:90px; }
 .selection {
   background:var(--color-success-100); border-block:1px solid var(--color-success-200);
@@ -215,19 +172,13 @@ dialog {
 .warning { color:var(--color-warning-700); margin:12px 0; }
 
 @container claims (max-width:1100px) {
-  .summaries { gap:8px; }
-  .summaries button { padding:10px; grid-template-areas:"label label" "count icon"; }
-  .summaries mat-icon { width:28px; height:28px; padding:5px; }
   th.mat-mdc-header-cell,td.mat-mdc-cell { padding:10px 8px; }
   .mat-column-actions { width:140px; }
 }
 
 @container claims (max-width:810px) {
   h1 { font-size:23px; }
-  .heading p { font-size:13px; }
-  .summaries { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .toolbar { align-items:stretch; }
-  nav { flex:1 0 100%; button { flex:1; padding-inline:8px; } }
+  .claims-frame .ui-tab { flex:1; min-width:0; padding-inline:8px; }
   table.mat-mdc-table,tbody { display:block; }
   thead, tr.mat-mdc-header-row { display:none; }
   tr.mat-mdc-row {
@@ -247,12 +198,9 @@ dialog {
 }
 
 @container claims (max-width:480px) {
-  .symbol { display:none; }
   .month { flex:1; font-size:13px; input { width:132px; } }
-  .filters,.table-tools { padding:10px; }
-  .summaries button { padding:8px; font-size:12px; min-height:76px; }
-  .summaries strong { font-size:21px; }
-  .summaries mat-icon { display:none; }
+  .table-tools { padding:10px; }
+  .summaries .ui-stat-card { padding:8px; font-size:12px; }
   .tools { gap:6px; }
   .btn { padding-inline:9px; }
   .selection .btn { font-size:13px; }

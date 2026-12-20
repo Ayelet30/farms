@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { loadParentDecision } from '../../../../../functions/src/parent-cancellation';
 import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, ViewChild, signal, computed, HostListener } from '@angular/core'; import { CommonModule } from '@angular/common';
@@ -125,7 +126,7 @@ type InstructorBreakOccurrence = {
 @Component({
   selector: 'app-secretary-schedule',
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
     ExternalCoverComponent,

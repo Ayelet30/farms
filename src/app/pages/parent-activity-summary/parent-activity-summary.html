@@ -1,26 +1,24 @@
 <div class="activity-summary" dir="rtl">
-  <!-- Header + Actions -->
-  <header class="head">
-    <h1>סיכום פעילות</h1>
-    <div class="actions">
-      <button class="btn" (click)="exportCsv()">ייצוא CSV</button>
-      <button class="btn primary" (click)="refresh()" [disabled]="loading()">רענון</button>
-    </div>
-  </header>
+  <app-page-header icon="receipt_long" title="סיכום פעילות" subtitle="השיעורים, הנוכחות והחיובים של הילדים לפי חודש ושנה">
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" (click)="refresh()" [disabled]="loading()">
+      <span class="ui-icon" aria-hidden="true">refresh</span>רענון
+    </button>
+    <button headerActions type="button" class="btn-secondary" (click)="exportCsv()">
+      <span class="ui-icon" aria-hidden="true">download</span>יצוא CSV
+    </button>
+  </app-page-header>
 
-  <!-- Tabs -->
-  <nav class="tabs ui-tabs">
-    <button class="tab ui-tab" [class.active]="tab()==='month'" (click)="tab.set('month')"><span class="ui-icon" aria-hidden="true">calendar_month</span> פרטי חודש</button>
-    <button class="tab ui-tab" [class.active]="tab()==='year'"  (click)="tab.set('year')"><span class="ui-icon" aria-hidden="true">trending_up</span> פרטי שנה</button>
-    <button class="tab ui-tab" [class.active]="tab()==='all'"   (click)="tab.set('all')"><span class="ui-icon" aria-hidden="true">menu_book</span> כל הפרטים</button>
-  </nav>
+  <app-tabs-frame class="activity-frame" label="תקופת הסיכום">
+    <button uiTab type="button" class="ui-tab" [class.active]="tab()==='month'" [attr.aria-pressed]="tab()==='month'" (click)="tab.set('month')"><span class="ui-icon" aria-hidden="true">calendar_month</span> פרטי חודש</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="tab()==='year'" [attr.aria-pressed]="tab()==='year'" (click)="tab.set('year')"><span class="ui-icon" aria-hidden="true">trending_up</span> פרטי שנה</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="tab()==='all'" [attr.aria-pressed]="tab()==='all'" (click)="tab.set('all')"><span class="ui-icon" aria-hidden="true">menu_book</span> כל הפרטים</button>
 
   <!-- Filters bar (matches screenshots) -->
-  <app-filter-panel class="activity-filters" [showClear]="false">
+  <app-filter-panel class="activity-filters" [active]="filtersActive()" [resultCount]="filteredRows().length" (clear)="clearFilters()">
     <!-- Child -->
    <label class="ui-filter-field">
   <span>ילד</span>
- <select #childSel (change)="onChildChange(childSel.value)">
+ <select #childSel [value]="selectedChildId() ?? ''" (change)="onChildChange(childSel.value)">
 <option value="">כל הילדים</option>
 <option *ngFor="let c of children()" [value]="c.child_uuid">
   {{ c.first_name }} {{ c.last_name }}
@@ -43,7 +41,7 @@
 
 <label class="ui-filter-field">
   <span>סוג שיעור</span>
- <select (change)="selectedRidingTypeId.set($any($event.target).value || undefined)">
+ <select [value]="selectedRidingTypeId() ?? ''" (change)="selectedRidingTypeId.set($any($event.target).value || undefined)">
   <option value="">כל סוגי השיעורים</option>
   <option *ngFor="let rt of ridingTypeOptions()" [value]="rt.id">
     {{ rt.name }}
@@ -53,7 +51,7 @@
 </label>
 <label class="ui-filter-field">
   <span>סטטוס תשלום</span>
-  <select (change)="selectedChargeStatus.set($any($event.target).value || undefined)">
+  <select [value]="selectedChargeStatus() ?? ''" (change)="selectedChargeStatus.set($any($event.target).value || undefined)">
     <option value="">כל הסטטוסים</option>
     <option *ngFor="let s of chargeStatusOptions()" [value]="s">
       {{ s }}
@@ -71,8 +69,11 @@
 
   </app-filter-panel>
 
+  <!-- טעינה ראשונית ורענון -->
+  <app-loading-panel *ngIf="loading()" message="טוענים את סיכום הפעילות…"></app-loading-panel>
+
   <!-- MONTH VIEW -->
-  <section *ngIf="tab()==='month'" class="panel">
+  <section *ngIf="tab()==='month' && !loading()" class="panel">
     <div class="panel-head">
       <div class="title">סיכום חודשי – {{ monthLabel() }} / {{ year() }}</div>
       <div class="muted">פירוט מלא של השיעורים בחודש זה</div>
@@ -126,7 +127,7 @@
   </section>
 
   <!-- YEAR VIEW -->
-  <section *ngIf="tab()==='year'" class="panel">
+  <section *ngIf="tab()==='year' && !loading()" class="panel">
     <div class="panel-head">
       <div class="title">סיכום שנתי – {{ year() }}</div>
       <div class="muted">סקירה כללית של כל השיעורים והפעילויות בשנה</div>
@@ -165,7 +166,7 @@
   </section>
 
   <!-- ALL DETAILS TABLE -->
-  <section *ngIf="tab()==='all'" class="panel">
+  <section *ngIf="tab()==='all' && !loading()" class="panel">
     <div class="panel-head space">
       <div>
         <div class="title">כל השיעורים</div>
@@ -214,4 +215,5 @@
       </table>
     </div>
   </section>
+  </app-tabs-frame>
 </div>

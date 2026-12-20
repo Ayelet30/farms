@@ -98,6 +98,33 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   }
 }
 
+/// צורת כפתור "ריבועי עם פינות מעוגלות" — כפתורי כותרת וכפתורי הוספה (כמו "הוספת ילד/ה")
+@mixin btn-header-shape {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+
+  .mat-icon,
+  mat-icon,
+  .ui-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+    line-height: 1;
+    vertical-align: 0;
+  }
+}
+
 /// מידות כפתור (רק למחלקות הגלובליות)
 @mixin btn-layout {
   display: inline-flex;
@@ -359,11 +386,11 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 //  שמתחתיה (tab-panel) נראים כמשטח אחד.
 //  מונה בתוך לשונית (.count / .tab-count / b) נשאר גלוי גם כשהיא פעילה.
 
+/// פס הלשוניות (כמו בכרטיס ילד): רקע מושתק, פינות עליונות מעוגלות
 @mixin tabs-skin {
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface-muted);
   box-shadow: none;
 }
 
@@ -372,7 +399,7 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 2px;
-  padding: 0 var(--space-2);
+  padding: 8px 8px 0;
   margin: 0;
 }
 
@@ -476,6 +503,7 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   border: 1px solid var(--color-border);
   border-top: 0;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-shadow) 4%, transparent);
 }
 
 // =====================================================================
@@ -715,11 +743,24 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   background: var(--color-neutral-100);
 }
 
+/// שורת השדות: במחשב שורה אחת בלבד — כל שדה מתכווץ באופן גמיש
 @mixin filter-grid {
-  display: grid;
-  grid-template-columns: var(--filter-columns, repeat(auto-fit, minmax(170px, 1fr)));
-  align-items: end;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
   gap: 14px;
+  min-width: 0;
+
+  > .ui-filter-field,
+  > :where(label, div):not(.ui-filter-actions) {
+    flex: 1 1 0;
+    min-width: 110px;
+  }
+
+  > .ui-filter-field--wide { flex-grow: 1.7; min-width: 170px; }
+  // שדה בחירה עם ערכים ארוכים — רחב מהרגיל, צר משדה חיפוש
+  > .ui-filter-field--medium { flex-grow: 1.35; min-width: 150px; }
+  > .ui-filter-field--narrow { flex-grow: 0.7; }
 }
 
 @mixin filter-field {
@@ -801,10 +842,33 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
   text-align: start;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  cursor: default;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+
+  // ריחוף — לכל כרטיסי המידע, גם שאינם לחיצים (כמו "התאמות שיעורים"):
+  // המסגרת מודגשת, הרקע משתנה מעט והכרטיס עולה מעט
+  &:hover {
+    @include stat-card-hover;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & { transition: none; }
+    &:hover { transform: none; }
+  }
 }
 
-/// מצב נבחר / hover לכרטיס מידע לחיץ
+@mixin stat-card-hover {
+  background: var(--color-neutral-50);
+  border-color: var(--color-success-400);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-shadow) 9%, transparent);
+  transform: translateY(-2px);
+}
+
+/// מצב נבחר לכרטיס מידע לחיץ (כמו "ילדים בחווה")
 @mixin stat-card-active {
   background: var(--color-neutral-100);
   border-color: var(--color-success-400);
@@ -815,8 +879,8 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
   grid-row: span 2;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--stat-icon-size, 40px);
+  height: var(--stat-icon-size, 40px);
   border-radius: var(--radius-md);
   background: var(--color-primary-100);
   color: var(--color-primary-600);

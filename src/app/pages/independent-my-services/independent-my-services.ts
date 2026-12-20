@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
@@ -36,7 +37,7 @@ type HorseOption = {
 @Component({
   selector: 'app-independent-my-services',
   standalone: true,
-  imports: [FilterPanelComponent, LoadingPanelComponent, CommonModule, FormsModule], templateUrl: './independent-my-services.html',
+  imports: [PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent, CommonModule, FormsModule], templateUrl: './independent-my-services.html',
   styleUrls: ['./independent-my-services.scss'],
 })
 export class IndependentMyServicesComponent implements OnInit {

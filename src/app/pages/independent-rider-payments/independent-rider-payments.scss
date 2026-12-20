@@ -6,16 +6,12 @@
     padding: 18px;
 }
 
-.top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-
-    .title {
-        margin: 0;
-    }
+/* הכותרת ברכיב הכותרת המשותף — הסעיף הראשון בלי קו מפריד עליון */
+.card > .section:first-child,
+.card > .error + .section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
 }
 
 .section {

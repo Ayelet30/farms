@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -56,7 +57,7 @@ type RiderService = {
 @Component({
     selector: 'app-independent-horses',
     standalone: true,
-    imports: [LoadingPanelComponent, CommonModule, FormsModule],
+    imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
     templateUrl: './independent-horses.component.html',
     styleUrls: ['./independent-horses.component.scss'],
 })

@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
@@ -20,20 +21,17 @@ interface PendingIntake extends IntakeRow {
 
 @Component({
   standalone:true,
-  imports:[LoadingPanelComponent, CommonModule,FormsModule,IntakeGoals,IntakeDetailsComponent],
+  imports:[PageHeaderComponent, LoadingPanelComponent, CommonModule,FormsModule,IntakeGoals,IntakeDetailsComponent],
   templateUrl:'./instructor-intakes.html',
   styleUrls:['../parent-intakes/parent-intakes.scss'],
   styles:[`
-    main > header {display:flex; justify-content:space-between; align-items:center; padding:0 0 1rem}
-    main > header button {font-size:.95rem; padding:.6rem 1rem}
-    h1 {margin:0}
     [role=alert] {color:#982d20}
     [role=status] {padding:1rem; border-radius:12px; background:#edf5ef}
     footer {display:flex; gap:.6rem; flex-wrap:wrap}
     footer p {width:100%}
     .cards button + button {margin-top:.6rem}
     header .parent-link {float:none;display:block;margin-top:.7rem;font-size:.95rem;padding:.5rem .8rem}
-    nav {max-width:100%;flex-wrap:wrap}
+    nav {max-width:100%}
   `]
 })
 export class InstructorIntakesComponent implements OnInit {

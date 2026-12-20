@@ -9,6 +9,7 @@
   position: relative;
   width: auto;                 /* שלא ייחתך ל-200px */
   min-width: 220px;            /* שיהיה נוח לטאפ */
+  max-width: 100%;             /* שם ילד ארוך לא יגרום לגלילה רוחבית במובייל */
 }
 
 .child-chip {
@@ -20,7 +21,10 @@
   cursor: pointer; /* יוחלף ב-ngStyle לפי הבחירה */
   transition: box-shadow .15s ease, border-color .15s ease, background .15s ease;
   user-select: none;
+  max-width: 100%;
+  box-sizing: border-box;
 }
+.child-chip .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .child-chip:hover {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-shadow) 4%, transparent);

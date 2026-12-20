@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ type ParentNotify = {
 @Component({
   selector: 'app-parent-details',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './parent-details.html',
   styleUrls: ['./parent-details.scss']
 })

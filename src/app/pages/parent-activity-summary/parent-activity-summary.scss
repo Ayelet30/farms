@@ -3,23 +3,18 @@
 :host { display: block; }
 
 .activity-summary{
-  color:var(--color-text);
-  padding:16px; border-radius:16px;
+  color:var(--color-text); border-radius:16px;
 }
 
-.head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
-h1{ margin:0; font-size:22px; font-weight:800; }
-.actions{ display:flex; gap:8px; }
 .btn{
   @extend %btn-secondary; appearance:none; padding:8px 12px; }
 .btn.primary{
   @extend %btn-primary; }
 
-/* Tabs — הלשוניות האחידות (.tabs/.tab גלובליים) */
-.tabs{ margin-bottom:14px; }
 
 /* Filters row */
-.activity-filters{ display:block; margin-bottom:14px; }
+.activity-filters{ display:block; }
+.activity-frame{ display:block; }
 
 /* Panel */
 .panel{ background:var(--color-white); border-radius:16px; box-shadow:0 1px 0 color-mix(in srgb, var(--color-shadow) 6%, transparent), 0 1px 8px color-mix(in srgb, var(--color-shadow) 5%, transparent); padding:14px; }

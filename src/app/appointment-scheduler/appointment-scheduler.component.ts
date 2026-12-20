@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
 import { addCalendarDays } from '../../../functions/src/parent-cancellation';
 import { Component, Input, OnInit, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -178,7 +180,7 @@ interface CreateSeriesWithValidationResult {
 @Component({
   selector: 'app-appointment-scheduler',
   standalone: true,
-  imports: [CommonModule,
+  imports: [TabsFrameComponent, PageHeaderComponent, CommonModule,
     FormsModule,
     MatSelectModule,
     MatInputModule,

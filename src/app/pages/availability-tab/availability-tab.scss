@@ -9,7 +9,6 @@
 .availability-page {
 
   min-height: 100vh;
-  padding: 24px 32px 40px;
   box-sizing: border-box;
 }
 
@@ -247,26 +246,6 @@
 }
 
 /* Page header */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  gap: 12px;
-}
-
-.page-header h1 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.page-header p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-neutral-600);
-}
-
 /* Layout */
 .cards-layout {
   display: grid;
@@ -490,6 +469,18 @@
   font-size: 18px;
 }
 
+/* הוספת טווח זמן — כפתור ההוספה המשותף */
+.slot-add-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.slot-add-btn mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
 /* Notifications */
 .notif-list {
   display: flex;
@@ -680,15 +671,6 @@
     grid-template-columns: 1fr;
   }
 
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .page-header .btn.primary {
-    display: none;
-  }
-
   .mobile-only {
     display: block;
   }
@@ -696,7 +678,6 @@
 
 @media (max-width: 768px) {
   .availability-page {
-    padding: 16px 12px 24px;
   }
 
   .cards-layout {
@@ -705,15 +686,6 @@
 
   .card {
     padding: 12px 12px 14px;
-  }
-
-  .page-header {
-    gap: 8px;
-  }
-
-  .page-header .btn.primary {
-    width: 100%;
-    justify-content: center;
   }
 
   .slot-row {

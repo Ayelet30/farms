@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -92,7 +94,7 @@ type PerformerOption = {
 @Component({
   selector: 'app-secretary-horses',
   standalone: true,
-  imports: [CommonModule, FormsModule, FilterPanelComponent],
+  imports: [TabsFrameComponent, PageHeaderComponent, CommonModule, FormsModule, FilterPanelComponent],
   templateUrl: './secretary-horses.component.html',
   styleUrls: ['./secretary-horses.component.scss'],
 })
@@ -730,6 +732,15 @@ export class SecretaryHorsesComponent implements OnInit {
       r.status === 'active' && !r.is_farm_responsible
     );
   }
+  get filtersActive(): boolean {
+    return this.horseOwnershipFilter !== 'all' || !!this.horseNameFilter || !!this.privateOwnerFilterUid;
+  }
+
+  clearFilters(): void {
+    this.horseOwnershipFilter = 'all';
+    this.onHorseOwnershipFilterChanged();
+  }
+
   onHorseOwnershipFilterChanged(): void {
     this.horseNameFilter = '';
     this.privateOwnerFilterUid = '';

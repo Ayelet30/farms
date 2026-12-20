@@ -1,7 +1,8 @@
 @use 'ui' as *;
 
 * { box-sizing: border-box; }
-button { font: inherit; color: inherit; }
+/* כפתורי הוספה (btn-add) נשארים בעיצוב המשותף */
+button:where(:not(.btn-add)) { font: inherit; color: inherit; }
 input, select {
   @extend %input; font: inherit; }
 button { cursor: pointer; }
@@ -10,7 +11,7 @@ button:disabled { opacity: .55; cursor: default; }
 h2, h3, p, dl, dd { margin: 0; }
 h2 { font-size: 23px; line-height: 1.3; }
 h3 { font-size: 17px; }
-small, dt, .foot, .page-head span, .steps { color: var(--color-text-muted); }
+small, dt, .foot, .steps { color: var(--color-text-muted); }
 mat-icon { width: 19px; height: 19px; font-size: 19px; flex-shrink: 0; }
 button.primary, button.secondary, .flat, .contact a, .doc-link, .periods button {
   display: inline-flex;
@@ -29,24 +30,24 @@ button.primary, button.secondary, .flat, .contact a, .doc-link, .periods button 
 }
 .flat, .contact a, .doc-link, .periods button { background: transparent; border: 0; padding: 5px 8px; }
 button.primary { background: var(--color-primary-600); color: var(--color-white); border-color: var(--color-primary-600); }
-button.primary:hover:not(:disabled) { background: var(--color-success-700); }
+button.primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 .flat:hover, button.secondary:hover, .periods button:hover, .results button:hover { background: var(--color-primary-100); }
-.surface, .metrics button, .results {
+.surface, .results {
   background: var(--color-white);
   border-radius: 16px;
   border: 1px solid var(--color-border);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--color-success-800) 3.5%, transparent);
   min-width: 0;
 }
-.page-head, .search-shell, .section-bar, .switchbar, .identity, .steps, .periods, .drawer-actions, .lessons-history-toolbar {
+.search-shell, .section-bar, .switchbar, .identity, .steps, .periods, .drawer-actions, .lessons-history-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.page-head, .switchbar { margin-bottom: 16px; }
-.page-head .primary, .steps, .table-tools, .lessons-history-count { margin-inline-start: auto; }
-.page-head .symbol, .symbol, .avatar, .metrics mat-icon {
+.switchbar { margin-bottom: 16px; }
+.steps, .table-tools, .lessons-history-count { margin-inline-start: auto; }
+.symbol, .avatar {
   display: grid;
   place-items: center;
   width: 40px;
@@ -55,30 +56,17 @@ button.primary:hover:not(:disabled) { background: var(--color-success-700); }
   background: var(--color-primary-100);
   border-radius: 12px;
 }
-.page-head .symbol { width: 48px; height: 48px; }
-.page-head mat-icon:not(button *) { font-size: 26px; width: 26px; height: 26px; }
-.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
-.metrics button {
-  display: grid;
-  grid-template-columns: auto minmax(0,1fr);
-  align-items: center;
-  text-align: start;
-  column-gap: 12px;
-  padding: 13px 16px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-.metrics strong { font-size: 23px; color: var(--color-text); line-height: 1.2; }
-.metrics mat-icon { grid-row: span 2; }
-.metrics button:nth-child(3) mat-icon { color: var(--color-info-700); background: var(--color-white); }
-.metrics button:last-child mat-icon { color: var(--color-warning-700); background: var(--color-secondary-200); }
-.metrics button.chosen, .metrics button:hover:not(:disabled) { background: var(--color-neutral-100); border-color: var(--color-success-400); box-shadow: inset 0 0 0 1px var(--color-success-400); }
+.metrics { margin-bottom: 16px; }
 .search-shell { position: relative; padding: 16px; }
-.search-panel { top: 56px; right: 12px; width: min(480px, calc(100% - 24px)); }
+/* סינון — הרכיב האחיד; "סינון מתקדם" נפתח מתחת לכפתור */
+.children-filter { flex: 1 1 100%; }
+.advanced-anchor { position: relative; display: flex; }
+.advanced-anchor .search-panel { top: calc(100% + 6px); right: auto; inset-inline-end: 0; width: min(480px, calc(100vw - 48px)); }
 .table-tools { flex-wrap: wrap; }
 .columns-panel { top: 100%; max-height: 60vh; overflow: auto; }
-/* תיבת חיפוש — העיצוב האחיד של המערכת (מסגרת אחת בלבד) */
+/* תיבת "מעבר לילד אחר" בכרטיס הילד — שדה חיפוש אחיד של המערכת (מסגרת אחת, אייקון בתוך השדה) */
 .find { @extend %search; }
+.find { gap: 8px; flex: 1 1 250px; max-width: 430px; }
 .lessons-history-toolbar select, .lessons-history-toolbar input {
   @extend %input;
   display: flex;
@@ -88,7 +76,6 @@ button.primary:hover:not(:disabled) { background: var(--color-success-700); }
   min-width: 0;
   font-size: 14px;
 }
-.find { gap: 8px; flex: 1 1 250px; max-width: 430px; }
 .active-filter-chips { padding: 0 16px; margin: 0; }
 .result-total { padding: 12px 16px; font-weight: 600; }
 .table-container, .lessons-history-table-wrap, .invoice-list { overflow: auto; max-height: 62vh; border-radius: 0 0 16px 16px; }
@@ -116,17 +103,17 @@ dd { font-weight: 600; }
 .contact a { justify-content: flex-start; min-height: 26px; font-size: 13px; padding: 0; min-width: 0; }
 .contact a:hover, .doc-link { text-decoration: underline; }
 .drawer-actions button { flex: 1 1 auto; }
-.panel { container-type: inline-size; }
-/* לשוניות כרטיס הילד — בסגנון דפדפן; פס הלשוניות בגוון רקע, הלשונית הפעילה ממשיכה את הכרטיס */
-.panel > nav.ui-tabs { padding: 8px 8px 0; background: var(--color-surface-muted); border-radius: 16px 16px 0 0; }
-.panel > nav .ui-tab { flex: auto; }
+.panel { display: block; container-type: inline-size; }
+/* לשוניות כרטיס הילד ממלאות את רוחב הפס */
+.panel .ui-tab { flex: auto; }
 .section-bar { padding: 12px 16px; justify-content: space-between; }
 .periods { gap: 4px; }
 .periods button, .section-bar .flat { min-height: 32px; font-size: 13px; }
 .periods button { background: var(--color-primary-50); }
 .panel .metrics { margin: 0 16px; gap: 8px; }
-.panel .metrics button { padding: 10px; column-gap: 8px; border-radius: 12px; }
-.panel .metrics strong { font-size: 20px; }
+.panel .metrics { --stat-icon-size: 34px; }
+.panel .metrics .ui-stat-card { padding: 10px; column-gap: 8px; border-radius: 12px; }
+.panel .metrics .ui-stat-value { font-size: 20px; }
 .lessons-history-toolbar { padding: 14px 16px; align-items: end; gap: 8px; }
 .lessons-history-toolbar label { display: grid; gap: 4px; min-width: 0; }
 .lessons-history-toolbar select { max-width: 158px; }
@@ -167,16 +154,13 @@ dd { font-weight: 600; }
   .contact small { display: none; }
   dd { margin-inline-start: 8px; }
   .drawer-actions { margin-inline-start: auto; }
-  .metrics button { padding: 10px; column-gap: 7px; }
   .table-tools { margin-inline-start: 0; }
 }
 @container (max-width: 790px) {
-  .metrics { gap: 8px; grid-template-columns: 1fr 1fr; }
   .lessons-history-toolbar label { flex: 1 1 125px; }
   .lessons-history-toolbar select { max-width: 100%; }
-  .panel > nav.ui-tabs { gap: 0; }
-  .panel > nav .ui-tab { font-size: 13px; padding: 0 6px; }
-  .panel nav mat-icon { display: none; }
+  .panel .ui-tab { font-size: 13px; padding: 0 6px; }
+  .panel .ui-tab mat-icon { display: none; }
   .table-container, .lessons-history-table-wrap { padding: 10px; max-height: none; overflow: visible; }
   table, tbody { display: block; }
   thead { display: none; }
@@ -245,16 +229,15 @@ dd { font-weight: 600; }
   .profile { gap: 10px; }
   .identity { flex: 1 0 100%; }
   .drawer-actions { width: 100%; }
-  .page-head .symbol { display: none; }
   .columns-panel { min-width: 0; width: 100%; }
-  .metrics button, .panel .metrics button { padding: 8px; font-size: 12px; }
-  .metrics mat-icon { width: 28px; height: 28px; }
+  .metrics .ui-stat-card { padding: 8px; font-size: 12px; }
   .panel .metrics { margin: 0 8px; }
   .section-bar, .lessons-history-toolbar, .search-shell { padding: 10px; }
   .periods button, .section-bar .flat { font-size: 12px; padding: 4px; }
   .lessons-history-toolbar input { width: 100%; }
   .parent-grid--head { display: none; }
   .parent-grid--row { display: flex; flex-direction: column; }
-  .search-panel { top: 90px; }
   .contact a { overflow-wrap: anywhere; }
 }
+/* ניקוי סינון בסרגל החשבוניות — אייקון בלבד, ריבוע בגובה השדות (38px) */
+.lessons-history-toolbar .ui-filter-clear { width: 38px; height: 38px; min-height: 38px; padding: 0; justify-content: center; flex: 0 0 38px; }

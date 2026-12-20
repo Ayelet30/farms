@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, OnDestroy, computed, signal, Input, inject } from '@angular/core';
@@ -280,7 +282,7 @@ interface AnnualActivity {
   standalone: true,
   templateUrl: './monthly-summary.html',
   styleUrls: ['./monthly-summary.scss'],
-  imports: [FilterPanelComponent, LoadingPanelComponent, 
+  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -1059,6 +1061,17 @@ to = this.toLocalDateString(monthEnd);
   onChildSearchChange(e: Event): void {
     const target = e.target as HTMLInputElement;
     this.childSearch.set(target.value);
+  }
+
+  /** האם מופעל סינון בדוח (לשורת מספר התוצאות) */
+  reportFiltersActive = computed(() =>
+    !!this.search().trim() || !!this.childSearch().trim() || this.typeFilter() !== 'all'
+    || this.statusFilter() !== 'all' || this.instructorFilter() !== 'all');
+
+  /** ניקוי סינון — כל שדות הדוח חוזרים לברירת המחדל */
+  clearReportFilters(): void {
+    this.clearSearch();
+    this.clearChildSearch();
   }
 
   clearChildSearch(): void {

@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -40,7 +41,7 @@ type PaymentVM = {
 @Component({
   selector: 'app-independent-rider-payments',
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './independent-rider-payments.html',
   styleUrls: ['./independent-rider-payments.scss'],
 })

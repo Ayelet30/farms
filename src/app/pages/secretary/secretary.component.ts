@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DASHBOARD_SESSION, farmTime, loadDay, loadPending, openBalance } from './secretary-dashboard';
@@ -10,7 +11,7 @@ type Backlog = Awaited<ReturnType<typeof loadBacklog>>;
 
 @Component({
   selector: 'app-secretary',
-  imports: [RouterLink],
+  imports: [PageHeaderComponent, RouterLink],
   templateUrl: './secretary.component.html',
   styleUrl: './secretary.component.scss'
 })

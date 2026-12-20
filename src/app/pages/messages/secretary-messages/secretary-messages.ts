@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,7 +19,7 @@ type Option = { id: string; name: string };
 @Component({
   selector: 'app-secretary-messages',
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
   styleUrls: ['./secretary-messages.scss'],
 })
@@ -37,13 +39,20 @@ export class SecretaryMessagesComponent {
   confirmSend = false;
   submitted = false;
 
+  /** תצוגה בלבד: טעינת רשימות הטופס (מדריכים, קופות) בכניסה למסך — הטופס מוסתר עד שהיא מסתיימת */
+  readonly optionsLoading = signal(true);
+
   async ngOnInit() {
-    await this.run(async () => {
-      await ensureTenantContextReady();
-      const options = await this.api<{ instructors: Option[]; funds: Option[] }>('options');
-      this.instructors = options.instructors;
-      this.funds = options.funds;
-    });
+    try {
+      await this.run(async () => {
+        await ensureTenantContextReady();
+        const options = await this.api<{ instructors: Option[]; funds: Option[] }>('options');
+        this.instructors = options.instructors;
+        this.funds = options.funds;
+      });
+    } finally {
+      this.optionsLoading.set(false);
+    }
   }
 
   private newRule(): Rule {

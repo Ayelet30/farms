@@ -6,13 +6,20 @@
       חזרה לכרטיס תלמיד
     </button>
   </div>
-  <header class="topbar">
-    <h1 class="page-title">
-      {{ isInstructorView || fromChildCard() ? (mode() === 'month' ? monthlyTitle : yearlyTitle) : 'תמונת מצב החווה' }}
-    </h1>
-  </header>
+  <app-page-header icon="bar_chart"
+    [title]="isInstructorView || fromChildCard() ? (mode() === 'month' ? monthlyTitle : yearlyTitle) : 'תמונת מצב החווה'"
+    [subtitle]="isInstructorView || fromChildCard()
+      ? 'סיכום השיעורים, הנוכחות והסטטוסים בתקופה שנבחרה'
+      : 'תקבולים, דיווחי קופות, חיובים ושעות מדריכים בתקופה שנבחרה'">
+    <button headerActions *ngIf="!isInstructorView && !fromChildCard()" type="button" class="btn-refresh"
+      [class.is-busy]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
+      [disabled]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
+      (click)="managementTab() === 'billing' ? loadManagementBilling(true) : refreshManagement(true)">
+      <span class="ui-icon" aria-hidden="true">refresh</span>רענון
+    </button>
+  </app-page-header>
   <!-- בחירת חודש/שנה + מצב חודשי/שנתי -->
-  <app-filter-panel class="filters-row" [showClear]="false">
+  <app-filter-panel class="filters-row" [active]="managementInstructor() !== 'all' || managementFund() !== 'all'" resultText="הנתונים והגרפים מוצגים בהתאם לסינון שנבחר" (clear)="onManagementInstructorChange('all'); managementFund.set('all')">
     <!-- בחירת שנה -->
     <label class="ui-filter-field">
       <span>שנה</span>
@@ -52,9 +59,6 @@
         שנתי
       </button>
     </div>
-    <button filterActions *ngIf="!isInstructorView && !fromChildCard()" type="button" class="management-refresh"
-      [class.is-busy]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
-      [disabled]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()" (click)="managementTab() === 'billing' ? loadManagementBilling(true) : refreshManagement(true)"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>
   </app-filter-panel>
   <section class="management" *ngIf="!isInstructorView && !fromChildCard()" aria-label="תמונת מצב החווה">
   <div class="management-context">
@@ -62,14 +66,13 @@
     <small *ngIf="managementTab() !== 'billing' && managementPayload() as payload">עודכן {{ payload.asOf | date:'dd/MM/yyyy HH:mm' }}</small>
   </div>
   <p class="management-notice" *ngIf="managementInstructorError()" role="status">{{ managementInstructorError() }}</p>
-  <nav class="management-tabs ui-tabs" aria-label="תצוגות ניהול">
-    <button type="button" class="ui-tab" [class.active]="managementTab() === 'overview'" [attr.aria-pressed]="managementTab() === 'overview'" (click)="selectManagementTab('overview')"><mat-icon>dashboard</mat-icon>סקירה</button>
-    <button type="button" class="ui-tab" [class.active]="managementTab() === 'funds'" [attr.aria-pressed]="managementTab() === 'funds'" (click)="selectManagementTab('funds')"><mat-icon>fact_check</mat-icon>דיווחי קופות</button>
-    <button type="button" class="ui-tab" [class.active]="managementTab() === 'billing'" [attr.aria-pressed]="managementTab() === 'billing'" (click)="selectManagementTab('billing')"><mat-icon>receipt_long</mat-icon>חיובים לפי חודש</button>
-    <button type="button" class="ui-tab" [class.active]="managementTab() === 'hours'" [attr.aria-pressed]="managementTab() === 'hours'" (click)="selectManagementTab('hours')"><mat-icon>schedule</mat-icon>דוח שעות מדריכים</button>
-  </nav>
+  <app-tabs-frame class="management-tab-panel" label="תצוגות ניהול">
+    <button uiTab type="button" class="ui-tab" [class.active]="managementTab() === 'overview'" [attr.aria-pressed]="managementTab() === 'overview'" (click)="selectManagementTab('overview')"><mat-icon>dashboard</mat-icon>סקירה</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="managementTab() === 'funds'" [attr.aria-pressed]="managementTab() === 'funds'" (click)="selectManagementTab('funds')"><mat-icon>fact_check</mat-icon>דיווחי קופות</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="managementTab() === 'billing'" [attr.aria-pressed]="managementTab() === 'billing'" (click)="selectManagementTab('billing')"><mat-icon>receipt_long</mat-icon>חיובים לפי חודש</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="managementTab() === 'hours'" [attr.aria-pressed]="managementTab() === 'hours'" (click)="selectManagementTab('hours')"><mat-icon>schedule</mat-icon>דוח שעות מדריכים</button>
   <!-- תוכן הלשונית — משטח אחד עם הלשונית הפעילה -->
-  <div class="management-tab-panel ui-tab-panel">
+
   <ng-container *ngIf="managementTab() !== 'hours' && managementTab() !== 'billing'">
     <app-loading-panel *ngIf="managementBusy()" message="טוענים את תמונת המצב…"></app-loading-panel>
     <div class="management-error" *ngIf="!managementBusy() && managementError()" role="alert">
@@ -78,7 +81,7 @@
     </div>
     <ng-container *ngIf="!managementBusy()">
     <ng-container *ngIf="managementPayload() as payload">
-      <div class="management-cards" *ngIf="managementTab() === 'overview'">
+      <div class="management-cards ui-stat-grid" *ngIf="managementTab() === 'overview'">
         <article><span class="metric-label"><mat-icon>account_balance_wallet</mat-icon>תקבולי הורים</span><strong>{{ managementAmount(managementPeriodReceipts()) }}</strong><small>{{ mode() === 'year' ? 'בשנה הנבחרת, עד כה' : 'בחודש הנבחר' }} · תשלומים רשומים</small></article>
         <article><span class="metric-label"><mat-icon>payments</mat-icon>יתרה לגבייה</span><strong>{{ managementAmount(managementTotal('openBalanceAgorot', mode() === 'year')) }}</strong><small>יתרה כיום לחיובי {{ mode() === 'year' ? 'השנה' : 'החודש' }} הנבחרים</small></article>
         <article><span class="metric-label"><mat-icon>groups</mat-icon>ילדים פעילים כיום</span><strong>{{ managementCount(managementActiveChildren()) }}</strong><small>זמין בשנה הנוכחית · לפי סטטוס Active</small></article>
@@ -137,7 +140,7 @@
     <app-loading-panel *ngIf="managementBillingBusy()" message="טוענים סיכום חיובים…"></app-loading-panel>
     <div class="management-error" *ngIf="managementBillingError()" role="alert"><mat-icon>info</mat-icon><p>{{ managementBillingError() }}</p><button mat-stroked-button type="button" (click)="loadManagementBilling(true)">ניסיון נוסף</button></div>
     <ng-container *ngIf="!managementBillingBusy() && !managementBillingError()">
-      <div class="management-cards billing-cards">
+      <div class="management-cards billing-cards ui-stat-grid">
         <article><span class="metric-label"><mat-icon>check_circle</mat-icon>חיובים שסומנו כשולמו</span><strong>{{ managementAmount(managementBillingTotals().paid) }}</strong><small>{{ managementPeriodLabel() }} · שקלים</small></article>
         <article><span class="metric-label"><mat-icon>error_outline</mat-icon>חיובים שנכשלו</span><strong>{{ managementAmount(managementBillingTotals().failed) }}</strong><small>לפי סטטוס החיוב הרשום כעת · שקלים</small></article>
         <article><span class="metric-label"><mat-icon>edit_note</mat-icon>טיוטות חיוב</span><strong>{{ managementAmount(managementBillingTotals().draft) }}</strong><small>טיוטות אינן תקבולים · שקלים</small></article>
@@ -162,12 +165,12 @@
       </tbody></table></div><p class="panel-footnote">שעות מתוכננות מאחדות חפיפות לפי מדריך ויום. הן אינן דוח השכר או שעות הנוכחות בפועל.</p>
     </details>
   </ng-container>
-  </div>
+    </app-tabs-frame>
 </section>
 
 <app-loading-panel *ngIf="loading && (isInstructorView || fromChildCard() || managementTab() === 'hours')" message="טוענים נתונים…"></app-loading-panel>
   <!-- כרטיסי KPI לחיצים -->
-  <section class="kpis" *ngIf="!loading && (isInstructorView || fromChildCard())">
+  <section class="kpis ui-stat-grid" *ngIf="!loading && (isInstructorView || fromChildCard())">
     <mat-card class="kpi teal clickable" [class.selected]="selectedKpi === 'priv_vs_group'"
       (click)="onKpiClick('priv_vs_group')">
       <mat-icon>groups</mat-icon>
@@ -379,7 +382,7 @@
 </button>
     </div>
     <!-- סינון וחיפוש -->
-    <app-filter-panel class="report-filters" [showClear]="false">
+    <app-filter-panel class="report-filters" [active]="reportFiltersActive()" [resultCount]="filteredLessons().length" (clear)="clearReportFilters()">
       <!-- סוג שיעור -->
       <label class="ui-filter-field">
         <span>סוג שיעור</span>
@@ -411,15 +414,12 @@
         </select>
       </label>
       <!-- חיפוש חופשי -->
-      <div class="ui-filter-field">
+      <div class="ui-filter-field ui-filter-field--wide">
         <span>חיפוש</span>
         <span class="ui-search">
           <mat-icon>search</mat-icon>
           <input type="search" aria-label="חיפוש" [value]="search()" (input)="onSearchChange($event)"
             placeholder="חפש לפי תלמיד/ה, מדריך או סוג שיעור..." />
-          <button type="button" class="search-clear" *ngIf="search()" (click)="clearSearch()" aria-label="ניקוי חיפוש">
-            <mat-icon>close</mat-icon>
-          </button>
         </span>
       </div>
       <div class="ui-filter-field">
@@ -428,9 +428,6 @@
           <mat-icon>person</mat-icon>
           <input type="search" aria-label="חיפוש לפי שם ילד" [value]="childSearch()" (input)="onChildSearchChange($event)"
             placeholder="הקלד/י שם תלמיד..." />
-          <button type="button" class="search-clear" *ngIf="childSearch()" (click)="clearChildSearch()" aria-label="ניקוי חיפוש">
-            <mat-icon>close</mat-icon>
-          </button>
         </span>
       </div>
     </app-filter-panel>

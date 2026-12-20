@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
 import {
   Component,
@@ -136,7 +138,7 @@ type BulkRunReport = {
 @Component({
   selector: 'app-secretarial-requests-page',
   standalone: true,
-  imports: [FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
+  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretarial-requests-page.component.html',
   styleUrls: ['./secretarial-requests-page.component.scss'],
@@ -676,6 +678,11 @@ export class SecretarialRequestsPageComponent implements OnInit {
   // --------------------------------------------------
   // UI actions
   // --------------------------------------------------
+  /** האם מופעל סינון (לשורת מספר התוצאות) */
+  get filtersActive(): boolean {
+    return !!(this.dateFrom || this.dateTo || this.searchTerm?.trim() || this.typeFilter !== 'ALL');
+  }
+
   clearFilters() {
     this.dateFrom = null;
     this.dateTo = null;

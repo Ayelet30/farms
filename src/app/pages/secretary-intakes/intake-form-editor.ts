@@ -1,3 +1,4 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ interface Version {
 @Component({
   selector: 'app-intake-form-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, IntakeGoals],
+  imports: [CommonModule, FormsModule, IntakeGoals, TabsFrameComponent],
   templateUrl: './intake-form-editor.html',
   styleUrls: ['./secretary-intakes.scss', './intake-form-editor.scss']
 })

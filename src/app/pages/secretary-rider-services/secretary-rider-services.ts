@@ -1,3 +1,5 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +29,7 @@ type ServiceType = {
 @Component({
   selector: 'app-secretary-rider-services',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [LoadingPanelComponent, PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './secretary-rider-services.html',
   styleUrls: ['./secretary-rider-services.scss'],
 })

@@ -1,28 +1,40 @@
 <div class="claims" dir="rtl">
-  <header class="page-header">
-    <div class="heading">
-      <span class="symbol"><mat-icon>assignment</mat-icon></span>
-      <div><h1>תביעות לקופות החולים</h1><p>מעקב אחר שיעורים, עדכון תביעות ושליחה לדיווח</p></div>
-    </div>
-    <div class="row">
-      <label class="month">חודש דיווח
-        <input type="month" required [ngModel]="filters.reportMonth" [disabled]="busy"
-          (ngModelChange)="onReportMonthChange($event)" />
-      </label>
-      <button class="btn" [disabled]="busy" (click)="reloadCurrentTab()">
-        <mat-icon>refresh</mat-icon>{{ loading ? 'בטעינה…' : 'רענון' }}
-      </button>
-    </div>
-  </header>
+  <!-- 1. כותרת המסך -->
+  <app-page-header icon="request_quote" title="תביעות לקופות החולים" subtitle="מעקב אחר שיעורים, עדכון תביעות ושליחה לדיווח">
+    <label headerActions class="month">חודש דיווח
+      <input type="month" required [ngModel]="filters.reportMonth" [disabled]="busy"
+        (ngModelChange)="onReportMonthChange($event)" />
+    </label>
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" [disabled]="busy" (click)="reloadCurrentTab()">
+      <mat-icon>refresh</mat-icon>{{ loading ? 'בטעינה…' : 'רענון' }}
+    </button>
+  </app-page-header>
 
-  <div class="toolbar">
-    <nav aria-label="קופת חולים">
-      @for (name of providers; track name; let i = $index) {
-        <button [attr.aria-pressed]="providerName === name" [disabled]="busy"
-          (click)="providerName !== name && onTabChange(i)">{{ name }}</button>
-      }
-    </nav>
-    <div class="row tools" *ngIf="activeTab !== 'MEUHEDET'">
+
+
+
+
+  <!-- 2. כרטיסיות המידע -->
+  <section class="summaries ui-stat-grid" aria-label="סינון לפי מצב בחודש הנבחר">
+    @for (item of summaries; track item.value) {
+      <button type="button" class="ui-stat-card" [attr.data-kind]="item.value" [attr.aria-pressed]="filters.reportState === item.value"
+        [class.tone-info]="item.value === 'REPORTABLE'" [class.tone-warning]="item.value === 'PENDING'"
+        [class.tone-danger]="item.value === 'FAILED'" [class.tone-neutral]="item.value === 'BLOCKED'"
+        (click)="setReportFilter(item.value)">
+        <span class="ui-stat-icon"><mat-icon>{{ item.icon }}</mat-icon></span>
+        <span class="ui-stat-label">{{ item.title }}</span>
+        <strong class="ui-stat-value">{{ item.count }}</strong>
+      </button>
+    }
+  </section>
+
+  <!-- 3. לשוניות קופות החולים (עם הכלים בצד שמאל)  4. תיבת הסינון  5. התוכן -->
+  <app-tabs-frame class="claims-frame" label="קופת חולים" [flush]="true">
+    @for (name of providers; track name; let i = $index) {
+      <button uiTab type="button" class="ui-tab" [attr.aria-pressed]="providerName === name" [disabled]="busy"
+        (click)="providerName !== name && onTabChange(i)">{{ name }}</button>
+    }
+  <div tabsActions class="row tools" *ngIf="activeTab !== 'MEUHEDET'">
       <details #maintenance *ngIf="activeTab === 'CLALIT'">
         <summary><mat-icon>manage_search</mat-icon>בדיקת דחיות
           <span *ngIf="clalitMaintenanceReview.length">({{ clalitMaintenanceReview.length }})</span>
@@ -58,26 +70,13 @@
         </div>
       </details>
     </div>
-  </div>
-
-  <p class="info" *ngIf="activeTab === 'MEUHEDET'">במאוחדת ניתן לצפות בנתונים ולסנן אותם. השירות לשליחת דיווח טרם חובר.</p>
+    <p class="info" *ngIf="activeTab === 'MEUHEDET'">במאוחדת ניתן לצפות בנתונים ולסנן אותם. השירות לשליחת דיווח טרם חובר.</p>
   <p class="info error" *ngIf="activeTab === 'CLALIT' && !stagesAvailable" role="alert">
     תביעות כללית זמינות לצפייה בלבד עד לעדכון מסד הנתונים.
   </p>
-  <section class="summaries" aria-label="סינון לפי מצב בחודש הנבחר">
-    @for (item of summaries; track item.value) {
-      <button [attr.data-kind]="item.value" [attr.aria-pressed]="filters.reportState === item.value"
-        (click)="setReportFilter(item.value)">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <span>{{ item.title }}</span>
-        <strong>{{ item.count }}</strong>
-      </button>
-    }
-  </section>
-
-  <section class="card">
-    <app-filter-panel class="claims-filter" clearLabel="איפוס סינון" (clear)="resetFilters()">
-      <label class="ui-filter-field">
+    <section class="claims-body">
+    <app-filter-panel class="claims-filter" [expanded]="filtersExpanded" [active]="filtersActive" [resultCount]="dataSource.data.length" (clear)="resetFilters()">
+      <label class="ui-filter-field ui-filter-field--wide">
         <span>חיפוש</span>
         <span class="ui-search">
           <span class="ui-icon" aria-hidden="true">search</span>
@@ -112,41 +111,32 @@
       <label class="ui-filter-field">
         <span>נוכחות</span>
 
-        <mat-select
-          [(ngModel)]="filters.attendance"
-          (selectionChange)="applyFilters()"
-        >
-          <mat-option value="ALL">כל מצבי הנוכחות</mat-option>
-          <mat-option value="present">נכח</mat-option>
-          <mat-option value="absent">לא הגיע</mat-option>
-          <mat-option value="unknown">לא דווחה נוכחות</mat-option>
-        </mat-select>
+        <select [(ngModel)]="filters.attendance" (ngModelChange)="applyFilters()">
+          <option value="ALL">כל מצבי הנוכחות</option>
+          <option value="present">נכח</option>
+          <option value="absent">לא הגיע</option>
+          <option value="unknown">לא דווחה נוכחות</option>
+        </select>
       </label>
 
       <label class="ui-filter-field">
         <span>התקיים</span>
 
-        <mat-select
-          [(ngModel)]="filters.occurred"
-          (selectionChange)="applyFilters()"
-        >
-          <mat-option value="ALL">הכול</mat-option>
-          <mat-option value="YES">כן</mat-option>
-          <mat-option value="NO">לא</mat-option>
-        </mat-select>
+        <select [(ngModel)]="filters.occurred" (ngModelChange)="applyFilters()">
+          <option value="ALL">הכול</option>
+          <option value="YES">כן</option>
+          <option value="NO">לא</option>
+        </select>
       </label>
 
       <label class="ui-filter-field">
         <span>מחויב לקופה</span>
 
-        <mat-select
-          [(ngModel)]="filters.chargeable"
-          (selectionChange)="applyFilters()"
-        >
-          <mat-option value="ALL">הכול</mat-option>
-          <mat-option value="YES">כן</mat-option>
-          <mat-option value="NO">לא</mat-option>
-        </mat-select>
+        <select [(ngModel)]="filters.chargeable" (ngModelChange)="applyFilters()">
+          <option value="ALL">הכול</option>
+          <option value="YES">כן</option>
+          <option value="NO">לא</option>
+        </select>
       </label>
 
       <label
@@ -155,14 +145,11 @@
       >
         <span>תעודת זהות</span>
 
-        <mat-select
-          [(ngModel)]="filters.missingId"
-          (selectionChange)="applyFilters()"
-        >
-          <mat-option value="ALL">הכול</mat-option>
-          <mat-option value="NO">קיימת</mat-option>
-          <mat-option value="YES">חסרה</mat-option>
-        </mat-select>
+        <select [(ngModel)]="filters.missingId" (ngModelChange)="applyFilters()">
+          <option value="ALL">הכול</option>
+          <option value="NO">קיימת</option>
+          <option value="YES">חסרה</option>
+        </select>
       </label>
 
       <label class="ui-filter-field">
@@ -187,7 +174,7 @@
         />
       </label>
       </ng-container>
-      <button filterActions class="btn" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
+      <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
         <mat-icon>tune</mat-icon>סינון נוסף
       </button>
     </app-filter-panel>
@@ -314,6 +301,7 @@
     </div>
     <mat-paginator [pageSize]="25" [pageSizeOptions]="[10,25,50,100]" [disabled]="busy" showFirstLastButtons></mat-paginator>
   </section>
+  </app-tabs-frame>
 
   <dialog #editor aria-labelledby="editor-title" (cancel)="saving && $event.preventDefault()">
     <div class="dialog-head">

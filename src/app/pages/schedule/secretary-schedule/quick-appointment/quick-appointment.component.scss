@@ -538,15 +538,10 @@
   font-size: 12px;
 }
 
-.qa-modes {
-  display:flex;
-  background:var(--color-neutral-100);
-  padding:4px;
-  border-radius:14px;
-  margin:14px 0;
-  gap:4px;
-}
-.qa-modes button,.source-header button {
+/* סוג הזימון — הלשוניות המשותפות (ui-tabs / ui-tab) */
+.qa-modes { margin:14px 0; }
+.qa-modes > .ui-tab { flex:1; justify-content:center; }
+.source-header button {
   border:0;
   background:none;
   color:var(--color-success-600);
@@ -556,9 +551,8 @@
   min-height:42px;
   border-radius:11px;
 }
-.qa-modes button { flex:1; padding:6px }
-.qa-modes button[aria-pressed=true],.qa-actions .primary { background:var(--color-success-600); color:var(--color-white) }
-.qa-modes button:not(:disabled):hover { box-shadow:inset 0 0 0 2px var(--color-success-400) }
+.qa-actions .primary { background:var(--color-primary); color:var(--color-white) }
+.qa-actions .primary:not(:disabled):hover { background:var(--color-primary-hover) }
 .source-header,.source-row {
   display:flex;
   align-items:center;

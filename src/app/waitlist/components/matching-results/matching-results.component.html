@@ -2,9 +2,8 @@
   <app-filter-panel
     *ngIf="!selectedSlot() || loading()"
     columns="minmax(0, 1.05fr) minmax(0, 1.35fr) repeat(2, minmax(0, 0.85fr)) auto"
-    [resultText]="hasFilters() && !loading() && searched()
-      ? 'נמצאו ' + filteredSlots().length + ' משבצות התואמות לחיפוש שלך'
-      : ''"
+    [active]="hasFilters() && !loading() && searched()"
+    [resultCount]="filteredSlots().length"
     (clear)="clearFilters()"
   >
     <label class="ui-filter-field">
@@ -179,7 +178,7 @@
 
     <ng-template #slotDetails>
       <section class="matching-detail" *ngIf="selectedSlot() as slot">
-        <button type="button" class="matching-back" (click)="closeSlot()">
+        <button type="button" class="matching-back ui-back-link" (click)="closeSlot()">
           <span class="ui-icon" aria-hidden="true">arrow_forward</span> חזרה לכל המשבצות
         </button>
 

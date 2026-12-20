@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { PlatformAccess } from '../platform-access';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ type PaymentType = 'one_time' | 'monthly' | 'credit';
 @Component({
   selector: 'app-admin-billing',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './admin-billing.html',
   styleUrl: './admin-billing.scss',
 })

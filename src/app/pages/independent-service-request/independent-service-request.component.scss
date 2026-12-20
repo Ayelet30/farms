@@ -7,30 +7,7 @@
 
 .service-page {
     min-height: 100vh;
-
-    padding: 24px;
     color: var(--color-text);
-}
-
-.page-header {
-    max-width: 1100px;
-    margin: 0 auto 22px;
-    background: linear-gradient(135deg, var(--color-primary-500), var(--color-primary-700));
-    color: var(--color-white);
-    border-radius: 24px;
-    padding: 26px 30px;
-    box-shadow: 0 10px 26px color-mix(in srgb, var(--color-shadow) 10%, transparent);
-}
-
-.page-header h2 {
-    margin: 0 0 6px;
-    font-size: 28px;
-    font-weight: 900;
-}
-
-.page-header p {
-    margin: 0;
-    opacity: 0.95;
 }
 
 .state-card,
@@ -220,11 +197,6 @@ textarea {
 
 @media (max-width: 760px) {
     .service-page {
-        padding: 14px;
-    }
-
-    .page-header {
-        max-width: none;
     }
 
     .service-card,

@@ -1,4 +1,5 @@
 // src/app/pages/farm-settings/farm-settings.component.ts
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -307,7 +308,7 @@ const topics = settingsGroups.flatMap<SettingsTopic>(group => group.items);
 @Component({
   selector: 'app-farm-settings',
   standalone: true,
-  imports: [LoadingPanelComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './farm-settings.component.html',
   styleUrls: ['./farm-settings.component.scss'],
 })

@@ -254,21 +254,18 @@
 
           <!-- RESOURCES -->
           <div class="resources-grid" *ngIf="!isCancelledLesson">
-            <mat-form-field appearance="outline" class="resource-field no-floating">
-              <mat-select placeholder="סוס" [(ngModel)]="lessonDetails.horse_id"
-                (selectionChange)="onHorseChange($event.value)" [disabled]="!canEditLessonResources">
-                <mat-option [value]="null">— ללא סוס —</mat-option>
-                <mat-option *ngFor="let h of horses" [value]="h.id">{{ h.name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
+            <!-- Dropdown אחיד (ui-select); השינוי נשמר רק בבחירת משתמש, כמו selectionChange -->
+            <mat-select class="resource-field ui-select" placeholder="סוס" aria-label="סוס" [(ngModel)]="lessonDetails.horse_id"
+              (selectionChange)="onHorseChange($event.value)" [disabled]="!canEditLessonResources">
+              <mat-option [value]="null">— ללא סוס —</mat-option>
+              <mat-option *ngFor="let h of horses" [value]="h.id">{{ h.name }}</mat-option>
+            </mat-select>
 
-            <mat-form-field appearance="outline" class="resource-field no-floating">
-              <mat-select placeholder="מגרש" [(ngModel)]="lessonDetails.arena_id"
-                (selectionChange)="onArenaChange($event.value)" [disabled]="!canEditLessonResources">
-                <mat-option [value]="null">— ללא מגרש —</mat-option>
-                <mat-option *ngFor="let a of arenas" [value]="a.id">{{ a.name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
+            <mat-select class="resource-field ui-select" placeholder="מגרש" aria-label="מגרש" [(ngModel)]="lessonDetails.arena_id"
+              (selectionChange)="onArenaChange($event.value)" [disabled]="!canEditLessonResources">
+              <mat-option [value]="null">— ללא מגרש —</mat-option>
+              <mat-option *ngFor="let a of arenas" [value]="a.id">{{ a.name }}</mat-option>
+            </mat-select>
           </div>
         </section>
 
@@ -358,7 +355,7 @@
           </mat-form-field>
 
           <div class="row">
-            <button mat-raised-button class="primary" (click)="addNote()">הוסף</button>
+            <button type="button" class="btn-add" (click)="addNote()"><span class="ui-icon" aria-hidden="true">add</span>הוסף</button>
           </div>
         </section>
 

@@ -1,3 +1,6 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ChangeDetectionStrategy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -116,7 +119,7 @@ export const ParentActivityDeps = {
 @Component({
   selector: 'app-parent-activity-summary',
   standalone: true,
-  imports: [FilterPanelComponent, CommonModule, FormsModule],
+  imports: [LoadingPanelComponent, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-activity-summary.html',
   styleUrls: ['./parent-activity-summary.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -184,6 +187,15 @@ onRidingTypeChange(val: string) {
     await this.loadChildren();
     await this.loadRidingTypes();
     await this.refresh();
+  }
+
+  /** סינון פעיל (ילד / סוג שיעור / סטטוס תשלום) — לשורת מספר התוצאות */
+  filtersActive = computed(() => !!this.selectedChildId() || !!this.selectedRidingTypeId() || !!this.selectedChargeStatus());
+
+  clearFilters() {
+    this.selectedRidingTypeId.set(undefined);
+    this.selectedChargeStatus.set(undefined);
+    this.onChildChange('');
   }
 
   onChildChange(val: string | null) {

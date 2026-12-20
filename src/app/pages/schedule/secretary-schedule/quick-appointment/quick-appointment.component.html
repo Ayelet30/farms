@@ -295,12 +295,12 @@
         </div>
       </ng-container>
       @if (!matchingPrefill && !pendingIntake) {
-        <div class="qa-modes" role="group" aria-label="סוג הזימון">
-          <button type="button" [disabled]="loading" [attr.aria-pressed]="bookingMode !== 'makeup'"
+        <nav class="qa-modes ui-tabs" aria-label="סוג הזימון">
+          <button type="button" class="ui-tab" [class.active]="bookingMode !== 'makeup'" [disabled]="loading" [attr.aria-pressed]="bookingMode !== 'makeup'"
             (click)="showRegularBooking()">זימון רגיל</button>
-          <button type="button" [disabled]="loading" [attr.aria-pressed]="bookingMode === 'makeup'"
+          <button type="button" class="ui-tab" [class.active]="bookingMode === 'makeup'" [disabled]="loading" [attr.aria-pressed]="bookingMode === 'makeup'"
             (click)="showMakeups()">השלמות פתוחות</button>
-        </div>
+        </nav>
       }
       <ng-container *ngIf="!matchingPrefill?.requiresStartDateChange || matchingStartDateValidated">
       <fieldset class="qa-form-fieldset" [disabled]="!canEditAppointment || loading" *ngIf="bookingMode !== 'makeup'">

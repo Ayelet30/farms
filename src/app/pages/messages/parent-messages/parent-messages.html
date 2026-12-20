@@ -1,15 +1,15 @@
 <div class="page-wrap" dir="rtl">
 
-  <div class="chat-welcome-section">
-    <h1>יצירת קשר</h1>
-    <p>לכל שאלה, בקשה או עדכון ניתן לפנות אלינו כאן</p>
-  </div>
+  <app-page-header icon="mail" title="יצירת קשר" subtitle="לכל שאלה, בקשה או עדכון ניתן לפנות אלינו כאן">
+    <button headerActions type="button" class="btn-primary" (click)="tab.set('new')">
+      <span class="ui-icon" aria-hidden="true">edit_square</span>פנייה חדשה
+    </button>
+  </app-page-header>
 
-  <nav class="chat-tabs-nav ui-tabs">
-    <button class="ui-tab" [class.active]="tab() === 'new'" (click)="tab.set('new')">פנייה חדשה</button>
-    <button class="ui-tab" [class.active]="tab() === 'threads'" (click)="tab.set('threads'); loadThreads()">השיחות שלי</button>
-    <button class="ui-tab" [class.active]="tab() === 'announcements'" (click)="tab.set('announcements'); loadAnnouncements()">הודעות מהחווה</button>
-  </nav>
+  <app-tabs-frame class="chat-tabs-frame" label="יצירת קשר">
+    <button uiTab type="button" class="ui-tab" [class.active]="tab() === 'new'" [attr.aria-pressed]="tab() === 'new'" (click)="tab.set('new')">פנייה חדשה</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="tab() === 'threads'" [attr.aria-pressed]="tab() === 'threads'" (click)="tab.set('threads'); loadThreads()">השיחות שלי</button>
+    <button uiTab type="button" class="ui-tab" [class.active]="tab() === 'announcements'" [attr.aria-pressed]="tab() === 'announcements'" (click)="tab.set('announcements'); loadAnnouncements()">הודעות מהחווה</button>
 
   <div class="chat-page-container" *ngIf="tab() === 'new'">
     <div class="input-container">
@@ -148,6 +148,7 @@
     </div>
     
   </div>
+  </app-tabs-frame>
 
   <div class="toast-message" *ngIf="toast()">
     {{ toast() }}

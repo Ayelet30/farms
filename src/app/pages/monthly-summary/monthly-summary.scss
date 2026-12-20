@@ -21,11 +21,6 @@
   margin-bottom: 24px;
   text-align: right;
 }
-.page-title {
-  margin: 0;
-  width: 100%;
-  text-align: right;
-}
 .back-to-child-btn {
   @extend %btn-secondary;
   display: inline-flex;
@@ -44,22 +39,9 @@
 .monthly {
   direction: rtl;
   text-align: right;
-  padding: 24px 32px;
   min-height: 100vh;
   font-family: var(--font-family);
   color: var(--color-neutral-900);
-  /* כותרת עליונה */
-  .topbar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    margin-bottom: 18px;
-    .page-title {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--color-primary-900);
-    }
-  }
   /* שורה עליונה – פאנל הסינון האחיד + מצב חודשי/שנתי */
   .filters-row {
     display: block;
@@ -86,9 +68,6 @@
   }
   /* כרטיסי KPI */
   .kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 12px;
     margin: 18px 0 28px;
     .kpi {
       @extend %stat-card;
@@ -324,14 +303,6 @@
       display: block;
       margin-bottom: 18px;
     }
-    .search-clear {
-      @extend %btn-close;
-      flex: none;
-      width: 28px;
-      height: 28px;
-      font-size: 18px;
-      mat-icon { width: 18px; height: 18px; font-size: 18px; }
-    }
 
     /* טבלה */
     table {
@@ -509,14 +480,6 @@
   }
   /* רספונסיביות למובייל – עד פלאפון */
   @media (max-width: 600px) {
-    padding: 16px;
-    .topbar {
-      justify-content: center;
-      .page-title {
-        font-size: 20px;
-      }
-    }
-
     .kpis {
       margin-top: 16px;
     }
@@ -619,12 +582,9 @@
 .management { margin:18px 0 0; padding:0; border:0; background:transparent; color:var(--color-primary-900); }
 .management-context { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--color-neutral-600); font-size:13px; }
 .management-context small { color:var(--color-neutral-500); }
-.management-refresh {
-  @extend %btn-refresh; min-height:45px; padding:0 16px; }
-.management-tabs { margin-top:12px; }
-.management-tab-panel { padding:18px; }
+.management-tab-panel { display:block; margin-top:12px; --tabs-body-padding:18px; }
 .management-detail summary:focus-visible,.management-method summary:focus-visible { outline:2px solid var(--color-primary-500); outline-offset:2px; }
-.management-cards,.management-skeletons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.management-skeletons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 .management-cards article { @extend %stat-card; & { min-height:126px; padding:16px 18px; } }
 .management-skeleton-card {
   @extend %card; min-height:126px; box-sizing:border-box; padding:18px; }
@@ -677,5 +637,5 @@
 @keyframes management-loading { from { background-position:200% 0; } to { background-position:-200% 0; } }
 @media(prefers-reduced-motion:reduce) { .skeleton-line { animation:none; } }
 @media(max-width:1100px) { .management-overview { grid-template-columns:1fr; } }
-@media(max-width:1000px) { .management-cards,.management-skeletons { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:600px) { .management-cards,.management-skeletons { grid-template-columns:1fr; } .management-panel { padding:14px; } .management-tabs .ui-tab { flex:1; padding:0 7px; font-size:12px; } .management-tab-panel { padding:12px; } .management-error button { margin-inline-start:0; } }
+@media(max-width:1000px) { .management-skeletons { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .management-skeletons { grid-template-columns:1fr; } .management-panel { padding:14px; } .management-tab-panel .ui-tab { flex:1; padding:0 7px; font-size:12px; } .management-tab-panel { --tabs-body-padding-mobile:12px; } .management-error button { margin-inline-start:0; } }

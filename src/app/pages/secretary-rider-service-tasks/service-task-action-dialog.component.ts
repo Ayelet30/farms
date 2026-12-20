@@ -131,7 +131,7 @@ export type ServiceTaskActionDialogResult = {
     }
 
     .confirm {
-      background: #2f6b4f;
+      background: var(--color-primary);
       color: white;
     }
 
@@ -139,7 +139,9 @@ export type ServiceTaskActionDialogResult = {
       opacity: .45;
       cursor: not-allowed;
     }
-  `],
+
+  .confirm:hover:not(:disabled) { background: var(--color-primary-hover); }
+`],
 })
 export class ServiceTaskActionDialogComponent {
     performerUid = '';

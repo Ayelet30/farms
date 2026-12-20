@@ -18,11 +18,10 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 20px;
 
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 
   color: var(--color-text);
 }
@@ -31,44 +30,8 @@
    TOP HEADER
    ========================================= */
 
-.wl-hero-card {
-  @extend %card;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
 
-  min-height: 120px;
-  padding: 22px 24px;
-  box-sizing: border-box;
-}
 
-.wl-hero-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: right;
-
-  h1 {
-    margin: 0 0 8px;
-    font-size: 2rem;
-    font-weight: 800;
-    color: var(--color-primary-900);
-  }
-
-  p {
-    margin: 0;
-    color: var(--color-neutral-600);
-    font-size: 0.95rem;
-  }
-}
-
-.wl-hero-actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
 .wl-secondary-btn {
   @extend %btn-secondary;
@@ -78,45 +41,8 @@
   @extend %btn-danger;
 }
 
-.wl-main-btn {
-  height: 48px;
-  min-height: 48px;
-  box-sizing: border-box;
 
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 9px;
 
-  padding: 0 18px;
-  white-space: nowrap;
-  font-size: 0.95rem;
-}
-
-.wl-hero-actions .wl-secondary-btn {
-  height: 48px;
-  min-height: 48px;
-  box-sizing: border-box;
-
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 9px;
-
-  padding: 0 18px;
-  white-space: nowrap;
-  font-size: 0.95rem;
-}
-
-.wl-main-btn {
-  @extend %btn-primary;
-
-  > .ui-icon {
-    font-size: 20px;
-    line-height: 1;
-    vertical-align: 0;
-  }
-}
 
 .wl-secondary-btn {
   @extend %btn-secondary;
@@ -130,68 +56,26 @@
 
 /* הכפתורים העתידיים מושבתים זמנית,
    אך שומרים על המראה המקורי */
-.wl-hero-actions button:disabled {
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.wl-matching-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
 
 
 
-.wl-matching-updated-at {
-  color: var(--color-neutral-600);
-  font-size: 0.82rem;
-  text-align: center;
-}
+
 
 /* =========================================
    TABS
    ========================================= */
 
-.wl-top-toolbar {
-  direction: rtl;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  min-width: 0;
-  margin-bottom: -18px; /* הלשוניות יושבות על המשטח שמתחתן */
-  border-bottom: 1px solid var(--color-border);
-}
 
-.wl-tabs {
-  @extend %tabs;
-  flex: 1 1 auto;
-  border-bottom: 0;
-}
 
-.wl-tab {
-  @extend %tab;
-  margin-bottom: -1px;
-}
 
 .wl-tab-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: block;
   min-width: 0;
-  padding: 20px;
+  --tabs-body-gap: 18px;
+  --tabs-body-padding: 20px;
 }
 
-.wl-top-toolbar .wl-toolbar-note {
-  padding-bottom: 10px;
-}
 
-.wl-toolbar-note {
-  font-size: 0.93rem;
-  color: var(--color-neutral-500);
-}
 
 /* =========================================
    FILTERS
@@ -968,27 +852,7 @@
 
 @media (max-width: 820px) {
   .wl-page {
-    padding: 12px;
     gap: 14px;
-  }
-
-  .wl-hero-card {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 18px;
-  }
-
-  .wl-hero-actions {
-    flex-wrap: wrap;
-  }
-
-  .wl-top-toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .wl-tabs {
-    flex-wrap: wrap;
   }
 
   .wl-table-card {
@@ -1005,19 +869,6 @@
 }
 
 @media (max-width: 480px) {
-  .wl-hero-text h1 {
-    font-size: 1.5rem;
-  }
-
-  .wl-hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .wl-hero-actions button {
-    width: 100%;
-  }
-
   .wl-info-grid {
     grid-template-columns: 1fr;
   }
@@ -1605,4 +1456,9 @@
   height: 45px;
   padding: 0;
   justify-content: center;
+}
+/* מרווח אחיד בין כותרת המסך לרכיב הראשון: 16px (מרווח הכותרת + gap של המעטפת) */
+.wl-page > app-page-header { margin-bottom: 0; }
+@media (max-width: 820px) {
+  .wl-page > app-page-header { margin-bottom: 2px; } /* + gap 14px */
 }

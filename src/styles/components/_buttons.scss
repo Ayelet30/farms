@@ -32,7 +32,6 @@ button {
 .btn-delete,
 .btn-link,
 .btn-save,
-.btn-add,
 .btn-cancel,
 .btn-edit,
 .btn-refresh {
@@ -89,4 +88,39 @@ button {
   font-family: var(--font-family);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-pill);
+}
+
+// ---------- כפתור חזרה ----------
+// נקודת הייחוס: "חזרה לרשימה" בכרטיס הילד (ילדים בחווה). כפתור טקסט ללא מסגרת,
+// חץ לפני הכיתוב (arrow_forward ב-RTL), רקע עדין בריחוף.
+//   <button type="button" class="ui-back-link"><span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה</button>
+.ui-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primary-600);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--color-primary-100); }
+  &:focus-visible { @include focus-ring; }
+  &:disabled { opacity: .55; cursor: default; }
+
+  > .ui-icon,
+  > mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
 }

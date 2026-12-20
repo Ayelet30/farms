@@ -1,3 +1,7 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import {
   Component,
@@ -210,12 +214,13 @@ type HelmetFilter =
 @Component({
   selector: 'app-secretary-children',
   standalone: true,
-  imports: [LoadingPanelComponent, 
+  imports: [FilterPanelComponent, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
     MatIconModule,
     MatDialogModule,
+    MatTooltipModule,
     AddChildWizardComponent,
     WaitingListDialog,
     RequestMatchingDialogHostComponent,
@@ -2089,6 +2094,12 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     };
 
     this.updateStats();
+  }
+
+  /** סינון פעיל = שונה מברירת המחדל (סטטוס "פעיל" הוא ברירת המחדל) — לשורת מספר התוצאות */
+  get filtersActive(): boolean {
+    const defaultStatusChip = this.statusFilter === 'active' ? 1 : 0;
+    return !!this.searchText.trim() || this.activeFilterChips.length - defaultStatusChip > 0;
   }
 
   get activeFilterChips(): { label: string; clear: () => void }[] {

@@ -1,5 +1,7 @@
 // src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts
 
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
@@ -37,7 +39,7 @@ type PaymentRunReportRow = {
 @Component({
   selector: 'app-secretary-parent-billing',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './secretary-parent-billing.component.html',
   styleUrls: ['./secretary-parent-billing.component.scss'],
 })
@@ -1490,6 +1492,16 @@ const allDetailItems = [
     return billingPeriod(israelBillingDate()).end;
   }
 
+  /** האם מופעל סינון (לשורת מספר התוצאות בפאנל הסינון) */
+  get filtersActive(): boolean {
+    return !!(this.parentNameFilter() || this.statusFilter() || this.cardFilter() || this.methodFilter()
+      || this.childFilter() || this.creditsOnly() || this.minimumDue() !== null || this.quick());
+  }
+
+  get filteredResultCount(): number {
+    return this.filteredCharges().length;
+  }
+
   resetFilters() {
     this.parentNameFilter.set('');
     this.statusFilter.set('');
@@ -1961,8 +1973,8 @@ function paymentFailureReason(error: any): string {
     .status.failed { color: #b42318; background: #ffe2df; }
     footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }
     footer span { color: #66746d; font-size: 14px; }
-    button { border: 0; border-radius: 10px; padding: 11px 18px; background: #284f3b; color: white; font: inherit; font-weight: 800; cursor: pointer; }
-    button:hover { background: #1d3f2f; }
+    button { border: 0; border-radius: 10px; padding: 11px 18px; background: var(--color-primary); color: white; font: inherit; font-weight: 800; cursor: pointer; }
+    button:hover { background: var(--color-primary-hover); }
     @media (max-width: 600px) {
       .run-report { padding: 18px; }
       .summary { gap: 7px; }

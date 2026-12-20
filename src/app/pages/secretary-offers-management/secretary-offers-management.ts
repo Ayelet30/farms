@@ -1,4 +1,5 @@
 
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import {
@@ -74,7 +75,7 @@ interface OfferRow extends OfferRecord {
 @Component({
   selector: 'app-secretary-offers-management',
   standalone: true,
-  imports: [FilterPanelComponent, 
+  imports: [PageHeaderComponent, FilterPanelComponent,
     CommonModule,
     A11yModule,
     LoadingPanelComponent,

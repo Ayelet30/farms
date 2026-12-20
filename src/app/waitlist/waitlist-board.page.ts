@@ -1,4 +1,6 @@
 
+import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
 import {
   Component,
   OnInit,
@@ -39,7 +41,7 @@ type Priority = 0 | 1 | 2;
 @Component({
   selector: 'app-waitlist-board',
   standalone: true,
-  imports: [
+  imports: [TabsFrameComponent, PageHeaderComponent,
     CommonModule,
     FormsModule,
     DragDropModule,

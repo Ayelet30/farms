@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { getAuth } from 'firebase/auth';
@@ -85,7 +87,7 @@ function writeInvoiceLoadingPage(win: Window) {
 @Component({
   selector: 'app-secretary-payments',
   standalone: true,
-  imports: [LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, RouterLink],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './secretary-payments.component.html',
   styleUrls: ['./secretary-payments.component.scss'],
 })

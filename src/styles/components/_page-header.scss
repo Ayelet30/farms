@@ -1,0 +1,144 @@
+// =====================================================================
+//  🏷️ כותרת מסך — <app-page-header> (shared/components/page-header)
+// =====================================================================
+//  נקודת הייחוס: הכותרת של "ילדים בחווה". ללא מסגרת חיצונית.
+//  ימין: ריבוע אייקון + כותרת ראשית + משפט הסבר.
+//  שמאל: כפתורי פעולה (ריבועיים עם פינות מעוגלות) + משפט עדכון / תמונה / בורר.
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+.ui-page-head-host {
+  display: block;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+
+.ui-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ui-page-head__symbol {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--color-primary-100);
+  color: var(--color-primary-600);
+
+  .ui-icon {
+    font-size: 26px;
+    line-height: 1;
+    vertical-align: 0;
+  }
+}
+
+.ui-page-head__titles {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ui-page-head__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.ui-page-head__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 23px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+}
+
+// מידע לצד הכותרת, למשל "2 מתוך 4 מדריכים"
+.ui-page-head__title-row > :not(.ui-page-head__title) {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.ui-page-head__subtitle {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+}
+
+.ui-page-head__subtitle-extra:empty { display: none; }
+.ui-page-head__subtitle-extra {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+.ui-page-head__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.ui-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ui-page-head__note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: end;
+}
+
+.ui-page-head__actions:empty,
+.ui-page-head__note:empty,
+.ui-page-head__aside:not(:has(> :not(:empty))) { display: none; }
+
+// כפתורים בכותרת — ריבועיים עם פינות מעוגלות (כמו "הוספת ילד/ה").
+// ברירת מחדל: לבן עם מסגרת וכיתוב ירוקים. הכפתור הראשי: .btn-primary / .btn-add / .primary
+// הספציפיות מוגברת (.ui-page-head …) כדי שכללי button כלליים של מסך (button {…}) לא ידרסו את כפתורי הכותרת
+.ui-page-head .ui-page-head__actions > :is(button, a) {
+  @extend %btn-secondary;
+  @include btn-header-shape;
+}
+
+.ui-page-head .ui-page-head__actions > :is(.btn-primary, .btn-add, .primary) {
+  @extend %btn-primary;
+  // הצורה הריבועית של הכותרת גוברת על צורת הגלולה של %btn-primary
+  & { @include btn-header-shape; }
+}
+
+// שורה נפרדת מתחת לכותרת (למשל בחירת מדריכים)
+.ui-page-head__below:empty { display: none; }
+.ui-page-head__below { margin-top: 12px; min-width: 0; }
+
+@media (max-width: 720px) {
+  .ui-page-head__symbol { display: none; }
+  .ui-page-head__aside { width: 100%; align-items: stretch; margin-inline-start: 0; }
+  .ui-page-head__actions { justify-content: flex-start; }
+  .ui-page-head__note { text-align: start; }
+}
+
+// במובייל/טאבלט כפתור התפריט (המבורגר) צף בפינה העליונה של התוכן —
+// שומרים לו מקום כדי שלא יסתיר את תחילת כותרת המסך.
+// (אותה נקודת שבירה שבה הכפתור מוצג ב-layout.scss)
+@media (max-width: 1023.98px) {
+  .ui-page-head__title-row { padding-inline-start: 46px; }
+}

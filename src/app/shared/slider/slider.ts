@@ -160,7 +160,6 @@ export class SliderComponent implements OnInit, OnDestroy {
           { path: 'parent/payments', label: 'אמצעי תשלום', icon: 'card' },
           { path: 'parent/requests', label: 'בקשות ואישורים', icon: 'checklist' },
           { path: 'parent/messages', label: 'יצירת קשר', icon: 'messages' },
-          { path: 'parent/waitlist', label: 'רשימת המתנה', icon: 'waitlist' },
           { path: 'parent/intakes', label: 'אינטקים', icon: 'intake' },
           { path: 'parent/details', label: 'הפרטים שלי', icon: 'user' },
           { path: 'parent/activity-summary', label: 'סיכום פעילות', icon: 'receipt' },

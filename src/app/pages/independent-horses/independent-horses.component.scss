@@ -6,13 +6,8 @@
 
       color: var(--color-text);
       font-family: var(--font-family);
-      padding: 20px;
   }
 
-  .horses-container {
-      max-width: 1400px;
-      margin: 0 auto;
-  }
 
   .horses-actions {
       display: flex;
@@ -591,38 +586,6 @@
       padding-top: 12px;
   }
 
-  .horses-page-header {
-      background: linear-gradient(135deg, var(--color-neutral-50), var(--color-primary-50));
-      border: 1px solid var(--color-border);
-      border-radius: 24px;
-      padding: 22px 24px;
-      margin-bottom: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      box-shadow: 0 8px 24px color-mix(in srgb, var(--color-primary-900) 6%, transparent);
-  }
-
-  .header-text {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-  }
-
-  .page-title {
-      margin: 0;
-      font-size: 26px;
-      font-weight: 900;
-      color: var(--color-text);
-  }
-
-  .header-text p {
-      margin: 0;
-      color: var(--color-text-muted);
-      font-size: 14px;
-  }
-
   .add-horse-btn {
       @extend %btn-add;
       padding: 13px 20px;
@@ -962,12 +925,6 @@
       /* ==============================
      PAGE
      ============================== */
-
-      .horses-page-header {
-          flex-direction: column;
-          align-items: stretch;
-          padding: 18px;
-      }
 
       .add-horse-btn {
           justify-content: center;

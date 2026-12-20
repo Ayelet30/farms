@@ -74,17 +74,6 @@
   text-align: start;
 }
 
-.matching-back {
-  border: none;
-  padding: 8px 10px;
-  background: transparent;
-  color: var(--color-primary-600);
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .matching-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -185,8 +174,8 @@
 }
 
 .matching-back {
+  /* המראה — .ui-back-link המשותף (כמו "חזרה לרשימה" בכרטיס הילד) */
   width: fit-content;
-  padding: 0;
 }
 
 .matching-detail-heading h3 {

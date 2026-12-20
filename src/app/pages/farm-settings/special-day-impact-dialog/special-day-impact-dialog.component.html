@@ -11,20 +11,23 @@
     <button type="button" class="close-btn" (click)="cancel()" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
   </div>
 
-  <div class="summary-cards">
-    <div class="summary-card">
-      <div class="summary-label">סה״כ שיעורים</div>
-      <div class="summary-value">{{ totalLessons }}</div>
+  <div class="summary-cards ui-stat-grid">
+    <div class="summary-card ui-stat-card">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">event</span></span>
+      <span class="ui-stat-label">סה״כ שיעורים</span>
+      <strong class="ui-stat-value">{{ totalLessons }}</strong>
     </div>
 
-    <div class="summary-card">
-      <div class="summary-label">ילדים מושפעים</div>
-      <div class="summary-value">{{ totalChildren }}</div>
+    <div class="summary-card ui-stat-card">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">child_care</span></span>
+      <span class="ui-stat-label">ילדים מושפעים</span>
+      <strong class="ui-stat-value">{{ totalChildren }}</strong>
     </div>
 
-    <div class="summary-card">
-      <div class="summary-label">הורים יקבלו מייל</div>
-      <div class="summary-value">{{ totalParents }}</div>
+    <div class="summary-card ui-stat-card">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">mail</span></span>
+      <span class="ui-stat-label">הורים יקבלו מייל</span>
+      <strong class="ui-stat-value">{{ totalParents }}</strong>
     </div>
   </div>
 
