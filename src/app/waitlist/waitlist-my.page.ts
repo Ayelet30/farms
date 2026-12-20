@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RidingType, WaitlistEntry } from '../Types/waitlist.types';
+import { RidingType } from '../Types/waitlist.types';
 import { WaitlistService } from '../services/waitlist.service';
 import { CurrentUserService } from '../core/auth/current-user.service';
 
@@ -14,7 +14,7 @@ import { CurrentUserService } from '../core/auth/current-user.service';
 export class WaitlistMyPage implements OnInit {
   loading = signal(false);
   errorText = signal<string | null>(null);
-  items = signal<WaitlistEntry[]>([]);
+  items = signal<Awaited<ReturnType<WaitlistService['listMyEntries']>>>([]);
   typesById = signal<Record<string, RidingType>>({});
 
   constructor(
@@ -29,16 +29,18 @@ export class WaitlistMyPage implements OnInit {
   async refresh() {
     this.loading.set(true);
     this.errorText.set(null);
+    this.items.set([]);
     try {
-      const parentUid = await this.cu.getIdToken(); 
+      await this.cu.waitUntilReady();
       const [types, entries] = await Promise.all([
         this.wl.listRidingTypes(),
-        this.wl.listMyEntries(parentUid),
+        this.wl.listMyEntries(),
       ]);
       const map: Record<string, RidingType> = {};
       for (const t of types) map[t.id] = t;
       this.typesById.set(map);
       this.items.set(entries);
+      if (entries.some(e => e.incomplete)) this.errorText.set('חלק מפרטי הבקשות לא נטענו. נסו לרענן את העמוד.');
     } catch (e: any) {
       this.errorText.set(e?.message ?? 'שגיאה בטעינת רשימת ההמתנה שלי');
     } finally {
@@ -55,7 +57,7 @@ export class WaitlistMyPage implements OnInit {
     }
   }
 
-  async togglePause(e: WaitlistEntry) {
+  async togglePause(e: {id: string; status: string}) {
     try {
       await this.wl.setStatus(e.id, e.status === 'paused' ? 'active' : 'paused');
       await this.refresh();
@@ -64,7 +66,7 @@ export class WaitlistMyPage implements OnInit {
     }
   }
 
-  typeName(id: string) {
-    return this.typesById()[id]?.name ?? '—';
+  typeNames(ids: string[]) {
+    return ids.map(id => this.typesById()[id]?.name || 'שם סוג הרכיבה אינו זמין').join(', ');
   }
 }
