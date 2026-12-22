@@ -45,18 +45,18 @@ async function batches<T>(ids:string[], query:(ids:string[]) => any) {
   return rows;
 }
 
-export function missingTasks(rows:Past[], notes:Key[], now:Now) {
+export function missingTasks(rows:Past[], notes:Key[], now:Now, requireNote = true) {
   const reports = new Set(notes.map(key));
   return unique(rows).filter(r => active(r) && stamp(r) <= now.date + now.time)
     .flatMap(r => {
       const mark = r.attendance_status?.trim().toLowerCase();
       const present = mark === 'present' || mark === 'הגיע';
-      if (mark === 'absent' || mark === 'לא הגיע' || (present && reports.has(key(r)))) return [];
+      if (mark === 'absent' || mark === 'לא הגיע' || (present && (!requireNote || reports.has(key(r))))) return [];
       return [{...r, kind:present ? 'חסר דיווח' : 'חסרה נוכחות', key:key(r)}];
     }).sort((a,b) => stamp(b).localeCompare(stamp(a)));
 }
 
-export async function loadTasks(db:Db, instructor:string, now:Now, recent:boolean) {
+export async function loadTasks(db:Db, instructor:string, now:Now, recent:boolean, requireNote = true) {
   const cutoff = shift(now.date,-30);
   const rows = await pages<Past>(() => {
     const query = db.from('lessons_occurrences_with_attendance')
@@ -66,13 +66,13 @@ export async function loadTasks(db:Db, instructor:string, now:Now, recent:boolea
     return recent ? query.gte('occur_date',cutoff) : query.lt('occur_date',cutoff);
   });
   const present = rows.filter(r => active(r) && /^(present|הגיע)$/i.test(r.attendance_status?.trim() ?? ''));
-  const notes = await batches<Key>(present.map(r => r.lesson_id), ids => {
+  const notes = await batches<Key>(requireNote ? present.map(r => r.lesson_id) : [], ids => {
     const query = db.from('lesson_notes_simple')
     .select('lesson_id,child_id,occur_date').in('lesson_id',ids).lte('occur_date',now.date)
       .eq('category','general').neq('note','').order('id');
     return recent ? query.gte('occur_date',cutoff) : query.lt('occur_date',cutoff);
   });
-  const missing = missingTasks(rows,notes,now);
+  const missing = missingTasks(rows,notes,now,requireNote);
   const names = await batches<{child_uuid:string;first_name:string;last_name:string}>(missing.map(r => r.child_id),
     ids => db.from('children').select('child_uuid,first_name,last_name').in('child_uuid',ids).order('child_uuid'));
   const byId = new Map(names.map(c => [c.child_uuid, [c.first_name,c.last_name].filter(Boolean).join(' ')]));

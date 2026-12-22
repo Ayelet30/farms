@@ -22,6 +22,7 @@ export interface FarmSettings {
 
   makeup_allowed_days_ahead?: number | null;
     parent_booking_days_ahead?: number | null;
+  require_instructor_note_on_presence?: boolean;
   attendance_default?: 'ASSUME_ATTENDED' | 'ASSUME_ABSENT' | 'REQUIRE_MARKING' | null;
 
   send_lesson_reminder?: boolean | null;
@@ -49,6 +50,18 @@ export interface FarmSettings {
 }
 
 
+
+// Read from the current tenant. Older schemas and denied reads retain the original rule.
+export async function instructorNoteRequired(db: ReturnType<typeof dbTenant>): Promise<boolean> {
+  try {
+    const { data, error } = await db.from('farm_settings')
+      .select('require_instructor_note_on_presence')
+      .eq('id', '00000000-0000-0000-0000-000000000001').maybeSingle();
+    return !!error || data?.require_instructor_note_on_presence !== false;
+  } catch {
+    return true;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class FarmSettingsService {

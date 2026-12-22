@@ -34,7 +34,7 @@ import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid';
 
 import { ScheduleItem } from '../../models/schedule-item.model';
 import { staffPeriod } from './schedule-dates';
-import { AttendanceChoice, canMarkLesson, InstructorAgendaComponent } from './instructor-agenda';
+import { AttendanceChoice, InstructorLessonCardComponent, InstructorAgendaComponent } from './instructor-agenda';
 
 type ViewName = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay';
 
@@ -61,6 +61,7 @@ interface CustomDaySlot {
   label: string;
   iso: string;
   minutes: number;
+  insideLesson?: boolean;
 }
 
 interface CustomDayCluster {
@@ -96,7 +97,7 @@ type ViewerMode = 'manager' | 'secretary' | 'instructor' | 'parent';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent],
+  imports: [CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent, InstructorLessonCardComponent],
   templateUrl: './schedule.html',
   styleUrls: ['./schedule.scss'],
   encapsulation: ViewEncapsulation.None,
@@ -154,7 +155,29 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   @Output() autoAssignRequested = new EventEmitter<void>();
   @Output() eventClick = new EventEmitter<EventClickArg>();
   @Output() attendance = new EventEmitter<AttendanceChoice>();
-  canMark(item: ScheduleItem) { return canMarkLesson(item, new Date()); }
+  attendanceClock = new Date();
+  hourTarget?: { row: number; label: string; time: string; today: boolean };
+
+  jumpToLesson(): void {
+    const card = this.calendarHost?.nativeElement.querySelector<HTMLElement>('.hour-target .details');
+    card?.focus({ preventScroll:true });
+    card?.scrollIntoView({ block:'center', inline:'nearest' });
+  }
+
+  private updateHourTarget(): void {
+    this.attendanceClock = new Date();
+    if (!this.isInstructorView || this.currentView !== 'timeGridDay') return;
+    const today = this.toYmd(this.customDayDate) === this.toYmd(this.attendanceClock);
+    const active = (item: ScheduleItem) => item.meta?.child_id && !this.isCanceledItem(item) && !this.isPendingItem(item);
+    const next = today && this.customDayClusters.find(c => c.items.some(item =>
+      active(item) && new Date(item.end) > this.attendanceClock));
+    const target = next || this.customDayClusters.find(c => c.items.some(active));
+    this.hourTarget = target && {
+      row:target.row, time:this.minutesToTime(this.isoToMinutes(target.items[0].start)), today:!!next,
+      label:next ? (new Date(target.items[0].start) <= this.attendanceClock ? 'לשיעור הנוכחי' : 'לשיעור הבא') : 'לשיעור הראשון',
+    };
+  }
+  private clockTimer?: ReturnType<typeof setInterval>;
   @Output() dateClick = new EventEmitter<DateClickArg>();
   @Output() freeSlot = new EventEmitter<{ date: string; time: string; instructorId: string; instructorName: string }>();
   @Output() viewRange = new EventEmitter<{
@@ -882,6 +905,18 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
     this.customDayClusters = Array.from(grouped.values())
       .sort((a, b) => a.row - b.row || a.col - b.col);
 
+    if (this.isInstructorView) {
+      // Keep the actual range on each card. A second start gets its own grid row.
+      this.customDayClusters.forEach((cluster,index) => {
+        const next = this.customDayClusters[index+1];
+        if (next) cluster.span = Math.max(1,Math.min(cluster.span,next.row-cluster.row));
+        if (!cluster.items.some(item => item.meta?.child_id)) return;
+        for (let i=cluster.row+1; i<cluster.row+cluster.span && i<this.customDaySlots.length; i++) {
+          this.customDaySlots[i].insideLesson = true;
+        }
+      });
+      this.updateHourTarget();
+    }
     const blockedCells: CustomDayBlockedCell[] = [];
 
     for (const b of this.blockedDayCells || []) {
@@ -2253,6 +2288,9 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   };
 
   ngOnInit(): void {
+    if (this.isInstructorView) {
+      this.clockTimer = setInterval(() => this.updateHourTarget(), 60000);
+    }
     if (this.currentView === 'timeGridDay') {
       this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
       this.rebuildCustomDayView();
@@ -2269,6 +2307,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   }
 
   ngOnDestroy(): void {
+    clearInterval(this.clockTimer);
     if (this.isFullscreen) document.body.style.overflow = '';
     if (this.boundContextMenuHandler && this.calendarHost?.nativeElement) {
       this.calendarHost.nativeElement.removeEventListener(

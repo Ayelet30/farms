@@ -1,4 +1,6 @@
 // src/app/pages/farm-settings/farm-settings.component.spec.ts
+import { SupabaseTenantService } from '../../services/supabase-tenant.service';
+import { instructorNoteRequired } from '../../services/farm-settings.service';
 import { TestBed } from '@angular/core/testing';
 import { FarmSettingsComponent } from './farm-settings.component';
 import { UiDialogService } from '../../services/ui-dialog.service';
@@ -96,7 +98,8 @@ describe('FarmSettingsComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [FarmSettingsComponent],
-      providers: [{ provide: UiDialogService, useValue: ui }],
+      providers: [{ provide: UiDialogService, useValue: ui },
+        { provide: SupabaseTenantService, useValue: { requireTenant: () => ({schema:'test_farm'}) } }],
     }).compileComponents();
   });
 
@@ -156,6 +159,31 @@ describe('FarmSettingsComponent', () => {
     fixture.detectChanges();
     expect(cmp.activeTopic().id).toBe('lessons');
     expect(price.value).toBe('-1');
+  });
+
+  it('persists the instructor note switch and keeps a strict default without readable settings', async () => {
+    spyOn(FarmSettingsComponent.prototype,'ngOnInit').and.resolveTo();
+    const fixture = TestBed.createComponent(FarmSettingsComponent);
+    const cmp=fixture.componentInstance;
+    await cmp.loadSettings();
+    fixture.detectChanges();
+    const selector='input[name="require_instructor_note_on_presence"]';
+    expect(fixture.nativeElement.querySelector(selector)).toBeNull();
+    expect(await instructorNoteRequired(supa.supabase)).toBeTrue();
+    const data={...cmp.settings(),require_instructor_note_on_presence:true};
+    supa.q.maybeSingle.and.resolveTo({data});
+    await cmp.loadSettings();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const checkbox=fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    expect(checkbox.checked).toBeTrue();
+    checkbox.click();
+    await cmp.saveSettings();
+    expect(supa.q.upsert.calls.mostRecent().args[0].require_instructor_note_on_presence).toBeFalse();
+    supa.q.maybeSingle.and.resolveTo({data:{require_instructor_note_on_presence:false}});
+    expect(await instructorNoteRequired(supa.supabase)).toBeFalse();
+    supa.q.maybeSingle.and.resolveTo({error:{code:'42501'}});
+    expect(await instructorNoteRequired(supa.supabase)).toBeTrue();
   });
 
   it('saves general settings without modifying special charges or clearing hour edits', async () => {

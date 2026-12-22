@@ -4,7 +4,16 @@
   <div class="card calendar-toolbar" *ngIf="showToolbar">
 
     <div class="view-buttons btn-group">
-      <button type="button" [disabled]="rangeLoading" (click)="changeView('timeGridDay')" [class.active]="currentView === 'timeGridDay'" [attr.aria-pressed]="currentView === 'timeGridDay'" title="יומי">
+      @if (isInstructorView) {
+        <button type="button" [disabled]="rangeLoading" class="agenda-toggle"
+          [class.active]="showAgenda" [attr.aria-pressed]="showAgenda"
+          (click)="agenda = true; changeView('timeGridDay')">רשימה</button>
+        <button type="button" [disabled]="rangeLoading" class="hours-toggle"
+          [class.active]="currentView === 'timeGridDay' && !agenda"
+          [attr.aria-pressed]="currentView === 'timeGridDay' && !agenda"
+          (click)="agenda = false; changeView('timeGridDay')">לפי שעות</button>
+      }
+      <button *ngIf="!isInstructorView" type="button" [disabled]="rangeLoading" (click)="changeView('timeGridDay')" [class.active]="currentView === 'timeGridDay'" [attr.aria-pressed]="currentView === 'timeGridDay'" title="יומי">
         <span class="btn-icon">☰</span>
         <span class="btn-text">יומי</span>
       </button>
@@ -18,8 +27,6 @@
         <span class="btn-icon">▦</span>
         <span class="btn-text">חודשי</span>
       </button>
-      <button *ngIf="isInstructorView && currentView === 'timeGridDay'" type="button"
-        class="agenda-toggle" (click)="agenda = !agenda">{{ agenda ? 'לפי שעות' : 'רשימה' }}</button>
     </div>
 
     <div class="date-nav">
@@ -77,7 +84,7 @@
   <!-- תצוגת יום מותאמת -->
   <div *ngIf="currentView === 'timeGridDay' && !showAgenda" class="bereshit-calendar calendar-host custom-day-host" #calendarHost>
 
-    <div *ngIf="customDayReady && !rangeLoading; else dayLoading" class="custom-day-grid"
+    <div *ngIf="customDayReady && !rangeLoading; else dayLoading" class="custom-day-grid" [class.instructor-hours]="isInstructorView"
       [class.single-column-day]="!shouldSplitDayByInstructor" [style.--day-cols]="customDayResources.length"
       [style.--slot-count]="customDaySlots.length">
       <!-- כותרות מדריכים - רק למזכירה/מנהלת -->
@@ -91,7 +98,11 @@
       <!-- כותרת עליונה כשאין חלוקה למדריכים -->
       <div *ngIf="!shouldSplitDayByInstructor" class="day-single-header sticky-cell" [style.gridColumn]="1"
         [style.gridRow]="1">
-        {{ currentDate }}
+        @if (isInstructorView && hourTarget) {
+          <button type="button" class="lesson-jump" (click)="jumpToLesson()">
+            {{ hourTarget.label }} · {{ hourTarget.time }} ↓
+          </button>
+        } @else { {{ currentDate }} }
       </div>
 
       <!-- כותרת פינתית -->
@@ -104,7 +115,7 @@
       <ng-container *ngFor="let slot of customDaySlots; let row = index">
         <div class="day-time-cell day-time-col"
           [style.gridColumn]="shouldSplitDayByInstructor ? 1 : 2" [style.gridRow]="row + 2">
-          {{ slot.label }}
+          {{ slot.insideLesson ? '' : slot.label }}
         </div>
       </ng-container>
 
@@ -144,8 +155,18 @@
         [style.gridColumn]="shouldSplitDayByInstructor ? cluster.col + 2 : 1"
         [style.gridRow]="cluster.row + 2 + ' / span ' + cluster.span">
 
-        <div class="day-cluster-inner" [class.multi]="cluster.items.length > 1">
-          <button type="button" *ngFor="let item of cluster.items" class="day-lesson-card"
+        <div [class.instructor-lessons]="isInstructorView" [class.day-cluster-inner]="!isInstructorView"
+          [class.hour-target]="isInstructorView && hourTarget?.row === cluster.row"
+          [class.multi]="!isInstructorView && cluster.items.length > 1">
+          <ng-container *ngFor="let item of cluster.items">
+            @if (isInstructorView && item.meta?.child_id) {
+              <app-instructor-lesson-card [item]="item" [displayName]="getCustomDayPrimaryText(item)"
+                [hourly]="true" [now]="attendanceClock" [tooltip]="buildCustomItemTitle(item)"
+                [highlight]="!!hourTarget?.today && hourTarget?.row === cluster.row && !isCanceledItem(item) && !isPendingItem(item)"
+                (lesson)="onCustomItemClick(item, $event.event)" (attendance)="attendance.emit($event)"
+                (itemActions)="onCustomItemRightClick(item, $event.event)" />
+            } @else {
+          <button type="button" class="day-lesson-card"
             [class.status-canceled]="isCanceledItem(item)" [class.status-pending]="isPendingItem(item)"
             [class.status-approved]="isApprovedItem(item)" [class.instructor-day-off]="isInstructorDayOffItem(item)"
             [style.borderInlineStartColor]="getInstructorBorderColor(item)"
@@ -176,14 +197,8 @@
               {{ getCustomDaySecondaryText(item) }}
             </div>
           </button>
-          @if (isInstructorView && cluster.items.length === 1 && canMark(cluster.items[0])) {
-            <div class="day-marks" role="group" [attr.aria-label]="'נוכחות · ' + cluster.items[0].title">
-              <button type="button" [attr.aria-pressed]="isPresentItem(cluster.items[0])"
-                (click)="attendance.emit({item:cluster.items[0],status:'present'})">✓ הגיע</button>
-              <button type="button" [attr.aria-pressed]="isAbsentItem(cluster.items[0])"
-                (click)="attendance.emit({item:cluster.items[0],status:'absent'})">× לא הגיע</button>
-            </div>
-          }
+            }
+          </ng-container>
         </div>
       </div>
     </div>

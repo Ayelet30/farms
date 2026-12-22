@@ -112,6 +112,49 @@ describe('Staff schedule', () => {
     expect(getComputedStyle(element('.day-resource-header')).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   });
 
+  it('keeps hour-view actions inside each group card without overlapping the next lesson', () => {
+    const f = TestBed.createComponent(ScheduleComponent);
+    const c = f.componentInstance;
+    c.agenda = false;
+    const day = '2024-03-10';
+    const items: ScheduleItem[] = ['a','b','c'].map((id,index)=>({
+      id,title:id,status:'אושר',start:day+(index===2?'T11:00':'T10:30'),end:day+(index===2?'T11:30':'T11:00'),
+      meta:{lesson_id:'lesson',child_id:id,child_name:'שם תלמיד לדוגמה',horse_name:'ענן',arena_name:'מגרש גדול'},
+    }));
+    f.componentRef.setInput('viewerMode','instructor');
+    f.componentRef.setInput('items',items);
+    f.detectChanges();
+    c.goToDay(day);
+    f.detectChanges();
+    const root: HTMLElement=f.nativeElement;
+    const cards=root.querySelectorAll<HTMLElement>('.hour-card');
+    expect(cards.length).toBe(3);
+    const jump=root.querySelector<HTMLButtonElement>('.lesson-jump')!;
+    expect(jump.textContent).toContain('10:30');
+    jump.click();
+    expect(document.activeElement).toBe(cards[0].querySelector('.details'));
+    const emit=spyOn(c.attendance,'emit');
+    const details=spyOn(c.eventClick,'emit');
+    const buttons=cards[1].querySelectorAll<HTMLButtonElement>('.day-marks button');
+    expect(buttons.length).toBe(2);
+    buttons[0].click();
+    expect(emit).toHaveBeenCalledOnceWith({item:items[1],status:'present'});
+    expect(details).not.toHaveBeenCalled();
+    for(const width of [320,390,960]) {
+      root.querySelector<HTMLElement>('.staff-calendar')!.style.width=width+'px';
+      const box=cards[1].getBoundingClientRect();
+      expect(box.bottom).withContext('next card at '+width).toBeLessThanOrEqual(cards[2].getBoundingClientRect().top);
+      for(const button of Array.from(buttons)){
+        const rect=button.getBoundingClientRect();
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+        expect(rect.bottom).toBeLessThanOrEqual(box.bottom);
+        expect(rect.left).toBeGreaterThanOrEqual(box.left);
+        expect(rect.right).toBeLessThanOrEqual(box.right);
+      }
+    }
+    f.destroy();
+  });
+
   it('fits narrow phones and opens the existing attendance action from the sorted agenda', () => {
     const f = TestBed.createComponent(ScheduleComponent);
     const c = f.componentInstance;
@@ -145,7 +188,7 @@ describe('Staff schedule', () => {
     const click = spyOn(c.eventClick, 'emit');
     entries[2].querySelector('button')!.click();
     expect(click.calls.mostRecent().args[0]?.event.extendedProps['child_id']).toBe('test');
-    root.querySelector<HTMLButtonElement>('.agenda-toggle')!.click();
+    root.querySelector<HTMLButtonElement>('.hours-toggle')!.click();
     f.detectChanges();
     expect(root.querySelector('.custom-day-grid')).toBeTruthy();
   });

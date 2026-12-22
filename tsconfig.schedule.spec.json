@@ -8,6 +8,7 @@
     "src/app/services/payment-access.spec.ts",
     "src/app/pages/secretary-children/child-card.spec.ts",
     "src/app/services/farm-settings.service.spec.ts",
+    "src/app/pages/farm-settings/farm-settings.component.spec.ts",
     "src/app/pages/secretary/secretary.component.spec.ts",
     "src/app/pages/secretary/secretary-navigation.spec.ts",
     "src/app/pages/claims-page/claims-page.component.spec.ts",

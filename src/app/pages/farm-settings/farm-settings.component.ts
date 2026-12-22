@@ -90,6 +90,7 @@ interface FarmSettings {
   late_cancel_policy: LateCancelPolicy | null;
 
 
+  require_instructor_note_on_presence?: boolean;
   attendance_default: AttendanceDefault | null;
 
   monthly_billing_day: number | null;
@@ -262,7 +263,7 @@ const settingsGroups = [
       { id: 'hours', title: 'שעות פעילות', icon: 'schedule', keywords: 'ימי עבודה חווה משרד פתיחה סגירה שבת' },
       { id: 'days', title: 'ימים מיוחדים', icon: 'event', keywords: 'חגים חופשות יום חופש השבתה' },
       { id: 'lessons', title: 'הגדרות שיעורים', icon: 'school', keywords: 'מחיר שיעור סדרה משך אורך קבוצות גודל זמינות זימון הורים הזמנה קביעה' },
-      { id: 'cancellations', title: 'ביטולים והשלמות', icon: 'event_busy', keywords: 'ביטול השלמה נוכחות איחור חיוב הורה מדריך' },
+      { id: 'cancellations', title: 'ביטולים והשלמות', icon: 'event_busy', keywords: 'ביטול השלמה נוכחות איחור חיוב הורה מדריך דיווח הערה כרטיס ילד' },
       { id: 'riding', title: 'סוגי רכיבה', icon: 'category', keywords: 'שיעורים משתתפים מחיר משך' },
       { id: 'services', title: 'שירותים לרוכבים עצמאיים', icon: 'pets', keywords: 'פנסיון חיסונים פרזול טיפולים' },
     ],

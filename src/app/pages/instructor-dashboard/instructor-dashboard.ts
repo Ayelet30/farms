@@ -6,6 +6,7 @@ import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PayrollApiService } from '../../services/payroll-api.service';
 import { requestTypeLabel } from '../../secretarial-requests-page/request-type-label';
 import { DASHBOARD_SESSION, farmTime } from '../secretary/secretary-dashboard';
+import { instructorNoteRequired } from '../../services/farm-settings.service';
 import { loadAgenda, loadTasks, loadEndings, loadRequests, payrollBreakdown } from './dashboard-data';
 
 function panel<T extends (...args:any[]) => unknown>() {
@@ -33,7 +34,7 @@ export class InstructorDashboard implements OnInit, OnDestroy {
   readonly agenda = panel<typeof loadAgenda>();
   readonly tasks = panel<typeof loadTasks>();
   readonly history = signal<'loading'|'ready'|'error'>('loading');
-  private olderTasks?: { date:string; rows:Awaited<ReturnType<typeof loadTasks>> };
+  private olderTasks?: { date:string; requireNote:boolean; rows:Awaited<ReturnType<typeof loadTasks>> };
   readonly endings = panel<typeof loadEndings>();
   readonly requests = panel<typeof loadRequests>();
   readonly pay = panel<typeof payrollBreakdown>();
@@ -113,23 +114,25 @@ export class InstructorDashboard implements OnInit, OnDestroy {
 
   private async refreshTasks(version:number, instructor:string, at:ReturnType<typeof farmTime>, manual:boolean) {
     const db = this.session.dbTenant();
-    const recent = await loadTasks(db,instructor,at,true).catch(() => null);
+    const requireNote = await instructorNoteRequired(db);
+    if (version !== this.generation) return;
+    const recent = await loadTasks(db,instructor,at,true,requireNote).catch(() => null);
     if (version !== this.generation) return;
     if (!recent) {
       this.tasks.set(null);
       return;
     }
-    if (manual || this.olderTasks?.date !== at.date) {
+    if (manual || this.olderTasks?.date !== at.date || this.olderTasks.requireNote !== requireNote) {
       this.tasks.set(recent);
       this.history.set('loading');
-      const rows = await loadTasks(db,instructor,at,false).catch(() => null);
+      const rows = await loadTasks(db,instructor,at,false,requireNote).catch(() => null);
       if (version !== this.generation) return;
       if (!rows) {
         this.olderTasks = undefined;
         this.history.set('error');
         return;
       }
-      this.olderTasks = {date:at.date,rows};
+      this.olderTasks = {date:at.date,requireNote,rows};
     }
     this.tasks.set([...recent,...this.olderTasks.rows]);
     this.history.set('ready');

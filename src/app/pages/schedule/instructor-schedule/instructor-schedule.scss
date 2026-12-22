@@ -207,15 +207,21 @@
   --ink: #193d30;
   color: var(--ink);
 
-  h2 { margin: 0 0 10px; font: inherit; font-size: 23px; font-weight: 700; }
+  .day-banner {
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;
+    background:linear-gradient(110deg,#eff7ec,#fbf9f0); border-radius:18px;
+    overflow:hidden; min-height:54px;
+    svg { width:min(48%,252px); align-self:flex-end }
+  }
+  h2 { margin:0; padding-inline:20px 0; font:inherit; font-size:24px; font-weight:800; white-space:nowrap }
   [role=alert] { color: #903434; background: #fff2f0; padding: 12px; border-radius: 12px; }
 }
 
 @media (max-width:1023px) {
-  .instructor-page h2 { padding-inline:48px; min-height:42px }
+  .instructor-page h2 { padding-inline:52px 0 }
 }
 @media (max-width: 760px) {
-  .instructor-page h2 { font-size: 19px; margin-bottom: 6px; }
+  .instructor-page h2 { font-size: 20px }
   :host .modal-backdrop { padding: 10px; }
   :host .schedule-modal { max-height: calc(100dvh - 24px); }
   :host .modal-content { padding: 18px 12px; }
@@ -369,6 +375,12 @@
 }
 
 .attendance-backdrop { padding:12px; box-sizing:border-box }
+.slot-attendance-modal .modal-header {
+  h3 { color:#174c3b; font-size:20px }
+  p { font-size:14px; color:#446454 }
+}
+.slot-attendance-heading strong { font-size:18px; overflow-wrap:anywhere; min-width:0 }
+.slot-attendance-row [role="status"] { font-weight:700; color:#17634c }
 .slot-attendance-modal .modal-content { padding:16px; overscroll-behavior:contain }
 .slot-attendance-modal .modal-close { width:44px; height:44px; font-size:24px; z-index:1 }
 .slot-attendance-modal .slot-attendance-row {
@@ -434,17 +446,19 @@
   cursor: pointer;
 }
 
-.slot-attendance-actions [aria-pressed='true']:first-child {
-  border-color: #8db296;
-  background: #e4f2e7;
-  color: #255631;
+.slot-attendance-row .slot-attendance-actions [aria-pressed='true'] {
+  color:white;
+  background:#176248;
+  border-color:#176248;
+  box-shadow:0 2px 6px #1537281a;
+  &:nth-child(2) { background:#a23e3c; border-color:#a23e3c }
 }
-
-.slot-attendance-actions [aria-pressed='true']:nth-child(2) {
-  border-color: #dca1a1;
-  background: #fbe8e8;
-  color: #8b3434;
+.slot-attendance-row .slot-attendance-actions [aria-pressed='false'] {
+  background:white;
+  color:#42584e;
+  border-color:#c8d9d0;
 }
+.slot-attendance-actions [aria-pressed] span { font-size:18px; margin-inline-end:4px }
 
 .slot-attendance-row button.confirm:not(:disabled) {
   border-color: #46623a;

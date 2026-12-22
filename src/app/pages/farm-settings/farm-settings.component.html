@@ -490,6 +490,21 @@
               <option [ngValue]="'REQUIRE_MARKING'">חובה סימון</option>
             </select>
           </label>
+          @if (s.require_instructor_note_on_presence !== undefined) {
+            <div class="field-card field-toggle">
+              <label class="toggle-line">
+                <span class="field-label">חובת הערה אחרי סימון ״הגיע״</span>
+                <span class="switch">
+                  <input type="checkbox" [(ngModel)]="s.require_instructor_note_on_presence"
+                    name="require_instructor_note_on_presence" />
+                  <span class="switch-ui"></span>
+                </span>
+              </label>
+              <small>{{ s.require_instructor_note_on_presence
+                ? 'המדריך צריך להוסיף הערה לפני סגירת הכרטיס או שמירת הגעה מהלוח.'
+                : 'המדריך יכול לשמור הגעה ולסגור את הכרטיס גם בלי הערה.' }}</small>
+            </div>
+          }
         </div>
 
 

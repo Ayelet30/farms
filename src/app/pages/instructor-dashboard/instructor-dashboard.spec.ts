@@ -26,6 +26,11 @@ describe('Instructor dashboard', () => {
     expect(tasks.map(t => [t.child_id,t.kind])).toEqual([['b','חסר דיווח'],['a','חסרה נוכחות']]);
   });
 
+  it('skips optional reports but keeps missing attendance tasks', () => {
+    expect(missingTasks([lesson,{...lesson,child_id:'b',attendance_status:null}],[],now,false)
+      .map(t=>t.child_id)).toEqual(['b']);
+  });
+
   it('counts remaining active sessions only and suppresses a farewell for a continuing series', () => {
     const series = {id:'one',child_id:'a',lesson_type:'סדרה',status:'אושר',is_open_ended:false,series_end_date:'2026-12-29'};
     const rows = [lesson,{...lesson,occur_date:'2026-12-21'},{...lesson,occur_date:'2026-12-27'},
@@ -79,6 +84,17 @@ describe('Instructor dashboard', () => {
     fixture.componentRef.setInput('items',[item,{...item,id:'two',meta:{child_id:'b',lesson_id:'two'}}]);
     fixture.detectChanges();
     expect(host.querySelector('.marks')?.textContent).toContain('לקבוצה');
+    const other = host.querySelectorAll<HTMLElement>('.entry')[1];
+    other.querySelectorAll<HTMLButtonElement>('.marks button')[1].click();
+    expect(emit.calls.mostRecent().args[0]?.status).toBe('absent');
+    expect(emit.calls.mostRecent().args[0]?.item.id).toBe('two');
+    fixture.componentRef.setInput('items',[{...item,meta:{...item.meta,attendance_status:'present'}},
+      {...item,id:'two',meta:{child_id:'b',lesson_id:'two'}}]);
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.progress button')!.click();
+    fixture.detectChanges();
+    expect(host.querySelectorAll('.entry').length).toBe(1);
+    expect(host.querySelector('progress')!.value).toBe(1);
     expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 1);
     fixture.destroy();
   });

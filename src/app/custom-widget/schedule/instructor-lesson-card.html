@@ -1,0 +1,37 @@
+<article class="instructor-card" [class.hour-card]="hourly" [class.upcoming]="highlight"
+  [class.cancelled]="row.cancelled" [class.pending]="row.pending"
+  [attr.aria-label]="row.item.meta?.child_name || row.item.title"
+  (contextmenu)="itemActions.emit({item:row.item,event:$event})">
+  <button type="button" class="details" (click)="lesson.emit({item:row.item,event:$event})"
+    [title]="tooltip || row.item.title">
+    <span class="identity">
+      <strong>{{ displayName || row.item.meta?.child_name || row.item.title }}</strong>
+      @if (highlight) {
+        <span class="badge live">{{ row.start <= now.toTimeString().slice(0,5) ? 'עכשיו' : 'השיעור הבא' }}</span>
+      }
+      @if (row.status) {
+        <span class="badge" [class.absent]="row.status === 'לא הגיע'">{{ row.status }}</span>
+      }
+      @if (row.moved) { <span class="badge move">⇄ הועבר</span> }
+    </span>
+    <span class="meta">
+      @if (hourly) { <bdi dir="ltr">{{ row.start }}–{{ row.end }}</bdi> }
+      @if (row.item.meta?.lesson_type) { <span>{{ row.item.meta?.lesson_type }}</span> }
+      @if (row.horse) { <span>סוס · {{ row.horse }}</span> }
+      @if (row.arena) { <span>מגרש · {{ row.arena }}</span> }
+    </span>
+  </button>
+  @if (row.active && canMark(row.item, now)) {
+    <div class="marks day-marks" role="group" [attr.aria-label]="'נוכחות · ' + (row.item.meta?.child_name || row.item.title)">
+      <button type="button" [attr.aria-pressed]="row.status === 'הגיע'"
+        (click)="attendance.emit({item:row.item,status:'present'})"><span aria-hidden="true">✓</span> הגיע</button>
+      <button type="button" [attr.aria-pressed]="row.status === 'לא הגיע'"
+        (click)="attendance.emit({item:row.item,status:'absent'})"><span aria-hidden="true">×</span> לא הגיע</button>
+      @if (groupAction) {
+        <button type="button" class="group" (click)="attendance.emit({item:row.item,status:null})">
+          דיווח לקבוצה
+        </button>
+      }
+    </div>
+  }
+</article>

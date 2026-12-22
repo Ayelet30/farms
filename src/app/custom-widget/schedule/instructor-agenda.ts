@@ -8,7 +8,7 @@ export type AttendanceChoice = { item: ScheduleItem; status: 'present' | 'absent
 export function canMarkLesson(item: ScheduleItem, now: Date): boolean {
   const start = new Date(item.start);
   return !!item.meta?.['child_id'] && !!item.meta?.['lesson_id'] &&
-    !/pending|ממתין|cancel|בוטל|מבוטל/i.test(item.status || item.meta?.['status'] || '') &&
+    !/pending|ממתין|cancel|בוטל|מבוטל/i.test([item.status, item.meta?.['status']].join(' ')) &&
     dateKey(start) <= dateKey(now) && start.getTime() <= now.getTime() + 3600000;
 }
 
@@ -23,8 +23,9 @@ function agendaRow(item: ScheduleItem) {
   const status = cancelled ? 'בוטל' : pending ? 'ממתין לאישור'
     : attendance === 'present' || attendance === 'הגיע' ? 'הגיע'
     : attendance === 'absent' || attendance === 'לא הגיע' ? 'לא הגיע' : '';
-  const start = item.start.slice(11, 16);
-  const end = item.end.slice(11, 16);
+  // Match the time grid for both offset timestamps and local lesson times.
+  const start = item.start.length > 10 ? new Date(item.start).toTimeString().slice(0,5) : '';
+  const end = item.end.length > 10 ? new Date(item.end).toTimeString().slice(0,5) : '';
   const fullDay = closure && (!start || (start === '00:00' && end === '23:59'));
   const active = !pause && !closure && !cancelled && !pending;
   return { item, pause, closure, active, cancelled, pending, status, start, end, fullDay,
@@ -33,7 +34,29 @@ function agendaRow(item: ScheduleItem) {
 }
 
 @Component({
+  selector: 'app-instructor-lesson-card',
+  standalone: true,
+  templateUrl: './instructor-lesson-card.html',
+  styleUrl: './instructor-lesson-card.scss',
+})
+export class InstructorLessonCardComponent {
+  @Input({ required:true }) set item(value: ScheduleItem) { this.row = agendaRow(value); }
+  @Input() displayName = '';
+  @Input() tooltip = '';
+  @Input() hourly = false;
+  @Input() highlight = false;
+  @Input() groupAction = false;
+  @Input({ required:true }) now!: Date;
+  @Output() lesson = new EventEmitter<Selection>();
+  @Output() attendance = new EventEmitter<AttendanceChoice>();
+  @Output() itemActions = new EventEmitter<Selection>();
+  row!: ReturnType<typeof agendaRow>;
+  canMark = canMarkLesson;
+}
+
+@Component({
   selector: 'app-instructor-agenda',
+  imports: [InstructorLessonCardComponent],
   standalone: true,
   templateUrl: './instructor-agenda.html',
   styleUrl: './instructor-agenda.scss',
@@ -52,13 +75,16 @@ export class InstructorAgendaComponent implements OnChanges, OnDestroy {
   days: { day: Date; name: string; key: string; label: string }[] = [];
   rows: ReturnType<typeof agendaRow>[] = [];
   count = 0;
-  participants = new Map<string, number>();
-  canMark = canMarkLesson;
+  groups = new Set<string>();
+  unmarked: typeof this.rows = [];
+  eligible = 0;
+  onlyUnmarked = false;
   next?: ReturnType<typeof agendaRow>;
   now = new Date();
   private timer = setInterval(() => this.updateClock(), 60000);
 
   ngOnChanges() {
+    if (this.date !== dateKey(this.day)) this.onlyUnmarked = false;
     this.date = dateKey(this.day);
     this.days = Array.from('אבגדהוש', (name, i) => {
       const day = offsetDate(this.day, i - this.day.getDay());
@@ -69,18 +95,25 @@ export class InstructorAgendaComponent implements OnChanges, OnDestroy {
       if (item.meta?.['isFarmDayOff'] && item.start.length === 10) {
         return key <= this.date && this.date < item.end.slice(0, 10);
       }
-      return (item.meta?.['occur_date'] || key) === this.date;
+      return (item.meta?.['occur_date'] || dateKey(new Date(item.start))) === this.date;
     }).map(agendaRow).sort((a, b) => a.start.localeCompare(b.start));
-    this.participants.clear();
+    const firstAt = new Map<string,string>();
+    this.groups.clear();
     for (const row of this.rows.filter(r => r.active)) {
-      this.participants.set(row.start, (this.participants.get(row.start) ?? 0) + 1);
+      const first = firstAt.get(row.start);
+      if (first) this.groups.add(first);
+      else firstAt.set(row.start,row.item.id);
     }
-    this.count = this.participants.size;
+    this.count = firstAt.size;
     this.updateClock();
   }
 
   private updateClock() {
     this.now = new Date();
+    const eligible = this.rows.filter(r => r.active && canMarkLesson(r.item,this.now));
+    this.eligible = eligible.length;
+    this.unmarked = eligible.filter(r => !r.status);
+    if (!this.unmarked.length) this.onlyUnmarked = false;
     this.next = this.date === dateKey(this.now)
       ? this.rows.find(r => r.active && new Date(r.item.end) > this.now) : undefined;
   }

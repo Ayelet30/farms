@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
+import { instructorNoteRequired } from '../../../services/farm-settings.service';
 import { AttendanceChoice, canMarkLesson } from '../../../custom-widget/schedule/instructor-agenda';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
@@ -107,6 +108,7 @@ interface SlotAttendanceRow {
   status: SlotAttendanceStatus;
   report: string;
   reportId: string | null;
+  pendingRequiredReport: boolean;
   office: {note:string; created_at:string}[];
   saving: boolean;
   error: string;
@@ -169,7 +171,8 @@ export class InstructorScheduleComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   slotRows: SlotAttendanceRow[] = [];
   officeError = false;
-  private choice: SlotAttendanceStatus = null;
+  requireInstructorNote = true;
+  private choice: AttendanceChoice | null = null;
 slotLoading = false;
 slotLoadError = '';
 slotStart: Date | null = null;
@@ -195,7 +198,7 @@ quickAttendance({item, status}: AttendanceChoice): void {
   const index = rows.findIndex(row => row.item.id === item.id);
   if (index < 0) return;
   if (index > 0) rows.unshift(...rows.splice(index,1));
-  void this.openSlotAttendance(rows, start, rows.length === 1 ? status : null);
+  void this.openSlotAttendance(rows, start, {item, status});
 }
 
 private getSlotRows(date: Date | null, meta: any): SlotAttendanceRow[] {
@@ -247,6 +250,7 @@ private getSlotRows(date: Date | null, meta: any): SlotAttendanceRow[] {
     status: null,
     report: '',
     reportId: null,
+    pendingRequiredReport: false,
     office: [],
     saving: false,
     error: '',
@@ -260,7 +264,7 @@ private getSlotRows(date: Date | null, meta: any): SlotAttendanceRow[] {
 private async openSlotAttendance(
   rows: SlotAttendanceRow[],
   start: Date | null,
-  choice: SlotAttendanceStatus = null,
+  choice: AttendanceChoice | null = null,
 ): Promise<void> {
   this.choice = choice;
   this.officeError = false;
@@ -303,6 +307,7 @@ private async openSlotAttendance(
         `${row.lessonId}|${row.childId}|${row.occurDate}`,
       );
 
+      row.status = null;
       if (raw === 'present' || raw === 'הגיע') {
         row.status = 'present';
       } else if (raw === 'absent' || raw === 'לא הגיע') {
@@ -311,7 +316,7 @@ private async openSlotAttendance(
 
       row.office = (notes.data ?? []).filter((n: {child_id:string}) => n.child_id === row.childId);
       row.savedStatus = row.status;
-      if (choice && rows.length === 1) this.chooseSlotStatus(row, choice);
+      if (choice?.status && choice.item.id === row.item.id) this.chooseSlotStatus(row, choice.status);
     }
   } catch {
     if (version === this.slotLoadVersion) {
@@ -331,6 +336,12 @@ retrySlotAttendance(): void {
 closeSlotAttendance(): boolean {
   if (this.slotSaving) return false;
 
+  const pending = this.slotRows.find(row => row.pendingRequiredReport);
+  if (pending) {
+    pending.error = 'ההגעה נשמרה. יש להשלים את שמירת הדיווח לפני הסגירה.';
+    return false;
+  }
+
   const hasUnsavedChanges = this.slotRows.some(
     row => row.status !== row.savedStatus || !!row.report.trim(),
   );
@@ -343,6 +354,7 @@ closeSlotAttendance(): boolean {
   }
 
   ++this.slotLoadVersion;
+  this.choice = null;
   this.slotRows = [];
   this.slotStart = null;
   this.slotLoading = false;
@@ -360,6 +372,11 @@ chooseSlotStatus(row: SlotAttendanceRow, status: 'present' | 'absent'): void {
   row.status = status;
   row.saved = false;
   row.error = '';
+}
+
+needsReport(row: SlotAttendanceRow): boolean {
+  return this.requireInstructorNote && row.status === 'present' &&
+    (row.savedStatus !== 'present' || row.pendingRequiredReport);
 }
 
 async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
@@ -380,7 +397,7 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
   row.error = '';
   row.saved = false;
 
-  if (status === 'present' && attendanceChanged && !report) {
+  if (this.needsReport(row) && !report) {
     row.error = 'יש להוסיף דיווח לפני שמירת הגעה.';
     return;
   }
@@ -427,6 +444,7 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
       );
       if (error) throw error;
 
+      row.pendingRequiredReport = this.needsReport(row);
       row.savedStatus = status;
       this.updateSlotAttendanceInCalendar(row, status);
     }
@@ -454,6 +472,7 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
 
       row.report = '';
       row.reportId = null;
+      row.pendingRequiredReport = false;
     }
 
     row.saved = true;
@@ -2048,7 +2067,11 @@ if (slotRows.length > 1) {
       this.loadError = '';
       this.loading = true;
 
-      await this.loadLessonsForRange(startYmd, endYmd);
+      const [, requireNote] = await Promise.all([
+        this.loadLessonsForRange(startYmd, endYmd),
+        instructorNoteRequired(lessonDb()),
+      ]);
+      this.requireInstructorNote = requireNote;
 
       const ids = Array.from(
         new Set(this.lessons.map((l: any) => l.child_id).filter(Boolean)),

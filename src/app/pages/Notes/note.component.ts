@@ -149,7 +149,7 @@ childDetails: ChildDetails | null = null;
   /** אם מועבר מבחוץ (לא חובה) */
   @Input() role: RoleInTenant | null = null;
 
-  /** אם true – אוכפים חובת נוכחות + חובת הערה לפי הכללים */
+  /** בחירת נוכחות נשארת חובה גם כשההערה היא רשות. */
   @Input() enforceNoteForPresence = true;
 
 private _attendanceStatus: AttendanceStatus = null;
@@ -611,7 +611,7 @@ private recalcPresenceFlags() {
   }
 
   this.mustChooseAttendance =
-    this.enforceNoteForPresence && !this.attendanceStatus;
+    !this.attendanceStatus;
 
   this.mustFillNoteForPresent =
     this.enforceNoteForPresence &&
@@ -1529,11 +1529,6 @@ private canCloseNow(): boolean {
     return true;
   }
 
-  if (!this.enforceNoteForPresence) {
-    this.resetCloseWarnings();
-    return true;
-  }
-
   if (!this.canMarkAttendanceNow()) {
     this.resetCloseWarnings();
     return true;
@@ -1546,6 +1541,7 @@ private canCloseNow(): boolean {
   }
 
   if (
+    this.enforceNoteForPresence &&
     this.attendanceStatus === 'present' &&
     this.presentMarkedNow &&
     !this.noteAddedThisSession

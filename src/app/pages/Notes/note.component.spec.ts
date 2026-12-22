@@ -97,6 +97,25 @@ describe('NoteComponent cancellation flags', () => {
     return fixture.nativeElement.querySelectorAll('.st-actions input') as NodeListOf<HTMLInputElement>;
   }
 
+  it('keeps attendance mandatory even when the instructor may close without a new note', fakeAsync(() => {
+    open({isCancelled:false});
+    fixture.componentRef.setInput('role','instructor');
+    render();
+    spyOn(card,'canMarkAttendanceNow').and.returnValue(true);
+    const close=spyOn(card.close,'emit');
+    card.tryClose();
+    expect(card.mustChooseAttendance).toBeTrue();
+    card.attendanceStatus='present';
+    card['presentMarkedNow']=true;
+    card.tryClose();
+    expect(card.mustFillNoteForPresent).toBeTrue();
+    expect(close).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('enforceNoteForPresence',false);
+    render();
+    card.tryClose();
+    expect(close).toHaveBeenCalledTimes(1);
+  }));
+
   it('keeps child details first for the secretary and puts reporting first for instructors', fakeAsync(() => {
     open();
     card.childDetails = { parent_name: 'הורה' } as any;

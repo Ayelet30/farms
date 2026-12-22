@@ -1,5 +1,20 @@
 <div class="schedule-page instructor-page" dir="rtl">
-  <h2>הלוח שלי</h2>
+  <header class="day-banner">
+    <h2>הלוח שלי</h2>
+    <svg viewBox="0 0 252 68" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="70" cy="28" r="19" fill="#f8cb74"/>
+      <path d="M0 48Q56 27 115 46T252 60V68H0" fill="#c7dfca"/>
+      <path d="M0 56Q115 26 211 64L239 68H0" fill="#95bca1"/>
+      <g stroke="#306754" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M99 52V30L116 17L133 30V52ZM133 30H168V52H133" fill="#fff9e9"/>
+        <path d="M116 17H151L171 31H133ZM95 33L116 17" fill="#699976"/>
+        <path d="M109 52V36H123V52M109 36L123 52M109 52L123 36M143 38H149V44H143ZM155 38H161V44H155Z"/>
+        <path d="M22 46C10 42 24 8 29 9C35 10 46 50 30 46ZM184 48C169 45 183 16 187 16C192 16 204 49 189 48Z" fill="#71a47d"/>
+        <path d="M28 27V58M188 31V57M43 45L86 50M43 51L86 56M48 42V57M67 45V58M82 46V61"/>
+      </g>
+      <path d="M0 61Q52 51 100 59Q168 41 239 68H0" fill="#538864"/>
+    </svg>
+  </header>
   @if (loadError) { <p role="alert">{{ loadError }}</p> }
 
   <div class="schedule-main-card">
@@ -37,6 +52,7 @@
 </div>
 
 <app-note *ngIf="selectedChild && selectedOccurrence" [child]="selectedChild" [occurrence]="selectedOccurrence"
+  [enforceNoteForPresence]="requireInstructorNote"
   [attendanceStatus]="attendanceStatus" [role]="currentUserRole"
   (attendanceChange)="onAttendanceChangedFromNote($event)" (close)="onCloseNote()">
 </app-note>
@@ -67,7 +83,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="slot-attendance-title">נוכחות ודיווח לשיעור</h3>
-        <p>{{ slotStart | date:'dd/MM/yyyy HH:mm' }} · {{ slotRows.length === 1 ? 'שיעור אישי' : slotRows.length + ' ילדים' }}</p>
+        <p>{{ slotStart | date:'dd/MM/yyyy HH:mm' }} · {{ slotRows.length === 1 ? 'דיווח אישי' : slotRows.length + ' ילדים' }}</p>
       </div>
 
       <p *ngIf="slotLoading" role="status">טוען נוכחות…</p>
@@ -121,21 +137,22 @@
               [attr.aria-pressed]="row.status === 'present'"
               [disabled]="row.saving || !canEditSlotAttendance(row)"
               (click)="chooseSlotStatus(row, 'present')"
-            >הגיע</button>
+            ><span aria-hidden="true">✓</span> הגיע</button>
 
             <button
               type="button"
               [attr.aria-pressed]="row.status === 'absent'"
               [disabled]="row.saving || !canEditSlotAttendance(row)"
               (click)="chooseSlotStatus(row, 'absent')"
-            >לא הגיע</button>
+            ><span aria-hidden="true">×</span> לא הגיע</button>
           </div>
 
           <label class="slot-report-field">
-            {{ row.status === 'absent' ? 'הערה על ההיעדרות' : row.status === 'present' && row.savedStatus !== 'present' ? 'דיווח על השיעור (חובה)' : 'דיווח על השיעור' }}
+            {{ row.status === 'absent' ? 'הערה על ההיעדרות' : needsReport(row) ? 'דיווח על השיעור (חובה)' : 'דיווח על השיעור (רשות)' }}
 
             <textarea
               rows="2"
+              [required]="needsReport(row)"
               [(ngModel)]="row.report"
               (focus)="suggestions.open()" (click)="suggestions.open()"
               [placeholder]="row.status === 'absent'
@@ -159,7 +176,7 @@
                 (row.status === row.savedStatus && !row.report.trim())
               "
               (click)="suggestions.close(); saveSlotRow(row)"
-            >{{ row.saving ? 'שומר…' : 'שמירה' }}</button>
+            >{{ row.saving ? 'שומר…' : row.status === 'present' ? 'שמירת הגעה' : row.status === 'absent' ? 'שמירת היעדרות' : 'שמירה' }}</button>
 
             <span *ngIf="row.saved" role="status">נשמר</span>
             <span *ngIf="row.error" role="alert">{{ row.error }}</span>

@@ -221,8 +221,59 @@ describe('InstructorScheduleComponent', () => {
     it('keeps marks and office notes separate for simultaneous children', fakeAsync(() => {
       component.quickAttendance({item:component.items[1],status:'present'});
       flushMicrotasks();
-      expect(component.slotRows.map(r => r.status)).toEqual([null,'absent']);
+      expect(component.slotRows.map(r => r.status)).toEqual(['present','absent']);
+      expect(component.slotRows.map(r => r.savedStatus)).toEqual([null,'absent']);
+      expect(attendance).not.toHaveBeenCalled();
       expect(component.slotRows.map(r => r.office.length)).toEqual([0,1]);
+    }));
+
+    it('preselects absence for the tapped child on retry and saves only that child', fakeAsync(() => {
+      component.quickAttendance({item:component.items[1],status:'absent'});
+      flushMicrotasks();
+      component.retrySlotAttendance();
+      flushMicrotasks();
+      fixture.detectChanges();
+      const row = component.slotRows[0];
+      expect(row.childId).toBe('b');
+      expect(row.savedStatus).toBeNull();
+      expect(row.status).toBe('absent');
+      expect(fixture.nativeElement.querySelector('.slot-attendance-row [aria-pressed="true"]').textContent).toContain('לא הגיע');
+      expect(attendance).not.toHaveBeenCalled();
+      void component.saveSlotRow(row);
+      flushMicrotasks();
+      expect(attendance).toHaveBeenCalledTimes(1);
+      expect(attendance.calls.first().args[0].child_id).toBe('b');
+      expect(insert).not.toHaveBeenCalled();
+    }));
+
+    it('allows presence without a report only when the farm opted out', fakeAsync(() => {
+      component.requireInstructorNote = false;
+      component.quickAttendance({item:component.items[1],status:'present'});
+      flushMicrotasks();
+      const row=component.slotRows[0];
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.slot-attendance-row textarea').required).toBeFalse();
+      void component.saveSlotRow(row);
+      flushMicrotasks();
+      expect(attendance).toHaveBeenCalledTimes(1);
+      expect(insert).not.toHaveBeenCalled();
+      expect(component.closeSlotAttendance()).toBeTrue();
+    }));
+
+    it('retains a required report after a partial save until the retry succeeds', fakeAsync(() => {
+      const [, row]=openGroup();
+      component.chooseSlotStatus(row,'present');
+      row.report='תרגול';
+      insert.and.resolveTo({error:{code:'42501'}});
+      void component.saveSlotRow(row);
+      flushMicrotasks();
+      expect(component.closeSlotAttendance()).toBeFalse();
+      expect(component.needsReport(row)).toBeTrue();
+      insert.and.resolveTo({error:null});
+      void component.saveSlotRow(row);
+      flushMicrotasks();
+      expect(attendance).toHaveBeenCalledTimes(1);
+      expect(component.closeSlotAttendance()).toBeTrue();
     }));
 
     it('blocks an early, cancelled, pending or foreign assignment', fakeAsync(() => {

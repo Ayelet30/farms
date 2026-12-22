@@ -1,0 +1,53 @@
+:host { display:block; min-width:0; container-type:inline-size; pointer-events:auto }
+.instructor-card {
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  box-sizing:border-box; height:100%; color:#173e34; background:#fff;
+}
+.hour-card {
+  border:1px solid #cfe2d9; border-inline-start:4px solid #438568;
+  border-radius:14px; box-shadow:0 2px 5px #163d320a;
+  &.upcoming { background:#f5fbf4; border-color:#589472 }
+  &.cancelled { border-inline-start-color:#c76b63 }
+  &.pending { border-inline-start-color:#daa344 }
+}
+button {
+  font:inherit; color:inherit; background:none; cursor:pointer; border:0;
+  min-height:44px; padding:0; border-radius:11px;
+  &:focus-visible { outline:3px solid #146653; outline-offset:2px }
+}
+.details {
+  text-align:start; flex:1; min-width:0; overflow-wrap:anywhere;
+  &:hover strong { text-decoration:underline; text-underline-offset:4px }
+}
+.identity,.meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px }
+.identity strong { font-size:17px; line-height:1.25 }
+.meta {
+  color:#516960; margin-top:3px; font-size:13px; line-height:1.3;
+  bdi { font-weight:700; font-variant-numeric:tabular-nums }
+  > * + * { border-inline-start:1px solid #ccdcd2; padding-inline-start:8px }
+}
+.badge { border-radius:8px; font-size:12px; padding:3px 8px; font-weight:700; background:#e1f4e9; color:#196149 }
+.live { background:#1b654f; color:white }
+.move { background:#eaf0fc; color:#335586 }
+.cancelled .badge,.absent { background:#fbecea; color:#963f39 }
+.pending .badge { background:#fff0d6; color:#815216 }
+.marks {
+  display:flex; gap:6px; align-items:stretch; flex-wrap:wrap;
+  button {
+    display:flex; align-items:center; justify-content:center; gap:5px; flex:auto;
+    color:#15593f; background:#e5f5eb; padding:0 14px; font-size:15px; font-weight:700;
+    span { font-size:19px }
+    &:nth-child(2) { color:#933932; background:#fcecea }
+    &[aria-pressed=true] { background:#1a664e; color:white }
+    &:nth-child(2)[aria-pressed=true] { background:#a13f38 }
+    &:hover { box-shadow:inset 0 0 0 2px currentColor }
+    &:active { transform:scale(.98) }
+  }
+  .group { background:#eff3f7; color:#365574; font-size:14px }
+}
+@container (max-width: 560px) {
+  .instructor-card { flex-direction:column; align-items:stretch; gap:6px; padding:8px 10px }
+  .marks button { padding:0 5px; font-size:14px }
+  .marks .group { flex-basis:100% }
+  .details { flex:auto }
+}

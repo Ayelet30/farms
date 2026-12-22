@@ -13,9 +13,22 @@
     <h3>{{ count === 1 ? 'שיעור פעיל אחד' : count + ' שיעורים פעילים' }}</h3>
     <button type="button" (click)="dayActions.emit({jsEvent: $event, dateStr: date})">בקשת היעדרות</button>
   </header>
-  @for (r of rows; track $index) {
+  @if (eligible) {
+    <div class="progress">
+      <div>
+        <strong aria-live="polite">{{ unmarked.length ? 'סומנה נוכחות ל־' + (eligible - unmarked.length) + ' מתוך ' + eligible : 'כל הנוכחויות הזמינות סומנו' }}</strong>
+        <progress [value]="eligible - unmarked.length" [max]="eligible" aria-label="סימון נוכחות"></progress>
+      </div>
+      @if (unmarked.length) {
+        <button type="button" [attr.aria-pressed]="onlyUnmarked" (click)="onlyUnmarked = !onlyUnmarked">
+          {{ onlyUnmarked ? 'כל היום' : 'נותרו לסימון · ' + unmarked.length }}
+        </button>
+      } @else { <span aria-hidden="true">✓</span> }
+    </div>
+  }
+  @for (r of onlyUnmarked ? unmarked : rows; track r.item.id) {
     <div class="entry" [class.pause]="r.pause" [class.closure]="r.closure" [class.cancelled]="r.cancelled"
-         [class.next]="r === next" [class.pending]="r.pending">
+         [class.next]="r.active && r.start === next?.start" [class.pending]="r.pending">
       <div class="time">
         @if (r.fullDay) { כל היום } @else { <b>{{ r.start }}</b><small>{{ r.end }}</small> }
       </div>
@@ -26,35 +39,9 @@
           הפסקה <span>ניהול הפסקה</span>
         </button>
       } @else {
-        <button type="button" class="lesson" (click)="lesson.emit({item: r.item, event: $event})"
-          (contextmenu)="itemActions.emit({item: r.item, event: $event})">
-          <div class="body">
-            @if (r === next) { <span class="badge">{{ r.start <= (now.toTimeString().slice(0,5)) ? 'עכשיו' : 'השיעור הבא' }}</span> }
-            @if (r.status) { <span class="badge">{{ r.status }}</span> }
-            @if (r.moved) { <span class="badge">שיעור שהועבר</span> }
-            <b>{{ r.item.meta?.child_name || r.item.title }}</b>
-            <small>{{ r.item.meta?.lesson_type }}</small>
-            @if (r.horse || r.arena) {
-              <div class="resources">
-                @if (r.horse) { <span>סוס · {{ r.horse }}</span> }
-                @if (r.arena) { <span>מגרש · {{ r.arena }}</span> }
-              </div>
-            }
-          </div>
-          <span class="arrow" aria-hidden="true">‹</span>
-        </button>
-        @if (r.active && canMark(r.item, now)) {
-          <div class="marks" role="group" [attr.aria-label]="'נוכחות · ' + r.item.title">
-            @if ((participants.get(r.start) ?? 0) > 1) {
-              <button type="button" (click)="attendance.emit({item:r.item,status:null})">נוכחות ודיווח לקבוצה</button>
-            } @else {
-              <button type="button" [attr.aria-pressed]="r.status === 'הגיע'"
-                (click)="attendance.emit({item:r.item,status:'present'})">✓ הגיע</button>
-              <button type="button" [attr.aria-pressed]="r.status === 'לא הגיע'"
-                (click)="attendance.emit({item:r.item,status:'absent'})">× לא הגיע</button>
-            }
-          </div>
-        }
+        <app-instructor-lesson-card [item]="r.item" [now]="now" [highlight]="r.active && r.start === next?.start"
+          [groupAction]="groups.has(r.item.id)" (lesson)="lesson.emit($event)"
+          (itemActions)="itemActions.emit($event)" (attendance)="attendance.emit($event)" />
       }
     </div>
   } @empty {
