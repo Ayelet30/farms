@@ -88,6 +88,22 @@
   --table-border: var(--color-primary-200);
   --table-row-hover: var(--color-primary-50);
 
+  /* ---------- סינון (app-filter-panel) — סבב 6א ---------- */
+  /* ראשי: תיבה אחת במסך ראשי. פנימי (compact): בתוך כרטיס / חלון / לשונית פנימית */
+  --filter-control-h: 40px;            /* שדות וכפתורי הסינון — אותו גובה */
+  --filter-radius: 14px;
+  --filter-pad-y: 8px;
+  --filter-pad-x: 12px;
+  --filter-gap: 12px;                  /* בין שדות */
+  --filter-label-gap: 4px;             /* בין כותרת לשדה */
+  --filter-label-size: 13px;
+  --filter-after: 12px;                /* מהסינון לתוכן שמתחתיו */
+  --filter-bg: color-mix(in srgb, var(--color-primary-50) 40%, var(--color-surface));
+  --filter-border: var(--color-border);
+  --filter-compact-gap: 10px;
+  --filter-compact-pad-b: 10px;
+  --filter-divider: var(--table-border);
+
   /* ---------- פריסה (Header / Sidebar) ---------- */
   --header-h: 80px;
   --width-open: 272px;

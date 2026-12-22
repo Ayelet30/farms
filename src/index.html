@@ -64,6 +64,9 @@
     var nl_lang = "he";
     var nl_pos = "br";
     var nl_link = "/accessibility";
+    // תיקיית הקבצים של הרכיב (חצים, סמנים, אייקונים). בלי זה הרכיב מחשב את התיקייה לפי הסקריפט
+    // האחרון בדף — main.js של Angular שבשורש האתר — ומבקש /nl-files/… שלא קיים, ולכן החצים לא מוצגים.
+    var nl_dir = "/assets/nl-files/";
   </script>
 
   <script src="assets/nagishli.js"></script>

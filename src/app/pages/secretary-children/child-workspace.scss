@@ -46,7 +46,7 @@ button.primary:hover:not(:disabled) { background: var(--color-primary-hover); bo
   gap: 10px;
 }
 .switchbar { margin-bottom: 16px; }
-.steps, .table-tools, .lessons-history-count { margin-inline-start: auto; }
+.steps, .lessons-history-count { margin-inline-start: auto; }
 .symbol, .avatar {
   display: grid;
   place-items: center;
@@ -62,8 +62,7 @@ button.primary:hover:not(:disabled) { background: var(--color-primary-hover); bo
 .children-filter { flex: 1 1 100%; }
 .advanced-anchor { position: relative; display: flex; }
 .advanced-anchor .search-panel { top: calc(100% + 6px); right: auto; inset-inline-end: 0; width: min(480px, calc(100vw - 48px)); }
-.table-tools { flex-wrap: wrap; }
-.columns-panel { top: 100%; max-height: 60vh; overflow: auto; }
+.columns-panel { top: calc(100% + 6px); max-height: 60vh; overflow: auto; }
 /* תיבת "מעבר לילד אחר" בכרטיס הילד — שדה חיפוש אחיד של המערכת (מסגרת אחת, אייקון בתוך השדה) */
 .find { @extend %search; }
 .find { gap: 8px; flex: 1 1 250px; max-width: 430px; }
@@ -154,7 +153,6 @@ dd { font-weight: 600; }
   .contact small { display: none; }
   dd { margin-inline-start: 8px; }
   .drawer-actions { margin-inline-start: auto; }
-  .table-tools { margin-inline-start: 0; }
 }
 @container (max-width: 790px) {
   .lessons-history-toolbar label { flex: 1 1 125px; }

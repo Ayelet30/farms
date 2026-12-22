@@ -21,10 +21,19 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
  *   הכפתור מובנה: "סינון נוסף" כשהשדות סגורים, "הסתר סינון" כשהם פתוחים. הכיתוב
  *   ו-aria-expanded נגזרים מ-[expanded] (המצב של המסך) — אין מצב כפול. הסתרת השדות לא מאפסת ערכים.
  *
+ * שתי גרסאות (סבב 6א):
+ *   variant="primary" (ברירת מחדל) — הסינון הראשי של מסך ראשי: תיבה בהירה עם מסגרת דקה.
+ *   variant="compact" — סינון פנימי בתוך כרטיס, חלון, מגירה או לשונית פנימית:
+ *     בלי מסגרת, רקע וצל, עם קו מפריד עדין מתחת. בוחרים לפי התפקיד ולא לפי המיקום בקוד.
+ *
+ * שורת סיכום מתחת לתיבה (בלי מסגרת): תגיות הסינון הפעיל מימין, מספר התוצאות משמאל.
+ *   <div filterTags>…כפתורי .filter-chip…</div>   — אופציונלי; השורה נעלמת כשאין תגיות ואין מספר.
+ * כפתור אייקון נוסף בפאנל (למשל "שמירת סינון קבוע"): <button filterActions class="ui-filter-icon" uiTip aria-label="…">
+ *
  * - במחשב השדות בשורה אחת; [expanded]=true מאפשר שורות נוספות (סינון נוסף פתוח).
  * - כפתור ניקוי הסינון אחיד בכל המערכת: אייקון בלבד (ריבוע בגובה השדות),
  *   הכיתוב "ניקוי סינון" ב-tooltip וב-aria-label. השטח שהתפנה עובר לשדות.
- * - שורת מספר התוצאות מוצגת רק כשמופעל סינון ([active]).
+ * - מספר התוצאות מוצג רק כשמופעל סינון ([active]); [resultText] מחליף את הנוסח (למשל "33 מתוך 64 ילדים").
  * העיצוב מוגדר ב-src/styles/components/_search-filter.scss.
  */
 @Component({
@@ -32,7 +41,7 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
   standalone: true,
   imports: [MatIconModule, UiTipDirective],
   template: `
-    <section class="ui-filter-panel" [class.is-expanded]="expanded" dir="rtl">
+    <section class="ui-filter-panel" [class.ui-filter-panel--compact]="variant === 'compact'" [class.is-expanded]="expanded" dir="rtl">
       <div class="ui-filter-grid" [class.ui-filter-grid--columns]="!!columns" [style.--filter-columns]="columns || null">
         <ng-content></ng-content>
         <div class="ui-filter-actions">
@@ -55,14 +64,15 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
           }
         </div>
       </div>
-      @if (countText) {
-        <p class="ui-filter-count" role="status">{{ countText }}</p>
-      }
       <ng-content select="[filterFooter]"></ng-content>
     </section>
+    <div class="ui-filter-summary">
+      <div class="ui-filter-tags"><ng-content select="[filterTags]"></ng-content></div>
+      <p class="ui-filter-count" role="status" aria-live="polite">{{ countText }}</p>
+    </div>
   `,
   styles: [`
-    :host { display: block; min-width: 0; }
+    :host { display: block; min-width: 0; margin-block-end: var(--filter-after); }
     .ui-filter-actions:empty { display: none; }
     .ui-filter-more__labels { display: inline-grid; }
     .ui-filter-more__labels > span { grid-area: 1 / 1; text-align: center; }
@@ -87,6 +97,8 @@ export class FilterPanelComponent {
   /** פריסת עמודות מותאמת (grid-template-columns). ריק = שורה אחת גמישה */
   @Input() columns = '';
   @Output() clear = new EventEmitter<void>();
+  /** primary = סינון ראשי במסך ראשי; compact = סינון פנימי (כרטיס / חלון / לשונית פנימית) */
+  @Input() variant: 'primary' | 'compact' = 'primary';
 
   get countText(): string {
     if (!this.active) return '';

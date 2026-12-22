@@ -350,6 +350,19 @@
   }
 }
 
+/* מדיניות פרטיות — ריבוע בגובה כפתור ההתנתקות; העיצוב מ-btn-ghost (מחלקה גלובלית ב-HTML) */
+.privacy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0;
+
+  .ui-icon { font-size: 19px; line-height: 1; }
+}
+
 .header-actions {
   display: inline-flex;
   align-items: center;
@@ -364,7 +377,7 @@
   .site-header {
     height: 64px;
     padding: 7px 10px;
-    grid-template-columns: 38px minmax(45px, 1fr) minmax(92px, auto) 78px;
+    grid-template-columns: 38px minmax(45px, 1fr) minmax(92px, auto) auto;
     gap: 7px;
   }
 
@@ -428,7 +441,8 @@
   }
 
   .install-button,
-  .auth-button {
+  .auth-button,
+  .privacy-button {
     width: 34px;
     height: 34px;
     min-width: 34px;
@@ -437,7 +451,7 @@
 
 @media (max-width: 420px) {
   .site-header {
-    grid-template-columns: 36px minmax(42px, 1fr) minmax(82px, auto) 74px;
+    grid-template-columns: 36px minmax(42px, 1fr) minmax(82px, auto) auto;
     padding-inline: 8px;
     gap: 6px;
   }

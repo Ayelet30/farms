@@ -1,4 +1,5 @@
-<div class="ui-table-scroll" [style.--ui-table-rows]="cap()">
+<div #scroller class="ui-table-scroll" [style.--ui-table-rows]="cap()" [class.has-hidden-end]="hiddenEnd()"
+     (scroll)="measureOverflow()">
   <table class="ui-table" [class.ui-table--clickable]="clickable" [attr.aria-label]="label || null">
     <thead>
       <tr>

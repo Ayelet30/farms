@@ -201,6 +201,17 @@ $_glyph-rider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 /// כפתור שקט — רקע שקוף וללא מסגרת קבועה (מסגרת עדינה רק בריחוף)
 @mixin btn-ghost {
+  // רקע שקוף עם מסגרת עדינה בגוון המותג (--color-border-strong, נגזר מערכת הצבע של החווה).
+  // סבב 6א: המסגרת הוחזרה (ניקוי / שמירת סינון, חיצי מעבר, התנתקות וכו').
+  @include btn-variant(
+    transparent, var(--color-primary-700), var(--color-border-strong),
+    var(--color-hover), var(--color-primary-800), var(--color-primary)
+  );
+}
+
+/// פעולה שקטה בלי מסגרת קבועה (מסגרת עדינה רק בריחוף) — לפעולות קטנות בתוך חלוניות,
+/// למשל "איפוס" בחלון הגדרת העמודות. לא לכפתורי סינון.
+@mixin btn-plain {
   @include btn-variant(
     transparent, var(--color-primary-700), transparent,
     var(--color-hover), var(--color-primary-800), var(--color-primary-200)
@@ -836,13 +847,27 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 //  פאנל סינון — הרכיב היחיד לכל הסינונים (כמו "התאמות שיעורים")
 // =====================================================================
 
+/// סינון ראשי (ברירת המחדל): רקע בהיר מאוד, מסגרת רציפה דקה, בלי צל ובלי קו מקווקו.
+/// אין גובה קבוע — הגובה נובע מהשדות (שורה אחת ≈ 75–80px).
 @mixin filter-panel {
   box-sizing: border-box;
   min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-neutral-100);
+  margin: 0;
+  padding: var(--filter-pad-y) var(--filter-pad-x);
+  border: 1px solid var(--filter-border);
+  border-radius: var(--filter-radius);
+  background: var(--filter-bg);
+  box-shadow: none;
+}
+
+/// סינון פנימי (compact): בתוך כרטיס, חלון, מגירה או לשונית פנימית — בלי מסגרת, רקע וצל,
+/// עם קו מפריד עדין מתחת. אותם שדות, ריווח צפוף יותר.
+@mixin filter-panel-compact {
+  padding: 0 0 var(--filter-compact-pad-b);
+  border: 0;
+  border-bottom: 1px solid var(--filter-divider);
+  border-radius: 0;
+  background: transparent;
 }
 
 /// שורת השדות: במחשב שורה אחת בלבד — כל שדה מתכווץ באופן גמיש
@@ -850,7 +875,7 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-end;
-  gap: 14px;
+  gap: var(--filter-gap);
   min-width: 0;
 
   > .ui-filter-field,
@@ -868,15 +893,16 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 @mixin filter-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--filter-label-gap);
   min-width: 0;
   margin: 0;
 
   > span,
   > label {
     color: var(--color-neutral-600);
-    font-size: 0.92rem;
+    font-size: var(--filter-label-size);
     font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
   }
 
   > input:not([type='checkbox']):not([type='radio']),
@@ -885,7 +911,7 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 45px;
+    height: var(--filter-control-h);
     font-size: 0.95rem;
   }
 
@@ -895,9 +921,12 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     @include input-skin;
   }
 
+  // תאריך מלא (כולל אייקון לוח השנה) לא נחתך
+  > input[type='date'] { min-width: 140px; }
+
   > .ui-search {
     @include search-box;
-    & { min-height: 45px; }
+    & { min-height: var(--filter-control-h); }
   }
 }
 
@@ -910,8 +939,8 @@ $glyph-horseshoe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    height: 45px;
-    padding: 0 15px;
+    height: var(--filter-control-h);
+    padding: 0 14px;
     border-radius: var(--radius-btn);
     white-space: nowrap;
     font-size: 0.9rem;

@@ -194,8 +194,12 @@
 | להוסיף ניקוי סינון | מובנה ברכיב | – | `(clear)` | מספיק לממש `(clear)="clearFilters()"`. הכפתור מוצג אוטומטית | 📄 |
 | לשנות את האייקון של ניקוי סינון | התבנית של הרכיב | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `filter_alt_off` | את שם האייקון | 🧩 כל תיבות הסינון |
 | לשנות את מיקום ה־Tooltip | ברירת המחדל המערכתית (`UI_TOOLTIP_DEFAULTS`) | [ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts), ‏[app.config.ts](../src/app/app.config.ts) | `position: 'above'` | ברירת המחדל לכל המערכת: מעל הכפתור, ממורכז, ומתחתיו כשאין מקום. לא מוסיפים `matTooltipPosition` מקומי. ראו [4.15](#c-tooltip) | 🌐 |
-| להציג את מספר התוצאות אחרי סינון | Inputs‏ `[active]` + `[resultCount]` | ה־HTML + getter ב־TS | `get filtersActive()` | השורה מוצגת רק כש־`active` הוא `true` | 📄 |
-| להגדיר שסינון ברירת המחדל לא ייחשב כסינון שהמשתמש הפעיל | getter‏ `filtersActive` במסך | ה־TS של המסך. דוגמה: [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) | `get filtersActive()` | מחשבים `active` מול ערכי ברירת המחדל (בילדים: סטטוס "פעיל" לא נספר). אפשר להוסיף גם `class="is-unfiltered"` ל־`select` בערך ברירת המחדל, כדי לצבוע אותו אפור | 📄 |
+| להציג את מספר התוצאות אחרי סינון | Inputs‏ `[active]` + `[resultCount]` (+ `[resultText]` לנוסח "X מתוך Y") | ה־HTML + getter ב־TS | `get filtersActive()` | המספר מוצג משמאל בשורת הסיכום שמתחת לתיבה, רק כש־`active` הוא `true` | 📄 |
+| להציג תגיות של הסינון הפעיל | slot‏ `filterTags` | ה־HTML. דוגמה: [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<div filterTags>` | תגיות `.filter-chip` מימין, המספר משמאל באותה שורה (סבב 6א) | 📄 |
+| לבחור בין סינון ראשי לפנימי | Input‏ `variant` | ה־HTML | `variant="compact"` | ראשי (ברירת מחדל) למסך ראשי; `compact` לאזור בתוך כרטיס / חלון / לשונית פנימית. ראו [4.5](#c-filter) | 📄 |
+| להוסיף כפתור אייקון לפאנל (למשל שמירת סינון) | `.ui-filter-icon` ב־`filterActions` | ה־HTML | `class="ui-filter-icon"` | ריבוע בגובה השדות עם מסגרת, `uiTip` + `aria-label` | 📄 |
+| לשנות גובה שדות / ריווח של כל הסינונים | טוקני `--filter-*` | [_design.scss](../src/styles/tokens/_design.scss) | `--filter-control-h` | ערך אחד לכל המערכת. לא מתקנים גובה במסך | 🌐 |
+| להגדיר שסינון ברירת המחדל לא ייחשב כסינון שהמשתמש הפעיל | getter‏ `filtersActive` במסך | ה־TS של המסך | `get filtersActive()` | מחשבים `active` מול ערכי ברירת המחדל. **אבל** כשהמסך מציג "X מתוך Y" (ילדים), מציגים אותו תמיד אחרי הטעינה (סבב 6א). אפשר להוסיף `class="is-unfiltered"` ל־`select` בערך ברירת המחדל | 📄 |
 
 ### 1.7 רכיבי טעינה
 
@@ -238,9 +242,30 @@
 המרחק של המסך מהקצוות נבנה משתי שכבות:
 
 1. **`.content-area`** ב־[layout.scss](../src/app/layout/layout.scss):
-   - במחשב: `padding: 40px 30px`.
-   - עד רוחב 1023.98px: `padding: 12px`.
+   - במחשב: `padding: 40px 30px 92px`.
+   - עד רוחב 1023.98px: `padding: 12px 12px 76px`.
+   - הריווח התחתון (סבב 6א) בגובה כפתור הנגישות הצף (18 + 58 + 16 במחשב, 12 + 52 + 12 במובייל): סוף התוכן נגלל אל מעל הכפתור ולא מוסתר מתחתיו.
    - בנוסף: `height: calc(100dvh - var(--header-h))` ו־`overflow: auto`. **הגלילה של המסך מתבצעת בתוך `.content-area` ולא ב־`body`.**
+
+**מבנה הגלילה במעטפת המחוברת (סבב 6א, מחייב).**
+
+| אזור | התנהגות |
+|---|---|
+| `html` / `body` | **אין גלילה חיצונית.** גובה המסמך = גובה החלון (נמדד: 0px עודף ב־20 מסכים, ב־8 גדלים / זום) |
+| כותרת עליונה (`.header`) | `position: fixed`, ‏80px |
+| תפריט צד (`.slider`) | `position: fixed`, גלילה פנימית ב־`app-slider .side-menu` |
+| `.main-content` | בגובה החלון פחות הכותרת. **`overflow: clip`** — לא אזור גלילה, רק חוסם "בריחה" של אלמנטים שה־containing block שלהם הוא `main-content` |
+| `.content-area` | אזור הגלילה של המסך. טבלאות, חלונות ומגירות גוללים בתוכם |
+
+שני מקורות לגלילה החיצונית שהוסרו בסבב 6א:
+1. **שורת הקישורים בתחתית המעטפת** (`<footer class="site-footer">` עם "הצהרת נגישות" ו"מדיניות פרטיות"): נוספה מתחת ל־`.body-layout`, שגובהו כבר 100dvh, והוסיפה כ־23px גלילה לכל המסכים. הוסרה: "מדיניות פרטיות" עבר לכותרת העליונה, ו"הצהרת נגישות" הוא הכפתור העגול הצף.
+2. **עוגני focus-trap של מגירת הפרטים** (`.cdk-focus-trap-anchor`, ‏`position: absolute`) בהורים, במדריכים וברוכבים עצמאיים. המגירה (`mat-sidenav-container.drawer-container`) היא `position: static` בכוונה, כדי שהמגירה תיצמד ל־`main-content` ולא תיגלל עם הרשימה. לכן העוגנים, שבסוף טבלה ארוכה, "ברחו" מגלילת `.content-area` והאריכו את המסמך ב־1,200–1,800px (גם פוקוס עליהם גלל את כל הדף). הפתרון: `overflow: clip` ל־`.main-content` (לא `hidden`: ‏`clip` לא יוצר אזור גלילה ולא משפיע על אלמנטים `fixed`). **לא** הפכנו את `.content-area` ל־`position: relative`, כי אז המגירה הייתה נגללת עם הרשימה.
+
+**מדיניות פרטיות והצהרת נגישות (סבב 6א).**
+- **מדיניות פרטיות:** כפתור אייקון `privacy_tip` עם מסגרת עדינה (`btn-ghost privacy-button`), ‏`uiTip` ו־`aria-label` "מדיניות פרטיות", בכותרת העליונה בין "התקן אפליקציה" ל"התנתק", 38×38 (34×34 במובייל). פולט `(privacyClick)` וה־layout פותח את אותו חלון כמו קודם (`openPrivacyModal()`). גובה הכותרת לא השתנה.
+- **הצהרת נגישות:** הכפתור העגול הצף משמאל למטה (`.accessibility-fab`), עם `uiTip="הצהרת נגישות"` (מעל הכפתור) ו־`aria-label` זהה. פעיל במקלדת (Enter / רווח), ה־Tooltip לא נחתך.
+- תוכן המדיניות וההצהרה לא שונה. במסכים הציבוריים ובכניסה הקישורים שלהם נשארו.
+- **רכיב הנגישות השחור (נגיש לי, ימין למטה):** הקבצים שלו (חצים, סמנים, אייקונים) נמצאים ב־`src/assets/nl-files/`. בלי `nl_dir` הרכיב מחשב את התיקייה לפי הסקריפט האחרון בדף — `main.js` של Angular שבשורש — ומבקש `/nl-files/…` שלא קיים (404), ולכן החצים לא הוצגו. **תוקן ב־[index.html](../src/index.html):** ‏`var nl_dir = "/assets/nl-files/";` בבלוק ההגדרות של הרכיב. קוד הספק לא שונה. הבעיה הייתה קיימת מאז שהרכיב נוסף (`6e8116c`) ואינה קשורה ל־CSS של העיצוב.
 2. **מעטפת המסך** ב־[_page-shell.scss](../src/styles/base/_page-shell.scss): הכלל `.content-area > router-outlet + *` נותן לרכיב ה־Host של כל מסך:
    - `display: block`, ‏`margin: 0` ו־`max-width: none`;
    - `padding: var(--page-shell-pad)`, כאשר `--page-shell-pad: clamp(10px, 1.5vw, 24px)`.
@@ -253,6 +278,8 @@
 | 1536×864 | 63px | 53px | 53px | 1150px |
 | 1920×1080 | 64px | 54px | 54px | 1532px |
 | 390 (מובייל) | 22px | 22px | 22px | 346px |
+
+מסבב 6א אין פס גלילה חיצוני לדפדפן, ולכן התוכן רחב ב־10px מהמדידות שבטבלה (רוחב פס הגלילה של Chrome ב־Windows). למשל ב־1366×768 אזור התוכן גדל מ־1076px ל־1086px. הריווחים עצמם לא השתנו.
 
 **למה אין צורך ב־`!important`:** הספציפיות של `.content-area > router-outlet + *` היא (0,1,1). היא גבוהה מ־`:host` מקומי, שהוא (0,1,0) אחרי הקימפול. לכן המעטפת גוברת על ריווח מקומי של `:host`, ואין צורך ב־`!important`.
 
@@ -344,7 +371,7 @@
 
 - ערכת `azure-blue` המובנית נטענת ראשונה.
 - [_material.scss](../src/styles/vendors/_material.scss) דורס את כל משתני `--mat-sys-*` כך שיצביעו על פלטת המערכת ועל `--font-family`. לכן גם Dialog, ‏Menu, ‏Tooltip, ‏Slide Toggle ו־Paginator מקבלים את צבעי החווה.
-- `mat-select` בתוך `.ui-filter-field` או עם `class="ui-select"` מקבל מראה זהה ל־`select` רגיל: גובה 45px, מסגרת ופאנל אפשרויות אחיד.
+- `mat-select` בתוך `.ui-filter-field` או עם `class="ui-select"` מקבל מראה זהה ל־`select` רגיל: גובה 40px בתוך פאנל הסינון (`--filter-control-h`, סבב 6א) ו־45px עם `ui-select` מחוץ לפאנל, מסגרת ופאנל אפשרויות אחיד.
 - `.cdk-overlay-container` מקבל `z-index` מקסימלי, כדי שדיאלוגים ותפריטים יופיעו מעל המגירות.
 - `<mat-icon>` מקבל אוטומטית את המחלקה `material-icons`, שמופנית לגופן Material Symbols Rounded ([_icons.scss](../src/styles/base/_icons.scss)).
 
@@ -857,7 +884,31 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
   - כפתור "ניקוי סינון" אחיד, אייקון בלבד;
   - כפתור "סינון נוסף" / "הסתר סינון" מובנה (סבב 4), וכפתורים נוספים של המסך;
   - הרחבה לשורות נוספות;
-  - שורת "נמצאו X תוצאות".
+  - שורת סיכום מתחת לתיבה: תגיות הסינון הפעיל מימין ומספר התוצאות משמאל (סבב 6א);
+  - שתי גרסאות (סבב 6א): **ראשי** ו**פנימי (compact)**.
+
+**שתי הגרסאות (סבב 6א, מחייב).**
+
+| | ראשי (`variant="primary"`, ברירת מחדל) | פנימי (`variant="compact"`) |
+|---|---|---|
+| מתי | הסינון הראשי של מסך ראשי: ילדים, הורים, מדריכים (כולל לשונית מחליפים חיצוניים), רוכבים עצמאיים, רשימת המתנה (כל הלשוניות הראשיות, גם "בקשות פעילות"), ניהול הצעות, אינטקים, סיכום וגרפים (שורת השנה/החודש), תביעות, חיובים, תשלומים, סוסים, משימות שירות, בקשות, סיכום פעילות בהורה, השירותים שלי ברוכב עצמאי | סינון של אזור **בתוך** כרטיס, חלון, מגירה או לשונית פנימית. היום: "פירוט שיעורים" בסיכום וגרפים (במזכירה בלשונית "דוח שעות מדריכים", ובמדריך) |
+| מראה | רקע בהיר מאוד `--filter-bg`, מסגרת רציפה 1px `--filter-border`, רדיוס `--filter-radius` (14px), ריווח `--filter-pad-y` / `--filter-pad-x` (8px / 12px). בלי צל ובלי קו מקווקו | בלי מסגרת, בלי רקע ובלי צל. קו מפריד עדין מתחת (`--filter-divider`) וריווח צפוף (`--filter-compact-gap`) |
+| גובה | שורה אחת: 78px (נמדד). לא מוגדר גובה קבוע — הגובה נובע מהשדות | לפי השדות (נמדד 71px) |
+
+הבחירה לפי **תפקיד והיררכיה**, לא לפי המיקום בקוד: לשונית ראשית של מסך ראשי היא עדיין סינון ראשי. לא משנים את מבנה הכרטיס או החלון כדי להתאים לגרסה.
+
+**מידות משותפות (טוקנים ב־[_design.scss](../src/styles/tokens/_design.scss)):**
+
+| טוקן | ערך | מה |
+|---|---|---|
+| `--filter-control-h` | 40px | גובה כל השדות והכפתורים בפאנל (חיפוש, select, תאריך, `mat-select`, ניקוי, שמירה, "סינון נוסף", `app-segmented`) |
+| `--filter-label-size` / `--filter-label-gap` | 13px / 4px | כותרת השדה והמרווח עד השדה |
+| `--filter-gap` | 12px | בין שדות |
+| `--filter-after` | 12px | מהסינון לתוכן שמתחתיו (על ה־host) |
+| `--filter-radius`, ‏`--filter-pad-y`, ‏`--filter-pad-x` | 14px, 8px, 12px | התיבה הראשית |
+| `--filter-bg`, ‏`--filter-border`, ‏`--filter-divider` | נגזרים מ־`--color-primary-50`, ‏`--color-border`, ‏`--table-border` | צבעים — מערכת הצבעים של החווה |
+
+**הגובה האחיד נאכף בתשתית.** כלל כללי של מסך (למשל `select { min-height: 42px }` בתביעות ובחיובים, או `span { font-size: .84rem }` באינטקים) לא משנה את השדות בפאנל: ב־`_search-filter.scss` יש כלל עם ספציפיות מוגברת (`app-filter-panel .ui-filter-panel .ui-filter-field > …`). לא מתקנים את זה במסך. בסבב 6א הוסר תיקון מקומי ישן מהתביעות (`min-height: 45px`).
 
 **ב. קבצים.**
 
@@ -875,13 +926,14 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
   - מספר התוצאות המסוננות;
   - פונקציה שמחזירה את כל השדות לברירת המחדל (`clearFilters()` / `resetFilters()`);
   - לסינון נוסף: משתנה או signal בוליאני אחד (`filtersExpanded`). זה המצב היחיד. הכיתוב וה־`aria-expanded` של הכפתור נגזרים ממנו.
-- **מבנה HTML נדרש לכל שדה:** `<label class="ui-filter-field">`, ובתוכו `<span>כותרת</span>` ואחריו `input` / `select` / `mat-select` / `span.ui-search`. בלי המבנה הזה השדה לא יקבל גובה 45px והמסגרת לא תהיה אחידה.
+- **מבנה HTML נדרש לכל שדה:** `<label class="ui-filter-field">`, ובתוכו `<span>כותרת</span>` ואחריו `input` / `select` / `mat-select` / `span.ui-search`. בלי המבנה הזה השדה לא יקבל גובה 40px והמסגרת לא תהיה אחידה.
 
 | שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
 |---|---|---|---|---|---|
 | `active` | `boolean` | **חובה בפועל** | `false` | האם יש סינון פעיל. שורת התוצאות מוצגת רק כש־`true` | `[active]="filtersActive"` |
 | `resultCount` | `number \| null` | **חובה בפועל** | `null` | מספר התוצאות לשורת הסטטוס | `[resultCount]="filtered.length"` |
-| `resultText` | `string \| null` | אופציונלי | `''` | טקסט חלופי לשורת התוצאות (כרגע לא בשימוש) | `[resultText]="'…'"` |
+| `resultText` | `string \| null` | אופציונלי | `''` | נוסח חלופי למספר התוצאות, למשל "33 מתוך 64 ילדים" (ילדים, סיכום וגרפים) | `[resultText]="resultCountLabel"` |
+| `variant` | `'primary' \| 'compact'` | אופציונלי | `'primary'` | גרסה ראשית / פנימית (סבב 6א) | `variant="compact"` |
 | `showClear` | `boolean` | אופציונלי | `true` | הצגת כפתור ניקוי הסינון (כרגע לא בשימוש) | `[showClear]="false"` |
 | `expanded` | `boolean` | אופציונלי | `false` | סינון נוסף פתוח: השדות יורדים לשורות נוספות. גם הכיתוב של כפתור "סינון נוסף" נגזר ממנו | `[expanded]="filtersExpanded()"` |
 | `moreToggle` | `boolean` | אופציונלי | `false` | מציג את הכפתור המובנה "סינון נוסף" (סגור) / "הסתר סינון" (פתוח), עם אייקון `tune`, לפני כפתור הניקוי (סבב 4) | `[moreToggle]="true"` |
@@ -889,10 +941,17 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 | `(expandedChange)` | `EventEmitter<boolean>` | חובה עם `moreToggle` | – | נפלט בלחיצה על הכפתור, עם המצב המבוקש. המסך מעדכן את המשתנה שלו. הסתרת השדות **לא** מאפסת את הערכים | `(expandedChange)="filtersExpanded.set($event)"` |
 | `columns` | `string` | אופציונלי | `''` | פריסת עמודות קבועה (`grid-template-columns`) (כרגע לא בשימוש) | `columns="2fr 1fr 1fr"` |
 | `(clear)` | `EventEmitter<void>` | **חובה בפועל** | – | נפלט בלחיצה על ניקוי סינון | `(clear)="clearFilters()"` |
-| slot‏ `filterActions` | אלמנט מוקרן | אופציונלי | – | כפתורים לפני כפתור הניקוי | `<button filterActions class="btn-secondary">` |
+| slot‏ `filterActions` | אלמנט מוקרן | אופציונלי | – | כפתורים לפני כפתור הניקוי. כפתור אייקון נוסף: `class="ui-filter-icon"` + `uiTip` + `aria-label` (ריבוע בגובה השדות, עם מסגרת, כמו הניקוי) | `<button filterActions class="ui-filter-icon" uiTip aria-label="שמירת סינון קבוע">` |
+| slot‏ `filterTags` | אלמנט מוקרן | אופציונלי | – | תגיות הסינון הפעיל (`.filter-chip` של סבב 5). מוצגות בשורת הסיכום מימין, והמספר משמאל באותה שורה. עוטף ריק לא יוצר שורה | `<div filterTags>…</div>` |
 | slot‏ `filterFooter` | אלמנט מוקרן | אופציונלי | – | תוכן אחרי שורת התוצאות (כרגע לא בשימוש) | `<div filterFooter>` |
 
-**טקסט שורת התוצאות** (`countText`, מחושב ברכיב):
+**שורת הסיכום (סבב 6א).**
+- מתחת לתיבה, בלי מסגרת. תגיות מימין, מספר התוצאות משמאל, באותה שורה כשיש מקום. כשיש הרבה תגיות הן יורדות שורה בצורה מסודרת; הטקסט לא נחתך.
+- כשאין תגיות ואין מספר, השורה לא תופסת מקום (`:has` על `.ui-filter-summary`).
+- הסרת תגית עובדת כמו קודם (`clearChip`). המספרים לא שינו משמעות. במסכים בלי מנגנון ספירה לא נוסף מנגנון חדש.
+- הספירות של כותרות אזורים (למשל "(4 בסינון)" בעדיפויות ברשימת המתנה ובניהול הצעות) אינן שורת תוצאות של הפאנל ונשארו במקומן.
+
+**טקסט שורת התוצאות** (`countText`, מחושב ברכיב, כשאין `resultText`):
 - 0 תוצאות: "לא נמצאו תוצאות בהתאם לסינון שנבחר".
 - תוצאה אחת: "נמצאה תוצאה אחת בהתאם לסינון שנבחר".
 - יותר: "נמצאו N תוצאות בהתאם לסינון שנבחר".
@@ -905,7 +964,7 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 | `ui-filter-field--wide` | 1.7 | 170px (במצב מורחב: `flex-basis` 280px) | שדה חיפוש |
 | `ui-filter-field--medium` | 1.35 | 150px | ‏Dropdown עם ערכים ארוכים ("חיפוש לפי" בהורים) |
 | `ui-filter-field--narrow` | 0.7 | 110px | שדה קצר (כרגע לא בשימוש) |
-| `ui-filter-field--check` | – | גובה 45px | תיבת סימון בשורה |
+| `ui-filter-field--check` | – | גובה `--filter-control-h` (40px) | תיבת סימון בשורה |
 
 **ד. שימוש מינימלי.**
 
@@ -965,23 +1024,35 @@ get filtersActive(): boolean { /* true כשאחד השדות שונה מבריר
 resetFilters(): void { /* מחזיר את כל ה-signals לברירת המחדל */ }
 ```
 
-**סינון ברירת מחדל שלא נחשב לסינון שהמשתמש הפעיל.** מתוך [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts):
+**מספר תוצאות כשיש סינון ברירת מחדל (ילדים, סבב 6א).** בעבר `[active]` בילדים היה `filtersActive`, שהחסיר את תגית הסטטוס "פעיל" כי היא ברירת המחדל — ולכן בסטטוס "פעיל" לבדו המספר לא הוצג. עכשיו המספר "X מתוך Y ילדים" מוצג תמיד אחרי הטעינה, בשורת הסיכום ([secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts)):
 
+```html
+<app-filter-panel [active]="!isLoading && !error" [resultCount]="filteredChildren.length" [resultText]="resultCountLabel" (clear)="clearFilters()">
+```
 ```ts
-get filtersActive(): boolean {
-  const defaultStatusChip = this.statusFilter === 'active' ? 1 : 0;   // "פעילים" הוא ברירת המחדל, ולכן לא נספר
-  return !!this.searchText.trim() || this.activeFilterChips.length - defaultStatusChip > 0;
-}
+get resultCountLabel(): string { return `${this.filteredChildren.length} מתוך ${this.children.length} ילדים`; }
 ```
 
-**כפתור שעטוף בעוגן**, למשל "סינון מתקדם" שפותח חלונית צפה ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html)):
+ההגדרה העסקית של "פעיל" לא השתנתה. נבדק: פעיל, לא פעיל, כולם, פעיל + שם, פעיל + סינון מתקדם, אפס תוצאות, ניקוי, טעינה ראשונה וסינון שמור.
+
+**כפתור שעטוף בעוגן**, למשל "סינון מתקדם" שפותח חלונית צפה ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html)). מסבב 6א הכיתוב מתחלף ל"הסתר סינון" כשהחלונית פתוחה, באותה שיטה של הכפתור המובנה (שני כיתובים באותו תא — הרוחב לא משתנה). "שמירת סינון קבוע" עבר לכפתור אייקון ליד הניקוי, והניקוי הכפול שבתוך החלונית הוסר:
 
 ```html
 <div filterActions class="advanced-anchor">
   <button type="button" class="btn-secondary ui-filter-action" [attr.aria-expanded]="showSearchPanel" (click)="toggleFromFilterIcon($event)">
-    <mat-icon>tune</mat-icon>סינון מתקדם
+    <mat-icon>tune</mat-icon>
+    <span class="toggle-labels">
+      <span [class.is-off]="showSearchPanel" [attr.aria-hidden]="showSearchPanel || null">סינון מתקדם</span>
+      <span [class.is-off]="!showSearchPanel" [attr.aria-hidden]="!showSearchPanel || null">הסתר סינון</span>
+    </span>
   </button>
   <div *ngIf="showSearchPanel" class="search-panel advanced-search-panel">…</div>
+</div>
+<button filterActions type="button" class="ui-filter-icon" uiTip aria-label="שמירת סינון קבוע" (click)="saveCurrentFilter()">
+  <span class="ui-icon" aria-hidden="true">bookmark_add</span>
+</button>
+<div filterTags>
+  <button type="button" class="filter-chip" *ngFor="let chip of activeFilterChips" [attr.aria-label]="'הסרת הסינון: ' + chip.label" (click)="clearChip(chip)">…</button>
 </div>
 ```
 
@@ -991,10 +1062,12 @@ get filtersActive(): boolean {
 
 | מה | איפה | השפעה |
 |---|---|---|
-| רקע, מסגרת, רדיוס וריווח התיבה | ‏`@mixin filter-panel` (‏`padding: 18px 20px`, ‏`--radius-xl`, ‏`--color-neutral-100`) | 🧩 כל 20 התיבות |
-| גובה השדות (45px) | ‏`@mixin filter-field` ו־`filter-clear` + `_search-filter.scss` | 🧩 |
-| רווח בין השדות | ‏`@mixin filter-grid` (`gap: 14px`) | 🧩 |
-| כפתור הניקוי (45×45, רדיוס 11px) | ‏`.ui-filter-panel .ui-filter-actions > .ui-filter-clear` | 🧩 |
+| רקע, מסגרת, רדיוס וריווח התיבה הראשית | טוקני `--filter-*` + `@mixin filter-panel` | 🧩 כל התיבות הראשיות |
+| מראה הגרסה הפנימית | ‏`@mixin filter-panel-compact` + `.ui-filter-panel--compact` | 🧩 התיבות הפנימיות |
+| גובה השדות והכפתורים (40px) | ‏`--filter-control-h` (נאכף גם מול כללי מסך) | 🧩 |
+| רווח בין השדות | ‏`--filter-gap` (12px) | 🧩 |
+| כפתורי אייקון בפאנל (40×40) | ‏`.ui-filter-clear`, ‏`.ui-filter-icon` ב־`_search-filter.scss` | 🧩 |
+| שורת הסיכום (תגיות + מספר) | ‏`.ui-filter-summary`, ‏`.ui-filter-tags`, ‏`.ui-filter-count` | 🧩 |
 | האייקון של ניקוי סינון | ‏`filter_alt_off` בתבנית של הרכיב | 🧩 |
 | מיקום ה־Tooltip של הניקוי | ‏`aria-label="ניקוי סינון" uiTip` בתבנית. המיקום (מעל, ממורכז, ומתחת כשאין מקום) מגיע מברירת המחדל המערכתית. ראו [4.15](#c-tooltip) | 🌐 |
 | כיתובי "סינון נוסף" / "הסתר סינון" | התבנית של הרכיב (`.ui-filter-more`) | 🧩 |
@@ -1005,13 +1078,24 @@ get filtersActive(): boolean {
 
 **ז. טעויות נפוצות.**
 - **השדה כתוב ישירות (`<input>`) בלי `label.ui-filter-field`.** הוא לא מקבל גובה ומסגרת אחידים.
-- **`[active]="true"` קבוע, או חישוב שכולל את ברירת המחדל.** שורת התוצאות מוצגת תמיד. דוגמה: בילדים הסטטוס "פעיל" הוא ברירת מחדל ולכן מוחסר.
+- **`[active]` שמחסיר סינון ברירת מחדל כשהמשתמש מצפה לראות מספר.** כך היה בילדים עד סבב 6א ("פעיל" לבדו — בלי מספר). כשהמספר הוא "X מתוך Y", מציגים אותו תמיד אחרי הטעינה.
+- **תיקון גובה שדה במסך.** הגובה נאכף בתשתית; כלל מקומי כמו `min-height: 45px` רק יוצר חוסר אחידות.
+- **`variant="compact"` לסינון של לשונית ראשית.** הגרסה הפנימית מיועדת לאזור בתוך כרטיס / חלון / לשונית פנימית בלבד.
 - **כפתור "ניקוי סינון" נוסף מחוץ לתיבה.** הוא כפול. בילדים הוסר כפתור כזה מאזור התגיות הפעילות.
 - **הוספת טקסט לכפתור הניקוי.** בסבב 3 הניקוי הפך לאייקון בלבד (הכיתוב עבר ל־Tooltip ול־`aria-label`) כדי לפנות מקום לשדות.
 - **placeholder חתוך.** כשיש הרבה שדות, שדה החיפוש מתכווץ. הפתרון: `ui-filter-field--wide` לשדה החיפוש. בסבב 3 נוסף למדריכים, לתביעות ולחיובים, ובמצב מורחב נוסף `flex-basis: 280px`.
 - **סינון נוסף באזור נפרד מתחת לתיבה.** בחיובים היה `<section class="more">` נפרד. הוא הועבר לתוך התיבה עם `[expanded]`.
 - **כפתור "סינון נוסף" ידני ב־`filterActions`.** כך היה עד סבב 4. היום משתמשים ב־`[moreToggle]`, כדי שהכיתוב יתחלף ל"הסתר סינון" בכל המסכים באותה צורה. לא יוצרים משתנה נוסף לכיתוב.
-- **"סינון מתקדם" בילדים אינו "סינון נוסף".** הוא פותח חלונית צפה ולכן נשאר כפתור `filterActions` רגיל, וכיתובו לא מתחלף.
+- **"סינון מתקדם" בילדים אינו "סינון נוסף".** הוא פותח חלונית צפה ולכן נשאר כפתור `filterActions` עם עוגן. מסבב 6א הכיתוב שלו מתחלף ל"הסתר סינון" כמו בכפתור המובנה, והחלונית לא מוסיפה מסגרת כפולה בתוך התיבה. הסתרת החלונית לא מאפסת ערכים; "ניקוי סינון" מנקה גם שדות שבחלונית.
+
+**סינונים מקומיים שנשארו (סבב 6א) ולמה.**
+
+| איפה | למה לא הוסב |
+|---|---|
+| כרטיס הילד — "שיעורים ונוכחות" ו"חשבוניות" (`.lessons-history-toolbar`) | זו נקודת הייחוס של הגרסה הפנימית, וכבר נראית כך (בלי מסגרת, שדות 38px). בסרגל יש גם ייצוא, עמודות וספירה; הסבה הייתה משנה את מבנה הכרטיס, שאסור בסבב 6א |
+| לוח המזכירה — "העברת משבצת" (`.move-slot-filters`) ו"רשימת השלמות" (`makeup-roster .filters`) | בתוך חלונות. מבנה החלונות לא משתנה בסבב 6א |
+| סרגל הלוח (`calendar-toolbar`), סרגל לוח ההורה (`toolbar`) | בוררי תצוגה ותאריך, לא סינון |
+| ספירות "(N בסינון)" בכותרות עדיפויות (רשימת המתנה, ניהול הצעות) | ספירה של אזור, לא שורת תוצאות של הפאנל |
 
 <a id="c-search"></a>
 ### 4.6 שדות חיפוש – `.ui-search` (חדש בענף)
@@ -1028,8 +1112,8 @@ get filtersActive(): boolean {
 - אין import.
 - מבנה: עוטף עם `class="ui-search"` (label או span), ובתוכו אייקון (`.ui-icon`, ‏`mat-icon` או `.search-icon`) ו־`input`.
 - `input.ui-search-input` הוא שדה חיפוש בודד בלי עוטף ובלי אייקון. כרגע הוא לא בשימוש.
-- גובה: 38px (`--control-height-md`) כשהשדה עומד לבד, ו־45px בתוך `.ui-filter-field` או `.ui-filter-grid`.
-- `ui-search--lg` (סבב 4): שדה עצמאי בגובה שדות הסינון (45px), בלי תיבת סינון סביבו. משמש בחלון "הוספה לרשימת המתנה" ([waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), שדה חיפוש הילד):
+- גובה: 38px (`--control-height-md`) כשהשדה עומד לבד, ו־40px (`--filter-control-h`) בתוך `.ui-filter-field` או `.ui-filter-grid` (עד סבב 6א: 45px).
+- `ui-search--lg` (סבב 4): שדה עצמאי בגובה 45px (גובה שדות הסינון עד סבב 6א; לא שונה, כי הוא בתוך חלון), בלי תיבת סינון סביבו. משמש בחלון "הוספה לרשימת המתנה" ([waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), שדה חיפוש הילד):
 
 ```html
 <label class="ui-search ui-search--lg wl-picker-search">
@@ -1090,7 +1174,7 @@ get filtersActive(): boolean {
 | סוג | נתיב | מה בו |
 |---|---|---|
 | ‏`select` גלובלי (תשתית קודמת, הועבר) | [_forms.scss](../src/styles/components/_forms.scss) | ‏`select { … !important }`, ‏`option`, ‏hover, ‏focus ו־disabled |
-| ‏`select` בפאנל / `.ui-select` | [_search-filter.scss](../src/styles/components/_search-filter.scss) | גובה 45px, ‏`input-skin` ו־`is-unfiltered` |
+| ‏`select` בפאנל / `.ui-select` | [_search-filter.scss](../src/styles/components/_search-filter.scss) | בפאנל: 40px (`--filter-control-h`). ‏`.ui-select` מחוץ לפאנל: 45px, ‏`input-skin` ו־`is-unfiltered` |
 | ‏`mat-select` | [_material.scss](../src/styles/vendors/_material.scss) | ‏`.ui-filter-field > mat-select`, ‏`mat-select.ui-select` ו־`div.mat-mdc-select-panel` |
 
 **ג. דרישות שימוש.**
@@ -1146,7 +1230,7 @@ get filtersActive(): boolean {
 **אין תשתית ייעודית לשדות תאריך.** אין מחלקה, mixin או רכיב.
 
 הדפוס הקיים:
-- **בתוך תיבת סינון:** ‏`<label class="ui-filter-field"><span>מתאריך</span><input type="date" …></label>`. השדה מקבל את `input-skin` ואת הגובה 45px מ־`filter-field`. דוגמה: "מתאריך" ו"עד תאריך" ב־[claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html).
+- **בתוך תיבת סינון:** ‏`<label class="ui-filter-field"><span>מתאריך</span><input type="date" …></label>`. השדה מקבל את `input-skin` ואת הגובה 40px (`--filter-control-h`), ורוחב מינימלי 140px כדי שתאריך מלא לא ייחתך. דוגמה: "מתאריך" ו"עד תאריך" ב־[claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html).
 - **חודש בכותרת:** ‏`<label headerActions class="month">חודש דיווח <input type="month" …></label>` בתביעות, עם עיצוב מקומי.
 - **מחוץ לתיבת סינון:** אין עיצוב משותף. כל מסך מעצב את השדה בעצמו, בדרך כלל עם `@include input-skin` ו־`@include input-layout`.
 
@@ -1422,7 +1506,8 @@ get filtersActive(): boolean {
 | `btn-primary` / `btn-save` | רקע `--color-primary`, טקסט לבן | פעולה ראשית: שמירה, אישור |
 | `btn-secondary` / `btn-edit` | לבן, מסגרת `--color-border-strong`, טקסט `--color-primary-700` | פעולה משנית, ייצוא. **זה גם כפתור הייחוס** ("רענון נתונים") |
 | `btn-neutral` / `btn-cancel` | לבן, מסגרת `--color-neutral-300`, טקסט `--color-neutral-700` | ביטול, סגירה (סבב 5: ‏`btn-cancel` יורש מ־`btn-neutral`) |
-| `btn-ghost` | רקע שקוף **בלי מסגרת קבועה**. בריחוף מסגרת `--color-primary-200` | פעולה שקטה |
+| `btn-ghost` | רקע שקוף, **מסגרת עדינה 1px** `--color-border-strong`, טקסט `--color-primary-700`. ריחוף: רקע `--color-hover`, מסגרת `--color-primary` (סבב 6א: המסגרת הוחזרה, המידות לא השתנו) | פעולה שקטה עם גבול: ניקוי סינון, שמירת סינון, חיצי מעבר בין רשומות, "התנתק", "מדיניות פרטיות" |
+| mixin‏ `btn-plain` | שקוף **בלי מסגרת**; בריחוף רקע `--color-hover` ומסגרת `--color-primary-200` | פעולה שקטה בתוך חלונית ("איפוס" בהגדרת העמודות). לא לכפתורי סינון |
 | `btn-danger` | אדום מלא | אישור מחיקה |
 | `btn-delete` | לבן עם טקסט אדום | מחיקה ברשימה |
 | `btn-icon` / `btn-close` | שקוף 38×38, רדיוס `--radius-btn-icon` (8px). ‏`btn-icon btn-sm`: ‏32×32, אייקון 18px | כפתור אייקון (חובה `aria-label` + `uiTip`) |
@@ -1433,6 +1518,14 @@ get filtersActive(): boolean {
 | `btn-busy-icon` | אותו חיווי טעינה לכל כפתור אחר עם `span.ui-icon` | חיפוש, סנכרון |
 | `btn-sm` / `btn-lg` / `btn-block` | שינויי גודל ורוחב | – |
 | `btn` | בסיס (נראה כמשני) | – |
+
+**כפתורי אייקון: עם מסגרת או בלי (סבב 6א, מחייב).**
+
+| עם מסגרת עדינה (`btn-ghost` / `.ui-filter-clear` / `.ui-filter-icon`) | בלי מסגרת (`btn-icon` / אייקון בתוך רכיב) |
+|---|---|
+| כפתור שעומד לבד ליד שדות או כפתורים: ניקוי סינון, שמירת סינון קבוע, חיצי רשומה קודמת / הבאה, "מדיניות פרטיות" בכותרת העליונה | אייקון בתוך שורה, כותרת טבלה או תגית: העין בטבלה, כפתור הגדרת העמודות, ה־× בתגית סינון |
+
+הבחירה נעשית בתשתית המשותפת (המחלקה), לא ב־SCSS של מסך. גודל הכפתור לא משתנה בין הגרסאות.
 
 **כפתורים כלליים לעומת כפתורי כותרת.**
 - מחלקות כלליות (`btn-primary` מחוץ לכותרת): מקבלות `btn-layout`, כלומר גובה 38px (`--control-height-md`), ריפוד `--btn-padding-x` (14px), רווח `--btn-gap` (8px) ורדיוס `--radius-btn` (10px). מסבב 5 אין כפתורי גלולה.
@@ -1718,7 +1811,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | `[value]` | `T \| null` | ‏`null` = אף אפשרות לא פעילה (למשל טווח תאריכים ידני) |
 | `label` | `string` | שם נגיש לקבוצה (`role="radiogroup"`) |
 | `[disabled]` | `boolean` | למשל בזמן טעינה |
-| `size` | `'md' \| 'sm'` | ‏`md` (ברירת מחדל): ‏45px, ליד שדות סינון. ‏`sm`: ‏38px, ליד כפתורים רגילים |
+| `size` | `'md' \| 'sm'` | ‏`md` (ברירת מחדל): ‏45px; בתוך פאנל סינון 40px (נגזר מ־`--filter-control-h`, סבב 6א). ‏`sm`: ‏38px, ליד כפתורים רגילים |
 | `(valueChange)` | `T` | נשלח רק כשנבחרה אפשרות **אחרת** |
 
 **ד. מראה.** מסגרת 1px ‏`--color-primary-200`, רדיוס `--radius-segmented` (12px), ריפוד ורווח 3px, רוחב לפי התוכן. האפשרות הפעילה: רקע `--color-primary-100`, מסגרת `--color-primary`, טקסט `--color-primary-800` מודגש. כל האפשרויות ברוחב של הארוכה מביניהן, והרוחב שמור גם לגרסה המודגשת, כך שבחירה לא מזיזה דבר. עד 480px: רוחב מלא.
@@ -1789,7 +1882,9 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 - כותרת: רקע `--table-head-bg` (ירוק־שמנת), טקסט `--table-head-fg` מודגש, גובה `--table-head-h` (44px), דביקה בגלילה.
 - שורות לבנות בגובה `--table-row-h` (48px), קו אופקי דק בין שורות, בלי קווים אנכיים ובלי מסגרת לשורה. גופן 14px (`--font-size-md`), לא מוקטן במסך צר.
 - גובה: לפי מספר השורות, עד תקרה של 8 שורות (`visibleRows`, מקסימום 10). במסך עד 600px: עד 6 שורות. במסך נמוך: עד 60% מגובה החלון. מעבר לזה: גלילה פנימית.
-- ‏`scrollbar-gutter: stable` (אין קפיצת רוחב). גלילה אופקית פנימית כשהעמודות לא נכנסות. בדף עצמו אין גלילה אופקית.
+- **בלי `scrollbar-gutter: stable` בתוך הטבלה (סבב 6א).** הוא שמר 10px לפס גלילה גם כשלא הייתה גלילה, ובכיוון RTL נוצרה רצועה לבנה בצד שמאל בתוך המסגרת: הכותרת וקווי השורות לא הגיעו לקצה (נמדד: `offsetWidth − clientWidth − 2` = 10px, גם ב־3 שורות). עכשיו פס הגלילה מופיע רק כשיש גלילה, דק (`scrollbar-width: thin`) ובצבעי ערכת הנושא (`scrollbar-color: var(--color-border-strong) transparent`). בלי גלילה הקווים מגיעים עד המסגרת. הפינות המעוגלות, יישור העמודות והרוחב נשמרו. נבדק ב־0, 1, 3, 5, 8, 10, 30 ו־100 שורות, ואחרי הסתרה והזזה של עמודות.
+- **צל עדין בגבול העמודה הקבועה** (`.ui-table__aux`, עין / פעולות) מופיע רק כשיש תוכן שנגלל מתחתיה בגלילה אופקית (`.has-hidden-end`, נמדד ב־`ResizeObserver` ובאירוע `scroll` של הטבלה). אין קווים אנכיים בין עמודות.
+- גלילה אופקית פנימית כשהעמודות לא נכנסות. בדף עצמו אין גלילה אופקית.
 
 **ד. ממשק.**
 
@@ -1804,7 +1899,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | `visibleRows` | תקרת השורות הגלויות (ברירת מחדל 8, מקסימום 10) |
 | `[disabled]` | חוסם פתיחת שורות (למשל בזמן טעינה) |
 | `emptyText`, ‏`actionsLabel` | טקסטים |
-| `[columnLayout]` / `(columnLayoutChange)` | מצב עמודות התחלתי / כל שינוי, למי שירצה לשמור |
+| `[columnLayout]` / `(columnLayoutChange)` | מצב העמודות מהמסך / כל שינוי (כולל "איפוס"). כך המסך שומר את הסידור בזיכרון שלו (ראו ז') |
 | `(rowOpen)` | לחיצה על שורה או על העין, פעם אחת בלבד |
 
 **ה. מיקום כפתור הגדרת העמודות.** כפתור אייקון (`view_column`) בלי מסגרת, ‏`uiTip="הגדרת עמודות"`, בשורת הכותרת, בצד השמאלי. הוא אינו עמודה בפני עצמה:
@@ -1823,7 +1918,27 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 - נסגר ב־Esc (הפוקוס חוזר לכפתור), בלחיצה מחוץ לחלון או בלחיצה חוזרת על הכפתור.
 - שינוי סדר העמודות לא ממיין את השורות.
 
-**ז. שמירת העדפות.** אין שמירה. המצב מקומי לרכיב ומתאפס במעבר מסך. במערכת אין תשתית העדפות לפי משתמש ולפי חווה: יש רק `localStorage` מקומי במסכי הילדים, ההורים והרוכבים העצמאיים (ללא הפרדה למשתמש, ורק בחלקם עם הפרדה לחווה, למשל `children-history-columns-v2:<schema>`). חלופות: ראו [12.24](#ch12).
+**ז. שמירת העדפות.**
+
+*זיכרון זמני ברמת המסך (סבב 6א, מחייב לטבלאות חדשות).* הסידור (סדר והסתרה) נשמר **בזיכרון של רכיב המסך** — signal במסך, מחובר ל־`[columnLayout]` ול־`(columnLayoutChange)`. הטבלה עצמה נשארת גנרית ולא יודעת איפה שומרים.
+
+```ts
+// secretary-messages.ts
+readonly historyLayout = signal<ColumnLayout | null>(null);
+```
+```html
+<app-data-table … [columnLayout]="historyLayout()" (columnLayoutChange)="historyLayout.set($event)">
+```
+
+| נשמר | מתאפס |
+|---|---|
+| מעבר בין לשוניות (גם כשהטבלה נבנית מחדש ב־`*ngIf`), פתיחת פרטים וחזרה, מעבר לרשומה הבאה / הקודמת, רענון, שינוי סינון, טעינת נתונים נוספים | יציאה למסך ראשי אחר (רכיב המסך נהרס), טעינה מלאה של הדפדפן, כפתור "איפוס" |
+
+- **אסור:** ‏`localStorage`, ‏`sessionStorage`, ‏Supabase, פרופיל משתמש, או שירות גלובלי שגדל בלי גבול. כך אין מעבר של סידור בין משתמשים או בין חוות.
+- מנגנוני השמירה הקיימים במסכים אחרים (למשל עמודות הילדים ב־`localStorage`) לא שונו.
+- נבדק במסך ההודעות: לשונית ← לשונית, פרטי הודעה ← חזרה, "שליחות נוספות", ניווט אחורה (איפוס), "איפוס", טעינה מלאה (איפוס).
+
+*שמירה קבועה* — אין. במערכת אין תשתית העדפות לפי משתמש ולפי חווה: יש רק `localStorage` מקומי במסכי הילדים, ההורים והרוכבים העצמאיים (ללא הפרדה למשתמש, ורק בחלקם עם הפרדה לחווה, למשל `children-history-columns-v2:<schema>`). חלופות: ראו [12.24](#ch12).
 
 **ח. שורות לחיצות (`details`).**
 - סמן יד, רקע ירוק בהיר בריחוף, עין זיתית בלי מסגרת עם `uiTip="צפייה בפרטים"`.
@@ -1874,8 +1989,8 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | 5.11 | **מבנה לשוניות.** ‏`app-tabs-frame`: מסגרת אחת לפס ולתוכן, והלשונית הפעילה מחוברת לתוכן | הרכיב + `_surfaces.scss` | ⚠️ חמישה מקומות משתמשים בכוונה בפס עצמאי (`nav.ui-tabs`), ראו [4.4](#c-tabs-dialog) |
 | 5.12 | **פעולות של לשוניות.** כפתורים שקשורים ללשוניות יושבים ב־`tabsActions`, ומשפט הסבר ב־`tabsHint`, בתוך המסגרת | slots ברכיב | ✅ במסכים שמשתמשים במסגרת |
 | 5.13 | **מבנה תיבת סינון.** ‏`app-filter-panel` בלבד. שדות בתוך `label.ui-filter-field` | הרכיב + `_search-filter.scss` | ✅ (20 שימושים). ⚠️ "סינון מתקדם" בילדים פותח חלונית צפה ולא מרחיב את התיבה, וזה חריג מכוון שנשמר |
-| 5.14 | **פריסת שדות.** שורה אחת במחשב בלי גלילה אופקית. שדה חיפוש `--wide`. השדות בגובה 45px | ‏`filter-grid` + מחלקות רוחב | ✅ |
-| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip **מעל** הכפתור ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` (`uiTip`, סבב 5) | ✅ |
+| 5.14 | **פריסת שדות.** שורה אחת במחשב בלי גלילה אופקית. שדה חיפוש `--wide`. השדות והכפתורים בגובה `--filter-control-h` (40px, סבב 6א) | ‏`filter-grid` + מחלקות רוחב | ✅ |
+| 5.15 | **ניקוי סינון.** אייקון בלבד (40×40, עם מסגרת עדינה), ‏Tooltip **מעל** הכפתור ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` (`uiTip`, סבב 5) | ✅ |
 | 5.15א | **סינון נוסף.** הכפתור מציג "סינון נוסף" כשהשדות סגורים ו"הסתר סינון" כשהם פתוחים. ‏`aria-expanded` תואם, הרוחב קבוע והערכים נשמרים | ‏`[moreToggle]` ב־`app-filter-panel` (ניהול חיובים, טיפול בתביעות) | ✅ |
 | 5.16 | **מספר התוצאות.** מוצג רק כשהמשתמש הפעיל סינון. סינון ברירת מחדל לא נספר | ‏`[active]` + `countText` | ✅ |
 | 5.17 | **רכיב טעינה.** ‏`app-loading-panel` בלבד. מוצג מתחת לתיבת הסינון ובמקום הטבלה. אחרי הטעינה מוצגת טבלה עם כותרות והודעת "אין נתונים" | הרכיב + סדר ב־HTML | ⚠️ בתצוגות שבוע וחודש של לוח מדריך יחיד (לא מבט צוות) אין רכיב טעינה. הלוח רק מקבל `inert` בזמן הטעינה, וזה מצב שהיה קיים לפני הענף |
@@ -1883,6 +1998,9 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | 5.19 | **מסכים קטנים.** בלי גלילה אופקית ב־390px. כותרת, סינון וכרטיסיות מתאימים את עצמם | בלוקי `@media` ברכיבים המשותפים | ✅ (נמדד ב־43 מסכים ב־390px. בלוח של ההורה תוקנה גלילה של 4px שנגרמה משם ילד ארוך) |
 | 5.20 | **RTL.** ‏`dir="rtl"` ברכיבים, תכונות לוגיות וחץ `arrow_forward` לחזרה | תבניות הרכיבים | ✅ |
 | 5.21 | **נגישות.** ‏`aria-label` לכפתורי אייקון, ‏`aria-pressed` / `aria-current` ללשוניות ולכרטיסיות מסנן, ‏`role="status"` לטעינה ולמספר התוצאות, ‏`focus-visible` לכל רכיב לחיץ, ו־`prefers-reduced-motion` | mixins‏ `focus-ring`, תבניות הרכיבים | ⚠️ תלוי בכל מסך. לא בוצעה בדיקת נגישות מלאה לכל המערכת |
+| 5.23 | **צבעי ערכת החווה בכל רכיב חדש או מעודכן (סבב 6א, מחייב).** אסור HEX / RGB / HSL או שם צבע קשיח. כל מצב (רגיל, ריחוף, פוקוס, נבחר, מושבת, שגיאה) מגיע מטוקני החווה: `--color-primary-50…900` והטוקנים הסמנטיים (`--color-border`, ‏`--color-hover`, ‏`--color-success-*`, ‏`--color-warning-*`, ‏`--color-danger-*`, ‏`--color-neutral-*`). טוקן חסר נגזר **בתשתית המשותפת** (`_design.scss` / `_colors.scss`, למשל `--filter-bg` מ־`color-mix` של `--color-primary-50`), לא במסך, ולא נוצר מנגנון ערכות מקביל. מילות צבע בהנחיות עיצוב ("ירוק", "זית") מתארות **תפקיד** בערכה ולא ערך קבוע | בדיקת ערכה חלופית בסביבה המבודדת: הזרקת `--color-primary-*` אחרים לדף הבדיקה (לא לקבצי החווה) ובדיקה שכל הצבעים של הרכיבים החדשים משתנים (סבב 6א: 15 מאפיינים — מסגרת וגב הסינון, ניקוי, שמירה, "סינון מתקדם", מספר התוצאות, תגית, מדיניות פרטיות, התנתק, כפתור הנגישות, כפתורי הכותרת, כותרת הטבלה, מסגרת הטבלה, העין, הגדרת העמודות — כולם השתנו) + סריקת ה־diff לצבעים קשיחים | ✅ ברכיבים של סבבים 5 ו־6א |
+| 5.24 | **גלילה אחת למסך.** אין גלילה חיצונית לדפדפן במעטפת המחוברת; הגלילה ב־`.content-area` בלבד | ‏`overflow: clip` ל־`.main-content`, בלי `footer` מחוץ ל־`.body-layout`. ראו [2.1](#ch2) | ✅ (נמדד ב־20 מסכים) |
+| 5.25 | **סינון אחיד בשתי גרסאות.** ראשי למסך ראשי, פנימי (`compact`) בתוך כרטיס / חלון / לשונית פנימית. שדות וכפתורים 40px, תגיות + מספר בשורה אחת | ‏`app-filter-panel` + טוקני `--filter-*`. ראו [4.5](#c-filter) | ✅ (חריגים: [4.5](#c-filter), "סינונים מקומיים שנשארו") |
 | 5.22 | **אין צבעים קשיחים.** רק `var(--color-…)`. אין שמות חוות בקוד | הערה מחייבת ב־`_colors.scss` | ⚠️ ב־SCSS של הרכיבים: ערך אחד בלבד, בתוך הערה. ב־TS וב־HTML יש צבעי ברירת מחדל לנתונים (צבע מדריך `#4dabf7` וצבעי אירועים בלוח), ראו [פרק 12](#ch12) |
 
 ---
@@ -1985,7 +2103,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | `--chip-height` / `--chip-padding-x` | 24 / 8px | תגיות (סבב 5) |
 | `--table-row-h` / `--table-head-h` / `--table-cell-px` | 48 / 44 / 14px | טבלה משותפת (סבב 5) |
 | **ערך קשיח:** כפתור כותרת והוספה | `min-height: 37px`, ‏`padding: 6px 12px` | ‏`@mixin btn-header-shape` |
-| **ערך קשיח:** שדות סינון וכפתורי הסינון | `height: 45px` | ‏`filter-field`, ‏`filter-clear`, ‏`_search-filter.scss`, ‏`_material.scss` |
+| **ערך קשיח:** שדות סינון וכפתורי הסינון | טוקן `--filter-control-h` (40px) מסבב 6א | ‏`filter-field`, ‏`filter-clear`, ‏`_search-filter.scss`, ‏`_material.scss` |
 | **ערך קשיח:** שדה חיפוש עצמאי | `min-height: var(--control-height-md)` (38px) | ‏`@mixin search-box` |
 | **ערך קשיח:** שדה חיפוש עצמאי גדול | `min-height: 45px`, ‏`font-weight: bold` (כמו בתוך תיבת סינון) | ‏`.ui-search[class].ui-search--lg` ב־`_search-filter.scss` |
 | **ערך קשיח:** רוחב אייקון בטקסט | `width: 1em` | ‏`.ui-icon` ב־`_icons.scss` |
@@ -2332,7 +2450,7 @@ table {
 | 5–6. הוספה וייצוא | צורת כותרת, צבעים, ‏hover, ‏focus | מחלקה (`btn-add` / `btn-secondary`), אייקון, ‏`(click)` | גובה, רדיוס, צבעים |
 | 7–8. כרטיסיות | פריסה בשורה אחת, ריחוף, נבחר, גוונים | ‏`button` או `div`, ‏`aria-pressed`, ‏`(click)`, נתונים | צבעי כיתוב ומספר |
 | 9. לשוניות | מסגרת, פס, מצב פעיל, מונה | משתנה הלשונית, ‏`(click)`, ‏`[class.active]` + `aria-pressed` | צבע לשונית פעילה |
-| 10–15. סינון | תיבה, שדות בגובה 45px, ניקוי (אייקון + Tooltip מעל), כפתור "סינון נוסף" / "הסתר סינון", שורת התוצאות, הרחבה | השדות, `filtersActive`, ‏`clearFilters()`, ‏`filtersExpanded` (משתנה אחד) ו־`extraCount` | כפתור ניקוי, כפתור סינון נוסף, טקסט התוצאות |
+| 10–15. סינון | תיבה, שדות בגובה 40px (סבב 6א), ניקוי (אייקון + Tooltip מעל), כפתור "סינון נוסף" / "הסתר סינון", שורת התוצאות, הרחבה | השדות, `filtersActive`, ‏`clearFilters()`, ‏`filtersExpanded` (משתנה אחד) ו־`extraCount` | כפתור ניקוי, כפתור סינון נוסף, טקסט התוצאות |
 | 16. טעינה | הרכיב עצמו, כולל נגישות | תנאי ההצגה והכיתוב | ספינר |
 | 17. ללא נתונים | – (אין רכיב משותף) | שורת `@empty` בטבלה | – |
 | 18. טבלה | ‏mixins‏ `table-skin` ו־`table-layout` (אופציונלי) | העמודות, ו־`overflow-x: auto` לעוטף | – |
@@ -2550,7 +2668,7 @@ table {
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `ui-back-link`, `btn-add` |
 | שינויים שבוצעו (מימוש סופי) | **נקודת הייחוס של כל המערכת**: מעטפת, כותרת, כרטיסיות, סינון. כרטיסיות לחיצות (`chosen`) שמסננות. "סינון מתקדם" (`btn-secondary ui-filter-action`) פותח חלונית צפה. ניקוי סינון של החלונית ושל סרגל החשבוניות: אייקון בלבד. כרטיס הילד: `app-tabs-frame [flush]` עם אייקונים בלשוניות (`.current`), "חזרה לרשימה" (`flat ui-back-link`), חיפוש "מעבר לילד אחר" (`.find` → `%search`, שוחזר בסבב 3). |
 | הגדרות מקומיות | 1083 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏5 × `!important` |
-| נקודות מיוחדות | `filtersActive` לא סופר את סטטוס ברירת המחדל "פעילים". ארבעה אזורי טעינה נפרדים. `child-workspace.scss` מכיל את עיצוב הכרטיס. |
+| נקודות מיוחדות | **סבב 6א:** "ייצוא", "הודעה להורים (N)" ו"עמודות" (עם חלון ניהול העמודות הקיים) עברו ל־`headerActions`; שורת `table-tools` הוסרה. "שמירת סינון קבוע" הוא כפתור אייקון (`bookmark_add`, ‏`.ui-filter-icon`) ליד הניקוי; התגיות ו"X מתוך Y ילדים" בשורת הסיכום של הפאנל. המספר מוצג תמיד אחרי הטעינה (תיקון "פעיל"). הטבלה לא הוסבה ל־`app-data-table`. ארבעה אזורי טעינה נפרדים. `child-workspace.scss` מכיל את עיצוב הכרטיס. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
 
 </details>
@@ -3666,6 +3784,10 @@ table {
 
 | בעיה | סיבה נפוצה | איך מאתרים | פתרון |
 |---|---|---|---|
+| לדפדפן יש פס גלילה חיצוני (ה־`body` נגלל) | אלמנט מחוץ ל־`.body-layout` (כמו שורת הקישורים שהוסרה), או אלמנט `absolute` שה־containing block שלו הוא `.main-content` ולא `.content-area` (עוגני focus-trap של `mat-sidenav`) | ‏`document.scrollingElement.scrollHeight - innerHeight`; לחפש אלמנטים `absolute` ש־`offsetParent` שלהם הוא `main.main-content` | לא להוסיף אלמנטים אחרי `.body-layout`. ‏`.main-content { overflow: clip }` כבר קיים — לא להחליף ל־`hidden` ולא להסיר. ראו [2.1](#ch2) |
+| רצועה לבנה בצד שמאל בתוך טבלה | ‏`scrollbar-gutter: stable` בתוך אזור גלילה של טבלה (שומר מקום לפס גם בלי גלילה) | ‏`offsetWidth − clientWidth − גבולות` של אזור הגלילה כשאין גלילה | לא להוסיף `scrollbar-gutter` לטבלאות. ‏`.ui-table-scroll` משתמש ב־`scrollbar-width: thin`. ראו [4.21](#c-table) |
+| שדה בסינון גבוה מהאחרים (42 / 45px) או כותרת שדה בגודל אחר | כלל כללי של המסך (`select { min-height }`, ‏`span { font-size }`) | ‏Computed של השדה: איזה כלל קובע את `min-height` | לא לתקן במסך — הגובה נאכף ב־`_search-filter.scss`. אם כלל מקומי עדיין גובר, להסיר אותו |
+| החצים ברכיב הנגישות השחור (נגיש לי) חסרים | ‏`nl_dir` חסר, והרכיב מבקש `/nl-files/…` | ‏Network: בקשות `sprite.png` עם 404 | ‏`var nl_dir = "/assets/nl-files/";` ב־`index.html` (קיים מסבב 6א) |
 | ריווח המסך שונה מ"ילדים בחווה" | ‏`:host { padding }`, ‏`max-width` או `margin` מקומי, או עוטף עם ריווח | ‏Computed ← `padding` / `margin` של הילד הראשון של `.content-area` | למחוק את הריווח המקומי |
 | התוכן "קופץ" כמה פיקסלים אחרי שהנתונים נטענים, או שמסכים קצרים וארוכים לא מיושרים | הופעת פס גלילה ב־`.content-area` מצמצמת את הרוחב. **דוגמה אמיתית (לפני סבב 4):** ב־26 מתוך 46 מסכים הכותרת זזה 10px, למשל ברשימת המתנה, ניהול חיובים, תשלומים והוספת שירות לסוס | ב־DevTools: ‏`offsetWidth - clientWidth` של `.content-area`. ב־Playwright: להפעיל עם `ignoreDefaultArgs: ['--hide-scrollbars']`, אחרת פס הגלילה לא קיים | ‏`scrollbar-gutter: stable` כבר קיים ב־`_page-shell.scss`. לא לבטל אותו, ולא להוסיף `overflow` לעוטף ראשי של מסך |
 | אייקון הכותרת נמוך יותר במסך מסוים | אזור הכפתורים גבוה יותר (משפט עדכון, איור), והאייקון ממורכז אנכית | השוואת `top` של `.ui-page-head__symbol` | תוקן בסבב 4 (`align-self: flex-start`). לא להחזיר `align-self: center` לאייקון |
@@ -3765,7 +3887,7 @@ table {
 | 12.21 | מיקום חלופי של ה־tooltip לא נבדק בכפייה | כפתורי `ui-filter-clear` | אין. בפריסה האמיתית תמיד יש מקום מעל הכפתור (כותרת האתר בגובה 80px) | ‏Material עובר מתחת אוטומטית אם אין מקום. לבדוק אם ייווצר מסך בלי כותרת עליונה |
 | 12.22 | כותרות כרטיסי הסיכום נשברות לשתי שורות ב־1366 | ‏`secretary-parent-offers` ("ממתינות לתשובה", "אושרו – ממתינות לטיפול") | חזותית בלבד. הכרטיסים נשארים בגובה אחיד (95px). המצב היה קיים גם קודם, כשהופיע פס גלילה | לשקול כותרות קצרות יותר או 4 כרטיסים בשורה ברוחב בינוני |
 | 12.23 | שני כפתורי "סינון" שונים | ‏`secretary-children` ("סינון מתקדם", פותח חלון) מול billing / claims ("סינון נוסף", פותח שדות בתוך הפאנל) | מכוון: אלה שתי התנהגויות שונות | לא לאחד בלי החלטה מוצרית |
-| 12.24 | אין שמירת הגדרות עמודות | ‏`app-data-table` | המצב מתאפס במעבר מסך | חלופות: (א) ‏`localStorage` עם מפתח `table-cols:<tableId>:<schema>:<uid>` (מקומי למכשיר, בלי שינוי שרת); (ב) טבלת העדפות לפי משתמש וחווה ב־Supabase עם RLS (דורש שינוי סכמה והרשאות, לא בוצע); (ג) שמירה בפרופיל המשתמש. החיבור: ‏`[columnLayout]` + ‏`(columnLayoutChange)` |
+| 12.24 | אין שמירה **קבועה** של הגדרות עמודות | ‏`app-data-table` | מסבב 6א הסידור נשמר בזיכרון המסך ([4.21](#c-table) ז'), ומתאפס ביציאה מהמסך ובטעינה מלאה | חלופות: (א) ‏`localStorage` עם מפתח `table-cols:<tableId>:<schema>:<uid>` (מקומי למכשיר, בלי שינוי שרת); (ב) טבלת העדפות לפי משתמש וחווה ב־Supabase עם RLS (דורש שינוי סכמה והרשאות, לא בוצע); (ג) שמירה בפרופיל המשתמש. החיבור: ‏`[columnLayout]` + ‏`(columnLayoutChange)` |
 | 12.25 | הסבת טבלאות נוספות | כל הטבלאות המקומיות | חוסר אחידות | להסב טבלה אחת בכל פעם לפי [4.21](#c-table), עם בדיקה של כל מצב (`details` / `readonly` / `actions`) |
 | 12.26 | עיצוב הדוגמה (Farms-05) לא היה זמין בסבב 5 | הקבצים המצורפים לא נמצאו | המימוש לפי האפיון הכתוב | להשוות למסמך העיצוב כשיהיה זמין |
 | 12.27 | חיתוך עמודה מתחת לעמודה הקבועה במובייל | ‏`app-data-table` בגלילה אופקית | העמודה הנגללת נחתכת בלי קו מפריד (לפי הדרישה "בלי קווים אנכיים") | אם יתברר כמבלבל, לשקול צל עדין רק בזמן גלילה |

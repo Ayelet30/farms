@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, ContentChild, ContentChildren, ElementRef, EventEmitter, Injector, Input, OnChanges,
-  Output, QueryList, SimpleChanges, afterNextRender, computed, inject, signal, viewChild,
+  Output, QueryList, SimpleChanges, afterNextRender, afterRenderEffect, computed, DestroyRef, inject, signal, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkConnectedOverlay, ConnectedPosition, FlexibleConnectedPositionStrategy } from '@angular/cdk/overlay';
@@ -73,6 +73,28 @@ export class DataTableComponent<T = any> implements OnChanges {
   private settingsBtn = viewChild<ElementRef<HTMLButtonElement>>('settingsBtn');
   private overlayDir = viewChild(CdkConnectedOverlay);
   private injector = inject(Injector);
+  private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  /** יש תוכן מוסתר מתחת לעמודה הקבועה (גלילה אופקית) — לצל העדין בגבולה */
+  readonly hiddenEnd = signal(false);
+
+  constructor() {
+    // מדידה אחרי כל עדכון תצוגה (שורות, עמודות, רוחב) — בלי מאזין גלובלי
+    afterRenderEffect(() => { this.visibleColumns(); this.measureOverflow(); });
+    inject(DestroyRef).onDestroy(() => this.resizeObs?.disconnect());
+  }
+  private resizeObs?: ResizeObserver;
+
+  measureOverflow(): void {
+    const el = this.scroller()?.nativeElement;
+    if (!el) return;
+    if (!this.resizeObs && typeof ResizeObserver !== 'undefined') {
+      this.resizeObs = new ResizeObserver(() => this.measureOverflow());
+      this.resizeObs.observe(el);
+    }
+    // RTL: scrollLeft הוא 0 בקצה הימני ושלילי בגלילה שמאלה
+    const hidden = this.mode !== 'readonly' && el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft) > 1;
+    if (hidden !== this.hiddenEnd()) this.hiddenEnd.set(hidden);
+  }
   /**
    * העוגן של החלון — מתעדכן כשהכפתור עובר לעמודה אחרת (מצב readonly).
    * בזמן המעבר הכפתור הישן כבר הוסר והחדש עוד לא נוצר — נשארים עם העוגן האחרון כדי שהחלון לא ייסגר.

@@ -97,7 +97,11 @@
   );
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  // סבב 6א: בלי scrollbar-gutter: stable — הוא שמר 10px לפס גלילה גם כשאין גלילה, ובכיוון RTL
+  // נוצרה רצועה לבנה משמאל (הכותרת וקווי השורות לא הגיעו למסגרת). פס הגלילה מופיע רק כשצריך,
+  // דק ובצבעי ערכת הנושא, כך שהוא משתלב בטבלה.
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
   background: var(--color-surface);
   border: 1px solid var(--table-border);
   border-radius: var(--radius-table);
@@ -181,6 +185,12 @@
   width: 1%;
   padding-inline: 6px;
   text-align: end;
+  transition: box-shadow var(--transition-fast);
+}
+
+// צל עדין בגבול העמודה הקבועה — רק כשיש תוכן שנגלל מתחתיה (גלילה אופקית). לא קווים בין עמודות.
+.ui-table-scroll.has-hidden-end .ui-table__aux {
+  box-shadow: 8px 0 8px -8px color-mix(in srgb, var(--color-shadow) 35%, transparent);
 }
 
 .ui-table thead .ui-table__aux { z-index: 3; }
@@ -266,7 +276,9 @@
 .ui-colpanel__title { font-weight: var(--font-weight-bold); color: var(--color-primary-800); }
 
 .ui-colpanel__reset {
-  @include btn(ghost);
+  @include btn-skin;
+  @include btn-layout;
+  @include btn-plain;
   @include btn-sm;
 }
 

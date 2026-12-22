@@ -2117,9 +2117,13 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   }
 
   /** סינון פעיל = שונה מברירת המחדל (סטטוס "פעיל" הוא ברירת המחדל) — לשורת מספר התוצאות */
-  get filtersActive(): boolean {
-    const defaultStatusChip = this.statusFilter === 'active' ? 1 : 0;
-    return !!this.searchText.trim() || this.activeFilterChips.length - defaultStatusChip > 0;
+  /**
+   * מספר התוצאות בשורת הסיכום של הסינון ("33 מתוך 64 ילדים").
+   * סבב 6א: בעבר המספר הוצג רק כש-filtersActive, שהחסיר את תגית הסטטוס "פעיל" (ברירת המחדל) —
+   * ולכן בסטטוס "פעיל" בלבד המספר לא הופיע. עכשיו הוא מוצג תמיד אחרי הטעינה, כמו שורת הסיכום הקודמת.
+   */
+  get resultCountLabel(): string {
+    return `${this.filteredChildren.length} מתוך ${this.children.length} ילדים`;
   }
 
   get activeFilterChips(): { label: string; clear: () => void }[] {

@@ -4,7 +4,7 @@ import { LoadingPanelComponent } from '../../../shared/components/loading-panel/
 import { Component, signal } from '@angular/core';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
 import { UiCellDirective } from '../../../shared/components/data-table/ui-cell.directive';
-import { TableColumn } from '../../../shared/components/data-table/table-columns';
+import { ColumnLayout, TableColumn } from '../../../shared/components/data-table/table-columns';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { getAuth } from 'firebase/auth';
@@ -35,6 +35,13 @@ export class SecretaryMessagesComponent {
   detail = signal<Detail | null>(null);
   historyCursor: string | null = null;
   /** עמודות טבלת היסטוריית השליחות — אותם שדות שהוצגו קודם בשורות, בלי שדות חדשים */
+  /**
+   * סידור העמודות של טבלת ההיסטוריה — נשמר בזיכרון של המסך בלבד (לא באחסון ולא בפרופיל).
+   * הטבלה עצמה נבנית מחדש במעבר בין לשוניות, ולכן המצב מוחזק כאן: הוא שורד מעבר לשוניות,
+   * פתיחת פרטי הודעה וחזרה, רענון וטעינת שליחות נוספות, ומתאפס רק ביציאה מהמסך.
+   */
+  readonly historyLayout = signal<ColumnLayout | null>(null);
+
   readonly historyColumns: TableColumn[] = [
     { id: 'subject', label: 'נושא', wrap: true, minWidth: '220px' },
     { id: 'senderName', label: 'שולח/ת', minWidth: '140px' },

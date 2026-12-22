@@ -91,12 +91,20 @@
 
   position: relative;
   z-index: 1;
+
+  /* סבב 6א — גלילה חיצונית: הגלילה של התוכן היא ב-.content-area (בגובה המסך). אלמנטים absolute
+     שה-containing block שלהם הוא main-content (למשל עוגני focus-trap של מגירת הפרטים בהורים / מדריכים /
+     רוכבים, שנמצאים בסוף טבלה ארוכה) "ברחו" מגלילת התוכן והאריכו את המסמך כולו בעד ~1800px.
+     clip (לא hidden) — לא יוצר אזור גלילה, לא נגלל בפוקוס ולא משפיע על אלמנטים fixed. המגירה עצמה
+     (top/bottom 0 בתוך main-content) נשארת בתוך הגבולות ולא נחתכת. */
+  overflow: clip;
 }
 
 .content-area{
   height: calc(100dvh - var(--header-h));
   overflow: auto;
-  padding: 40px 30px;
+  /* ריווח תחתון בגובה כפתור הנגישות הצף (18 + 58 + 16) — סוף התוכן נגלל אל מעליו ולא מוסתר מתחתיו */
+  padding: 40px 30px 92px;
   box-sizing: border-box;
 }
 
@@ -272,7 +280,8 @@
   }
 
   .content-area{
-    padding: 12px 12px;
+    /* כפתור הנגישות במובייל: 12 + 52 + 12 */
+    padding: 12px 12px 76px;
   }
 
   /* Drawer צף */

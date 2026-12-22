@@ -1,5 +1,5 @@
 <div class="header">
-  <app-header></app-header>
+  <app-header (privacyClick)="openPrivacyModal()"></app-header>
 
   <!-- כפתור המבורגר במובייל -->
   <button uiTip
@@ -38,20 +38,18 @@
       <router-outlet></router-outlet>
     </div>
   </main>
-  <!-- כפתור נגישות -->
+  <!-- הצהרת נגישות — כפתור עגול צף. "מדיניות פרטיות" בכותרת העליונה.
+       (סבב 6א: שורת הקישורים שמתחת למעטפת הוסרה — היא הוסיפה גלילה חיצונית לדפדפן) -->
   <button
   type="button"
   class="accessibility-fab"
   (click)="openAccessibilityModal()"
-  aria-label="פתיחת הצהרת נגישות"
-  title="נגישות">
+  aria-label="הצהרת נגישות"
+  uiTip="הצהרת נגישות"
+  uiTipPosition="above">
   <span class="ui-icon" aria-hidden="true">accessibility_new</span>
 </button>
 </div>
- <footer class="site-footer">
-  <a href="" (click)="$event.preventDefault(); openAccessibilityModal()">הצהרת נגישות</a>
-  <a href="" (click)="$event.preventDefault(); openPrivacyModal()">מדיניות פרטיות</a>
-</footer>
 
 <!-- Modal: Accessibility -->
 <div

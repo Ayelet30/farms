@@ -63,6 +63,16 @@
     <span class="install-label">התקן אפליקציה</span>
   </button>
 
+  <!-- מדיניות פרטיות — כפתור אייקון עם מסגרת עדינה, באותו גובה כמו שאר הכפתורים בכותרת -->
+  <button
+    type="button"
+    class="btn-ghost privacy-button"
+    uiTip="מדיניות פרטיות"
+    aria-label="מדיניות פרטיות"
+    (click)="privacyClick.emit()">
+    <span class="ui-icon" aria-hidden="true">privacy_tip</span>
+  </button>
+
   <button
     type="button"
     class="auth-button"
