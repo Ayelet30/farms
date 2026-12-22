@@ -346,7 +346,13 @@ describe('Secretary billing list', () => {
     const details = spyOn(page, 'openChargeDetails').and.resolveTo();
     await page.recalculateParentCharge(draft);
     expect(rpc.calls.count()).toBe(1);
-    expect(rpc.calls.first().args[1].p_mode).toBe('single_preview');
+    expect(rpc).toHaveBeenCalledOnceWith('reconcile_parent_month', {
+      p_parent_uid:draft.parent_uid, p_billing_date:now, p_mode:'single_preview',
+    });
+    expect(open).toHaveBeenCalledOnceWith(jasmine.any(Function), jasmine.objectContaining({
+      data: jasmine.objectContaining({chargeId:draft.id, requiresApproval:true,
+        history:[{month:'2026-11-01',before:0,after:9000}]}),
+    }));
     open.and.returnValue({ afterClosed: () => of(true) });
     await page.recalculateParentCharge(draft);
     expect(rpc.calls.count()).toBe(3);

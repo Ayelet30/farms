@@ -53,6 +53,17 @@ for(const ended of [false,true]) test('December migration chain '+(ended?'with':
     const report=await query(scope);
     assert.ok(report.some(x=>x.child_name==='model' && +x.child_delta_ils===90 && x.computed_paid_zero));
     const script=migration('08-retro-plans');
+    const rpcStatus=async()=> (await query(migration('verify-billing-rpc.select')))
+      .find(row=>row.proname==='reconcile_parent_month');
+    const rpcDdl=async()=> (await query("select pg_get_functiondef('reconcile_parent_month(text,date,text,text,boolean)'::regprocedure) ddl"))[0].ddl;
+    const oldRpc=await rpcDdl();
+    // Exact three named arguments sent by the button, off the monthly billing day.
+    const singlePreview=async()=> (await query(`select reconcile_parent_month(
+      p_parent_uid=>'model',p_billing_date=>'2026-12-22',p_mode=>'single_preview') r`))[0].r;
+    assert.equal((await rpcStatus()).single_history,false);
+    await query(auth);
+    await assert.rejects(singlePreview,/Invalid billing request/);
+    await query('reset role');
     assert.match(script,/COMMIT;\s*$/);
     const dryRun=script.replace(/COMMIT;\s*$/,'ROLLBACK;');
     const windows=dryRun.replaceAll('\n','\r\n');
@@ -67,12 +78,30 @@ for(const ended of [false,true]) test('December migration chain '+(ended?'with':
       /unexpected resulting definition/);
     await query('rollback');
     await query(script);
+    assert.equal((await rpcStatus()).single_history,true);
+    const upgradedRpc=await rpcDdl();
+    // Reproduce an RPC restored independently after 08. Repair only the entry
+    // point. The planner, pricing helpers and their grants must not be rewritten.
+    const privateVersions=async()=>query(`select oid,xmin::text,proacl from pg_proc
+      where pronamespace='bereshit_billing_private'::regnamespace order by oid`);
+    const versions=await privateVersions();
+    await query(oldRpc);
+    await query("grant execute on function bereshit_billing_private.save_retro(text,date,jsonb) to authenticated");
+    await assert.rejects(()=>query(script),/unexpected history helpers or grants/);
+    await query('rollback');
+    await query("revoke execute on function bereshit_billing_private.save_retro(text,date,jsonb) from authenticated");
+    const repairVersions=await privateVersions();
+    await query(script);
+    assert.deepEqual(await privateVersions(),repairVersions);
+    assert.deepEqual(repairVersions.map(({xmin,...p})=>p),versions.map(({xmin,...p})=>p));
+    assert.equal(await rpcDdl(),upgradedRpc);
+    await assert.rejects(()=>query(script),/release mismatch/);
+    await query('rollback');
     const [inventory]=await query(migration('verify-release.select'));
     assert.equal(inventory.planner_version,ended?'08 from 07':'08 from 06');
     assert.equal(inventory.collection_guard_table,true);
     // Freeze the date in this disposable database only, after all version checks.
-    const [{ddl}]=await query("select pg_get_functiondef('reconcile_parent_month(text,date,text,text,boolean)'::regprocedure) ddl");
-    await query(ddl.replace("(statement_timestamp() AT TIME ZONE 'Asia/Jerusalem')::date","date '2026-12-22'"));
+    await query(upgradedRpc.replace("(statement_timestamp() AT TIME ZONE 'Asia/Jerusalem')::date","date '2026-12-22'"));
     await query('begin');
     const reject=async(fn,re)=>{
       await query('savepoint bad');
@@ -108,6 +137,22 @@ for(const ended of [false,true]) test('December migration chain '+(ended?'with':
     assert.equal(m.after,18000);
     assert.deepEqual(m.history[0].lines.map(l=>l.day),['2026-11-10','2026-11-17']);
     assert.deepEqual(await billing('model'),model);
+    await query('savepoint button');
+    await query(auth);
+    const button=await singlePreview();
+    assert.deepEqual(button.history,m.history);
+    assert.deepEqual([button.chargeId,button.date,button.before,button.after,button.requiresApproval],
+      [model[6].id,'2026-12-22',18000,18000,true]);
+    const saveButton=approve=>query(`select reconcile_parent_month(
+      p_parent_uid=>'model',p_billing_date=>'2026-12-22',p_mode=>'single_apply',
+      p_expected=>$1,p_approve_history=>$2)`,[button.token,approve]);
+    await reject(()=>saveButton(false),/אישור מפורש/);
+    await saveButton(true);
+    await reject(()=>saveButton(true),/הנתונים השתנו/);
+    await query('reset role');
+    assert.deepEqual((await billing('model')).map(c=>c.amount),[0,0,0,0,0,9000,18000]);
+    assert.deepEqual(await snapshot(),beforeProtected);
+    await query('rollback to button');
     await reject(()=>invoke('model','apply',m.token),/אישור מפורש/);
     await reject(()=>invoke('model','single_apply',m.token,true),/הנתונים השתנו/);
     await query(auth);

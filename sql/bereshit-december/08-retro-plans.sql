@@ -1,26 +1,44 @@
 -- Bereshit December 2026. Install only after preflight and local validation.
 -- No billing data changes. Both entry points keep the existing approval ticket.
+-- Also repairs an old RPC on a verified 08 planner without reinstalling pricing.
+-- A current or unrecognized RPC is deliberately rejected. Check verify-billing-rpc.select.sql first.
 BEGIN;
 SET LOCAL search_path=pg_catalog,pg_temp;
 SET LOCAL lock_timeout='2s';
 DO $guard$
+DECLARE
+  plan_hash text;
 BEGIN
+  SELECT md5(translate(prosrc,chr(13),'')) INTO STRICT plan_hash FROM pg_proc
+    WHERE oid='bereshit_billing_private.plan(text,date,boolean,boolean)'::regprocedure
+      AND NOT prosecdef AND provolatile='s';
+  -- Angular omits the two trailing arguments on single_preview. Check the
+  -- actual PostgREST contract, not only prosrc (which excludes defaults).
+  IF (SELECT count(*) FROM pg_proc WHERE pronamespace='bereshit_farm'::regnamespace
+      AND proname='reconcile_parent_month')<>1 OR NOT EXISTS (
+    SELECT FROM pg_proc WHERE oid='bereshit_farm.reconcile_parent_month(text,date,text,text,boolean)'::regprocedure
+      AND proargnames=ARRAY['p_parent_uid','p_billing_date','p_mode','p_expected','p_approve_history']
+      AND pg_get_expr(proargdefaults,0)='''preview''::text, NULL::text, false'
+      AND has_function_privilege('authenticated',oid,'EXECUTE')
+      AND NOT has_function_privilege('anon',oid,'EXECUTE')
+  ) THEN RAISE EXCEPTION 'STOP: unexpected billing RPC arguments, overloads or grants'; END IF;
   IF EXISTS(SELECT FROM bereshit_billing_private.payment_in_progress)
-    OR NOT EXISTS(SELECT FROM pg_proc WHERE oid='bereshit_billing_private.plan(text,date,boolean,boolean)'::regprocedure
-      AND NOT prosecdef AND provolatile='s' AND md5(translate(prosrc,chr(13),'')) IN ('93601c8a2b00d3671d606c00b9cad344','d2c1778d85ca98d6347b6ef7a8104fc1'))
+    OR plan_hash NOT IN ('93601c8a2b00d3671d606c00b9cad344','d2c1778d85ca98d6347b6ef7a8104fc1',
+                         'f24f3886eadcabd255a46d8434031d8d','51dfe35073ae6a698bf2dea55f2b3ba7')
     OR NOT EXISTS(SELECT FROM pg_proc WHERE oid='bereshit_farm.reconcile_parent_month(text,date,text,text,boolean)'::regprocedure
       AND prosecdef AND md5(translate(prosrc,chr(13),''))='5022e8ba6edc03c08c813447fd55266c'
       AND proconfig && ARRAY['statement_timeout=60s','statement_timeout=60000ms','statement_timeout=60000','statement_timeout=1min'])
     OR NOT EXISTS(SELECT FROM pg_proc WHERE oid='bereshit_farm.recalculate_draft_charge(uuid)'::regprocedure
       AND prosecdef AND md5(translate(prosrc,chr(13),''))='3e0dc195f9a178ea4fbb661810bad45e')
     OR NOT EXISTS(SELECT FROM pg_proc WHERE oid='bereshit_billing_private.check_collection(bereshit_billing_private.collection_attempt)'::regprocedure
-      AND md5(translate(prosrc,chr(13),''))=CASE (SELECT md5(translate(prosrc,chr(13),'')) FROM pg_proc
-            WHERE oid='bereshit_billing_private.plan(text,date,boolean,boolean)'::regprocedure)
-          WHEN '93601c8a2b00d3671d606c00b9cad344' THEN 'ab7719a992e84b92e7d6707a2bdb31e9'
+      AND md5(translate(prosrc,chr(13),''))=CASE
+          WHEN plan_hash IN ('93601c8a2b00d3671d606c00b9cad344','f24f3886eadcabd255a46d8434031d8d')
+            THEN 'ab7719a992e84b92e7d6707a2bdb31e9'
           ELSE '3fbdb1134909775280afb5ad630fe4c3' END)
   THEN RAISE EXCEPTION 'STOP: release mismatch or pending collection'; END IF;
-END;
-$guard$;
+  IF plan_hash IN ('f24f3886eadcabd255a46d8434031d8d','51dfe35073ae6a698bf2dea55f2b3ba7') THEN
+    RETURN;
+  END IF;
 
 CREATE FUNCTION bereshit_billing_private.retro_rows(p_parent text,p_month date)
 RETURNS TABLE (uid text,billing_month date,charge_id uuid,source_status text,view_status text,
@@ -268,6 +286,8 @@ BEGIN
 END;
 $save$;
 REVOKE ALL ON FUNCTION bereshit_billing_private.save_retro(text,date,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+END;
+$guard$;
 
 -- Patch only the pinned definitions. Do not reconstruct their ACLs, trigger
 -- rules, cancellation logic, stored exceptions, special charges or collection.
@@ -287,6 +307,19 @@ DECLARE
 BEGIN
   SELECT * INTO STRICT old_plan FROM pg_proc WHERE oid=planner;
   SELECT * INTO STRICT old_rpc FROM pg_proc WHERE oid=rpc;
+  IF EXISTS (
+    SELECT FROM (VALUES
+      ('bereshit_billing_private.retro_rows(text,date)'::regprocedure,'0eb3ce5285f1c7d7dd2af5bb75f4f1d9'),
+      ('bereshit_billing_private.retro_review(text,date)'::regprocedure,'26c2bd0cb7c60b124c2f861efc85a117'),
+      ('bereshit_billing_private.save_retro(text,date,jsonb)'::regprocedure,'6ec23d4953b317c73b13219eda57aa75')
+    ) required(fn,expected) JOIN pg_proc p ON p.oid=required.fn
+    WHERE md5(translate(p.prosrc,chr(13),''))<>required.expected OR p.prosecdef
+       OR has_function_privilege('authenticated',p.oid,'EXECUTE')
+       OR has_function_privilege('anon',p.oid,'EXECUTE')
+       OR has_function_privilege('service_role',p.oid,'EXECUTE')
+  ) THEN RAISE EXCEPTION 'STOP: unexpected history helpers or grants'; END IF;
+  IF md5(translate(old_plan.prosrc,chr(13),'')) IN
+    ('93601c8a2b00d3671d606c00b9cad344','d2c1778d85ca98d6347b6ef7a8104fc1') THEN
   body:=translate(pg_get_functiondef(planner),chr(13),'');
   body:=replace(body,'  draft_scope boolean;', $patch$  draft_scope boolean;
   retro jsonb;$patch$);
@@ -335,6 +368,7 @@ BEGIN
   IF expected_plan IS NULL OR (SELECT md5(translate(prosrc,chr(13),'')) FROM pg_proc WHERE oid=planner)
       IS DISTINCT FROM expected_plan THEN
     RAISE EXCEPTION 'Planner patch failed: unexpected resulting definition';
+  END IF;
   END IF;
 
   body:=translate(pg_get_functiondef(rpc),chr(13),'');
