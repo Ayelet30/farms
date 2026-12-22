@@ -26,6 +26,13 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
  *  - actions  — עמודת פעולות קבועה משמאל (תבנית uiRowActions); הכפתור בכותרת שלה.
  *
  * הרכיב לא מבצע שאילתות, מיון, דפדוף או וירטואליזציה — השורות מגיעות מוכנות מהמסך.
+ *
+ * כותרת וספירה (סבב 6ב, אופציונלי): שורה אחת מעל הטבלה, מחוץ לאזור הגלילה.
+ *   <app-data-table title="היסטוריית שליחות" [total]="24" unit="הודעות" unitOne="הודעה אחת"
+ *                   [filtered]="hasFilter" [filteredCount]="8">  →  "היסטוריית שליחות   24 הודעות (8 בסינון)"
+ *  - המסך אחראי למספרים; הרכיב רק מציג. total=null → לא מוצג מספר (עדיין לא ידוע — לא 0).
+ *  - totalPartial: יש רשומות נוספות שעוד לא נטענו (עימוד) — הנוסח הופך ל"נטענו N …" ולא מוצג כסך הכול.
+ *  - filteredCount מוצג רק כש-filtered=true.
  */
 @Component({
   selector: 'app-data-table',
@@ -53,6 +60,22 @@ export class DataTableComponent<T = any> implements OnChanges {
   @Input() actionsLabel = 'פעולות';
   /** מצב עמודות התחלתי (אם המסך שומר אותו בעצמו) */
   @Input() columnLayout: ColumnLayout | null = null;
+  /** שם הטבלה הגלוי (ריק = אין שורת כותרת) */
+  @Input() title = '';
+  /** רמת הכותרת לקוראי מסך */
+  @Input() headingLevel = 3;
+  /** מספר הרשומות של הטבלה. null = לא ידוע עדיין (בזמן טעינה) — לא מוצג מספר */
+  @Input() total: number | null = null;
+  /** יש רשומות נוספות שלא נטענו — total הוא מספר הרשומות שנטענו בלבד */
+  @Input() totalPartial = false;
+  /** יחידת הספירה ברבים ("הודעות") ובצורת היחיד המלאה ("הודעה אחת") */
+  @Input() unit = 'רשומות';
+  @Input() unitOne = 'רשומה אחת';
+  /** סינון פעיל בפועל — רק אז מוצג filteredCount */
+  @Input() filtered = false;
+  @Input() filteredCount: number | null = null;
+  /** מיקום גלילה פנימי להחזרה כשהטבלה נבנית מחדש (למשל בחזרה מפרטי רשומה). המסך שומר אותו דרך scrollPosition() */
+  @Input() initialScroll: { top: number; left: number } | null = null;
 
   /** פתיחת פרטי שורה — לחיצה על השורה או על העין (פעם אחת בלבד) */
   @Output() rowOpen = new EventEmitter<T>();
@@ -80,9 +103,20 @@ export class DataTableComponent<T = any> implements OnChanges {
   constructor() {
     // מדידה אחרי כל עדכון תצוגה (שורות, עמודות, רוחב) — בלי מאזין גלובלי
     afterRenderEffect(() => { this.visibleColumns(); this.measureOverflow(); });
+    afterNextRender(() => {
+      const el = this.scroller()?.nativeElement;
+      const pos = this.initialScroll;
+      if (el && pos) { el.scrollTop = pos.top; el.scrollLeft = pos.left; }
+    });
     inject(DestroyRef).onDestroy(() => this.resizeObs?.disconnect());
   }
   private resizeObs?: ResizeObserver;
+
+  /** מיקום הגלילה הפנימי הנוכחי — לשמירה במסך לפני שהטבלה מוסרת */
+  scrollPosition(): { top: number; left: number } {
+    const el = this.scroller()?.nativeElement;
+    return { top: el?.scrollTop ?? 0, left: el?.scrollLeft ?? 0 };
+  }
 
   measureOverflow(): void {
     const el = this.scroller()?.nativeElement;
@@ -115,6 +149,20 @@ export class DataTableComponent<T = any> implements OnChanges {
     if (ch['columnLayout'] && this.columnLayout) this.state.applyLayout(this.columnLayout);
     if (ch['columns'] || ch['columnLayout']) this.visibleColumns.set(this.state.visible());
     if (ch['visibleRows']) this.cap.set(Math.max(1, Math.min(10, Math.round(this.visibleRows) || 8)));
+  }
+
+  /** טקסט הספירה שליד שם הטבלה ('' = לא מוצג) */
+  get countText(): string {
+    const n = this.total;
+    if (n === null || n === undefined) return '';
+    const amount = n === 1 && !this.totalPartial ? this.unitOne : `${n} ${this.unit}`;
+    return this.totalPartial ? `נטענו ${amount}` : amount;
+  }
+
+  /** "(N בסינון)" — רק כשיש סינון פעיל ומספר ידוע */
+  get filteredText(): string {
+    if (!this.countText || !this.filtered || this.filteredCount === null || this.filteredCount === undefined) return '';
+    return `(${this.filteredCount} בסינון)`;
   }
 
   get clickable(): boolean {

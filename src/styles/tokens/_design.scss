@@ -73,6 +73,9 @@
   --icon-size-sm: 18px;        /* אייקון בתוך כפתור עם טקסט */
   --icon-size-md: 22px;
   --icon-size-lg: 28px;
+  /* גובה כפתור פעולה סטנדרטי (סבב 6ב). נקודת הייחוס: "הוספת ילד/ה" במסך ילדים בחווה — 37px.
+     רוחב לפי התוכן. חריגים מוצדקים: כפתורי סינון (--filter-control-h), אייקון, קטן (btn-sm), Segmented */
+  --btn-height: 37px;
   --btn-gap: var(--space-2);   /* רווח בין אייקון לטקסט בכפתור */
   --btn-padding-x: 14px;
   --btn-padding-x-sm: 10px;

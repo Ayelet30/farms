@@ -124,7 +124,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 37px;
+  min-height: var(--btn-height);
   padding: 5px 8px;
   border: 0;
   border-radius: var(--radius-btn);

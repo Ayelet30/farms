@@ -17,6 +17,12 @@ html {
   --mat-button-text-container-shape: var(--radius-btn);
   --mat-button-tonal-container-shape: var(--radius-btn);
   --mat-icon-button-container-shape: var(--radius-btn-icon);
+  // גובה כפתורי טקסט של Material = גובה כפתור הפעולה הסטנדרטי (סבב 6ב). כפתורי אייקון לא משתנים
+  --mat-button-filled-container-height: var(--btn-height);
+  --mat-button-outlined-container-height: var(--btn-height);
+  --mat-button-protected-container-height: var(--btn-height);
+  --mat-button-text-container-height: var(--btn-height);
+  --mat-button-tonal-container-height: var(--btn-height);
 
   // Tooltip אחיד (matTooltip / uiTip): רקע ירוק כהה, טקסט שמנת, פינות עדינות
   --mat-tooltip-container-color: var(--color-primary-900);

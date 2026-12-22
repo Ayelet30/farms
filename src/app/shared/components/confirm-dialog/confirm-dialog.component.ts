@@ -137,7 +137,7 @@ import { MatButtonModule } from '@angular/material/button';
     button.btn-cancel.mat-mdc-button,
     button.btn-ok.mat-mdc-unelevated-button {
       min-width: 90px;
-      min-height: 40px;
+      min-height: var(--btn-height);
       padding: 0 16px;
 
       border-radius: 12px !important;
