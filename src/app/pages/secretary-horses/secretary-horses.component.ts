@@ -1,3 +1,6 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +10,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { getCurrentUserData } from '../../services/legacy-compat';
 import { ServiceTaskActionDialogComponent } from '../secretary-rider-service-tasks/service-task-action-dialog.component';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type HorseGender = 'male' | 'female' | 'gelding' | null;
 type HorseSize = 'pony_small' | 'pony_large' | 'horse' | null;
 interface RiderService {
@@ -91,7 +95,7 @@ type PerformerOption = {
 @Component({
   selector: 'app-secretary-horses',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, CommonModule, FormsModule, FilterPanelComponent],
   templateUrl: './secretary-horses.component.html',
   styleUrls: ['./secretary-horses.component.scss'],
 })
@@ -729,6 +733,15 @@ export class SecretaryHorsesComponent implements OnInit {
       r.status === 'active' && !r.is_farm_responsible
     );
   }
+  get filtersActive(): boolean {
+    return this.horseOwnershipFilter !== 'all' || !!this.horseNameFilter || !!this.privateOwnerFilterUid;
+  }
+
+  clearFilters(): void {
+    this.horseOwnershipFilter = 'all';
+    this.onHorseOwnershipFilterChanged();
+  }
+
   onHorseOwnershipFilterChanged(): void {
     this.horseNameFilter = '';
     this.privateOwnerFilterUid = '';

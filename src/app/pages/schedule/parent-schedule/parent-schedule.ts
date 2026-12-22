@@ -1,5 +1,6 @@
 // src/app/pages/schedule/parent-schedule/parent-schedule.ts
 
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -29,7 +30,7 @@ import {
   standalone: true,
   templateUrl: './parent-schedule.html',
   styleUrls: ['./parent-schedule.scss'],
-  imports: [
+  imports: [PageHeaderComponent,
     CommonModule,
     ScheduleComponent,
     MatDialogModule,

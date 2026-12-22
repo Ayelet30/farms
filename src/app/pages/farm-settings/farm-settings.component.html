@@ -1,32 +1,27 @@
 <!-- src/app/pages/farm-settings/farm-settings.component.html -->
 <div class="farm-settings-page" dir="rtl">
-  <header class="settings-header">
-    <div class="header-icon"><mat-icon>tune</mat-icon></div>
-    <div>
-      <h1>הגדרות החווה</h1>
-      <p>שעות פעילות, שיעורים, תשלומים והודעות להורים</p>
-    </div>
-    <svg class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
-      <circle cx="83" cy="29" r="20" fill="#ebc580"/>
-      <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" fill="#dae4cf"/>
-      <path d="M0 71Q140 32 260 80H0Z" fill="#bbcfae"/>
-      <g stroke="#52705a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M131 58V34L150 19L169 34V58Z" fill="#fffaf0"/>
-        <path d="M169 34H210V57H169Z" fill="#ecdfbd"/>
-        <path d="M150 19H191L213 35H169Z" fill="#87a188"/>
+  <app-page-header icon="settings" title="הגדרות החווה" subtitle="שעות פעילות, שיעורים, תשלומים והודעות להורים">
+    <svg headerAside class="farm-scene" viewBox="0 0 310 80" fill="none" aria-hidden="true">
+      <circle cx="83" cy="29" r="20" style="fill: var(--color-secondary-400)"/>
+      <path d="M0 60Q75 17 165 59Q238 27 310 71V80H0Z" style="fill: var(--color-primary-200)"/>
+      <path d="M0 71Q140 32 260 80H0Z" style="fill: var(--color-primary-300)"/>
+      <g style="stroke: var(--color-success-600)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M131 58V34L150 19L169 34V58Z" style="fill: var(--color-neutral-100)"/>
+        <path d="M169 34H210V57H169Z" style="fill: var(--color-secondary-300)"/>
+        <path d="M150 19H191L213 35H169Z" style="fill: var(--color-success-400)"/>
         <path d="M126 38L150 18L173 38M143 58V41H157V58M143 41L157 56M157 41L143 56"/>
-        <path d="M180 43H186V49H180ZM194 43H200V49H194Z" fill="#fffaf0"/>
-        <path d="M33 53C12 55 32 8 37 8S62 55 41 53M224 53C211 53 224 22 228 22S246 53 232 53" fill="#87a188"/>
+        <path d="M180 43H186V49H180ZM194 43H200V49H194Z" style="fill: var(--color-neutral-100)"/>
+        <path d="M33 53C12 55 32 8 37 8S62 55 41 53M224 53C211 53 224 22 228 22S246 53 232 53" style="fill: var(--color-success-400)"/>
         <path d="M37 35V64M228 41V63M58 50L112 56M58 57L112 63M62 46V62M85 49V65M108 51V68"/>
-        <path d="M2 79Q140 36 295 79" fill="#ecf1e5"/>
-        <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" stroke="#b4c9a9"/>
+        <path d="M2 79Q140 36 295 79" style="fill: var(--color-primary-50)"/>
+        <path d="M75 79Q145 51 233 79M121 79Q150 56 184 79" style="stroke: var(--color-primary-300)"/>
       </g>
     </svg>
-  </header>
+  </app-page-header>
 
   <div class="top-flash success" role="status" *ngIf="success()">{{ success() }}</div>
   <div class="top-flash error" role="alert" *ngIf="error()">{{ error() }}</div>
-  <div *ngIf="loading()" class="loading" role="status">טעינת הגדרות החווה…</div>
+  <app-loading-panel *ngIf="loading()" message="טוענים את הגדרות החווה…"></app-loading-panel>
 
   <div class="farm-settings-shell" [hidden]="loading()">
     <nav class="topic-nav" aria-label="נושאי הגדרות" (keydown.escape)="menuOpen.set(false); search.set('')">
@@ -134,10 +129,10 @@
         <ng-template #noWorkingHours>
           <div class="empty-state">
             לא נמצאו שעות פעילות.
-            <button type="button" class="btn btn-ghost" (click)="loadWorkingHours()">רענון</button>
+            <button type="button" class="btn-refresh" [class.is-busy]="refreshingHours" [attr.aria-busy]="refreshingHours" [disabled]="refreshingHours" (click)="refreshWorkingHours()"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>
           </div>
         </ng-template>
-        <p class="hours-hint"><mat-icon>info_outline</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
+        <p class="hours-hint"><mat-icon>info</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
       </section>
 
       <!-- ימים מיוחדים -->
@@ -302,6 +297,191 @@
               {{ settingsErrors().parent_booking_days_ahead }}
             </small>
             <small class="field-hint">מגביל קביעת שיעורים ע״י הורים</small>
+          </label>
+        </div>
+      </section>
+
+      <!-- התאמות והצעות אוטומטיות -->
+      <section class="settings-card" [hidden]="activeTopic().id !== 'matching'">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <h2>התאמות והצעות אוטומטיות</h2>
+            <span class="section-subtitle">
+              הגדרת מועדי חיפוש התאמות ושליחת הצעות להורים
+            </span>
+          </div>
+        </div>
+
+        <div
+          class="form-grid"
+          [class.cols-3]="s.auto_matching_frequency === 'daily'"
+          [class.cols-4]="s.auto_matching_frequency !== 'daily'"
+        >
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> הפעלת חיפוש התאמות אוטומטי </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_matching_enabled"
+                  name="auto_matching_enabled"
+                  (ngModelChange)="onAutoMatchingToggle(s)"
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint">
+              הרצת חיפוש התאמות גם כאשר אין משתמש מחובר
+            </small>
+          </label>
+
+          <label class="field-card">
+            <span class="field-label">תדירות ההרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_frequency"
+              name="auto_matching_frequency"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option value="daily">פעם ביום</option>
+              <option value="twice_daily">פעמיים ביום</option>
+              <option value="weekly">פעם בשבוע</option>
+            </select>
+          </label>
+
+          <label class="field-card">
+            <span class="field-label">שעת הרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_time"
+              name="auto_matching_time"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option
+                *ngFor="let hour of autoMatchingHourOptions"
+                [value]="hour"
+              >
+                {{ hour }}
+              </option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_time"
+            >
+              {{ settingsErrors().auto_matching_time }}
+            </small>
+
+            <small class="field-hint"> לפי אזור הזמן של החווה </small>
+          </label>
+
+          <label
+            class="field-card"
+            *ngIf="s.auto_matching_frequency === 'twice_daily'"
+          >
+            <span class="field-label">שעת הרצה נוספת</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_second_time"
+              name="auto_matching_second_time"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option
+                *ngFor="let hour of autoMatchingHourOptions"
+                [value]="hour"
+              >
+                {{ hour }}
+              </option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_second_time"
+            >
+              {{ settingsErrors().auto_matching_second_time }}
+            </small>
+            <small class="field-hint"> לפי אזור הזמן של החווה </small>
+          </label>
+
+          <label
+            class="field-card"
+            *ngIf="s.auto_matching_frequency === 'weekly'"
+          >
+            <span class="field-label">יום ההרצה</span>
+
+            <select
+              class="form-control"
+              [(ngModel)]="s.auto_matching_weekday"
+              name="auto_matching_weekday"
+              [disabled]="!s.auto_matching_enabled"
+              (ngModelChange)="validateSettingsFields(s)"
+            >
+              <option [ngValue]="1">יום ראשון</option>
+              <option [ngValue]="2">יום שני</option>
+              <option [ngValue]="3">יום שלישי</option>
+              <option [ngValue]="4">יום רביעי</option>
+              <option [ngValue]="5">יום חמישי</option>
+              <option [ngValue]="6">יום שישי</option>
+              <option [ngValue]="7">שבת</option>
+            </select>
+
+            <small
+              class="field-error"
+              *ngIf="settingsErrors().auto_matching_weekday"
+            >
+              {{ settingsErrors().auto_matching_weekday }}
+            </small>
+          </label>
+        </div>
+
+        <div class="form-grid cols-2">
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> שליחת הצעות אוטומטיות להורים </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_offers_enabled"
+                  name="auto_offers_enabled"
+                  [disabled]="!s.auto_matching_enabled"
+                  (ngModelChange)="onAutoOffersToggle(s)"
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint">
+              יצירת הצעה עבור ההתאמה הראשונה הפנויה לכל ילד
+            </small>
+          </label>
+
+          <label class="field-card field-toggle">
+            <div class="toggle-line">
+              <span class="field-label"> שליחת מייל אוטומטי להורים </span>
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="s.auto_offer_email_enabled"
+                  name="auto_offer_email_enabled"
+                  [disabled]="
+                    !s.auto_matching_enabled || !s.auto_offers_enabled
+                  "
+                />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <small class="field-hint"> בהתאם להעדפות ההתראות של ההורה </small>
           </label>
         </div>
       </section>
@@ -1135,8 +1315,8 @@
           <ng-template #noRiderServiceTypes>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו שירותים לרוכבים עצמאיים.</div>
-              <button type="button" class="btn btn-ghost" (click)="showNewRiderServiceTypeForm.set(true)">
-                הוספת שירות ראשון
+              <button type="button" class="btn-add" (click)="showNewRiderServiceTypeForm.set(true)">
+                <span class="ui-icon" aria-hidden="true">add</span>הוספת שירות ראשון
               </button>
             </div>
           </ng-template>
@@ -1296,8 +1476,8 @@
           <ng-template #noRidingTypes>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו סוגי רכיבה.</div>
-              <button type="button" class="btn btn-ghost" (click)="showNewRidingTypeForm.set(true)">
-                הוספת סוג ראשון
+              <button type="button" class="btn-add" (click)="showNewRidingTypeForm.set(true)">
+                <span class="ui-icon" aria-hidden="true">add</span>הוספת סוג ראשון
               </button>
             </div>
           </ng-template>
@@ -1770,7 +1950,7 @@
           <ng-template #noPlans>
             <div class="empty-state">
               <div class="empty-text">עדיין אין מסלולי תשלום מוגדרים.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewPlanForm()">הוספת מסלול ראשון</button>
+              <button type="button" class="btn-add" (click)="toggleNewPlanForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת מסלול ראשון</button>
             </div>
           </ng-template>
         </ng-container>
@@ -1876,7 +2056,7 @@
           <ng-template #noFunding>
             <div class="empty-state">
               <div class="empty-text">עדיין לא הוגדרו גורמי מימון.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewFundingForm()">הוספת גורם ראשון</button>
+              <button type="button" class="btn-add" (click)="toggleNewFundingForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת גורם ראשון</button>
             </div>
           </ng-template>
         </ng-container>
@@ -1949,7 +2129,7 @@
           <ng-template #noListNotes>
             <div class="empty-state">
               <div class="empty-text">עדיין אין הודעות מובנות.</div>
-              <button type="button" class="btn btn-ghost" (click)="toggleNewListNoteForm()">הוספת הודעה ראשונה</button>
+              <button type="button" class="btn-add" (click)="toggleNewListNoteForm()"><span class="ui-icon" aria-hidden="true">add</span>הוספת הודעה ראשונה</button>
             </div>
           </ng-template>
         </ng-container>
@@ -1967,7 +2147,7 @@
           <div class="modal-subtitle">חופשה, חג, יום עבודה חלקי או אירוע שנתי</div>
         </div>
 
-        <button type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()">✕</button>
+        <button uiTip type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="form-grid cols-2">

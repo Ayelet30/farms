@@ -1,0 +1,156 @@
+// =====================================================================
+//  🔘 כפתורים — מחלקות גלובליות (מראה + מידות)
+// =====================================================================
+//  <button class="btn btn-primary">שמירה</button>
+//  <button class="btn-delete">מחיקה</button>      (כל וריאנט יורש מ-.btn)
+//  <button class="btn-icon" aria-label="סגירה"><mat-icon>close</mat-icon></button>
+//
+//  וריאנטים:  btn-primary | btn-secondary | btn-neutral | btn-ghost | btn-danger
+//              btn-delete  | btn-icon (+ .is-danger) | btn-link
+//  מצבים:     :hover | :active | :focus-visible | :disabled | .is-busy/[aria-busy] | .is-selected/[aria-pressed]
+//  צורה ומידות מהטוקנים: --radius-btn, --radius-btn-icon, --control-height-md/-sm, --btn-gap
+//  פעולות:    btn-save | btn-add | btn-cancel | btn-edit | btn-close | btn-refresh
+//  גדלים:     btn-sm | btn-lg      רוחב מלא: btn-block
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// ---------- כפתור native בלי מחלקה ----------
+button {
+  font-family: var(--font-family);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-base);
+}
+
+// מידות ברירת מחדל לכל המחלקות הגלובליות
+%btn-global-layout { @include btn-layout; }
+
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-neutral,
+.btn-danger,
+.btn-delete,
+.btn-link,
+.btn-save,
+.btn-cancel,
+.btn-edit,
+.btn-refresh {
+  @extend %btn-global-layout;
+}
+
+.btn-icon,
+.btn-close {
+  @extend %btn-global-layout;
+  @include btn-icon-layout;
+}
+
+.btn-link {
+  min-height: auto;
+  padding: 0;
+}
+
+.btn           { @extend %btn; }
+.btn-primary   { @extend %btn-primary; }
+.btn-secondary { @extend %btn-secondary; }
+.btn-ghost     { @extend %btn-ghost; }
+.btn-neutral   { @extend %btn-neutral; }
+.btn-danger    { @extend %btn-danger; }
+.btn-delete    { @extend %btn-delete; }
+.btn-icon      { @extend %btn-icon; }
+.btn-link      { @extend %btn-link; }
+
+.btn-save   { @extend %btn-save; }
+.btn-add    { @extend %btn-add; }
+.btn-cancel { @extend %btn-cancel; }
+.btn-edit   { @extend %btn-edit; }
+.btn-close  { @extend %btn-close; }
+.btn-refresh { @extend %btn-refresh; }
+// חיווי טעינה בפרסות לכפתור שאינו רענון (ראשי / משני) — רק האנימציה, בלי שינוי מראה
+// הגדרות גלובליות של חיווי הפרסות — פעם אחת לכל המערכת (ה־mixin מפנה אליהן בשמן)
+:root { --ui-glyph-horseshoe: #{$glyph-horseshoe}; }
+
+@keyframes ui-busy-step {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50%      { transform: translateY(-0.14em); opacity: 0.35; }
+}
+
+.btn-busy-icon { @include btn-busy-icon; }
+
+.btn-sm    { @include btn-sm; }
+// כפתור אייקון קטן (בתוך שורת טבלה / כרטיס)
+.btn-icon.btn-sm {
+  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  padding: 0;
+
+  .mat-icon, mat-icon, .ui-icon { font-size: var(--icon-size-sm); width: var(--icon-size-sm); height: var(--icon-size-sm); }
+}
+.btn-lg    { @include btn-lg; }
+.btn-block { width: 100%; }
+
+// שמות ישנים שהיו מוגדרים גלובלית בקבצי החוות
+.action-btn {
+  @extend %btn-secondary;
+  @extend %btn-global-layout;
+  @include btn-sm;
+}
+
+.delete-btn {
+  @extend %btn-delete;
+}
+
+// ---------- כפתורי Angular Material ----------
+.mat-mdc-button,
+.mat-mdc-raised-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-outlined-button {
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-btn);
+}
+// (צורת כפתורי Material נקבעת גם דרך --mat-button-*-container-shape ב-vendors/_material.scss)
+
+// ---------- כפתור חזרה ----------
+// נקודת הייחוס: "חזרה לרשימה" בכרטיס הילד (ילדים בחווה). כפתור טקסט ללא מסגרת,
+// חץ לפני הכיתוב (arrow_forward ב-RTL), רקע עדין בריחוף.
+//   <button type="button" class="ui-back-link"><span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה</button>
+.ui-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--color-primary-600);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--color-primary-100); }
+  &:focus-visible { @include focus-ring; }
+  &:disabled { opacity: .55; cursor: default; }
+
+  > .ui-icon,
+  > mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+}
+
+// .ui-back-link כחלק משורה לחיצה (span בתוך button / a, למשל "בחירה" ברשימת ילדים):
+// אותו מראה, והריחוף והפוקוס נגזרים מהשורה — השורה היא הכפתור האמיתי.
+:is(button, a):hover:not(:disabled) > .ui-back-link { background: var(--color-primary-100); }
+:is(button, a):focus-visible > .ui-back-link { @include focus-ring; }

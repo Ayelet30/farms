@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +10,7 @@ import {
   getCurrentFarmMetaSync,
 } from '../../services/supabaseClient.service';
 import { TenantBootstrapService } from '../../services/tenant-bootstrap.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 declare const TzlaHostedFields: any;
 
@@ -39,9 +42,9 @@ type PaymentVM = {
 @Component({
   selector: 'app-independent-rider-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './independent-rider-payments.html',
-  styleUrls: ['./independent-rider-payments.css'],
+  styleUrls: ['./independent-rider-payments.scss'],
 })
 export class IndependentRiderPaymentsComponent implements OnInit {
   riderUid = '';

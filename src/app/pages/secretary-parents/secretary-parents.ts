@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
@@ -23,6 +26,7 @@ import {
 import { PaymentsService } from '../../services/payments.service';
 import { CreateUserService } from '../../services/create-user.service';
 import { MailService } from '../../services/mail.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 
 declare const TzlaHostedFields: any;
@@ -94,7 +98,7 @@ type ParentColumnDef = {
 @Component({
   selector: 'app-secretary-parents',
   standalone: true,
-  imports: [
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -103,7 +107,7 @@ type ParentColumnDef = {
     RouterModule,
   ],
   templateUrl: './secretary-parents.html',
-  styleUrls: ['./secretary-parents.css'],
+  styleUrls: ['./secretary-parents.scss'],
 })
 export class SecretaryParentsComponent implements OnInit {
   @ViewChild('drawer') drawer!: MatSidenav;
@@ -350,6 +354,11 @@ export class SecretaryParentsComponent implements OnInit {
 
   onFiltersChanged(): void {
     this.updateStats();
+  }
+
+  /** האם מופעל סינון (לשורת מספר התוצאות בפאנל הסינון) */
+  get filtersActive(): boolean {
+    return !!this.searchText?.trim() || this.statusFilter !== 'all' || this.childrenFilter !== 'all' || this.paymentFilter !== 'all';
   }
 
   clearFilters() {

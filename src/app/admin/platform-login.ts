@@ -21,7 +21,7 @@ import { PlatformAccess } from './platform-access';
   styles:[`main{min-height:100dvh;background:#f3f6ef;display:grid;place-items:center;color:#263e35}
     form{background:white;border:1px solid #dae4d9;border-radius:20px;padding:2rem;width:min(24rem,80vw)}
     label,input,button,a{display:block;font:inherit}input,button{box-sizing:border-box;width:100%;border:1px solid #bccbbc;border-radius:9px;padding:.7rem;margin:.4rem 0 1rem}
-    button{background:#22523f;color:white;cursor:pointer}button:disabled{opacity:.55}a{color:#22523f}p{line-height:1.55}p[role]{color:#9c2e2e}`]
+    button{background:var(--color-primary);color:white;cursor:pointer}button:hover:not(:disabled){background:var(--color-primary-hover)}button:disabled{opacity:.55}a{color:var(--color-primary)}p{line-height:1.55}p[role]{color:#9c2e2e}`]
 })
 export class PlatformLogin implements OnDestroy {
   private access = inject(PlatformAccess);

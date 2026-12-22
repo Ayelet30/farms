@@ -1,3 +1,6 @@
+import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
 import {
   Component,
   OnInit,
@@ -44,8 +47,8 @@ import { EnvironmentInjector, ViewContainerRef } from '@angular/core';
 import { RequestInstructorDayOffDetailsComponent } from './request-instructor-day-off-details/request-instructor-day-off-details.component';
 import { RequestCancelOccurrenceDetailsComponent } from './request-cancel-occurrence-details/request-cancel-occurrence-details.component';
 import { RequestAddChildDetailsComponent } from './request-add-child-details/request-add-child-details.component';
-import { RequestMatchingDialogHostComponent } from '../shared/components/request-matching-dialog/request-matching-dialog-host.component';
-import type { NewWaitlistMatchingData } from '../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { RequestMatchingDialogHostComponent } from '../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
+import type { NewWaitlistMatchingData } from '../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 import { SecretarialSeriesRequestsComponent } from './request-new-series-details/request-new-series-details.component';
 import { RequestAddParentDetailsComponent } from './request-add-parent-details/request-add-parent-details.component';
 import { RequestMakeupLessonDetailsComponent } from './request-makeup-lesson-details/request-makeup-lesson-details.component';
@@ -58,6 +61,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RequestValidationService } from './../services/request-validation.service';
 import { RequestAddIndependentDetailsComponent } from './request-add-independent-details/request-add-independent-details.component';
 import { RequestRiderServiceDetailsComponent } from './request-rider-service-details/request-rider-service-details.component';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 // export enum Check {
 //   Expiry = 'expiry',
 //   Requester = 'requester',
@@ -136,10 +140,10 @@ type BulkRunReport = {
 @Component({
   selector: 'app-secretarial-requests-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretarial-requests-page.component.html',
-  styleUrls: ['./secretarial-requests-page.component.css'],
+  styleUrls: ['./secretarial-requests-page.component.scss'],
 })
 export class SecretarialRequestsPageComponent implements OnInit {
   requestMatching: NewWaitlistMatchingData | null = null;
@@ -681,6 +685,11 @@ export class SecretarialRequestsPageComponent implements OnInit {
   // --------------------------------------------------
   // UI actions
   // --------------------------------------------------
+  /** האם מופעל סינון (לשורת מספר התוצאות) */
+  get filtersActive(): boolean {
+    return !!(this.dateFrom || this.dateTo || this.searchTerm?.trim() || this.typeFilter !== 'ALL');
+  }
+
   clearFilters() {
     this.dateFrom = null;
     this.dateTo = null;

@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { ScheduleItem } from '../../models/schedule-item.model';
 import { dateKey, offsetDate } from './schedule-dates';
@@ -56,7 +57,7 @@ export class InstructorLessonCardComponent {
 
 @Component({
   selector: 'app-instructor-agenda',
-  imports: [InstructorLessonCardComponent],
+  imports: [InstructorLessonCardComponent, LoadingPanelComponent],
   standalone: true,
   templateUrl: './instructor-agenda.html',
   styleUrl: './instructor-agenda.scss',

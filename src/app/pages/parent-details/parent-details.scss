@@ -1,0 +1,332 @@
+@use 'ui' as *;
+
+/* ===== Parent card – Olive/Cream, RTL ===== */
+:host {
+  direction: rtl;
+  font-family: var(--font-family);
+  color: var(--color-text);
+}
+
+/* כרטיס הורה */
+.child-card {
+  @extend %card;
+  padding: 16px 18px;
+}
+
+/* כותרת + כפתורים */
+.child-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.child-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.inline-message {
+  grid-column: 1 / -1;
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-primary-300);
+  color: var(--color-text);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-weight: 700;
+}
+
+/* מצב עריכה – כותרת ניתנת לעריכה */
+.editable-title {
+  width: 100%;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--color-text);
+  background: var(--color-white);
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.editable-title:focus {
+  border-color: var(--color-primary-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary-600) 12%, transparent);
+}
+
+/* זוגות שדה:תוכן – מיושרים יפה בשתי עמודות */
+.child-card p {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.child-card p strong {
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+/* קלטים */
+.editable-input {
+  @extend %input;
+  width: 80%;
+  padding: 8px 10px;
+}
+
+/* הודעות שגיאה */
+.error-msg {
+  grid-column: 2 / -1;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-danger-600);
+}
+
+/* כפתורים */
+.button-group {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.button-group .btn-edit {
+  appearance: none;
+  padding: 8px 14px;
+}
+
+.button-group .btn-save {
+  appearance: none;
+  padding: 8px 14px;
+}
+
+.button-group .btn-cancel {
+  appearance: none;
+  padding: 8px 14px;
+}
+
+/* ערוך – משני */
+.btn-edit {
+  @extend %btn-edit;
+}
+
+/* שמור – ראשי */
+.btn-save {
+  @extend %btn-save;
+}
+
+/* ביטול – סכנה עדינה */
+.btn-cancel {
+  @extend %btn-cancel;
+}
+
+/* ===== רשימת ילדים ===== */
+.children-list {
+  margin-top: 14px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-shadow) 4%, transparent);
+}
+
+.children-list h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.children-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.children-list li {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.children-list li strong {
+  font-weight: 800;
+}
+
+/* הודעה כשאין ילדים */
+:host p {
+  color: var(--color-text);
+}
+
+/* ===== רספונסיביות ===== */
+@media (max-width: 640px) {
+  .child-header {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .button-group {
+    justify-content: flex-start;
+  }
+
+  .child-card p {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .error-msg {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===== מודאל אישור שמירה ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-black) 25%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-panel {
+  background: var(--color-surface);
+  border-radius: 16px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--color-primary-300);
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--color-shadow) 18%, transparent);
+  max-width: 360px;
+  width: 90%;
+  text-align: center;
+}
+
+.modal-panel h4 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.modal-panel p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.modal-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* אזור דרכי התקשרות */
+.contact-methods {
+  margin-top: 10px;
+}
+
+.contact-methods strong {
+  display: inline-block;
+  margin-bottom: 6px;
+}
+
+/* קונטיינר הצ'יפים */
+.contact-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* צ'יפ בודד */
+.contact-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-chip);
+  /* קפסולה */
+  background-color: var(--color-neutral-100);
+  /* שמנת בהירה */
+  border: 1px solid var(--color-primary-300);
+  /* ירקרק עדין */
+  font-size: 0.88rem;
+  color: var(--color-primary-900);
+  /* ירוק כהה – כמו שאר הטקסטים */
+  white-space: nowrap;
+}
+
+/* צ'יפ ריק (אין העדפות) */
+.contact-tag-empty {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+/* מצב עריכה – צ'קבוקסים */
+.contact-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 4px;
+}
+
+.contact-checkboxes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.email-change-warning {
+  direction: rtl;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
+
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-secondary-400);
+  border-right: 4px solid var(--color-warning-400);
+  border-radius: 12px;
+
+  padding: 12px 16px;
+  margin: 8px 0 14px;
+
+  color: var(--color-secondary-800);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.email-warning-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.email-warning-line {
+  display: block;
+  width: 100%;
+  text-align: right;
+  margin: 0;
+}
+
+.email-address {
+  display: inline;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 700;
+  color: var(--color-primary-900);
+  overflow-wrap: anywhere;
+}

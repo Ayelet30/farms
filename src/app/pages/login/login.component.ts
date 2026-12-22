@@ -1,3 +1,4 @@
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 import { Component, ElementRef, inject, Optional, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -16,7 +17,7 @@ import { ResetPasswordConfirmDialogComponent } from './reset-password-confirm-di
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, UiTipDirective],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })

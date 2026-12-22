@@ -19,6 +19,8 @@ import { AuthInterceptor } from './core/http/auth.interceptor'; // תיקון נ
 // 🔹 Supabase
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE } from './core/supabase.token';
+import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
+import { UI_TOOLTIP_DEFAULTS } from './shared/directives/ui-tip.directive';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -26,6 +28,9 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withInterceptors([AuthInterceptor])),
+
+    // Tooltip אחיד לכל המערכת: מעל הרכיב, עם מעבר אוטומטי מתחת כשאין מקום (ראו ui-tip.directive.ts)
+    { provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: UI_TOOLTIP_DEFAULTS },
 
     // ✅ Firebase (Modular)
     provideFirebaseApp(() => initializeApp(environment.firebase)),

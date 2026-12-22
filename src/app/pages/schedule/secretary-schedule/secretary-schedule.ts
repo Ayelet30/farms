@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { loadParentDecision } from '../../../../../functions/src/parent-cancellation';
 import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, ViewChild, signal, computed, HostListener } from '@angular/core'; import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -41,6 +43,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import {
   ExternalCoverComponent,
 } from '../../../shared/external-substitutes/external-cover.component';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 type ChildRow = {
   child_uuid: string;
@@ -124,13 +127,13 @@ type InstructorBreakOccurrence = {
 @Component({
   selector: 'app-secretary-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
     ExternalCoverComponent,
     MatNativeDateModule],
   templateUrl: './secretary-schedule.html',
-  styleUrls: ['./secretary-schedule.css'],
+  styleUrls: ['./secretary-schedule.scss'],
 })
 export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   @ViewChild(ScheduleComponent) scheduleCmp!: ScheduleComponent;

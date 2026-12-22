@@ -1,0 +1,162 @@
+// =====================================================================
+//  Angular Material: מיפוי משתני המערכת לפלטת הצבעים ולפונט
+// =====================================================================
+//  ערכת azure-blue המובנית מגדירה צבעים קשיחים. כאן הם מופנים לפלטה,
+//  כך שכל רכיבי Material (כפתורים, שדות, דיאלוגים, תפריטים, מתגים…)
+//  מקבלים את צבעי החווה ואת הפונט האחיד.
+// =====================================================================
+
+$_type-roles: display, headline, title, body, label;
+$_type-sizes: large, medium, small;
+
+html {
+  // צורת כפתורים: מלבן עם פינות מעוגלות (--radius-btn / --radius-btn-icon), לא pill
+  --mat-button-filled-container-shape: var(--radius-btn);
+  --mat-button-outlined-container-shape: var(--radius-btn);
+  --mat-button-protected-container-shape: var(--radius-btn);
+  --mat-button-text-container-shape: var(--radius-btn);
+  --mat-button-tonal-container-shape: var(--radius-btn);
+  --mat-icon-button-container-shape: var(--radius-btn-icon);
+
+  // Tooltip אחיד (matTooltip / uiTip): רקע ירוק כהה, טקסט שמנת, פינות עדינות
+  --mat-tooltip-container-color: var(--color-primary-900);
+  --mat-tooltip-supporting-text-color: var(--color-secondary-50);
+  --mat-tooltip-container-shape: var(--radius-xs);
+  --mat-tooltip-supporting-text-font: var(--font-family);
+  --mat-tooltip-supporting-text-size: var(--font-size-xs);
+  --mat-tooltip-supporting-text-weight: var(--font-weight-medium);
+
+  // צבעים
+  --mat-sys-primary: var(--color-primary);
+  --mat-sys-on-primary: var(--color-on-primary);
+  --mat-sys-primary-container: var(--color-primary-100);
+  --mat-sys-on-primary-container: var(--color-primary-900);
+  --mat-sys-primary-fixed: var(--color-primary-100);
+  --mat-sys-primary-fixed-dim: var(--color-primary-300);
+  --mat-sys-on-primary-fixed: var(--color-primary-900);
+  --mat-sys-on-primary-fixed-variant: var(--color-primary-700);
+  --mat-sys-inverse-primary: var(--color-primary-300);
+  --mat-sys-surface-tint: var(--color-primary);
+
+  --mat-sys-secondary: var(--color-secondary-700);
+  --mat-sys-on-secondary: var(--color-white);
+  --mat-sys-secondary-container: var(--color-primary-100);
+  --mat-sys-on-secondary-container: var(--color-primary-900);
+  --mat-sys-secondary-fixed: var(--color-secondary-200);
+  --mat-sys-secondary-fixed-dim: var(--color-secondary-300);
+  --mat-sys-on-secondary-fixed: var(--color-secondary-900);
+  --mat-sys-on-secondary-fixed-variant: var(--color-secondary-700);
+
+  --mat-sys-tertiary: var(--color-accent-600);
+  --mat-sys-on-tertiary: var(--color-white);
+  --mat-sys-tertiary-container: var(--color-accent-100);
+  --mat-sys-on-tertiary-container: var(--color-accent-900);
+  --mat-sys-tertiary-fixed: var(--color-accent-100);
+  --mat-sys-tertiary-fixed-dim: var(--color-accent-300);
+  --mat-sys-on-tertiary-fixed: var(--color-accent-900);
+  --mat-sys-on-tertiary-fixed-variant: var(--color-accent-700);
+
+  --mat-sys-error: var(--color-danger);
+  --mat-sys-on-error: var(--color-on-status);
+  --mat-sys-error-container: var(--color-danger-100);
+  --mat-sys-on-error-container: var(--color-danger-800);
+
+  --mat-sys-background: var(--color-bg);
+  --mat-sys-on-background: var(--color-text);
+  --mat-sys-surface: var(--color-surface);
+  --mat-sys-on-surface: var(--color-text);
+  --mat-sys-surface-variant: var(--color-neutral-100);
+  --mat-sys-on-surface-variant: var(--color-text-muted);
+  --mat-sys-surface-bright: var(--color-white);
+  --mat-sys-surface-dim: var(--color-neutral-200);
+  --mat-sys-surface-container-lowest: var(--color-white);
+  --mat-sys-surface-container-low: var(--color-secondary-50);
+  --mat-sys-surface-container: var(--color-secondary-100);
+  --mat-sys-surface-container-high: var(--color-secondary-100);
+  --mat-sys-surface-container-highest: var(--color-secondary-200);
+  --mat-sys-inverse-surface: var(--color-primary-900);
+  --mat-sys-inverse-on-surface: var(--color-secondary-50);
+
+  --mat-sys-outline: var(--color-border-strong);
+  --mat-sys-outline-variant: var(--color-border);
+  --mat-sys-shadow: var(--color-shadow);
+  --mat-sys-scrim: var(--color-overlay);
+
+  // פונט
+  @each $role in $_type-roles {
+    @each $size in $_type-sizes {
+      --mat-sys-#{$role}-#{$size}-font: var(--font-family);
+    }
+  }
+}
+
+// שכבת overlay של CDK (דיאלוגים, תפריטים) מעל הכל
+.cdk-overlay-container,
+.cdk-overlay-pane {
+  z-index: 99999 !important;
+}
+
+.cdk-overlay-container {
+  z-index: 2147483647 !important;
+}
+
+body:has(.wl-booking-flow-open) .cdk-overlay-container {
+  z-index: 30001;
+}
+
+// ---------- Dropdown אחיד ----------
+//  נקודת הייחוס: שדה "סוג רכיבה" ברשימת המתנה (select של הפאנל).
+//  mat-select (כשיש בו חיפוש / בחירה מרובה) מקבל את אותו מראה — סגור ופתוח.
+.ui-filter-field > mat-select,
+.ui-filter-field > .mat-mdc-select,
+mat-select.ui-select,
+.mat-mdc-select.ui-select {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 45px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 0.95rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+
+  // כמו input-skin של ה-select הרגיל
+  &:hover { border-color: var(--color-border-strong); }
+  &.mat-mdc-select-disabled { background: var(--color-disabled-bg); color: var(--color-disabled-text); cursor: not-allowed; }
+  &.mat-mdc-select-focused,
+  &:focus-visible { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 35%, transparent); outline: 0; }
+}
+
+div.mat-mdc-select-panel {
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--color-shadow) 14%, transparent);
+  font-family: var(--font-family);
+
+  .mat-mdc-option {
+    min-height: 38px;
+    border-radius: 6px;
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+
+    &:hover:not(.mdc-list-item--disabled) { background: var(--color-hover); }
+
+    &.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+      background: var(--color-selected);
+      color: var(--color-primary-800);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .mdc-list-item__primary-text { color: inherit; }
+  }
+
+  &::-webkit-scrollbar { width: 8px; }
+  &::-webkit-scrollbar-thumb { background: var(--color-neutral-300); border-radius: 8px; }
+}

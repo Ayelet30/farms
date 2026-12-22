@@ -1,3 +1,5 @@
+import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
 import { addCalendarDays } from '../../../functions/src/parent-cancellation';
 import { Component, Input, OnInit, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -22,6 +24,7 @@ import {
   getCurrentRoleInTenantSync,
 } from '../services/supabaseClient.service';
 import type { TaughtChildGender } from '../Types/detailes.model';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 
 
 
@@ -178,7 +181,7 @@ interface CreateSeriesWithValidationResult {
 @Component({
   selector: 'app-appointment-scheduler',
   standalone: true,
-  imports: [CommonModule,
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, CommonModule,
     FormsModule,
     MatSelectModule,
     MatInputModule,

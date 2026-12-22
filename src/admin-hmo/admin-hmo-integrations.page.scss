@@ -69,7 +69,7 @@ button {
   border: 1px solid #748c40;
   background: #748c40;
   color: #fff;
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 11px 22px;
   font-weight: 900;
   cursor: pointer;

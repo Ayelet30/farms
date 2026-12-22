@@ -416,7 +416,7 @@ describe('Secretary billing list', () => {
     const root = fixture.nativeElement as HTMLElement;
     for (const width of [360, 768, 950, 1280]) {
       root.style.width = width + 'px';
-      const card = root.querySelector('.card')!;
+      const card = root.querySelector('.billing-tab-panel .ui-tabs-frame')!;
       expect(card.scrollWidth).withContext('card ' + width).toBeLessThanOrEqual(card.clientWidth + 2);
       expect(root.scrollWidth).withContext('page ' + width).toBeLessThanOrEqual(width + 2);
     }

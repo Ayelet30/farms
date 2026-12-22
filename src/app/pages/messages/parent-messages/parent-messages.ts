@@ -1,3 +1,6 @@
+import { TabsFrameComponent } from '../../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -65,9 +68,9 @@ type WorkingHourVm = WorkingHourRow & {
 @Component({
   selector: 'app-parent-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-messages.html',
-  styleUrls: ['./parent-messages.css']
+  styleUrls: ['./parent-messages.scss']
 })
 export class ParentMessagesComponent implements OnInit {
 

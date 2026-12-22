@@ -24,11 +24,6 @@
 
       <div class="dialog-header">
         <div class="icon-circle warning">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="11" fill="#FFF4E5" />
-            <path d="M12 7v7" stroke="#C26400" stroke-width="2" stroke-linecap="round" />
-            <circle cx="12" cy="17" r="1.6" fill="#C26400" />
-          </svg>
         </div>
 
         <div class="dialog-titles" *ngIf="canHandleImpactedLessons(); else instructorImpactTitle">
@@ -134,11 +129,6 @@
 
       <div class="dialog-header">
         <div class="icon-circle warning">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="11" fill="#FFF4E5" />
-            <path d="M12 7v7" stroke="#C26400" stroke-width="2" stroke-linecap="round" />
-            <circle cx="12" cy="17" r="1.6" fill="#C26400" />
-          </svg>
         </div>
 
         <div class="dialog-titles">
@@ -159,15 +149,11 @@
 
   <!-- ===== תוכן העמוד ===== -->
 
-  <header class="page-header">
-    <div>
-      <p>הגדרת ימי עבודה, טווחי שעות וסוג רכיבה לכל טווח.</p>
-    </div>
-
-    <button class="btn primary" (click)="saveAvailability()" [disabled]=" isBusy() || !isDirty">
-      שמור זמינות
+  <app-page-header icon="schedule" title="העדפות זמינות" subtitle="הגדרת ימי עבודה, טווחי שעות וסוג רכיבה לכל טווח.">
+    <button headerActions type="button" class="btn-primary" (click)="saveAvailability()" [disabled]=" isBusy() || !isDirty">
+      <span class="ui-icon" aria-hidden="true">save</span>שמור זמינות
     </button>
-  </header>
+  </app-page-header>
 
   <main class="cards-layout">
 
@@ -203,7 +189,7 @@
             <!-- טווחי שיעור -->
             <div class="slot-row" *ngFor="let slot of day.slots; let i = index">
 
-              <button class="icon-btn danger" (click)="removeSlot(day, i)" [class.disabled]="!allowEdit"
+              <button uiTip aria-label="מחיקת משבצת" class="icon-btn danger" (click)="removeSlot(day, i)" [class.disabled]="!allowEdit"
                 [disabled]="!allowEdit">
                 <mat-icon>delete</mat-icon>
               </button>
@@ -238,7 +224,7 @@
 
             </div>
 
-            <button class="link-btn" type="button" (click)="addSlot(day)" [class.disabled]="!allowEdit"
+            <button class="btn-add slot-add-btn" type="button" (click)="addSlot(day)" [class.disabled]="!allowEdit"
               [disabled]="!allowEdit">
               <mat-icon>add</mat-icon>
               הוספת טווח זמן חדש
@@ -269,9 +255,7 @@
         <p>בחרי מועד חדש לשיעור.</p>
       </div>
 
-      <div class="impact-box" *ngIf="impactMoveSlotsModal.loading">
-        טוען אפשרויות פנויות...
-      </div>
+      <app-loading-panel *ngIf="impactMoveSlotsModal.loading" message="טוענים אפשרויות פנויות…"></app-loading-panel>
 
       <div class="slot-error" *ngIf="impactMoveSlotsModal.error">
         {{ impactMoveSlotsModal.error }}

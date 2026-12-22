@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, HostListener } from '@angular/core';
+import { Component, OnInit, inject, HostListener, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,6 +17,7 @@ import {
 } from '../../services/supabaseClient.service';
 
 import { CurrentUserService } from '../../core/auth/current-user.service';
+import { UiTipDirective } from '../directives/ui-tip.directive';
 import { TokensService } from '../../services/tokens.service';
 import type { Membership } from '../../services/supabaseClient.service';
 
@@ -24,11 +25,14 @@ import type { Membership } from '../../services/supabaseClient.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UiTipDirective],
   templateUrl: './header.html',
   styleUrls: ['./header.scss']
 })
 export class HeaderComponent implements OnInit {
+  /** "מדיניות פרטיות" — החלון עצמו נפתח במעטפת (layout), באותו מנגנון כמו קודם */
+  @Output() privacyClick = new EventEmitter<void>();
+
   private router = inject(Router);
   private dialog = inject(MatDialog);
   public cu = inject(CurrentUserService);

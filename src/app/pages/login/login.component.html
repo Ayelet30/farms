@@ -25,7 +25,7 @@
       dir="auto" required autocomplete="current-password" [(ngModel)]="password" (input)="clearFeedback()"
       [readOnly]="isLoading" [attr.aria-invalid]="invalidField === 'password'"
       [attr.aria-describedby]="invalidField === 'password' ? 'login-error' : null" />
-    <button type="button" class="eye-btn" (click)="showPassword = !showPassword"
+    <button uiTip type="button" class="eye-btn" (click)="showPassword = !showPassword"
       [attr.aria-label]="showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'" aria-controls="password">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         @if (showPassword) {

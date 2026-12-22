@@ -29,34 +29,38 @@
             ],
             "styles": [
               "@angular/material/prebuilt-themes/azure-blue.css",
-              "src/assets/fonts/material-icon/material-icons.css",
-              "src/styles.scss",
+              "src/styles/main.scss",
               {
-                "input": "src/styles/tokens/bereshit_farm-tokens.scss",
+                "input": "src/styles/tokens/farms/tokens-bereshit_farm.scss",
                 "bundleName": "tokens-bereshit_farm",
                 "inject": false
               },
               {
-                "input": "src/styles/tokens/tokens-good_point_farm.scss",
+                "input": "src/styles/tokens/farms/tokens-good_point_farm.scss",
                 "bundleName": "tokens-good_point_farm",
                 "inject": false
               },
               {
-                "input": "src/styles/tokens/tokens-raanana_farm.scss",
+                "input": "src/styles/tokens/farms/tokens-raanana_farm.scss",
                 "bundleName": "tokens-raanana_farm",
                 "inject": false
               },
               {
-                "input": "src/styles/tokens/tokens-moacha_atarim_app.scss",
+                "input": "src/styles/tokens/farms/tokens-moacha_atarim_app.scss",
                 "bundleName": "tokens-moacha_atarim_app",
                 "inject": false
               },
               {
-                "input": "src/styles/tokens/toranto_farm-tokens.scss",
+                "input": "src/styles/tokens/farms/tokens-toranto_farm.scss",
                 "bundleName": "tokens-toranto_farm",
                 "inject": false
               }
-            ]
+            ],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "src/styles"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -117,7 +121,7 @@
             ],
             "styles": [
               "@angular/material/prebuilt-themes/azure-blue.css",
-              "src/styles.scss"
+              "src/styles/main.scss"
             ],
             "stylePreprocessorOptions": {
               "includePaths": [

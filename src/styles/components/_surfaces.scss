@@ -1,0 +1,321 @@
+// =====================================================================
+//  🗂️ משטחים: כרטיס, תגית, מונה, טאבים, תפריט, פריט רשימה
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// ---------- כרטיס ----------
+.card,
+.app-card {
+  @extend %card;
+}
+
+.app-card {
+  padding: 14px 16px;
+}
+
+.app-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--color-divider);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+
+  h3 {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
+  }
+}
+
+.app-card-content {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+// כרטיס ילד (היה מוגדר גלובלית בקבצי החוות)
+.child-card {
+  @extend %card;
+  padding: var(--space-4);
+  position: relative;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .child-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-2);
+
+    .child-name {
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-base);
+      color: var(--color-primary);
+    }
+
+    .child-age {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+  }
+
+  .child-details {
+    font-size: var(--font-size-sm);
+    color: var(--color-text);
+    line-height: 1.4;
+  }
+
+  .child-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+}
+
+// ---------- תגית ----------
+.chip,
+.chip-primary,
+.chip-success,
+.chip-warning,
+.chip-danger,
+.chip-info,
+.chip-neutral,
+.chip-accent,
+.chip-violet,
+.chip-brand,
+.matching-expired {
+  @include chip-layout;
+}
+
+.chip         { @extend %chip; }
+.chip-primary { @extend %chip-primary; }
+.chip-success { @extend %chip-success; }
+.chip-warning { @extend %chip-warning; }
+.chip-danger  { @extend %chip-danger; }
+.chip-info    { @extend %chip-info; }
+.chip-neutral { @extend %chip-neutral; }
+.chip-accent  { @extend %chip-accent; }
+.chip-violet  { @extend %chip-violet; }
+.chip-brand   { @extend %chip-brand; }
+
+.count-badge { @extend %count-badge; }
+
+// תגית "פג תוקף" בהתאמות
+.matching-expired {
+  @extend %chip-danger;
+  width: fit-content;
+  padding: 3px 8px;
+  font-weight: var(--font-weight-bold);
+}
+
+// ---------- טאבים (לשוניות דפדפן) ----------
+//  <nav class="ui-tabs">
+//    <button class="ui-tab" [class.active]="…">בקשות <span class="ui-tab-count">4</span></button>
+//  </nav>
+//  <section class="ui-tab-panel">…</section>
+.ui-tabs,
+.tabs { @extend %tabs; }
+
+// בתוך .ui-tabs הספציפיות מוגברת (0,2,0), כדי שכללי button כלליים של מסך לא ידרסו
+.ui-tab,
+.tab,
+.ui-tabs > :is(.ui-tab, button, a) { @extend %tab; }
+
+// לשוניות עצמאיות (בתוך חלון, מגירה או מסנן) — לא בתוך מסגרת הלשוניות המשותפת:
+// הפס סגור מכל הצדדים כדי שלא ייראה כחלק עליון של מסגרת חסרה
+.ui-tabs:not(.ui-tabs-bar > .ui-tabs) {
+  border-radius: var(--radius-lg);
+  padding-bottom: 8px;
+  align-items: center;
+}
+.ui-tabs:not(.ui-tabs-bar > .ui-tabs) > :is(.ui-tab, button, a),
+.ui-tabs:not(.ui-tabs-bar > .ui-tabs) > .ui-tab-wrap > .ui-tab {
+  margin-bottom: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+.ui-tabs:not(.ui-tabs-bar > .ui-tabs) > :is(.ui-tab, button, a):is(.active, .selected, [aria-pressed='true'], [aria-selected='true']) {
+  border-bottom-color: var(--color-border);
+}
+
+// עטיפת לשונית (למשל כשהעטיפה קולטת לחיצה על לשונית נעולה): לא יוצרת קופסה,
+// כך שהלשונית עצמה מסודרת בפס כמו כל לשונית אחרת. הלחיצה ממשיכה לבעבע לעטיפה.
+.ui-tab-wrap { display: contents; }
+
+// לשונית נעולה שעדיין לחיצה (aria-disabled) — נראית מושבתת, בלי אפקט ריחוף
+.ui-tab[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  &:hover { background: transparent; color: var(--color-text-muted); }
+}
+
+.ui-tab-count { @extend %tab-count; }
+.ui-tab-panel { @extend %tab-panel; }
+
+// ---------- מסגרת לשוניות — <app-tabs-frame> ----------
+//  מסגרת אחת מקיפה את פס הלשוניות, משפט ההסבר, הפעולות שבצד שמאל ואת התוכן.
+.ui-tabs-frame-host { display: block; min-width: 0; }
+
+.ui-tabs-frame {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-shadow) 4%, transparent);
+}
+
+.ui-tabs-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 8px 8px 0;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+
+  > .ui-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+.ui-tabs-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 0 4px 6px;
+  margin-inline-start: auto;
+}
+
+.ui-tabs-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.ui-tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ui-tabs-hint:empty,
+.ui-tabs-actions:empty,
+.ui-tabs-side:has(> .ui-tabs-hint:empty):has(> .ui-tabs-actions:empty) { display: none; }
+
+.ui-tabs-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tabs-body-gap, 16px);
+  min-width: 0;
+  padding: var(--tabs-body-padding, 16px);
+}
+
+.ui-tabs-frame--flush .ui-tabs-body { padding: 0; }
+
+@media (max-width: 720px) {
+  .ui-tabs-bar { flex-wrap: wrap; }
+  .ui-tabs-side { width: 100%; justify-content: flex-start; padding-bottom: 8px; }
+  .ui-tabs-body { padding: var(--tabs-body-padding-mobile, 10px); }
+}
+
+// ---------- כרטיס מידע / נתון ----------
+//  במחשב: כל הכרטיסיות בשורה אחת, רוחב דינמי לפי מספרן.
+//  <div class="ui-stat-grid"> <div class="ui-stat-card">…</div> … </div>
+.ui-stat-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+// הרבה כרטיסיות — רווח צר יותר ביניהן; הכרטיס עצמו זהה לנקודת הייחוס (ילדים בחווה)
+.ui-stat-grid:has(> :nth-child(6)) {
+  gap: 8px;
+}
+
+@media (max-width: 1000px) {
+  .ui-stat-grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+.ui-stat-card { @extend %stat-card; }
+
+// צבע וגודל הכיתוב — כמו בנקודת הייחוס (ילדים בחווה), בלי תלות במסך שבו הכרטיס מוצג
+.ui-stat-card,
+.ui-stat-grid > .ui-stat-card {   // ספציפיות (0,2,0) גוברת על איפוס מקומי של button { color: inherit }
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+button.ui-stat-card,
+a.ui-stat-card,
+.ui-stat-card.clickable {
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 14px;
+
+  // כרטיס שממומש כקישור (למשל "בקשות ממתינות") — בלי קו תחתון ובלי צבע קישור
+  &,
+  &:hover,
+  &:visited {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  &.chosen,
+  &.active,
+  &.selected,
+  &[aria-pressed='true'] {
+    @extend %stat-card-active;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.ui-stat-icon  { @extend %stat-icon; }
+
+// גוונים לכרטיס מידע (כמו "ממתינים" / "ללא הורה" במסך ילדים)
+.ui-stat-card.tone-info    .ui-stat-icon { color: var(--color-info-700);    background: var(--color-info-50); }
+.ui-stat-card.tone-warning .ui-stat-icon { color: var(--color-warning-700); background: var(--color-secondary-200); }
+.ui-stat-card.tone-danger  .ui-stat-icon { color: var(--color-danger-700);  background: var(--color-danger-50); }
+.ui-stat-card.tone-violet  .ui-stat-icon { color: var(--color-violet-600);  background: var(--color-violet-100); }
+.ui-stat-card.tone-neutral .ui-stat-icon { color: var(--color-neutral-700); background: var(--color-neutral-100); }
+.ui-stat-label { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.ui-stat-value { @extend %stat-value; }
+
+// ---------- כרטיס קופץ ----------
+.ui-card-lift { @extend %card-lift; }
+
+// ---------- תפריט ----------
+.menu      { @extend %menu; padding: var(--space-1); }
+.menu-item { @extend %menu-item; @include menu-item-layout; }
+
+// ---------- פריט ברשימה ----------
+.list-item { @extend %list-item; @include list-item-layout; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}

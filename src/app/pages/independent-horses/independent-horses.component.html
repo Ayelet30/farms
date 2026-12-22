@@ -1,14 +1,7 @@
 <div class="horses-container" dir="rtl">
-    <div class="horses-page-header">
-        <div class="header-text">
-            <h1 class="page-title">הסוסים שלי</h1>
-            <p>צפייה בפרטי הסוסים, שירותים ומשימות המשויכים אליך.</p>
-        </div>
-    </div>
+    <app-page-header icon="horse" title="הסוסים שלי" subtitle="צפייה בפרטי הסוסים, שירותים ומשימות המשויכים אליך."></app-page-header>
 
-    <div *ngIf="loading" class="state-card">
-        טוען סוסים...
-    </div>
+    <app-loading-panel *ngIf="loading" message="טוענים סוסים…"></app-loading-panel>
 
     <div *ngIf="!loading && error" class="state-card error">
         {{ error }}
@@ -25,8 +18,8 @@
                 <div class="edit-header">
                     <h2 class="edit-title">עריכת סוס</h2>
 
-                    <button class="card-close small" type="button" (click)="cancelEditHorse()">
-                        ✕
+                    <button uiTip class="card-close small" type="button" (click)="cancelEditHorse()" aria-label="סגירה">
+                        <span class="ui-icon" aria-hidden="true">close</span>
                     </button>
                 </div>
 

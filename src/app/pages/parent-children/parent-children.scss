@@ -1,0 +1,695 @@
+@use 'ui' as *;
+
+/* קונטיינר כללי */
+.children-container {
+}
+
+.children-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 6px;
+  justify-content: center;
+}
+
+.card-close {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-btn-icon);
+  border: 1px solid var(--color-primary-300);
+  background: var(--color-white);
+  color: var(--color-neutral-800);
+  font-size: 14px;
+  line-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 8%, transparent);
+  z-index: 5;
+}
+
+.card-close:hover {
+  background: var(--color-neutral-100);
+  transform: scale(1.04);
+}
+
+.child-chip {
+  @extend %chip-primary;
+  padding: 8px 14px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform .05s ease, background-color .2s ease, opacity .2s ease;
+}
+
+.child-chip.active {
+  background-color: var(--color-primary-800);
+}
+
+.add-button {
+  @extend %btn-add;
+}
+
+.child-chip.status-disabled {
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-400);
+  border: 1px dashed var(--color-neutral-300);
+  cursor: not-allowed;
+}
+
+.child-chip.limit-disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.info-banner {
+  direction: rtl;
+  padding: 10px 14px;
+  margin: 8px 0 10px;
+  border-radius: 10px;
+  background: var(--color-neutral-100);
+  border: 1px solid var(--color-success-200);
+  font-weight: 600;
+  text-align: center;
+}
+
+.today-flag {
+  font-weight: 800;
+  color: var(--color-primary-800);
+}
+
+.inline-note.linklike{
+  cursor: pointer;
+  background: var(--color-warning-50);
+}
+
+.inline-note.linklike:hover{
+  filter: brightness(0.98);
+}
+
+.inline-note.linklike:active{
+  transform: translateY(1px);
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+@media (min-width: 768px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+  }
+}
+
+.child-card {
+  @extend %card;
+  border: 2px solid var(--color-primary-500);
+  padding: 14px;
+  color: var(--color-primary-700);
+  overflow: visible;
+  position: relative;
+
+
+}
+
+.muted {
+  color: var(--color-neutral-500);
+}
+
+.child-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.child-name {
+  margin: 0;
+  font-size: 18px;
+}
+
+.age-badge {
+  @extend %chip-primary;
+  padding: 2px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  @extend %btn-icon;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+.icon-btn.danger {
+  @extend %btn-danger;
+}
+
+.card-section {
+  margin-top: 10px;
+}
+
+.section-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.key {
+  color: var(--color-primary-800);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--color-neutral-500);
+}
+
+.sep {
+  padding: 0 4px;
+}
+
+.stars {
+  margin-right: 6px;
+  color: var(--color-warning-400);
+}
+
+.editable-area {
+  border-top: 1px dashed var(--color-primary-200);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.form-row label {
+  width: 110px;
+  color: var(--color-primary-800);
+}
+
+.form-row.end {
+  justify-content: flex-end;
+}
+
+.editable-input {
+  @extend %input;
+  padding: 4px 8px;
+  font-size: 14px;
+  min-width: 180px;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-edit {
+  @extend %btn-edit;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.btn-save {
+  @extend %btn-save;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-black) 40%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.dialog-box {
+  background: var(--color-white);
+  border-radius: 12px;
+  padding: 24px;
+  width: 90%;
+  max-width: 360px;
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--color-shadow) 20%, transparent);
+  text-align: center;
+  border: 2px solid var(--color-primary-600);
+}
+
+.dialog-buttons {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-around;
+}
+
+.btn-delete {
+  @extend %btn-delete;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.error-msg {
+  color: var(--color-danger-600);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* שורת כפתורי הפעולות בתחתית הכרטיס */
+.links-row {
+  display: flex;
+  direction: ltr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* כפתורי CTA תואמי מיתוג */
+.cta-btn {
+  @extend %btn-primary;
+  appearance: none;
+  /* רקע בהיר תואם */
+  padding: 8px 14px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* רווח בין האייקון לטקסט */
+}
+
+/* וריאציית primary (ל"הזמן תור") */
+.cta-btn.primary {
+  @extend %btn-primary;
+}
+
+/* אייקון קטן, תואם שורה */
+.cta-btn .icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* מצב נגישות/מנוטרל אם תשתמשי בעתיד */
+
+/* ===== History Modal ===== */
+
+.history-modal{
+  position: relative;
+  background: var(--color-white);
+  border: 2px solid var(--color-primary-500);
+  border-radius: 16px;
+  width: min(720px, 92vw);
+  max-height: 80vh;
+  overflow: hidden;              /* ✅ לא גוללים את המודל עצמו */
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-shadow) 18%, transparent);
+  display: flex;
+  flex-direction: column;
+  margin-top: 64px;
+}
+.history-head{
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--color-neutral-100);
+}
+.history-body{
+  overflow: auto;                /* ✅ כאן הגלילה */
+  padding: 12px 18px 14px;
+  min-height: 0;                 /* חשוב ל-flex כדי שהגלילה תעבוד */
+}
+/* כפתור X קטן בפינה של המודל */
+.card-close.small{
+  position: relative;            /* נמצא בתוך header */
+  top: 0;
+  right: 0;
+  z-index: 9999;                 /* ✅ תמיד מעל */
+}
+
+.card-close.small:hover {
+  background: var(--color-neutral-100);
+}
+
+/* כותרת המודל – תואם לפונט הראשי של האתר */
+.history-title {
+  font-family: var(--font-family);
+  /* ירש את הפונט הראשי של האתר */
+  font-weight: 700;
+  /* או 600 אם תרצי דק יותר */
+  font-size: 20px;
+  /* תיאום לגודל כותרות בכרטיסים */
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: var(--color-neutral-800);
+  /* אותו צבע טקסט כמו ביתר האתר */
+  margin: 0 0 12px;
+  text-align: right;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+
+.history-loading,
+.history-empty {
+  padding: 12px 6px;
+  text-align: center;
+  color: var(--color-neutral-500);
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history-item {
+  @extend %list-item;
+  padding: 10px 6px;
+}
+
+.history-item:last-child {
+  @extend %list-item;
+  border-bottom: 0;
+}
+
+.history-item .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.history-item .when {
+  font-weight: 600;
+}
+
+.history-item .with {
+  color: var(--color-neutral-800);
+}
+
+.history-item .sep {
+  color: var(--color-neutral-400);
+}
+
+/* תגיות סטטוס */
+.badge {
+  @extend %chip;
+  margin-inline-start: auto;
+  /* דוחף את הסטטוס לקצה בשורה */
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.badge.st-done {
+  background: var(--color-neutral-100);
+  color: var(--color-primary-700);
+  border-color: var(--color-success-200);
+}
+
+.badge.st-approved {
+  background: var(--color-neutral-100);
+  color: var(--color-primary-800);
+  border-color: var(--color-primary-200);
+}
+
+.badge.st-pending {
+  background: var(--color-warning-50);
+  color: var(--color-secondary-700);
+  border-color: var(--color-warning-100);
+}
+
+.badge.st-cancel {
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
+  border-color: var(--color-danger-200);
+}
+
+.badge.st-other {
+  background: var(--color-white);
+  color: var(--color-neutral-800);
+  border-color: var(--color-info-100);
+}
+
+/* אייקונים אחידים */
+.icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  display: inline-block;
+}
+
+.icon-btn .icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.child-name .icon {
+  margin-inline-end: 6px;
+}
+
+.child-chip .icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  margin-inline-end: 6px;
+}
+
+.cta-btn .icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.card-close .icon {
+  width: 14px;
+  height: 14px;
+}
+.inline-note {
+  margin-inline-start: 10px;   /* רווח מימין לכפתור (ב־LTR זה שמאלה) */
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-secondary-700);
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-warning-100);
+  border-radius: 10px;
+  align-self: center;
+  white-space: nowrap;
+}
+
+/* תגית אזהרה ליד גיל/קופה */
+.age-badge.warn {
+  @extend %chip-warning;
+}
+
+/* כפתור ביטול בקשת מחיקה – קונטור אזהרה */
+.cta-btn.warning-outline {
+  background: var(--color-white);
+  border-color: var(--color-warning-300);   /* גוון זהב-צהוב */
+  color: var(--color-secondary-700);
+}
+
+/* מצב "בפעולה" לכפתור (מונע דאבל-קליק) */
+.cta-btn[aria-busy="true"] {
+  opacity: .6;
+  pointer-events: none;
+}
+/* ריווח בין השדות בטופס הוספת ילד */
+.form-field {
+  margin-bottom: 14px; /* אפשר גם 16px אם תרצי יותר רווח */
+}
+
+/* ריווח קטן מבוקר גם לשדות input/select/textarea */
+.form-field .editable-input,
+.form-field textarea {
+  display: block;
+  width: 40%;
+  margin-top: 4px;
+}
+.overlay {
+  position: fixed;
+  inset: 0; /* top/right/bottom/left:0 */
+  background: color-mix(in srgb, var(--color-black) 45%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.confirm-dialog {
+  background: var(--color-white);
+  padding: 24px 20px;
+  border-radius: 12px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--color-shadow) 25%, transparent);
+  font-size: 14px;
+}
+
+.confirm-dialog h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.confirm-dialog p {
+  margin: 6px 0;
+}
+
+.confirm-dialog ul {
+  margin: 8px 0 12px 0;
+  padding-inline-start: 20px;
+}
+
+.dialog-actions {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.btn-cancel {
+  @extend %btn-cancel;
+  padding: 6px 12px;
+}
+
+.btn-ok {
+  @extend %btn-primary;
+  padding: 6px 12px;
+}
+
+.btn-cancel {
+  @extend %btn-cancel;
+}
+
+.btn-ok {
+  @extend %btn-primary;
+}
+.cards-grid {
+  align-items: start;   /* במקום stretch (ברירת מחדל) */
+}
+
+.child-card {
+  align-self: start;    /* ביטוח נוסף לכל כרטיס */
+}
+
+.popup-backdrop{
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-black) 35%, transparent);
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.popup{
+  width: min(1100px, 67vw);
+  height: min(69vh, 896px);
+  margin-right: 100px;
+  background: var(--color-white);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-shadow) 25%, transparent);
+}
+
+.popup-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-neutral-100);
+}
+
+.popup-head .title{
+  font-weight: 700;
+}
+
+.popup-head .actions{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.popup-body{
+  flex: 1;
+  min-height: 0;
+}
+
+.pdf-frame{
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.empty{
+  padding: 18px;
+  color: var(--color-neutral-800);
+}
+
+.age-badge.danger{
+  @extend %chip-danger;
+}
+/* ✅ Mobile: prevent bottom clipping of child cards */
+@media (max-width: 600px) {
+
+  /* תני לעמוד עצמו לגלול ולא לחתוך */
+  :host, 
+  .body-layout {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  /* לרוב החיתוך קורה כי אין “מרווח נשימה” בסוף המסך */
+  .body-layout {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* אם הרשימה של הכרטיסים נמצאת בתוך קונטיינר עם גלילה – תני מרווח למטה */
+  .children-list,
+  .cards-list,
+  .cards-wrap,
+  .table-container {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* הכרטיס עצמו – שלא יקבל גובה קשיח בטעות */
+  .child-card {
+    height: auto !important;
+    max-height: none !important;
+  }
+}
+

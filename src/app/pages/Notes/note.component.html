@@ -64,7 +64,7 @@
       </div>
 
       <div class="header-actions">
-        <button mat-icon-button class="icon-btn icon-btn--danger" [disabled]="savingFlags" (click)="tryClose()" title="סגור">
+        <button uiTip mat-icon-button class="icon-btn icon-btn--danger" [disabled]="savingFlags" (click)="tryClose()" title="סגור">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -315,21 +315,18 @@
 
           <!-- RESOURCES -->
           <div class="resources-grid" *ngIf="!isCancelledLesson">
-            <mat-form-field appearance="outline" class="resource-field no-floating">
-              <mat-select placeholder="סוס" [(ngModel)]="lessonDetails.horse_id"
-                (selectionChange)="onHorseChange($event.value)" [disabled]="!canEditLessonResources">
-                <mat-option [value]="null">— ללא סוס —</mat-option>
-                <mat-option *ngFor="let h of horses" [value]="h.id">{{ h.name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
+            <!-- Dropdown אחיד (ui-select); השינוי נשמר רק בבחירת משתמש, כמו selectionChange -->
+            <mat-select class="resource-field ui-select" placeholder="סוס" aria-label="סוס" [(ngModel)]="lessonDetails.horse_id"
+              (selectionChange)="onHorseChange($event.value)" [disabled]="!canEditLessonResources">
+              <mat-option [value]="null">— ללא סוס —</mat-option>
+              <mat-option *ngFor="let h of horses" [value]="h.id">{{ h.name }}</mat-option>
+            </mat-select>
 
-            <mat-form-field appearance="outline" class="resource-field no-floating">
-              <mat-select placeholder="מגרש" [(ngModel)]="lessonDetails.arena_id"
-                (selectionChange)="onArenaChange($event.value)" [disabled]="!canEditLessonResources">
-                <mat-option [value]="null">— ללא מגרש —</mat-option>
-                <mat-option *ngFor="let a of arenas" [value]="a.id">{{ a.name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
+            <mat-select class="resource-field ui-select" placeholder="מגרש" aria-label="מגרש" [(ngModel)]="lessonDetails.arena_id"
+              (selectionChange)="onArenaChange($event.value)" [disabled]="!canEditLessonResources">
+              <mat-option [value]="null">— ללא מגרש —</mat-option>
+              <mat-option *ngFor="let a of arenas" [value]="a.id">{{ a.name }}</mat-option>
+            </mat-select>
           </div>
         </section>
 
@@ -360,15 +357,15 @@
                   </ng-template>
 
                   <div class="note-actions" *ngIf="canEditNotes">
-                    <button mat-icon-button class="a edit" (click)="startEdit(note)" *ngIf="!note.isEditing">
+                    <button uiTip aria-label="עריכת הערה" mat-icon-button class="a edit" (click)="startEdit(note)" *ngIf="!note.isEditing">
                       <mat-icon>edit</mat-icon>
                     </button>
 
-                    <button mat-icon-button class="a save" (click)="saveEdit(note)" *ngIf="note.isEditing">
+                    <button uiTip aria-label="שמירת הערה" mat-icon-button class="a save" (click)="saveEdit(note)" *ngIf="note.isEditing">
                       <mat-icon>check</mat-icon>
                     </button>
 
-                    <button mat-icon-button class="a del" (click)="deleteNote(note.id)">
+                    <button uiTip aria-label="מחיקת הערה" mat-icon-button class="a del" (click)="deleteNote(note.id)">
                       <mat-icon>delete</mat-icon>
                     </button>
                   </div>
@@ -443,7 +440,7 @@
     <div class="intake-modal" (click)="$event.stopPropagation()">
       <div class="intake-modal-head">
         <strong>אינטק</strong>
-        <button type="button" class="intake-close" (click)="closeIntakeModal()">✕</button>
+        <button uiTip type="button" class="intake-close" (click)="closeIntakeModal()" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="intake-modal-body">

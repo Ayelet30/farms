@@ -1,0 +1,132 @@
+@use 'ui' as *;
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-black) 45%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 14px;
+}
+
+.modal {
+    position: relative;
+    width: min(920px, 75vw);
+    height: min(83vh, 760px);
+    margin-top: 80px;
+    margin-right: 200px;
+    background: var(--color-white);
+    border-radius: 16px;
+    border: 2px solid var(--color-primary-500);
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--color-shadow) 20%, transparent);
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.x {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    border: 1px solid var(--color-primary-300);
+    background: var(--color-white);
+    border-radius: var(--radius-btn-icon);
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+}
+
+.title {
+    margin: 0;
+}
+
+.doc-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pdf-wrap {
+    flex: 1;
+    border: 1px solid var(--color-primary-200);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--color-neutral-100);
+}
+
+.pdf {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 600;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.inp {
+    border: 1px solid var(--color-primary-300);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.btn {
+    @extend %btn-secondary;
+    padding: 8px 14px;
+}
+
+.btn.primary {
+  @extend %btn-primary;
+}
+
+.btn.secondary {
+  @extend %btn-secondary;
+}
+
+.error {
+    background: var(--color-danger-50);
+    border: 1px solid var(--color-danger-200);
+    color: var(--color-danger-600);
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.muted {
+    color: var(--color-neutral-500);
+}
+
+@media (max-width: 1400px) {
+    .modal {
+        margin-top: 82px;
+        margin-right: 230px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .modal {
+        margin-top: 110px;
+        margin-right: 100px;
+    }
+}
+

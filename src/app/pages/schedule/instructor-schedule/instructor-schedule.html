@@ -1,7 +1,6 @@
 <div class="schedule-page instructor-page" dir="rtl">
-  <header class="day-banner">
-    <h2>הלוח שלי</h2>
-    <svg viewBox="0 0 252 68" fill="none" aria-hidden="true" focusable="false">
+  <app-page-header icon="calendar_month" title="הלוח שלי" subtitle="השיעורים שלך לפי יום, שבוע וחודש — לחיצה על שיעור לסימון נוכחות ודיווח">
+    <svg headerAside class="day-banner" viewBox="0 0 252 68" fill="none" aria-hidden="true" focusable="false">
       <circle cx="70" cy="28" r="19" fill="#f8cb74"/>
       <path d="M0 48Q56 27 115 46T252 60V68H0" fill="#c7dfca"/>
       <path d="M0 56Q115 26 211 64L239 68H0" fill="#95bca1"/>
@@ -14,7 +13,7 @@
       </g>
       <path d="M0 61Q52 51 100 59Q168 41 239 68H0" fill="#538864"/>
     </svg>
-  </header>
+  </app-page-header>
   @if (loadError) { <p role="alert">{{ loadError }}</p> }
 
   <div class="schedule-main-card">
@@ -31,7 +30,7 @@
 <div class="context-menu" *ngIf="contextMenu.visible" [style.top.px]="contextMenu.y" [style.left.px]="contextMenu.x"
   (click)="$event.stopPropagation()">
 
-  <button class="context-close" (click)="closeContextMenu()">×</button>
+  <button uiTip type="button" class="context-close" aria-label="סגירה" (click)="closeContextMenu()"><span class="ui-icon" aria-hidden="true">close</span></button>
 
   <button *ngIf="canAddBreakFromContext()" (click)="openAddBreakModal()">
     הוסף הפסקה

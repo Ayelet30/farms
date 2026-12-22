@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './accessibility.component.html',
-  styleUrls: ['./accessibility.component.css']
+  styleUrls: ['./accessibility.component.scss']
 })
 export class AccessibilityComponent {
   today = new Date();

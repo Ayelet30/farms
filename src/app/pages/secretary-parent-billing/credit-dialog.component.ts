@@ -254,13 +254,13 @@ export type CreditDialogData = {
 
   .child-card:hover {
     background: #f5faf7;
-    border-color: rgba(31,122,91,0.28);
+    border-color: color-mix(in srgb, var(--color-primary) 28%, transparent);
   }
 
   .child-card.selected {
     background: #eef8f3;
-    border-color: #1f7a5b;
-    box-shadow: 0 0 0 2px rgba(31,122,91,0.08);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 8%, transparent);
   }
 
   .child-avatar {
@@ -268,7 +268,7 @@ export type CreditDialogData = {
     height: 38px;
     border-radius: 999px;
     background: #e6eee9;
-    color: #1f7a5b;
+    color: var(--color-primary);
     font-weight: 900;
     display: flex;
     align-items: center;
@@ -296,7 +296,7 @@ export type CreditDialogData = {
     width: 24px;
     height: 24px;
     border-radius: 999px;
-    background: #1f7a5b;
+    background: var(--color-primary);
     color: #fff;
     display: flex;
     align-items: center;
@@ -348,7 +348,7 @@ export type CreditDialogData = {
     padding: 10px 14px;
     font-weight: 800;
     cursor: pointer;
-    background: #1f7a5b;
+    background: var(--color-primary);
     color: #fff;
     font: inherit;
   }
@@ -362,6 +362,8 @@ export type CreditDialogData = {
     opacity: 0.55;
     cursor: not-allowed;
   }
+
+  /* כפתור ראשי: ירוק רגיל, ובמעבר עכבר ירוק חזק יותר */ .appt-cta:not(.ghost):hover:not(:disabled) { background: var(--color-primary-hover); }
 `]
 })
 export class CreditDialogComponent {

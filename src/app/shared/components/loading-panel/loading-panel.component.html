@@ -1,0 +1,17 @@
+<div class="loading-panel" role="status" aria-live="polite">
+
+  <div class="loading-hourglass" aria-hidden="true">
+    <span class="ui-icon" aria-hidden="true">hourglass_top</span>
+  </div>
+
+  <strong>{{ message }}</strong>
+
+  <p *ngIf="description">
+    {{ description }}
+  </p>
+
+  <div class="loading-line" aria-hidden="true">
+    <span></span>
+  </div>
+
+</div>

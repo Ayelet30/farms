@@ -188,8 +188,8 @@ interface RateEditorRow {
             התעריף עצמו נקבע בנפרד לכל מדריך.
           </p>
 
-          <button type="button" (click)="newType()">
-            הוספת סוג תשלום
+          <button type="button" class="btn-add" (click)="newType()">
+            <span class="ui-icon" aria-hidden="true">add</span>הוספת סוג תשלום
           </button>
 
           <div class="table-wrap">
@@ -246,8 +246,8 @@ interface RateEditorRow {
             ולמספר הילדים במשבצת. השיוכים משותפים לחווה.
           </p>
 
-          <button type="button" (click)="newRule()">
-            הוספת שיוך
+          <button type="button" class="btn-add" (click)="newRule()">
+            <span class="ui-icon" aria-hidden="true">add</span>הוספת שיוך
           </button>
 
           <div class="table-wrap">
@@ -401,7 +401,7 @@ interface RateEditorRow {
       width: 140px;
     }
 
-    button {
+    button:where(:not(.btn-add)) {
       padding: 8px 14px;
       margin: 4px;
       border: 1px solid #cbd7b9;

@@ -1,4 +1,6 @@
 // src/app/pages/parent-payments/parent-payments.component.ts
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit, AfterViewInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +14,7 @@ import {
 } from '../../services/supabaseClient.service';
 import { TenantBootstrapService } from '../../services/tenant-bootstrap.service';
 import { ParentPaymentsDbService } from '../../services/parent-payments-db.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 declare const TzlaHostedFields: any;
 
@@ -61,7 +64,7 @@ export type SavePaymentMethodResult =
 @Component({
   selector: 'app-parent-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-payments.component.html',
   styleUrls: ['./parent-payments.component.scss'],
 })

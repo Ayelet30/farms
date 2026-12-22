@@ -1,0 +1,121 @@
+// =====================================================================
+//  📐 טוקנים עיצוביים (לא צבע) — אחידים לכל החוות
+// =====================================================================
+//  פונט, גדלים, ריווחים, עיגולים, צללים, מעברים ומידות פריסה.
+//  קבצי חווה לא דורסים את הקובץ הזה, רק צבעים.
+// =====================================================================
+
+:root {
+  /* ---------- פונט ---------- */
+  --font-family: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-family-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-base: 15px;
+  --font-size-lg: 17px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 30px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 800;
+
+  --line-height-tight: 1.25;
+  --line-height-base: 1.5;
+
+  /* ---------- ריווחים ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ---------- עיגולים ---------- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* עיגול לפי תפקיד רכיב — לשנות כאן, וכל הרכיבים היורשים מתעדכנים */
+  --radius-btn: 10px;         /* כפתור רגיל (מלבני עם פינות מעוגלות, לא pill) */
+  --radius-btn-icon: 8px;     /* כפתור אייקון בלבד */
+  --radius-chip: 6px;         /* תגית / סטטוס */
+  --radius-table: 14px;       /* מסגרת טבלה */
+  --radius-segmented: 12px;   /* מסגרת קבוצת בחירה (מצב תצוגה / סינון מהיר) */
+
+  /* ---------- צללים ---------- */
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--color-shadow) 6%, transparent);
+  --shadow-sm: 0 2px 6px color-mix(in srgb, var(--color-shadow) 8%, transparent);
+  --shadow-md: 0 6px 16px color-mix(in srgb, var(--color-shadow) 10%, transparent);
+  --shadow-lg: 0 12px 30px color-mix(in srgb, var(--color-shadow) 14%, transparent);
+  --shadow-xl: 0 18px 48px color-mix(in srgb, var(--color-shadow) 18%, transparent);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
+
+  /* ---------- מעברים ---------- */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+
+  /* ---------- גדלי רכיבים ---------- */
+  --control-height-sm: 32px;   /* כפתור קטן (בתוך טבלה / כרטיס) */
+  --control-height-md: 38px;   /* כפתור רגיל */
+  --control-height-lg: 46px;
+  --icon-size-sm: 18px;        /* אייקון בתוך כפתור עם טקסט */
+  --icon-size-md: 22px;
+  --icon-size-lg: 28px;
+  --btn-gap: var(--space-2);   /* רווח בין אייקון לטקסט בכפתור */
+  --btn-padding-x: 14px;
+  --btn-padding-x-sm: 10px;
+  --chip-height: 24px;
+  --chip-padding-x: 8px;
+
+  /* ---------- טבלה משותפת (app-data-table / .ui-table) ---------- */
+  --table-row-h: 48px;
+  --table-head-h: 44px;
+  --table-cell-px: 14px;
+  --table-head-bg: var(--color-primary-50);
+  --table-head-fg: var(--color-primary-800);
+  --table-border: var(--color-primary-200);
+  --table-row-hover: var(--color-primary-50);
+
+  /* ---------- סינון (app-filter-panel) — סבב 6א ---------- */
+  /* ראשי: תיבה אחת במסך ראשי. פנימי (compact): בתוך כרטיס / חלון / לשונית פנימית */
+  --filter-control-h: 40px;            /* שדות וכפתורי הסינון — אותו גובה */
+  --filter-radius: 14px;
+  --filter-pad-y: 8px;
+  --filter-pad-x: 12px;
+  --filter-gap: 12px;                  /* בין שדות */
+  --filter-label-gap: 4px;             /* בין כותרת לשדה */
+  --filter-label-size: 13px;
+  --filter-after: 12px;                /* מהסינון לתוכן שמתחתיו */
+  --filter-bg: color-mix(in srgb, var(--color-primary-50) 40%, var(--color-surface));
+  --filter-border: var(--color-border);
+  --filter-compact-gap: 10px;
+  --filter-compact-pad-b: 10px;
+  --filter-divider: var(--table-border);
+
+  /* ---------- פריסה (Header / Sidebar) ---------- */
+  --header-h: 80px;
+  --width-open: 272px;
+  --width-closed: 72px;
+  --sidebar-wide: 240px;
+  --sidebar-rail: 95px;
+  --item-h: 52px;
+  --radius: var(--radius-md);
+
+  /* ---------- שכבות ---------- */
+  --z-dropdown: 1000;
+  --z-sticky: 1100;
+  --z-modal: 1300;
+  --z-toast: 1400;
+}

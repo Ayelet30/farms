@@ -1,0 +1,361 @@
+@use 'ui' as *;
+
+:host {
+  display: block;
+  color: var(--color-primary-900);
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.matching-page {
+  display: grid;
+  gap: 18px;
+  padding: 0 0 28px;
+}
+
+.matching-detail-heading,
+.matching-child-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.matching-detail-heading p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-neutral-600);
+}
+
+.matching-state {
+  padding: 10px 20px;
+  border: 1px solid var(--color-primary-300);
+  border-radius: 18px;
+  background: var(--color-primary-50);
+  text-align: center;
+}
+
+.matching-state.matching-stale-warning {
+  background: var(--color-white);
+  border-color: var(--color-danger-200);
+  color: var(--color-danger-600);
+
+  strong {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+}
+
+.matching-error {
+  background: var(--color-white);
+  border-color: var(--color-danger-200);
+  color: var(--color-danger-600);
+
+  p {
+    margin: 8px 0 0;
+  }
+}
+
+.matching-empty {
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-primary-300);
+  color: var(--color-primary-700);
+  text-align: start;
+}
+
+.matching-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.matching-slot-card {
+  @extend %card;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  color: inherit;
+  text-align: right;
+  font: inherit;
+  cursor: pointer;
+  @extend %card-lift;
+}
+
+.slot-card-top,
+.slot-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.slot-kind {
+  display: inline-flex;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &.is-existing {
+    background: var(--color-secondary-200);
+    color: var(--color-warning-600);
+  }
+}
+
+.slot-card-date {
+  color: var(--color-neutral-500);
+  font-size: 11px;
+}
+
+.slot-card-time {
+  display: block;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.slot-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-neutral-600);
+  font-size: 13px;
+}
+
+.slot-card-meta .matching-expired {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.slot-card-bottom {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-primary-50);
+}
+
+.slot-child-count {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slot-card-arrow {
+  margin-right: auto;
+  color: var(--color-primary-500);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.matching-detail {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-primary-200);
+  border-radius: 18px;
+  background: var(--color-neutral-50);
+}
+
+.matching-back {
+  /* המראה — .ui-back-link המשותף (כמו "חזרה לרשימה" בכרטיס הילד) */
+  width: fit-content;
+}
+
+.matching-detail-heading h3 {
+  margin: 10px 0 6px;
+  font-size: 20px;
+}
+
+.matching-detail-total {
+  font-size: 14px;
+  color: var(--color-primary-700);
+}
+
+.matching-detail-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.matching-existing {
+  padding: 14px;
+  border: 1px solid var(--color-primary-200);
+  border-radius: 12px;
+  background: var(--color-primary-50);
+  font-size: 13px;
+
+  p {
+    margin: 8px 0 0;
+  }
+}
+
+.matching-participant-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.matching-participant-list span {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-white);
+}
+
+.matching-participant-list small {
+  color: var(--color-neutral-600);
+}
+
+.matching-children-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.matching-child-list {
+  overflow: hidden;
+  border: 1px solid var(--color-primary-200);
+  border-radius: 13px;
+  background: var(--color-white);
+}
+
+.matching-child {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-primary-50);
+}
+
+.matching-child-list > .matching-child:nth-child(even) {
+  background: var(--color-neutral-50);
+}
+
+.matching-child:last-child {
+  border-bottom: none;
+}
+.matching-child-list > .matching-child.is-child-search-match {
+  background: var(--color-primary-100);
+  box-shadow: inset -3px 0 0 var(--color-primary-500);
+}
+
+.matching-child-name {
+  display: grid;
+  gap: 5px;
+}
+
+.matching-child-name strong {
+  font-size: 14px;
+}
+
+.matching-child-name > span {
+  color: var(--color-neutral-600);
+  font-size: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+select:focus-visible {
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .matching-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .matching-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .matching-detail {
+    padding: 12px;
+  }
+}
+
+.matching-child-footer {
+  margin-top: 9px;
+}
+
+.matching-child-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.matching-booking-btn {
+  @extend %btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 120px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-100);
+  }
+}
+
+.matching-booking-btn:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+.matching-child-name .matching-declined-notice {
+  color: var(--color-danger-600);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.matching-child-head:has(.matching-declined-notice) + .matching-child-footer {
+  margin-top: 5px;
+  align-items: start;
+}
+
+.matching-participant-list small {
+  white-space: nowrap;
+}

@@ -128,9 +128,10 @@ describe('Secretary dashboard', () => {
     f.detectChanges();
     const root: HTMLElement = f.nativeElement;
     expect(root.querySelector('.requests')!.textContent).toContain('שיעור השלמה');
-    expect(root.querySelector('.violet strong')!.textContent).toBe('12');
+    expect(root.querySelector('a[href="/secretary/requests"] strong')!.textContent).toBe('12');
     expect(root.querySelector('.request')!.getAttribute('href')).toContain('/secretary/requests');
-    root.querySelectorAll<HTMLButtonElement>('.filters button')[1].click();
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button[uiTab]'))
+      .find(button => button.textContent?.trim() === 'כל היום')!.click();
     f.detectChanges();
     expect(root.querySelector('.entry')!.textContent).toContain('09:00–09:45');
     expect(root.querySelector('.entry')!.getAttribute('href')).toContain('/secretary/schedule');

@@ -1,3 +1,5 @@
+<app-page-header icon="person" title="הפרטים שלי" subtitle="פרטי הקשר שלך, כתובת והסוסים המשויכים אליך" dir="rtl"></app-page-header>
+
 <div *ngIf="!loading && independent" class="child-card">
 
     <div class="child-header">
@@ -21,7 +23,7 @@
 
         <div class="button-group" *ngIf="!isEditing">
             <button (click)="enableEditing()" class="btn-edit">
-                ✏️ ערוך
+                <span class="ui-icon" aria-hidden="true">edit</span> ערוך
             </button>
         </div>
     </div>
@@ -98,11 +100,11 @@
     <div class="edit-actions-bottom" *ngIf="isEditing">
 
         <button (click)="onSaveClick()" class="btn-save">
-            💾 שמור
+            <span class="ui-icon" aria-hidden="true">save</span> שמור
         </button>
 
         <button (click)="cancelEdit()" class="btn-cancel">
-            ❌ ביטול
+            <span class="ui-icon" aria-hidden="true">close</span> ביטול
         </button>
 
     </div>
@@ -259,11 +261,11 @@
         <div class="modal-actions">
 
             <button class="btn-save" (click)="confirmSave()">
-                💾 שמור
+                <span class="ui-icon" aria-hidden="true">save</span> שמור
             </button>
 
             <button class="btn-cancel" (click)="cancelSaveDialog()">
-                ❌ ביטול
+                <span class="ui-icon" aria-hidden="true">close</span> ביטול
             </button>
 
         </div>

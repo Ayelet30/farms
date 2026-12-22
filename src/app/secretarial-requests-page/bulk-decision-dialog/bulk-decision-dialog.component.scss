@@ -1,0 +1,263 @@
+@use 'ui' as *;
+
+.bulk-dialog {
+  width: min(350px, 55vw);
+  max-height: min(82vh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-x: hidden;   /* 🔒 חוסם גלילה הצידה */
+
+}
+
+.bulk-head {
+  padding: 8px 4px 0;
+}
+
+.bulk-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-neutral-800);
+}
+
+.bulk-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-neutral-600);
+}
+
+/* reason */
+.bulk-reason {
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.bulk-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--color-neutral-800);
+}
+
+.bulk-textarea {
+  @extend %input;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  resize: vertical;
+    max-width: 100%;
+  box-sizing: border-box; /* ✅ חובה */
+
+}
+
+.global-reason {
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--color-neutral-200);
+}
+
+.bulk-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-danger-600);
+}
+.mat-mdc-dialog-container {
+  overflow-x: hidden !important;
+}
+
+/* table */
+.bulk-table-wrap {
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  background: var(--color-white);
+}
+
+.bulk-table {
+  @extend %table;
+  width: 100%;
+  table-layout: fixed;
+  min-width: 820px;
+}
+
+.bulk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: right;
+  font-size: 12px;
+  padding: 10px 12px;
+}
+
+.bulk-table tbody td {
+  padding: 10px 12px;
+  vertical-align: top;
+}
+
+.col-type { width: 150px; }
+.col-req { width: 190px; }
+.col-date { width: 120px; }
+.col-status { width: 110px; }
+.col-details { width: auto; }
+
+.cell-main {
+  font-size: 14px;
+  color: var(--color-neutral-800);
+  font-weight: 650;
+}
+
+.cell-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  line-height: 1.25;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-pill {
+  @extend %chip;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.status-chip {
+  @extend %chip;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.status-chip.pending {
+  background: color-mix(in srgb, var(--color-warning-300) 18%, transparent);
+  color: var(--color-secondary-800);
+}
+
+/* mobile cards */
+.bulk-cards {
+  display: grid;
+  gap: 10px;
+  padding: 2px;
+
+  overflow-y: auto;
+  overflow-x: hidden;   /* 🔒 אין גלילה הצידה */
+}
+
+.bulk-card {
+  @extend %card;
+  border: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  padding: 12px;
+   width: 100%;
+  box-sizing: border-box;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.card-row {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-neutral-800);
+  margin-top: 4px;
+}
+
+.card-row .k {
+  color: var(--color-neutral-500);
+  font-weight: 700;
+}
+
+.card-summary {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-neutral-800);
+}
+
+.card-meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+/* actions – same vibe as your appt-cta */
+.bulk-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.appt-cta {
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--color-success-500);
+  color: var(--color-white);
+}
+
+.appt-cta.danger {
+  background: var(--color-danger-600);
+}
+
+.appt-cta.ghost {
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-800);
+}
+
+.appt-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.bulk-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bulk-body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-black) 20%, transparent);
+  border-radius: 8px;
+}
+.bulk-dialog {
+  max-height: 90vh;              /* גובה מקסימלי למסך */
+  display: flex;
+  flex-direction: column;
+}
+
+/* אזור גולל */
+.bulk-body {
+  overflow-y: auto;
+  padding: 12px 0;
+  flex: 1;  
+    overflow-x: hidden;   /* 🔒 חובה */
+                     /* תופס את כל הגובה הפנוי */
+}
+
+/* הכותרת והכפתורים לא גוללים */
+.bulk-head {
+  flex-shrink: 0;
+}
+
+.bulk-actions {
+  flex-shrink: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
+  padding-top: 12px;
+  background: var(--color-neutral-100);           /* כמו אצלך */
+}

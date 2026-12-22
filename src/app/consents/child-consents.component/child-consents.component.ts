@@ -9,7 +9,7 @@ import { ConsentModalComponent } from '../consent-modal.component/consent-modal.
   standalone: true,
   imports: [CommonModule, ConsentModalComponent],
   templateUrl: './child-consents.component.html',
-  styleUrls: ['./child-consents.component.css']
+  styleUrls: ['./child-consents.component.scss']
 })
 export class ChildConsentsComponent implements OnInit {
   private svc = inject(AgreementsService);

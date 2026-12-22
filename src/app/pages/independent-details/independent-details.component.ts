@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ type Horse = {
 @Component({
     selector: 'app-independent-details',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [PageHeaderComponent, CommonModule, FormsModule],
     templateUrl: './independent-details.component.html',
     styleUrls: ['./independent-details.component.scss'],
 })

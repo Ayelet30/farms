@@ -1,5 +1,7 @@
 <div class="wrap">
-    <h2>ניהול תקנונים ({{tenantSchema}})</h2>
+    <app-page-header icon="gavel" title="ניהול תקנונים" subtitle="יצירת מסמכים, גרסאות ויעדי חתימה לתקנוני החווה">
+      <span headerMeta class="schema-meta">({{tenantSchema}})</span>
+    </app-page-header>
 
     <!-- יצירת מסמך חדש -->
     <fieldset class="card">
@@ -24,7 +26,7 @@
           <input type="number" [(ngModel)]="newAgreement.renewalNotifyDays" placeholder="14">
         </label>
       </div>
-      <button (click)="createAgreement()" [disabled]="busy()">צור מסמך</button>
+      <button type="button" class="btn-add" (click)="createAgreement()" [disabled]="busy()"><span class="ui-icon" aria-hidden="true">note_add</span>צור מסמך</button>
     </fieldset>
 
     <!-- רשימת מסמכים -->
@@ -77,7 +79,7 @@
               </label>
             </div>
             <div class="actions">
-              <button (click)="addVersion(a.code)">הוסף גרסה</button>
+              <button type="button" class="btn-add" (click)="addVersion(a.code)"><span class="ui-icon" aria-hidden="true">add</span>הוסף גרסה</button>
               <button class="danger" (click)="archiveAgreement(a.code)">ארכוב מסמך</button>
             </div>
 

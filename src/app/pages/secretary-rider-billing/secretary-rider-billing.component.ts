@@ -1,3 +1,7 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +13,7 @@ import { RiderCreditDialogComponent } from './rider-credit-dialog.component';
 import { RiderAdditionalChargeDialogComponent } from './rider-additional-charge-dialog.component';
 import { TranzilaService } from '../../services/tranzila.service';
 import { getCurrentFarmMetaSync } from '../../services/supabaseClient.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type RiderChargeRow = {
     id: string;
     rider_uid: string;
@@ -31,7 +36,7 @@ type RiderChargeRow = {
 @Component({
     selector: 'app-secretary-rider-billing',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatIconModule],
+    imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
     templateUrl: './secretary-rider-billing.component.html',
     styleUrls: ['./secretary-rider-billing.component.scss'],
 })

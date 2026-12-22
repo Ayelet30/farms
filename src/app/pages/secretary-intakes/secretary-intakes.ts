@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,9 +32,9 @@ interface Intake {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, IntakeFormEditor, SecretaryResponseEditor],
+  imports: [PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent, CommonModule, FormsModule, IntakeFormEditor, SecretaryResponseEditor],
   templateUrl: './secretary-intakes.html',
-  styleUrls: ['./secretary-intakes.css']
+  styleUrls: ['./secretary-intakes.scss']
 })
 export class SecretaryIntakesComponent implements OnInit {
   private mail = inject(MailService);

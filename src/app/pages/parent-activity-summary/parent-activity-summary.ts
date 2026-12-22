@@ -1,3 +1,7 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ChangeDetectionStrategy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import * as legacyCompat from '../../services/legacy-compat';
 
 import * as sb from '../../services/supabaseClient.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 
 interface ChildRow {
@@ -115,9 +120,9 @@ export const ParentActivityDeps = {
 @Component({
   selector: 'app-parent-activity-summary',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, LoadingPanelComponent, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-activity-summary.html',
-  styleUrls: ['./parent-activity-summary.css'],
+  styleUrls: ['./parent-activity-summary.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ParentActivitySummaryComponent implements OnInit {
@@ -183,6 +188,15 @@ onRidingTypeChange(val: string) {
     await this.loadChildren();
     await this.loadRidingTypes();
     await this.refresh();
+  }
+
+  /** סינון פעיל (ילד / סוג שיעור / סטטוס תשלום) — לשורת מספר התוצאות */
+  filtersActive = computed(() => !!this.selectedChildId() || !!this.selectedRidingTypeId() || !!this.selectedChargeStatus());
+
+  clearFilters() {
+    this.selectedRidingTypeId.set(undefined);
+    this.selectedChargeStatus.set(undefined);
+    this.onChildChange('');
   }
 
   onChildChange(val: string | null) {

@@ -6,7 +6,7 @@
   <div class="filters">
     <input type="search" placeholder="חיפוש לפי שם הילד או הילדה" aria-label="חיפוש לפי שם" [(ngModel)]="query">
     <button type="button" [attr.aria-pressed]="onlyMine" (click)="onlyMine = !onlyMine">
-      {{ onlyMine ? '✓ ' : '' }}רק מי שלמדו עם המדריך הזה
+      @if (onlyMine) {<span class="ui-icon" aria-hidden="true">check</span> }רק מי שלמדו עם המדריך הזה
     </button>
   </div>
   @if (loading) { <p role="status">בודקים אילו שיעורים עדיין פתוחים להשלמה…</p> }

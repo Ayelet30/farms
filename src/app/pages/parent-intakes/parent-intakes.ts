@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
@@ -13,9 +15,9 @@ const labels: Record<string, string> = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-intakes.html',
-  styleUrls: ['./parent-intakes.css']
+  styleUrls: ['./parent-intakes.scss']
 })
 export class ParentIntakesComponent implements OnInit {
   loading = true;

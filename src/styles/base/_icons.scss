@@ -1,0 +1,48 @@
+// =====================================================================
+//  🔣 אייקונים — Material Symbols Rounded (ספריית האייקונים היחידה)
+// =====================================================================
+//  שימוש:
+//    <mat-icon>delete</mat-icon>                       (Angular Material)
+//    <span class="ui-icon" aria-hidden="true">delete</span> (בלי MatIconModule)
+//  רשימת השמות: https://fonts.google.com/icons?icon.style=Rounded
+//
+//  <mat-icon> מקבל כברירת מחדל את המחלקה material-icons, ולכן המחלקה
+//  הזו מופנית לפונט Material Symbols Rounded. אין צורך בשינוי בקוד.
+// =====================================================================
+
+@use 'material-symbols/rounded';
+@use '../abstracts/mixins' as *;
+
+.material-icons,
+.material-symbols-rounded,
+.ui-icon {
+  @include icon-font(inherit);
+}
+
+// mat-icon: גודל ברירת מחדל של Material.
+// ספציפיות נמוכה (:where) — כדי שגודל שמוגדר ברכיב (width/height/font-size)
+// יגבר, והאייקון לא יחרוג מהתיבה שלו וייחתך.
+.mat-icon:where(.material-icons) {
+  font-size: 24px;
+}
+
+// אייקון בתוך שורת טקסט
+// רוחב קבוע של 1em (גודל הסמל עצמו): עד שפונט האייקונים נטען (font-display: block) הטקסט
+// של שם האייקון ("refresh", "search") תופס רוחב של מילה שלמה, ובסיום הטעינה הכפתורים
+// והשדות סביבו זזים. עם רוחב קבוע התיבה זהה לפני הטעינה ואחריה.
+.ui-icon {
+  width: 1em;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+// ---------- אייקונים ייעודיים (אין מקבילה ב-Material Symbols) ----------
+//  <span class="ui-icon ui-icon-horse" aria-hidden="true"></span>
+.ui-icon-horse::before { @include icon-glyph-horse; font-size: inherit; }
+.ui-icon-rider::before { @include icon-glyph-rider; font-size: inherit; }

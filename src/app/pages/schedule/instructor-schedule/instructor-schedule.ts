@@ -1,4 +1,5 @@
 /* -------------  IMPORTS ------------- */
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import {
   Component,
   OnInit,
@@ -29,6 +30,7 @@ import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { dbTenant, ensureTenantContextReady } from '../../../services/legacy-compat';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 
 /* ------------ TYPES ------------ */
@@ -120,7 +122,7 @@ interface SlotAttendanceRow {
   selector: 'app-instructor-schedule',
   standalone: true,
   providers: [LessonNoteLibrary],
-  imports: [CommonModule, FormsModule, A11yModule, ScheduleComponent, NoteComponent, NoteSuggestionsComponent],
+  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule, A11yModule, ScheduleComponent, NoteComponent, NoteSuggestionsComponent],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })

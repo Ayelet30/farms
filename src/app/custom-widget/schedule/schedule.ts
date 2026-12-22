@@ -1,3 +1,4 @@
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -35,6 +36,7 @@ import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid';
 import { ScheduleItem } from '../../models/schedule-item.model';
 import { staffPeriod } from './schedule-dates';
 import { AttendanceChoice, InstructorLessonCardComponent, InstructorAgendaComponent } from './instructor-agenda';
+import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
 
 type ViewName = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay';
 
@@ -97,7 +99,7 @@ type ViewerMode = 'manager' | 'secretary' | 'instructor' | 'parent';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent, InstructorLessonCardComponent],
+  imports: [LoadingPanelComponent, SegmentedComponent, CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent, InstructorLessonCardComponent],
   templateUrl: './schedule.html',
   styleUrls: ['./schedule.scss'],
   encapsulation: ViewEncapsulation.None,
@@ -1148,6 +1150,13 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
     if (this.showOverview) this.movePeriod();
     else this.openCustomDay(this.customDayDate);
   }
+
+  /** אפשרויות קבוצת הבחירה של תצוגת הלוח (תצוגה בלבד; ההחלפה ב-changeView) */
+  readonly viewOptions: SegmentOption<ViewName>[] = [
+    { value: 'timeGridDay', label: 'יומי', icon: 'calendar_view_day' },
+    { value: 'timeGridWeek', label: 'שבועי', icon: 'calendar_view_week' },
+    { value: 'dayGridMonth', label: 'חודשי', icon: 'calendar_view_month' },
+  ];
 
   changeView(view: ViewName): void {
     if (view === this.currentView) {

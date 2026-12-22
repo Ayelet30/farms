@@ -76,10 +76,12 @@ export type RiderAdditionalChargeDialogData = {
     .charge-input, .charge-textarea { border-radius:12px; border:1px solid rgba(0,0,0,.14); padding:10px; font-size:14px; background:#fcfcfc; width:100%; font:inherit; }
     .charge-textarea { resize:vertical; }
     .charge-actions { display:flex; gap:10px; padding-top:12px; border-top:1px solid rgba(0,0,0,.08); background:#faf7ef; }
-    .appt-cta { background:#1f7a5b; color:white; border:none; border-radius:14px; padding:10px 14px; font-weight:800; cursor:pointer; font:inherit; }
+    .appt-cta { background:var(--color-primary); color:white; border:none; border-radius:14px; padding:10px 14px; font-weight:800; cursor:pointer; font:inherit; }
     .appt-cta.ghost { background:#eef1f2; color:#1f2a2e; }
     .appt-cta:disabled { opacity:.55; cursor:not-allowed; }
-  `]
+
+  /* כפתור ראשי: ירוק רגיל, ובמעבר עכבר ירוק חזק יותר */ .appt-cta:not(.ghost):hover:not(:disabled) { background: var(--color-primary-hover); }
+`]
 })
 export class RiderAdditionalChargeDialogComponent {
     amount = '';

@@ -1,10 +1,12 @@
-.bereshit-calendar .event-box {
+@use 'ui' as *;
+
+.farm-calendar .event-box {
   min-height: 26px;
   padding: 3px 6px;
   border-radius: 12px;
 }
 
-.bereshit-calendar .child-main-name {
+.farm-calendar .child-main-name {
   font-size: 11px;
   line-height: 1.15;
 }
@@ -21,17 +23,17 @@
 }
 
 .absence-alert.error {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #9a3412;
+  background: var(--color-secondary-100);
+  border: 1px solid var(--color-warning-200);
+  color: var(--color-danger-700);
 }
 
 .alert-icon {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #f97316;
-  color: white;
+  background: var(--color-warning-500);
+  color: var(--color-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,11 +47,11 @@
   font-weight: 600;
 }
 
-.bereshit-calendar .secondary-line {
+.farm-calendar .secondary-line {
   font-size: 9px;
 }
 
-.bereshit-calendar .mini-badge {
+.farm-calendar .mini-badge {
   min-width: 18px;
   height: 16px;
   padding: 0 4px;
@@ -68,7 +70,7 @@
   padding: 28px 16px;
   overflow-y: auto;
 
-  background: rgba(21, 24, 18, 0.34);
+  background: color-mix(in srgb, var(--color-neutral-900) 34%, transparent);
 }
 
 .break-management-modal {
@@ -125,33 +127,30 @@
   }
 }
 
-.bereshit-calendar .event-box.instructor-day-off-box,
-.bereshit-calendar .event-box.pending-day-off-box,
-.bereshit-calendar .event-box.farm-day-off-text,
-.bereshit-calendar .event-box.summary {
+.farm-calendar .event-box.instructor-day-off-box,
+.farm-calendar .event-box.pending-day-off-box,
+.farm-calendar .event-box.farm-day-off-text,
+.farm-calendar .event-box.summary {
   min-height: 28px;
   padding: 4px 7px;
 }
 
-.bereshit-calendar .day-off-title {
+.farm-calendar .day-off-title {
   font-size: 10px;
 }
 
-.bereshit-calendar .day-off-reason {
+.farm-calendar .day-off-reason {
   font-size: 9px;
 }
 
 .context-menu {
+  @extend %menu;
   position: fixed;
   z-index: 3000;
   width: 220px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid #dbe3cc;
-  border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -163,7 +162,7 @@
   width: 100%;
   border: 0;
   background: transparent;
-  color: var(--ink, #2f3a28);
+  color: var(--color-text);
   border-radius: 8px;
   padding: 10px 12px;
   text-align: right;
@@ -175,25 +174,20 @@
 }
 
 .context-menu button:hover {
-  background: #f3f6e9;
+  background: var(--color-primary-50);
 }
 
+/* איקס סגירת התפריט — עיגול עם האייקון במרכז (יורש מכפתור הסגירה) */
 .context-menu .context-close {
+  @extend %btn-close;
   align-self: flex-start;
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
   padding: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #6b7280;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.context-menu .context-close:hover {
-  background: #f3f4f6;
-  color: #111827;
+  text-align: center;
+  font-size: 18px;
 }
 
 :host {
@@ -202,26 +196,17 @@
 .instructor-page {
   isolation:isolate;
   min-width: 0;
-  --line: #dce6dd;
-  --olive-50: #eff6f1;
-  --ink: #193d30;
-  color: var(--ink);
+  color: var(--color-text);
 
-  .day-banner {
-    display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;
-    background:linear-gradient(110deg,#eff7ec,#fbf9f0); border-radius:18px;
-    overflow:hidden; min-height:54px;
-    svg { width:min(48%,252px); align-self:flex-end }
-  }
-  h2 { margin:0; padding-inline:20px 0; font:inherit; font-size:24px; font-weight:800; white-space:nowrap }
-  [role=alert] { color: #903434; background: #fff2f0; padding: 12px; border-radius: 12px; }
+  .day-banner { width: min(28vw, 220px); height: auto; border-radius: 12px; }
+  [role=alert] { color: var(--color-danger-700); background: var(--color-white); padding: 12px; border-radius: 12px; }
 }
 
 @media (max-width:1023px) {
   .instructor-page h2 { padding-inline:52px 0 }
 }
 @media (max-width: 760px) {
-  .instructor-page h2 { font-size: 20px }
+  .instructor-page .day-banner { display: none; }
   :host .modal-backdrop { padding: 10px; }
   :host .schedule-modal { max-height: calc(100dvh - 24px); }
   :host .modal-content { padding: 18px 12px; }
@@ -233,7 +218,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(21, 24, 18, 0.34);
+  background: color-mix(in srgb, var(--color-neutral-900) 34%, transparent);
   z-index: 4000;
   display: flex;
   align-items: center;
@@ -245,9 +230,9 @@
   width: min(640px, 100%);
   max-height: calc(100vh - 80px);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
   border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-shadow) 22%, transparent);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -263,26 +248,26 @@
   overflow-y: auto;
 }
 
-// .modal-header {
-//   margin-bottom: 10px;
+/* .modal-header {*/
+/*   margin-bottom: 10px;*/
 
-// }
+/* }*/
 .modal-header {
   margin-bottom: 10px;
-  padding-left: 44px; // מקום לאיקס
+  padding-left: 44px; /* מקום לאיקס*/
 }
 
 .modal-header h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: #2f3a28;
+  color: var(--color-primary-900);
 }
 
 .modal-header p {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #687160;
+  color: var(--color-neutral-600);
 }
 
 .modal-close {
@@ -292,11 +277,11 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 50%;
-  background: #f3f6e9;
+  border-radius: var(--radius-btn-icon);
+  background: var(--color-primary-50);
   cursor: pointer;
   font-size: 18px;
-  color: #2f3a28;
+  color: var(--color-primary-900);
 }
 
 .compact-grid {
@@ -317,20 +302,16 @@
 
 .field-row label {
   font-weight: 800;
-  color: #2f3a28;
+  color: var(--color-primary-900);
   font-size: 12px;
 }
 
 .field-row input,
 .field-row select,
 .field-row textarea {
-  border: 1px solid #dbe3cc;
-  border-radius: 12px;
+  @extend %input;
   padding: 9px 11px;
   font-size: 13px;
-  background: #fff;
-  color: #2f3a28;
-  outline: none;
 }
 
 .field-row textarea {
@@ -350,8 +331,8 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 18px 16px;
-  border-top: 1px solid #edf1e3;
-  background: #fff;
+  border-top: 1px solid var(--color-primary-50);
+  background: var(--color-white);
 }
 
 .modal-actions .cancel,
@@ -365,13 +346,13 @@
 }
 
 .modal-actions .cancel {
-  background: #eef2e6;
-  color: #2f3a28;
+  background: var(--color-primary-50);
+  color: var(--color-primary-900);
 }
 
 .modal-actions .confirm {
-  background: #748c40;
-  color: #fff;
+  background: var(--color-primary-600);
+  color: var(--color-white);
 }
 
 .attendance-backdrop { padding:12px; box-sizing:border-box }
@@ -408,8 +389,8 @@
   width: min(42rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  background: #f5f9f6;
-  border: 1px solid #dce7df;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-primary-200);
 }
 
 .slot-attendance-row {
@@ -417,8 +398,8 @@
   gap: 0.65rem;
   margin-block: 0.75rem;
   padding: 1rem;
-  background: #fff;
-  border: 1px solid #dce2ce;
+  background: var(--color-white);
+  border: 1px solid var(--color-primary-200);
   border-radius: 14px;
 }
 
@@ -432,16 +413,16 @@
 
 .slot-attendance-heading {
   justify-content: space-between;
-  color: #34402c;
+  color: var(--color-primary-900);
 }
 
 .slot-attendance-row button {
   min-height: 2.25rem;
   padding: 0.35rem 0.8rem;
-  border: 1px solid #d0d8be;
+  border: 1px solid var(--color-primary-300);
   border-radius: 9px;
-  background: #f7f8f0;
-  color: #34402c;
+  background: var(--color-neutral-100);
+  color: var(--color-primary-900);
   font: inherit;
   cursor: pointer;
 }
@@ -461,9 +442,14 @@
 .slot-attendance-actions [aria-pressed] span { font-size:18px; margin-inline-end:4px }
 
 .slot-attendance-row button.confirm:not(:disabled) {
-  border-color: #46623a;
-  background: #46623a;
-  color: #fff;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.slot-attendance-row button.confirm:not(:disabled):hover {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
 }
 
 .slot-attendance-row button:disabled {
@@ -474,29 +460,29 @@
 .slot-report-field {
   display: grid;
   gap: 0.3rem;
-  color: #45513c;
+  color: var(--color-neutral-700);
   font-size: 0.92rem;
 }
 
 .slot-report-field textarea {
+  @extend %input;
   box-sizing: border-box;
   width: 100%;
   min-height: 3.25rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #cfd8be;
-  border-radius: 9px;
-  background: #fbfcf6;
-  color: #263221;
   font: inherit;
   resize: vertical;
 }
 
-.slot-report-field textarea:focus-visible,
+.slot-report-field textarea:focus-visible {
+  outline-offset: 2px;
+}
+
 .slot-attendance-row button:focus-visible {
-  outline: 2px solid #65884f;
+  outline: 2px solid var(--color-primary-600);
   outline-offset: 2px;
 }
 
 .slot-attendance-row [role='alert'] {
-  color: #983434;
+  color: var(--color-danger-700);
 }

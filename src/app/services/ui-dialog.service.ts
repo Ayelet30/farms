@@ -4,6 +4,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
 
+export type QueuePrecedenceChild = {
+  childName: string;
+  priority: number;
+  queuePosition: number;
+  reason: 'higher_priority' | 'earlier_position';
+};
 
 export type UiConfirmOptions = {
   title: string;
@@ -20,6 +26,7 @@ export type UiConfirmOptions = {
     overallPosition: number;
   };
   question?: string;
+  queuePrecedence?: QueuePrecedenceChild[];
 };
 
 
@@ -36,36 +43,45 @@ export class UiDialogService {
     });
   }
 
+  getContentDialogPosition(
+  requestedWidth: number
+): { left: string } {
+  const layout = document.querySelector('.body-layout');
+
+  const sidebarWidth = layout
+    ? layout.classList.contains('menu-collapsed')
+      ? 72
+      : 280
+    : 0;
+
+  const contentWidth = window.innerWidth - sidebarWidth;
+
+  const dialogWidth = Math.min(
+    requestedWidth,
+    window.innerWidth - 32
+  );
+
+  const dialogLeft = Math.max(
+    0,
+    (contentWidth - dialogWidth) / 2
+  );
+
+  return {
+    left: `${dialogLeft}px`
+  };
+}
 
   async confirm(opts: UiConfirmOptions): Promise<boolean> {
-    // בדיקת מצב התפריט הצדדי
-    const layout = document.querySelector('.body-layout');
-
-    const sidebarWidth = layout
-      ? layout.classList.contains('menu-collapsed')
-        ? 72
-        : 280
-      : 0;
-
-    // חישוב מרכז אזור התוכן ללא התפריט
-    const contentWidth = window.innerWidth - sidebarWidth;
-    const dialogWidth = Math.min(420, window.innerWidth - 32);
-    const dialogLeft = Math.max(
-      0,
-      (contentWidth - dialogWidth) / 2
-    );
-
+    const requestedWidth = opts.queuePrecedence ? 520 : 420;
     const ref = this.dialog.open(ConfirmDialogComponent, {
-      width: '420px',
+      width: `${requestedWidth}px`,
       maxWidth: 'calc(100vw - 32px)',
       disableClose: true,
       panelClass: 'ui-confirm-dialog',
       backdropClass: 'ui-backdrop',
 
       // מיקום ביחס לאזור התוכן
-      position: {
-        left: `${dialogLeft}px`,
-      },
+      position: this.getContentDialogPosition(requestedWidth),
 
 
       data: {
@@ -76,7 +92,8 @@ export class UiDialogService {
         cancelText: opts.cancelText ?? 'ביטול',
         showCancel: opts.showCancel ?? true,
         queuePosition: opts.queuePosition,
-        question: opts.question
+        question: opts.question,
+        queuePrecedence: opts.queuePrecedence
       },
 
     });

@@ -1,0 +1,42 @@
+@use 'ui' as *;
+
+/* =====================================
+   WAITLIST - REFERRAL REASON
+   Shared between waiting list dialogs
+   ===================================== */
+
+.waiting-notes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.waiting-notes-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-neutral-700);
+}
+
+.waiting-notes-optional {
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-neutral-500);
+}
+
+.waiting-notes-textarea {
+  @extend %input;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 12px 14px;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--color-neutral-500);
+  }
+}

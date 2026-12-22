@@ -1,3 +1,5 @@
+@use 'ui' as *;
+
 /* add-child-wizard.component.scss */
 .wizard-overlay {
   position: fixed;
@@ -25,7 +27,7 @@
 }
 
 .wizard-dialog {
-  background: #f9f7f3;
+  background: var(--color-neutral-50);
   border-radius: 24px;
 
   width: 100%;
@@ -38,8 +40,8 @@
   padding: 1.75rem 2rem 1.5rem;
   box-sizing: border-box;
 
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.10);
-  border: 1px solid #e8e3d8;
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--color-shadow) 10%, transparent);
+  border: 1px solid var(--color-neutral-200);
 
   position: relative;
   display: flex;
@@ -49,13 +51,11 @@
 }
 
 .close-btn {
+  @extend %btn-close;
   position: absolute;
   top: 1rem;
   left: 1rem;
-  border: none;
-  background: transparent;
   font-size: 1.25rem;
-  cursor: pointer;
 }
 
 .wizard-header {
@@ -69,7 +69,7 @@
   .wizard-subtitle {
     margin: 0 0 0.75rem;
     font-size: 0.9rem;
-    color: #6e6a5b;
+    color: var(--color-neutral-600);
   }
 }
 
@@ -80,27 +80,24 @@
 }
 
 .step-pill {
+  @extend %chip-neutral;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid #dcd5c1;
   font-size: 0.8rem;
-  color: #7b755f;
-  background: #f4f0e5;
 
   &.active {
-    border-color: #9f7a3c;
-    background: #fff;
-    color: #514329;
+    border-color: var(--color-secondary-700);
+    background: var(--color-white);
+    color: var(--color-secondary-800);
     font-weight: 600;
   }
 
   &.done {
-    border-color: #7aa27e;
-    background: #f0f7f0;
-    color: #355337;
+    border-color: var(--color-success-400);
+    background: var(--color-neutral-100);
+    color: var(--color-success-700);
   }
 }
 
@@ -112,11 +109,11 @@
   align-items: center;
   justify-content: center;
   font-size: 0.75rem;
-  background: rgba(0, 0, 0, 0.04);
+  background: color-mix(in srgb, var(--color-black) 4%, transparent);
 }
 
 .wizard-body {
-  background: #ffffff;
+  background: var(--color-white);
   border-radius: 18px;
   padding: 1.25rem 1.5rem;
 
@@ -139,7 +136,7 @@
 .step-hint {
   margin: 0;
   font-size: 0.86rem;
-  color: #7a7464;
+  color: var(--color-neutral-600);
 }
 
 .step-hint.small {
@@ -159,7 +156,7 @@
 
   label {
     font-size: 0.8rem;
-    color: #514329;
+    color: var(--color-secondary-800);
   }
 }
 
@@ -172,11 +169,9 @@ textarea,
 select,
 input[type='date'],
 input[type='number'] {
-  border-radius: 10px;
-  border: 1px solid #ddd3bc;
+  @extend %input;
   padding: 0.45rem 0.6rem;
   font-size: 0.86rem;
-  background: #fbfaf6;
 }
 
 textarea {
@@ -184,26 +179,26 @@ textarea {
 }
 
 .error-banner {
-  background: #ffe9e5;
+  background: var(--color-danger-100);
   border-radius: 10px;
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
-  color: #7b1c1c;
+  color: var(--color-danger-800);
   margin-bottom: 0.5rem;
 }
 
 .ok-banner {
-  background: #f0f7f0;
+  background: var(--color-neutral-100);
   border-radius: 10px;
   padding: 0.55rem 0.75rem;
   font-size: 0.85rem;
-  color: #355337;
-  border: 1px solid #cfe3cf;
+  color: var(--color-success-700);
+  border: 1px solid var(--color-primary-200);
 }
 
 .error-msg {
   font-size: 0.75rem;
-  color: #b33939;
+  color: var(--color-danger-600);
 }
 
 .medical-grid {
@@ -217,7 +212,7 @@ textarea {
   align-items: center;
   gap: 0.4rem;
   font-size: 0.86rem;
-  color: #514329;
+  color: var(--color-secondary-800);
 }
 
 .check-row.big {
@@ -237,7 +232,7 @@ textarea {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.82rem;
-  color: #514329;
+  color: var(--color-secondary-800);
 }
 
 /* ===== תקנון בתוך אשף ===== */
@@ -248,16 +243,16 @@ textarea {
   align-items: baseline;
 
   .muted {
-    color: #7a7464;
+    color: var(--color-neutral-600);
     font-size: 0.8rem;
   }
 }
 
 .pdf-wrap {
-  border: 1px solid #e1d5bd;
+  border: 1px solid var(--color-secondary-300);
   border-radius: 12px;
   overflow: hidden;
-  background: #fbf7ee;
+  background: var(--color-neutral-100);
   height: 52vh;
   min-height: 380px;
 }
@@ -286,16 +281,16 @@ textarea {
 
   label {
     font-size: 0.8rem;
-    color: #514329;
+    color: var(--color-secondary-800);
   }
 
   #reg_credit_card_number,
   #reg_expiry,
   #reg_cvv {
     border-radius: 10px;
-    border: 1px solid #ddd3bc;
+    border: 1px solid var(--color-secondary-300);
     padding: 0.45rem 0.6rem;
-    background: #fbfaf6;
+    background: var(--color-neutral-50);
     min-height: 38px;
     display: flex;
     align-items: center;
@@ -312,9 +307,9 @@ textarea {
 }
 
 .info-banner {
-  background: #fff8e8;
-  border: 1px solid #ead8a8;
-  color: #6a5425;
+  background: var(--color-warning-50);
+  border: 1px solid var(--color-secondary-300);
+  color: var(--color-secondary-800);
   border-radius: 12px;
   padding: 0.8rem 0.95rem;
   font-size: 0.9rem;
@@ -322,9 +317,7 @@ textarea {
 }
 
 .payment-card {
-  border: 1px solid #e3dccb;
-  border-radius: 18px;
-  background: #fcfbf7;
+  @extend %card;
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -332,8 +325,8 @@ textarea {
 }
 
 .payment-summary {
-  border: 1px solid #ebe4d2;
-  background: #fff;
+  border: 1px solid var(--color-secondary-200);
+  background: var(--color-white);
   border-radius: 14px;
   padding: 0.85rem 1rem;
 }
@@ -347,20 +340,20 @@ textarea {
 
 .summary-label {
   font-size: 0.9rem;
-  color: #6f6653;
+  color: var(--color-neutral-600);
 }
 
 .summary-value {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #514329;
+  color: var(--color-secondary-800);
 }
 
 .payment-loading-box {
   min-height: 180px;
-  border: 1px dashed #d9cfb8;
+  border: 1px dashed var(--color-secondary-300);
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-white);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -373,20 +366,20 @@ textarea {
 .loading-title {
   font-size: 1rem;
   font-weight: 700;
-  color: #514329;
+  color: var(--color-secondary-800);
 }
 
 .loading-subtitle {
   font-size: 0.86rem;
-  color: #7a7464;
+  color: var(--color-neutral-600);
 }
 
 .spinner {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid #e4dbc7;
-  border-top-color: #9f7a3c;
+  border: 3px solid var(--color-secondary-200);
+  border-top-color: var(--color-secondary-700);
   animation: spin 0.85s linear infinite;
 }
 
@@ -404,8 +397,8 @@ textarea {
   inset: 0;
   z-index: 2;
   border-radius: 16px;
-  background: rgba(252, 251, 247, 0.92);
-  border: 1px solid #e3dccb;
+  background: color-mix(in srgb, var(--color-neutral-50) 92%, transparent);
+  border: 1px solid var(--color-secondary-200);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -428,10 +421,8 @@ textarea {
 }
 
 .exempt-badge {
-  background: #e8f5e9;
-  color: #2e7d32;
+  @extend %chip-success;
   padding: 2px 8px;
-  border-radius: 10px;
   font-size: 11px;
   white-space: nowrap;
 }
@@ -463,7 +454,7 @@ textarea {
 
 .hf-box label {
   font-size: 0.82rem;
-  color: #514329;
+  color: var(--color-secondary-800);
   font-weight: 600;
 }
 
@@ -478,8 +469,8 @@ textarea {
   min-height: 46px;
   height: 46px;
   border-radius: 12px;
-  border: 1px solid #d8cfbb;
-  background: #fff;
+  border: 1px solid var(--color-secondary-300);
+  background: var(--color-white);
   padding: 0 0.75rem;
   display: flex;
   align-items: center;
@@ -514,37 +505,24 @@ textarea {
 }
 
 .btn {
-  border-radius: 999px;
+  @extend %btn-secondary;
   padding: 0.45rem 0.9rem;
   font-size: 0.86rem;
-  border: 1px solid transparent;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 90px;
 
   &.primary {
-    background: #9f7a3c;
-    border-color: #9f7a3c;
-    color: #fff;
+    @extend %btn-primary;
   }
 
   &.secondary {
-    background: #f4f0e5;
-    border-color: #dcd5c1;
-    color: #5d5644;
+    @extend %btn-secondary;
   }
 
   &.ghost {
-    background: transparent;
-    border-color: transparent;
-    color: #7a7464;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
+    @extend %btn-ghost;
   }
 }
 
@@ -597,7 +575,7 @@ textarea {
 
 .warning-note {
   font-size: 13px;
-  color: #9a6a00;
+  color: var(--color-secondary-700);
   margin-top: 4px;
 }
 

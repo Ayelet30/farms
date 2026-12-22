@@ -9,7 +9,7 @@ import { FormsModule } from '@angular/forms';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './consent-modal.component.html',
-  styleUrl: './consent-modal.component.css'
+  styleUrl: './consent-modal.component.scss'
   
 })
 export class ConsentModalComponent {

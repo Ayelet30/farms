@@ -1,3 +1,7 @@
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import {
   Component,
   OnInit,
@@ -12,9 +16,9 @@ import { matchLessonCovers, type Cover } from './child-lesson-covers';
 import { getAuth } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
-import { RequestMatchingDialogHostComponent } from '../../shared/components/request-matching-dialog/request-matching-dialog-host.component';
-import type { RequestMatchingDialogData } from '../../shared/components/request-matching-dialog/request-matching-dialog.component';
-import { WaitingListDialog } from '../../shared/components/waiting-list-dialog/waiting-list-dialog';
+import { RequestMatchingDialogHostComponent } from '../../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
+import type { RequestMatchingDialogData } from '../../waitlist/components/request-matching-dialog/request-matching-dialog.component';
+import { WaitingListDialog } from '../../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 import {
   onTenantChange,
   ensureTenantContextReady,
@@ -48,6 +52,8 @@ import { AddChildWizardComponent } from '../add-child-wizard/add-child-wizard.co
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
+import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
 type SeriesReferral = {
   id: string;
   url: string;
@@ -215,20 +221,20 @@ type HelmetFilter =
 @Component({
   selector: 'app-secretary-children',
   standalone: true,
-  imports: [
+  imports: [SegmentedComponent, UiTipDirective, FilterPanelComponent, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
     MatIconModule,
-    MatTooltipModule,
     MatDialogModule,
+    MatTooltipModule,
     AddChildWizardComponent,
     WaitingListDialog,
     RequestMatchingDialogHostComponent,
     RouterLink,
   ],
   templateUrl: './secretary-children.component.html',
-  styleUrls: ['./secretary-children.component.css', './child-workspace.css'],
+  styleUrls: ['./secretary-children.component.scss', './child-workspace.scss'],
 })
 export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   readonly MAX_NAME_LEN = 20;
@@ -606,6 +612,24 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     if (this.isActiveStatus(status)) return 'פעיל';
     if (status?.toLowerCase().includes('pending')) return 'ממתין לאישור';
     return 'לא פעיל';
+  }
+
+  /** סינון מהיר של תקופה בכרטיס הילד (תצוגה בלבד; התאריכים נקבעים ב-selectPeriod) */
+  readonly periodOptions: SegmentOption<'month' | 'previous' | 'all'>[] = [
+    { value: 'month', label: 'החודש', icon: 'calendar_today' },
+    { value: 'previous', label: 'חודש קודם', icon: 'history' },
+    { value: 'all', label: 'כל התקופה', icon: 'date_range' },
+  ];
+
+  /** האפשרות שתואמת את טווח התאריכים הנוכחי, או null (ברירת המחדל 'סביב היום' או טווח ידני) */
+  get activePeriod(): 'month' | 'previous' | 'all' | null {
+    const [year, month] = this.todayDate().split('-').map(Number);
+    const day = (offset: number, d: number) => new Date(Date.UTC(year, month - 1 + offset, d)).toISOString().slice(0, 10);
+    const from = this.lessonsHistoryFrom, to = this.lessonsHistoryTo;
+    if (!from && !to) return 'all';
+    if (from === day(0, 1) && to === day(1, 0)) return 'month';
+    if (from === day(-1, 1) && to === day(0, 0)) return 'previous';
+    return null;
   }
 
   selectPeriod(period: 'month' | 'previous' | 'all' | 'around'): void {
@@ -2130,6 +2154,16 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     };
 
     this.updateStats();
+  }
+
+  /** סינון פעיל = שונה מברירת המחדל (סטטוס "פעיל" הוא ברירת המחדל) — לשורת מספר התוצאות */
+  /**
+   * מספר התוצאות בשורת הסיכום של הסינון ("33 מתוך 64 ילדים").
+   * סבב 6א: בעבר המספר הוצג רק כש-filtersActive, שהחסיר את תגית הסטטוס "פעיל" (ברירת המחדל) —
+   * ולכן בסטטוס "פעיל" בלבד המספר לא הופיע. עכשיו הוא מוצג תמיד אחרי הטעינה, כמו שורת הסיכום הקודמת.
+   */
+  get resultCountLabel(): string {
+    return `${this.filteredChildren.length} מתוך ${this.children.length} ילדים`;
   }
 
   get activeFilterChips(): { label: string; clear: () => void }[] {

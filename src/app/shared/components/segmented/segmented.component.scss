@@ -1,0 +1,108 @@
+// קבוצת בחירה משותפת — אפשרות ג' (כפתורים מלבניים נפרדים) עם מסגרת חיצונית אחת עדינה.
+// כל הערכים מהטוקנים: --radius-segmented (מסגרת), --radius-btn (אפשרות), --control-height-*.
+@use 'ui' as *;
+
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ui-segmented {
+  // גובה כולל = גובה שדה סינון (45px): 1px מסגרת + 3px ריווח + 37px אפשרות + 3px + 1px
+  --seg-pad: 3px;
+  --seg-option-h: 37px;
+
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;          // כל האפשרויות באותו רוחב — של הארוכה ביותר
+  gap: var(--seg-pad);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--seg-pad);
+  border: 1px solid var(--color-primary-200);
+  border-radius: var(--radius-segmented);
+  background: var(--color-surface);
+
+  // 38px כולל: 1 + 3 + 30 + 3 + 1 — באותו גובה של כפתור רגיל (--control-height-md)
+  &.ui-segmented--sm {
+    --seg-option-h: 30px;
+
+    .ui-segmented__option { padding: 0 10px; font-size: var(--font-size-sm); }
+  }
+}
+
+.ui-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--seg-option-h);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--color-neutral-700);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+
+  > .ui-icon {
+    font-size: var(--icon-size-sm);
+    color: var(--color-primary-600);
+  }
+
+  &:hover:not(:disabled):not(.is-active) {
+    background: var(--color-hover);
+    color: var(--color-primary-800);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // האפשרות הפעילה: רקע ירוק בהיר, מסגרת ירוקה, טקסט ירוק כהה מודגש.
+  // ההדגשה לא משנה רוחב: כל האפשרויות באותו רוחב (1fr), והטקסט מודגש תמיד ב-600 → 700 בלבד.
+  &.is-active {
+    background: var(--color-primary-100);
+    border-color: var(--color-primary);
+    color: var(--color-primary-800);
+    font-weight: var(--font-weight-bold);
+
+    > .ui-icon { color: var(--color-primary-800); }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+  }
+}
+
+// רוחב לא משתנה בין רגיל למודגש: עותק מודגש בלתי נראה (בגובה 0) שומר את הרוחב המקסימלי
+.ui-segmented__label {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+
+  &::after {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+// מובייל: האפשרויות מתכווצות וממלאות את השורה; האייקון נשאר והטקסט נחתך בנקודות אם אין מקום
+@media (max-width: 480px) {
+  :host { display: flex; width: 100%; }
+  .ui-segmented { width: 100%; }
+  .ui-segmented__option { padding: 0 6px; font-size: var(--font-size-sm); }
+  .ui-segmented__label { overflow: hidden; text-overflow: ellipsis; }
+}

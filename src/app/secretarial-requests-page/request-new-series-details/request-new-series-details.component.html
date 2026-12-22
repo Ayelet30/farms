@@ -152,8 +152,8 @@
           </div>
 
           <div class="cell notes-cell">
-            <span *ngIf="c.medical_notes">🩺 {{ c.medical_notes }}</span>
-            <span *ngIf="c.behavior_notes">⚠ {{ c.behavior_notes }}</span>
+            <span *ngIf="c.medical_notes"><span class="ui-icon" aria-hidden="true">stethoscope</span> {{ c.medical_notes }}</span>
+            <span *ngIf="c.behavior_notes"><span class="ui-icon" aria-hidden="true">warning</span> {{ c.behavior_notes }}</span>
           </div>
         </div>
 
@@ -179,7 +179,7 @@
 
       <button mat-flat-button type="button" class="action approve" (click)="approveSelected()"
         [disabled]="loading() || !canApprove() || busy()" [matTooltip]="approveTooltip || ''"
-        [matTooltipDisabled]="!approveTooltip" matTooltipPosition="above">
+        [matTooltipDisabled]="!approveTooltip">
         אישור
       </button>
     </div>

@@ -20,7 +20,7 @@ interface ResponseForm {
   standalone:true,
   imports:[CommonModule,FormsModule,IntakeGoals],
   templateUrl:'./secretary-response-editor.html',
-  styleUrls:['./secretary-intakes.css','./secretary-response-editor.css']
+  styleUrls:['./secretary-intakes.scss','./secretary-response-editor.scss']
 })
 export class SecretaryResponseEditor {
   @ViewChild('editor') editor!: ElementRef<HTMLDialogElement>;

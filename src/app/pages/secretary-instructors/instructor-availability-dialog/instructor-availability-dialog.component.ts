@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { AvailabilityTabComponent } from '../../availability-tab/availability-tab'; 
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 export type InstructorAvailabilityDialogData = {
   instructorIdNumber: string;
@@ -14,9 +15,9 @@ export type InstructorAvailabilityDialogData = {
 @Component({
   selector: 'app-instructor-availability-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, AvailabilityTabComponent],
+  imports: [UiTipDirective, CommonModule, MatDialogModule, MatButtonModule, MatIconModule, AvailabilityTabComponent],
   templateUrl: './instructor-availability-dialog.component.html',
-  styleUrls: ['./instructor-availability-dialog.component.css'],
+  styleUrls: ['./instructor-availability-dialog.component.scss'],
 
 })
 export class InstructorAvailabilityDialogComponent {

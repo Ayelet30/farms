@@ -1,0 +1,99 @@
+// =====================================================================
+//  🧬 Placeholders — שרשרת הירושה של הרכיבים
+// =====================================================================
+//  רכיב משתמש כך:
+//      @use 'ui' as *;
+//      .save-btn { @extend %btn-save; padding: 6px 14px; }
+//
+//  ה-placeholders נושאים את המראה בלבד (צבעים, מסגרת, עיגול, פונט,
+//  מצבים). את המידות כל רכיב קובע לעצמו. מחלקה גלובלית (.btn וכו')
+//  מוסיפה גם מידות ברירת מחדל.
+//
+//  ירושה:
+//      %btn
+//       ├─ %btn-primary ── %btn-save, %btn-add
+//       ├─ %btn-secondary ─ %btn-edit, %btn-refresh
+//       ├─ %btn-neutral ─── %btn-cancel
+//       ├─ %btn-ghost
+//       ├─ %btn-danger
+//       ├─ %btn-delete
+//       ├─ %btn-icon ───── %btn-close
+//       └─ %btn-link
+//      %chip ── %chip-primary / -success / -warning / -danger / -info / -neutral / -accent / -violet / -brand
+//      %card · %card-lift · %stat-card (+ %stat-icon, %stat-value)
+//      %tabs · %tab · %tab-count · %tab-panel
+//      %search · %search-input
+//      %filter-panel · %filter-grid · %filter-field · %filter-clear
+//      %menu · %menu-item · %list-item · %table · %input
+// =====================================================================
+
+@use 'mixins' as *;
+
+// ---------- כפתורים ----------
+%btn { @include btn-skin; }
+
+%btn-primary   { @extend %btn; @include btn-primary; }
+%btn-secondary { @extend %btn; @include btn-secondary; }
+%btn-ghost     { @extend %btn; @include btn-ghost; }
+%btn-neutral   { @extend %btn; @include btn-neutral; }
+%btn-danger    { @extend %btn; @include btn-danger; }
+%btn-delete    { @extend %btn; @include btn-delete; }
+%btn-icon      { @extend %btn; @include btn-icon; }
+%btn-link      { @extend %btn; @include btn-link; }
+
+// כפתורי פעולה — יורשים מהווריאנטים
+%btn-save   { @extend %btn-primary; }
+// כפתור הוספה / יצירה — כמו "הוספת ילד/ה" במסך ילדים בחווה (תמיד עם אייקון)
+%btn-add    { @extend %btn-primary; @include btn-header-shape; }
+// ביטול / סגירה עם טקסט — ניטרלי (אפור חם), לא מתחרה בפעולה הראשית
+%btn-cancel { @extend %btn-neutral; }
+%btn-edit   { @extend %btn-secondary; }
+%btn-close  { @extend %btn-icon; }
+%btn-refresh { @extend %btn-secondary; @include btn-refresh; }
+
+// ---------- תגיות ----------
+%chip { @include chip-skin; }
+
+%chip-primary { @extend %chip; @include chip-tone(primary); }
+%chip-success { @extend %chip; @include chip-tone(success); }
+%chip-warning { @extend %chip; @include chip-tone(warning); }
+%chip-danger  { @extend %chip; @include chip-tone(danger); }
+%chip-info    { @extend %chip; @include chip-tone(info); }
+%chip-neutral { @extend %chip; @include chip-tone(neutral); }
+%chip-accent  { @extend %chip; @include chip-tone(accent); }
+%chip-violet  { @extend %chip; @include chip-tone(violet); }
+%chip-brand   { @extend %chip; @include chip-tone(brand); }
+
+%count-badge { @include count-badge; }
+
+// ---------- משטחים ----------
+%card      { @include card; }
+%card-lift { @include card-lift; }
+
+// כרטיס מידע / נתון
+%stat-card        { @include stat-card; }
+%stat-card-active { @include stat-card-active; }
+%stat-icon        { @include stat-icon; }
+%stat-value       { @include stat-value; }
+
+// ---------- ניווט ----------
+%tabs      { @include tabs-skin; @include tabs-layout; }
+%tab       { @include tab-skin; & { @include tab-layout; } }
+%tab-count { @include tab-count-skin; }
+%tab-panel { @include tab-panel; }
+%menu      { @include menu; }
+%menu-item { @include menu-item-skin; }
+
+// ---------- נתונים ----------
+%list-item { @include list-item-skin; }
+%table     { @include table-skin; }
+%input     { @include input-skin; }
+
+// ---------- חיפוש וסינון ----------
+%search       { @include search-box; }
+%search-input { @include search-input; }
+
+%filter-panel { @include filter-panel; }
+%filter-grid  { @include filter-grid; }
+%filter-field { @include filter-field; }
+%filter-clear { @include filter-clear; }

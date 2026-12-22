@@ -1,4 +1,10 @@
+import { TabsFrameComponent } from '../../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, signal } from '@angular/core';
+import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { UiCellDirective } from '../../../shared/components/data-table/ui-cell.directive';
+import { ColumnLayout, TableColumn } from '../../../shared/components/data-table/table-columns';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { getAuth } from 'firebase/auth';
@@ -16,9 +22,9 @@ type Option = { id: string; name: string };
 @Component({
   selector: 'app-secretary-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, DataTableComponent, UiCellDirective, CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
-  styleUrls: ['./secretary-messages.css'],
+  styleUrls: ['./secretary-messages.scss'],
 })
 export class SecretaryMessagesComponent {
   tab = signal<'compose' | 'sent'>('compose');
@@ -28,6 +34,22 @@ export class SecretaryMessagesComponent {
   history = signal<HistoryItem[]>([]);
   detail = signal<Detail | null>(null);
   historyCursor: string | null = null;
+  /** עמודות טבלת היסטוריית השליחות — אותם שדות שהוצגו קודם בשורות, בלי שדות חדשים */
+  /**
+   * סידור העמודות של טבלת ההיסטוריה — נשמר בזיכרון של המסך בלבד (לא באחסון ולא בפרופיל).
+   * הטבלה עצמה נבנית מחדש במעבר בין לשוניות, ולכן המצב מוחזק כאן: הוא שורד מעבר לשוניות,
+   * פתיחת פרטי הודעה וחזרה, רענון וטעינת שליחות נוספות, ומתאפס רק ביציאה מהמסך.
+   */
+  readonly historyLayout = signal<ColumnLayout | null>(null);
+
+  readonly historyColumns: TableColumn[] = [
+    { id: 'subject', label: 'נושא', wrap: true, minWidth: '220px' },
+    { id: 'senderName', label: 'שולח/ת', minWidth: '140px' },
+    { id: 'recipientCount', label: 'נמענים', align: 'center', minWidth: '96px' },
+    { id: 'createdAt', label: 'מועד שליחה', minWidth: '140px' },
+  ];
+  readonly historyKey = (item: HistoryItem) => item.id;
+  readonly historyRowLabel = (item: HistoryItem) => `צפייה בפרטי ההודעה: ${item.subject}`;
   instructors: Option[] = [];
   funds: Option[] = [];
   subject = '';
@@ -36,13 +58,20 @@ export class SecretaryMessagesComponent {
   confirmSend = false;
   submitted = false;
 
+  /** תצוגה בלבד: טעינת רשימות הטופס (מדריכים, קופות) בכניסה למסך — הטופס מוסתר עד שהיא מסתיימת */
+  readonly optionsLoading = signal(true);
+
   async ngOnInit() {
-    await this.run(async () => {
-      await ensureTenantContextReady();
-      const options = await this.api<{ instructors: Option[]; funds: Option[] }>('options');
-      this.instructors = options.instructors;
-      this.funds = options.funds;
-    });
+    try {
+      await this.run(async () => {
+        await ensureTenantContextReady();
+        const options = await this.api<{ instructors: Option[]; funds: Option[] }>('options');
+        this.instructors = options.instructors;
+        this.funds = options.funds;
+      });
+    } finally {
+      this.optionsLoading.set(false);
+    }
   }
 
   private newRule(): Rule {

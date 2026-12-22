@@ -40,7 +40,7 @@ export type BulkDecisionDialogResult =
     MatInputModule,
   ],
   templateUrl: './bulk-decision-dialog.component.html',
-  styleUrls: ['./bulk-decision-dialog.component.css'],
+  styleUrls: ['./bulk-decision-dialog.component.scss'],
 })
 export class BulkDecisionDialogComponent {
   isMobile = signal(false);

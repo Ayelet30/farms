@@ -1,12 +1,12 @@
-@use '../../../styles/request-details-common' as *;
+@use 'features/request-details-common' as *;
 /* ===== שיעורים שנותרו ===== */
 
 .remain-box {
   margin-top: 10px;
-  border: 1px solid #e6ecdd;
+  border: 1px solid var(--color-primary-50);
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .remain-head,
@@ -19,16 +19,16 @@
 }
 
 .remain-head {
-  background: #f7f9f4;
+  background: var(--color-neutral-100);
   font-weight: 900;
-  color: #586141;
-  border-bottom: 1px solid #e6ecdd;
+  color: var(--color-primary-800);
+  border-bottom: 1px solid var(--color-primary-50);
 }
 
 .remain-row {
-  border-bottom: 1px dashed #e6ecdd;
+  border-bottom: 1px dashed var(--color-primary-50);
   font-weight: 800;
-  color: #2b2b2b;
+  color: var(--color-neutral-800);
 }
 
 .remain-row:last-child {
@@ -48,11 +48,11 @@
 }
 
 .remain-empty {
-  color: #7e8363;
+  color: var(--color-neutral-600);
 }
 
 .remain-error {
-  color: #b91c1c;
+  color: var(--color-danger-600);
 }
 
 /* ===== באנר החלטה ===== */
@@ -65,15 +65,15 @@
 }
 
 .decision-banner.ok {
-  background: #e8f5e9;
-  color: #1b5e20;
-  border: 1px solid #c8e6c9;
+  background: var(--color-success-100);
+  color: var(--color-primary-800);
+  border: 1px solid var(--color-success-200);
 }
 
 .decision-banner.err {
-  background: #ffebee;
-  color: #b71c1c;
-  border: 1px solid #ffcdd2;
+  background: var(--color-danger-100);
+  color: var(--color-danger-600);
+  border: 1px solid var(--color-danger-200);
 }
 
 /* ===== התאמה לרוחב צר ===== */

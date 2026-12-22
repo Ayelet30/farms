@@ -1,3 +1,6 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import {
   AfterViewInit,
   Component,
@@ -26,6 +29,7 @@ import {
   activeJob, claimKey, Correction, JobState, reportingStage, validClaimNumber,
 } from '../../../../functions/src/automation/clalit-stage';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type ClaimStatus =
   | 'NONE'
@@ -124,7 +128,7 @@ interface FiltersState {
 @Component({
   selector: 'app-claims-page',
   standalone: true,
-  imports: [
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     MatIconModule,
@@ -1241,6 +1245,14 @@ automationClaimNumber:
           ? this.reportNotes(row).includes(reportState.slice(5))
           : row.displayStatus === reportState;
     }
+  }
+
+  /** האם מופעל סינון (שונה מברירת המחדל, חוץ מחודש הדיווח) — לשורת מספר התוצאות */
+  get filtersActive(): boolean {
+    const d = this.createDefaultFilters();
+    const f = this.filters;
+    return (Object.keys(d) as (keyof FiltersState)[])
+      .some(k => k !== 'reportMonth' && (f[k] ?? '') !== (d[k] ?? ''));
   }
 
   resetFilters(): void {

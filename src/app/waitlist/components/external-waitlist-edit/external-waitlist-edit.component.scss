@@ -1,0 +1,39 @@
+@use 'ui' as *;
+
+@use '../waiting-list-dialog/waiting-list-dialog';
+
+.external-edit-fields {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.external-edit-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--color-neutral-700);
+  font-weight: 600;
+}
+
+.external-edit-fields input,
+.external-edit-fields select,
+.external-edit-fields textarea {
+  @extend %input;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 11px 12px;
+}
+
+.external-edit-fields textarea {
+  resize: vertical;
+}
+
+.external-edit-fields :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--color-primary-600);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-600) 12%, transparent);
+}

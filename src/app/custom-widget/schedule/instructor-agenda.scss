@@ -1,16 +1,18 @@
-:host { display:block; min-width:0; direction:rtl; color:#193d30; padding:0 2px 24px; font-size:15px }
+@use 'ui' as *;
+
+:host { display:block; min-width:0; direction:rtl; color:var(--color-success-800); padding:0 2px 24px; font-size:15px }
 button { border:0; color:inherit; background:none; cursor:pointer; font:inherit; min-height:44px; padding:0 }
-button:focus-visible { outline:3px solid #24735b; outline-offset:-3px }
-nav { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:5px; gap:3px; border:1px solid #d9e6dd; border-radius:18px; background:white }
+button:focus-visible { outline:3px solid var(--color-success-600); outline-offset:-3px }
+nav { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:5px; gap:3px; border:1px solid var(--color-success-100); border-radius:18px; background:var(--color-white) }
 nav button { border-radius:13px; padding:5px 0; font-size:14px }
 nav b { display:block; font-size:18px }
 nav button[aria-pressed=true] { color:white; background:#206049; box-shadow:0 3px 8px #163d3424 }
 header,.note { display:flex; align-items:center; justify-content:space-between; gap:6px }
 header { padding:8px 1px }
 h3 { font-size:16px; margin:0 }
-header button,.note span { color:#225d4a; font-weight:600; font-size:14px; text-decoration:underline; text-underline-offset:4px }
-.entry { display:grid; grid-template-columns:66px minmax(0,1fr); align-items:stretch; border:1px solid #dce7df; background:white; margin-bottom:10px; border-radius:16px; box-shadow:0 3px 10px #1e48320a; overflow:hidden }
-.time { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; background:#eff6f1; font-variant-numeric:tabular-nums }
+header button,.note span { color:var(--color-success-600); font-weight:600; font-size:14px; text-decoration:underline; text-underline-offset:4px }
+.entry { display:grid; grid-template-columns:66px minmax(0,1fr); align-items:stretch; border:1px solid var(--color-neutral-200); background:var(--color-white); margin-bottom:10px; border-radius:16px; box-shadow:0 3px 10px color-mix(in srgb, var(--color-success-700) 3.9%, transparent); overflow:hidden }
+.time { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; background:var(--color-neutral-100); font-variant-numeric:tabular-nums }
 .time b { font-size:17px }
 small { font-size:14px; color:#50665c }
 .note { padding:12px; text-align:right; overflow-wrap:anywhere }

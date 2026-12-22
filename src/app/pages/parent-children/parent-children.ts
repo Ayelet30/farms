@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +15,7 @@ import { AddChildWizardComponent } from '../add-child-wizard/add-child-wizard.co
 import { ChildTermsSignComponent } from '../child-terms-sign/child-terms-sign.component';
 import { computed, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type OccurrenceRow = {
   child_id: string;
@@ -35,9 +38,9 @@ type ChildStatus = 'Active' | 'Pending Deletion Approval' | 'Pending Addition Ap
 @Component({
   selector: 'app-parent-children',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgClass, NgTemplateOutlet, AddChildWizardComponent, ChildTermsSignComponent],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, NgClass, NgTemplateOutlet, AddChildWizardComponent, ChildTermsSignComponent],
   templateUrl: './parent-children.html',
-  styleUrls: ['./parent-children.css'],
+  styleUrls: ['./parent-children.scss'],
 
 })
 export class ParentChildrenComponent implements OnInit {

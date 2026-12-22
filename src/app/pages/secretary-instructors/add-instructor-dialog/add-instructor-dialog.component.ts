@@ -27,7 +27,7 @@ export type AddInstructorPayload = {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './add-instructor-dialog.component.html',
-  styleUrls: ['./add-instructor-dialog.component.css'],
+  styleUrls: ['./add-instructor-dialog.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class AddInstructorDialogComponent {

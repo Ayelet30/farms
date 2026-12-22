@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,9 +10,9 @@ import { TenantBootstrapService } from '../../services/tenant-bootstrap.service'
 @Component({
   selector: 'agreements-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './agreements-admin.component.html',
-  styleUrls: ['./agreements-admin.component.css']
+  styleUrls: ['./agreements-admin.component.scss']
 })
 export class AgreementsAdminComponent implements OnInit {
 

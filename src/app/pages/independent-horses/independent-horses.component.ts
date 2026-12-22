@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { dbTenant, getCurrentUserData } from '../../services/legacy-compat';
@@ -5,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { UiDialogService } from '../../services/ui-dialog.service';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type Horse = {
     id: string;
     name: string;
@@ -55,7 +58,7 @@ type RiderService = {
 @Component({
     selector: 'app-independent-horses',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
     templateUrl: './independent-horses.component.html',
     styleUrls: ['./independent-horses.component.scss'],
 })

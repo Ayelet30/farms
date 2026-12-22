@@ -1,8 +1,10 @@
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IntakeGoals } from '../instructor-intakes/intake-goals';
 import { dbTenant, ensureTenantContextReady } from '../../services/supabaseClient.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type Section = 'PARENT' | 'INSTRUCTOR';
 interface Question {
@@ -24,9 +26,9 @@ interface Version {
 @Component({
   selector: 'app-intake-form-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, IntakeGoals],
+  imports: [UiTipDirective, CommonModule, FormsModule, IntakeGoals, TabsFrameComponent],
   templateUrl: './intake-form-editor.html',
-  styleUrls: ['./secretary-intakes.css', './intake-form-editor.css']
+  styleUrls: ['./secretary-intakes.scss', './intake-form-editor.scss']
 })
 export class IntakeFormEditor {
   readonly states = {draft:'טיוטה', active:'פעילה', archive:'ארכיון'};

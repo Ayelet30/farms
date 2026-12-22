@@ -1,14 +1,12 @@
 <!-- src/app/pages/parent-payments/parent-payments.component.html -->
 
-<div class="card" *ngIf="!loading(); else loadingTpl" dir="rtl">
-  <div class="top-row">
-    <h2 class="title">אמצעי תשלום</h2>
+<app-page-header icon="credit_card" title="אמצעי תשלום" subtitle="כרטיסי האשראי השמורים והחשבוניות שהופקו עבורך" dir="rtl">
+  <button headerActions class="btn-add" type="button" (click)="openAddCardModal()" [disabled]="loading()">
+    <span class="ui-icon" aria-hidden="true">add_card</span>הוספת כרטיס חדש
+  </button>
+</app-page-header>
 
-    <!-- נשאר למעלה בימין -->
-    <button class="btn primary" type="button" (click)="openAddCardModal()">
-      הוספת כרטיס חדש
-    </button>
-  </div>
+<div class="card" *ngIf="!loading(); else loadingTpl" dir="rtl">
 
   <!-- הודעת שגיאה כללית -->
   <div class="error" *ngIf="error()">{{ error() }}</div>
@@ -81,8 +79,8 @@
   <div class="modal" dir="rtl" role="dialog" aria-modal="true" aria-label="הוספת כרטיס חדש">
     <div class="modal-header">
       <div class="modal-title">הוספת כרטיס חדש</div>
-      <button class="icon-btn" type="button" (click)="closeAddCardModal()" [disabled]="savingToken()">
-        ✕
+      <button uiTip class="icon-btn" type="button" (click)="closeAddCardModal()" [disabled]="savingToken()" aria-label="סגירה">
+        <span class="ui-icon" aria-hidden="true">close</span>
       </button>
     </div>
 
@@ -112,7 +110,7 @@
       </div>
 
       <div class="error-banner" *ngIf="tokenError()">{{ tokenError() }}</div>
-      <div class="ok-banner" *ngIf="tokenSaved()">אמצעי תשלום נשמר בהצלחה ✅</div>
+      <div class="ok-banner" *ngIf="tokenSaved()">אמצעי תשלום נשמר בהצלחה <span class="ui-icon" aria-hidden="true">check_circle</span></div>
     </div>
 
     <div class="modal-footer">
@@ -128,5 +126,5 @@
 </div>
 
 <ng-template #loadingTpl>
-  <div class="card">טוען…</div>
+  <app-loading-panel message="טוענים אמצעי תשלום…"></app-loading-panel>
 </ng-template>

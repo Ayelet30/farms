@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { Component, OnInit, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -7,6 +10,7 @@ import { UiDialogService } from '../../services/ui-dialog.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { dbTenant, getCurrentFarmMetaSync } from '../../services/legacy-compat';
 import { TranzilaService } from '../../services/tranzila.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type RiderStatus = 'active' | 'inactive';
 
 type IndependentRiderRow = {
@@ -58,7 +62,7 @@ type RiderPaymentProfileRow = {
 @Component({
   selector: 'app-secretary-independent-riders',
   standalone: true,
-  imports: [
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -66,7 +70,7 @@ type RiderPaymentProfileRow = {
     RouterModule,
   ],
   templateUrl: './secretary-independent-riders.html',
-  styleUrls: ['./secretary-independent-riders.css'],
+  styleUrls: ['./secretary-independent-riders.scss'],
 })
 export class SecretaryIndependentRidersComponent implements OnInit {
   @ViewChild('drawer') drawer!: MatSidenav;
@@ -263,6 +267,11 @@ export class SecretaryIndependentRidersComponent implements OnInit {
 
   onFiltersChanged(): void {
     this.updateStats();
+  }
+
+  /** האם מופעל סינון (לשורת מספר התוצאות) */
+  get filtersActive(): boolean {
+    return !!this.searchText.trim() || this.statusFilter !== 'all';
   }
 
   clearFilters(): void {

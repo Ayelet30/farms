@@ -1,0 +1,222 @@
+// =====================================================================
+//  🔎 חיפוש וסינון — מחלקות גלובליות
+// =====================================================================
+//  תיבת חיפוש (מסגרת אחת, על העוטף בלבד):
+//    <label class="ui-search">
+//      <span class="ui-icon" aria-hidden="true">search</span>
+//      <input type="search" placeholder="חיפוש">
+//    </label>
+//
+//  פאנל סינון — דרך הרכיב <app-filter-panel> (shared/components/filter-panel),
+//  שמשתמש במחלקות שכאן. כל שדה:
+//    <label class="ui-filter-field"><span>כותרת</span><select>…</select></label>
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+// [class] מגביר ספציפיות, כדי שכללי input כלליים של מסך לא יחזירו מסגרת לשדה הפנימי
+.ui-search[class] { @extend %search; }
+
+// שדה חיפוש עצמאי בגובה שדות הסינון (45px) — למשל חיפוש ילד בחלון בחירה
+// (גובה ומשקל הכתב זהים לשדה החיפוש שבתוך .ui-filter-field — "ילדים בחווה", "רשימת המתנה")
+.ui-search[class].ui-search--lg {
+  min-height: 45px;
+  font-weight: var(--font-weight-bold);
+  > input { min-height: 43px; }
+}
+
+// שדה חיפוש בודד, בלי עוטף
+input.ui-search-input { @extend %search-input; }
+
+.ui-filter-panel { @extend %filter-panel; }
+// סינון פנימי — בתוך כרטיס / חלון / מגירה / לשונית פנימית (variant="compact")
+.ui-filter-panel.ui-filter-panel--compact {
+  @include filter-panel-compact;
+  .ui-filter-grid { gap: var(--filter-compact-gap); }
+}
+.ui-filter-grid  { @extend %filter-grid; }
+.ui-filter-field { @extend %filter-field; }
+.ui-filter-clear { @extend %filter-clear; }
+
+// עמודות מותאמות (רק כשמסך מבקש במפורש)
+.ui-filter-grid--columns {
+  display: grid;
+  grid-template-columns: var(--filter-columns);
+}
+
+// סינון נוסף פתוח — מותר להתרחב לשורות נוספות; הכפתורים נשארים יחד בסוף
+.ui-filter-panel.is-expanded .ui-filter-grid:not(.ui-filter-grid--columns) {
+  flex-wrap: wrap;
+
+  > .ui-filter-field { flex-basis: 170px; }
+  // שדה חיפוש (רחב) — מספיק רוחב כדי שה־placeholder לא ייחתך
+  > .ui-filter-field--wide { flex-basis: 280px; }
+}
+
+// כפתורי הפאנל (סינון נוסף + ניקוי סינון) — תמיד יחד, מיושרים לשמאל
+.ui-filter-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+  margin-inline-start: auto;
+
+  > button,
+  > a {
+    height: var(--filter-control-h);
+    border-radius: var(--radius-btn);
+  }
+}
+
+// כפתורים משניים בפאנל (למשל "סינון נוסף") — בדיוק כמו כפתור "ניקוי סינון".
+// ספציפיות מוגברת כדי שכללי כפתורים מקומיים של מסך לא ידרסו. כפתור ראשי (btn-primary) נשאר ראשי.
+// כפתור שעטוף באלמנט עוגן (למשל "סינון מתקדם" עם חלונית קופצת) מסומן ב-.ui-filter-action.
+.ui-filter-panel .ui-filter-actions > :is(button, a):not(.ui-filter-clear, .ui-filter-icon, .btn-primary, .btn-add, .primary),
+.ui-filter-panel .ui-filter-actions .ui-filter-action:is(button, a) {
+  @include filter-clear;
+}
+
+.ui-filter-panel .ui-filter-actions > :is(button, a) :is(.ui-icon, mat-icon),
+.ui-filter-panel .ui-filter-actions .ui-filter-action :is(.ui-icon, mat-icon) {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ui-filter-clear .ui-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+// כפתורי אייקון בפאנל (ניקוי סינון, שמירת סינון קבוע…) — ריבוע בגובה השדות, מסגרת עדינה
+// (btn-ghost), אייקון ממורכז. הכיתוב ב-uiTip וב-aria-label.
+.ui-filter-icon { @extend %filter-clear; }
+
+.ui-filter-panel .ui-filter-actions .ui-filter-icon,
+.ui-filter-panel .ui-filter-actions > .ui-filter-clear {
+  flex: 0 0 var(--filter-control-h);
+  width: var(--filter-control-h);
+  min-width: var(--filter-control-h);
+  height: var(--filter-control-h);
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+
+  > :is(.ui-icon, mat-icon) { font-size: 18px; width: 18px; height: 18px; line-height: 1; }
+}
+
+// שורת סיכום מתחת לתיבה — תגיות הסינון הפעיל מימין, מספר התוצאות משמאל. בלי מסגרת.
+// כשאין תגיות ואין מספר — השורה לא תופסת מקום.
+.ui-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+
+  // תגית = ילד ישיר שאינו עוטף, או ילד של עוטף [filterTags] (עוטף ריק לא נחשב)
+  &:not(:has(.ui-filter-tags > :not([filterTags]), .ui-filter-tags > [filterTags] > *)):has(.ui-filter-count:empty) {
+    display: none;
+  }
+}
+
+.ui-filter-tags {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  &:not(:has(> :not([filterTags]), > [filterTags] > *)) { display: none; }
+  // עוטף שמסך מעביר (<div filterTags>) — שקוף לפריסה
+  > [filterTags] { display: contents; }
+}
+
+.ui-filter-count {
+  flex: 0 0 auto;
+  margin: 0 0 0 0;
+  margin-inline-start: auto;
+  color: var(--color-primary-700);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: end;
+  white-space: nowrap;
+
+  &:empty { display: none; }
+}
+
+// גובה אחיד לשדות בתוך פאנל הסינון — גם כשכלל כללי של המסך (למשל select { min-height: 42px })
+// היה מגדיל אותם, גם בתוך עוטף של המסך (.billing select). ספציפיות מוגברת במקום תיקון בכל מסך.
+app-filter-panel .ui-filter-panel .ui-filter-field > :is(input:not([type='checkbox'], [type='radio']), select, mat-select) {
+  height: var(--filter-control-h);
+  min-height: var(--filter-control-h);
+  padding-block: 0;
+}
+
+// כותרת השדה — אותו גודל בכל המסכים (גם כשלמסך יש כלל כללי כמו span { font-size: .84rem })
+app-filter-panel .ui-filter-panel .ui-filter-field > :is(span, label):not(.ui-search) {
+  font-size: var(--filter-label-size);
+  line-height: var(--line-height-tight);
+}
+
+// קבוצת בחירה (app-segmented) בתוך הפאנל — באותו גובה של השדות: 1+3+אפשרות+3+1
+.ui-filter-panel .ui-filter-actions .ui-segmented {
+  --seg-option-h: calc(var(--filter-control-h) - 8px);
+}
+
+.ui-filter-field > select.is-unfiltered,
+.ui-filter-field > select.ui-filter-empty {
+  color: var(--color-neutral-400);
+}
+
+.ui-filter-field > select option {
+  color: var(--color-primary-900);
+}
+
+// Dropdown אחיד גם מחוץ לפאנל הסינון (טפסים, חלונות, כרטיסים):
+//   <select class="ui-select">…</select>   או   <mat-select class="ui-select">…</mat-select>
+// אותו מראה כמו שדה "סוג רכיבה" ברשימת המתנה. גרסת mat-select מוגדרת ב-vendors/_material.scss.
+select.ui-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 45px;
+  padding: 0 12px;
+  font-size: 0.95rem;
+  @include input-skin;
+}
+
+select.ui-select option {
+  color: var(--color-primary-900);
+}
+
+.ui-filter-field--check {
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--filter-control-h);
+  gap: var(--space-2);
+}
+
+// מסכים צרים — השדות יורדים לשורות, כל שדה ברוחב סביר
+@media (max-width: 1100px) {
+  .ui-filter-grid:not(.ui-filter-grid--columns) {
+    flex-wrap: wrap;
+
+    > .ui-filter-field { flex-basis: 180px; }
+  }
+}
+
+@media (max-width: 720px) {
+  .ui-filter-grid,
+  .ui-filter-grid--columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-filter-actions { margin-inline-start: 0; flex-wrap: wrap; }
+}

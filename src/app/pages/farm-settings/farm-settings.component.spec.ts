@@ -115,7 +115,7 @@ describe('FarmSettingsComponent', () => {
     cmp.search.set('xyz');
     expect(cmp.visibleGroups()).toEqual([]);
     cmp.search.set('');
-    expect(cmp.visibleGroups().flatMap(group => group.items).length).toBe(13);
+    expect(cmp.visibleGroups().flatMap(group => group.items).length).toBe(14);
   });
 
   it('shows one topic at a time and preserves edits and validation across topics', async () => {
@@ -131,7 +131,7 @@ describe('FarmSettingsComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const topicButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('.topic-group button'));
-    expect(topicButtons.length).toBe(13);
+    expect(topicButtons.length).toBe(14);
     for (const width of [375, 1280]) {
       host.style.width = width + 'px';
       for (const button of topicButtons) {

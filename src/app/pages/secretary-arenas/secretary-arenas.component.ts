@@ -1,9 +1,11 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { dbTenant } from '../../services/supabaseClient.service';
 import { inject } from '@angular/core';
 import { UiDialogService } from '../../services/ui-dialog.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 interface Arena {
   id?: string;
@@ -16,7 +18,7 @@ interface Arena {
 @Component({
   selector: 'app-secretary-arenas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule],
   templateUrl: './secretary-arenas.component.html',
   styleUrls: ['./secretary-arenas.component.scss'],
 })

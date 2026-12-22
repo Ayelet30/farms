@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { getCurrentUserData } from '../../services/legacy-compat';
@@ -34,8 +37,8 @@ type HorseOption = {
 @Component({
   selector: 'app-independent-my-services',
   standalone: true,
-  imports: [CommonModule, FormsModule], templateUrl: './independent-my-services.html',
-  styleUrls: ['./independent-my-services.css'],
+  imports: [PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent, CommonModule, FormsModule], templateUrl: './independent-my-services.html',
+  styleUrls: ['./independent-my-services.scss'],
 })
 export class IndependentMyServicesComponent implements OnInit {
   private enumOptions = inject(EnumOptionsService);

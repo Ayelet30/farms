@@ -17,6 +17,7 @@ import { TranzilaService } from '../../services/tranzila.service';
 
 import { PDFDocument, rgb } from 'pdf-lib';
 import * as fontkitModule from '@pdf-lib/fontkit';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type ChildStatus =
   | 'Active'
@@ -82,7 +83,7 @@ type HostedFieldsInstance = {
 @Component({
   selector: 'app-add-child-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [UiTipDirective, CommonModule, FormsModule, RouterModule],
   templateUrl: './add-child-wizard.component.html',
   styleUrls: ['./add-child-wizard.component.scss'],
 })

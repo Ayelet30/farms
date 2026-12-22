@@ -1,0 +1,270 @@
+@use 'ui' as *;
+
+* { box-sizing: border-box; }
+/* כפתורי הוספה (btn-add) נשארים בעיצוב המשותף */
+button:where(:not(.btn-add)) { font: inherit; color: inherit; }
+input, select {
+  @extend %input; font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--color-success-400); outline-offset: 2px; }
+h2, h3, p, dl, dd { margin: 0; }
+h2 { font-size: 23px; line-height: 1.3; }
+h3 { font-size: 17px; }
+small, dt, .foot, .steps { color: var(--color-text-muted); }
+mat-icon { width: 19px; height: 19px; font-size: 19px; flex-shrink: 0; }
+button.primary, button.secondary, .flat, .contact a, .doc-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 37px;
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  background: var(--color-white);
+  color: var(--color-primary-600);
+  border: 1px solid var(--color-border);
+}
+.flat, .contact a, .doc-link { background: transparent; border: 0; padding: 5px 8px; }
+button.primary { background: var(--color-primary-600); color: var(--color-white); border-color: var(--color-primary-600); }
+button.primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.flat:hover, button.secondary:hover, .results button:hover { background: var(--color-primary-100); }
+.surface, .results {
+  background: var(--color-white);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-success-800) 3.5%, transparent);
+  min-width: 0;
+}
+.search-shell, .section-bar, .switchbar, .identity, .steps, .drawer-actions, .lessons-history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.switchbar { margin-bottom: 16px; }
+.steps, .lessons-history-count { margin-inline-start: auto; }
+.symbol, .avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-primary-600);
+  background: var(--color-primary-100);
+  border-radius: 12px;
+}
+.metrics { margin-bottom: 16px; }
+.search-shell { position: relative; padding: 16px; }
+/* סינון — הרכיב האחיד; "סינון מתקדם" נפתח מתחת לכפתור */
+.children-filter { flex: 1 1 100%; }
+.advanced-anchor { position: relative; display: flex; }
+.advanced-anchor .search-panel { top: calc(100% + 6px); right: auto; inset-inline-end: 0; width: min(480px, calc(100vw - 48px)); }
+.columns-panel { top: calc(100% + 6px); max-height: 60vh; overflow: auto; }
+/* תיבת "מעבר לילד אחר" בכרטיס הילד — שדה חיפוש אחיד של המערכת (מסגרת אחת, אייקון בתוך השדה) */
+.find { @extend %search; }
+.find { gap: 8px; flex: 1 1 250px; max-width: 430px; }
+.lessons-history-toolbar select, .lessons-history-toolbar input {
+  @extend %input;
+  display: flex;
+  align-items: center;
+  padding: 7px 10px;
+  min-height: 38px;
+  min-width: 0;
+  font-size: 14px;
+}
+.active-filter-chips { padding: 0 16px; margin: 0; }
+.result-total { padding: 12px 16px; font-weight: 600; }
+.table-container, .lessons-history-table-wrap, .invoice-list { overflow: auto; max-height: 62vh; border-radius: 0 0 16px 16px; }
+table { width: 100%; border-spacing: 0; text-align: start; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { padding: 12px 14px; border-top: 1px solid var(--color-neutral-200); text-align: start; }
+th { position: sticky; top: 0; z-index: 3; background: var(--color-neutral-100); color: var(--color-success-600); font-size: 13px; white-space: nowrap; }
+.clickable-row { cursor: pointer; }
+.clickable-row td:first-child, .clickable-row td:nth-child(2) { font-weight: 600; }
+tbody tr:hover { background: var(--color-neutral-100); }
+.go { white-space: nowrap; }
+#child-workspace { scroll-margin-top: 75px; }
+.picker { position: relative; flex: 1; max-width: 360px; }
+.results { position: absolute; width: 100%; top: calc(100% + 5px); z-index: 10; padding: 6px; max-height: 50vh; overflow: auto; }
+.results button { border: 0; background: var(--color-white); display: flex; justify-content: space-between; padding: 10px; width: 100%; }
+.steps button { padding: 6px; }
+.workspace { display: grid; grid-template-columns: clamp(208px,19%,280px) minmax(0,1fr); align-items: start; gap: 16px; }
+.profile { position: sticky; top: 12px; padding: 16px; overflow-wrap: anywhere; }
+.identity { flex-wrap: nowrap; }
+.avatar { border-radius: 50%; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+.identity h2 { font-size: 20px; margin-bottom: 5px; }
+dl, .contact { border-block-start: 1px solid var(--color-border); padding-block-start: 14px; margin-block: 16px; display: grid; gap: 10px; }
+dl div { display: flex; justify-content: space-between; gap: 6px; }
+dd { font-weight: 600; }
+.contact { gap: 6px; }
+.contact a { justify-content: flex-start; min-height: 26px; font-size: 13px; padding: 0; min-width: 0; }
+.contact a:hover, .doc-link { text-decoration: underline; }
+.parent-card-link, .contact a.parent-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  color: var(--olive-600);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lesson-instructor { display: inline-flex; align-items: center; gap: 5px; }
+.cover-indicator {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #b9daca;
+  border-radius: 50%;
+  background: #e7f5ed;
+  color: #155a46;
+  padding: 0;
+}
+.cover-indicator:is(:hover,:focus-visible) { background: #155a46; color: white; }
+@media (pointer: coarse) {
+  .cover-indicator { width: 40px; height: 40px; }
+  .contact a.parent-card-link { min-height: 40px; }
+}
+.drawer-actions button { flex: 1 1 auto; }
+.panel { display: block; container-type: inline-size; }
+/* לשוניות כרטיס הילד ממלאות את רוחב הפס */
+.panel .ui-tab { flex: auto; }
+.section-bar { padding: 12px 16px; justify-content: space-between; }
+.section-bar .flat { min-height: 32px; font-size: 13px; }
+/* רענון בשורת התקופה — באותו גובה של קבוצת הבחירה (45px) */
+.section-bar > .btn-refresh { min-height: 45px; }
+.panel .metrics { margin: 0 16px; gap: 8px; }
+.panel .metrics { --stat-icon-size: 34px; }
+.panel .metrics .ui-stat-card { padding: 10px; column-gap: 8px; border-radius: 12px; }
+.panel .metrics .ui-stat-value { font-size: 20px; }
+.lessons-history-toolbar { padding: 14px 16px; align-items: end; gap: 8px; }
+.lessons-history-toolbar label { display: grid; gap: 4px; min-width: 0; }
+.lessons-history-toolbar select { max-width: 158px; }
+.lessons-history-count { padding: 6px; }
+.lessons-history-table-wrap { max-height: max(350px, 50vh); }
+.lessons-history-table :is(th,td) { padding: 10px 8px; }
+.lessons-history-table small { display: block; }
+.lessons-history-table td[dir] { white-space: nowrap; }
+.lessons-history-table bdi { white-space: nowrap; }
+.state { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--color-neutral-50); color: var(--color-neutral-700); white-space: nowrap; }
+.lesson-status-chip {
+  @extend %chip; display: inline-block; font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+.state[data-state=paid] { background: var(--color-success-100); color: var(--color-success-600); }
+.lesson-status-chip.completed { background: var(--color-success-100); color: var(--color-success-600); }
+.state[data-state=settled] { background: var(--color-white); color: var(--color-info-700); }
+.lesson-status-chip.moved { background: var(--color-white); color: var(--color-info-700); }
+.state[data-state=open], .state[data-state=review], .notice { background: var(--color-warning-50); color: var(--color-warning-700); }
+.lesson-status-chip.cancelled { background: var(--color-accent-100); color: var(--color-danger-700); }
+.doc-link { min-height: 30px; padding: 2px; }
+.notice, .foot { padding: 12px 16px; font-size: 13px; }
+.lessons-history-state, .loading-state { padding: 32px 16px; text-align: center; color: var(--color-text-muted); }
+.drawer-form { padding: 16px; }
+.invoice-list article { border-top: 1px solid var(--color-border); }
+.invoice-summary { display: grid; grid-template-columns: auto 1fr 1fr 1fr auto; align-items: center; text-align: start; gap: 10px; padding: 14px 16px; width: 100%; border: 0; background: var(--color-white); }
+.invoice-summary:hover, .invoice-focus .invoice-summary { background: var(--color-neutral-100); }
+.payment-info { padding-top: 12px; font-weight: 600; }
+.lessons-history-table-wrap.editing { min-height: 280px; }
+.invoice-body { padding: 0 16px; }
+.invoice-body .section-bar, .invoice-body .foot { padding-inline: 0; }
+.invoice-lines { display: flex; flex-wrap: wrap; gap: 8px; }
+.invoice-lines span { padding: 8px; border: 1px solid var(--color-border); border-radius: 10px; }
+
+@container (max-width: 1020px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .profile { position: static; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 12px; }
+  .contact, dl { margin: 0; padding: 0; border: 0; gap: 4px; font-size: 13px; }
+  .contact { min-width: 0; }
+  .contact small { display: none; }
+  dd { margin-inline-start: 8px; }
+  .drawer-actions { margin-inline-start: auto; }
+}
+@container (max-width: 790px) {
+  .lessons-history-toolbar label { flex: 1 1 125px; }
+  .lessons-history-toolbar select { max-width: 100%; }
+  .panel .ui-tab { font-size: 13px; padding: 0 6px; }
+  .panel .ui-tab mat-icon { display: none; }
+  .table-container, .lessons-history-table-wrap { padding: 10px; max-height: none; overflow: visible; }
+  table, tbody { display: block; }
+  thead { display: none; }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    margin-bottom: 12px;
+  }
+  tbody tr td {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
+    border: 0;
+    padding: 6px 10px;
+    overflow-wrap: anywhere;
+    direction: rtl;
+  }
+  .lessons-history-table tbody tr td {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
+    border: 0;
+    padding: 6px 10px;
+    overflow-wrap: anywhere;
+    direction: rtl;
+  }
+  td::before { content: attr(data-label); font-size: 12px; color: var(--color-text-muted); font-weight: 400; }
+  td.go {
+    grid-column: 1 / -1;
+    width: 100%;
+    order: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    border-top: 1px solid var(--color-border);
+  }
+  .lessons-history-table td.history-actions-cell {
+    grid-column: 1 / -1;
+    width: 100%;
+    order: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    border-top: 1px solid var(--color-border);
+  }
+  td.go::before { content: none; }
+  .history-note-text { min-width: 0; }
+  .lessons-history-table select { max-width: 100%; }
+  .intake-popover { inset-inline-start: auto; inset-inline-end: 0; }
+  .grid2 { grid-template-columns: minmax(0,1fr); }
+  .parent-grid { overflow-wrap: anywhere; }
+  .ref-row, .child-doc-row, .series-actions, .terms-line { flex-wrap: wrap; }
+  .referral-item { flex-wrap: wrap; }
+  .invoice-summary { grid-template-columns: 1fr auto auto; gap: 6px; }
+  .invoice-summary .symbol { display: none; }
+  .invoice-summary b { grid-column: 1 / -1; }
+}
+@container (max-width: 580px) {
+  .switchbar { gap: 4px; }
+  .picker { order: 2; flex-basis: 100%; max-width: none; margin-top: 6px; }
+  .find { max-width: none; }
+  .profile { gap: 10px; }
+  .identity { flex: 1 0 100%; }
+  .drawer-actions { width: 100%; }
+  .columns-panel { min-width: 0; width: 100%; }
+  .metrics .ui-stat-card { padding: 8px; font-size: 12px; }
+  .panel .metrics { margin: 0 8px; }
+  .section-bar, .lessons-history-toolbar, .search-shell { padding: 10px; }
+  .section-bar .flat { font-size: 12px; padding: 4px; }
+  .lessons-history-toolbar input { width: 100%; }
+  .parent-grid--head { display: none; }
+  .parent-grid--row { display: flex; flex-direction: column; }
+  .contact a { overflow-wrap: anywhere; }
+}
+/* ניקוי סינון בסרגל החשבוניות — אייקון בלבד, ריבוע בגובה השדות (38px) */
+.lessons-history-toolbar .ui-filter-clear { width: 38px; height: 38px; min-height: 38px; padding: 0; justify-content: center; flex: 0 0 38px; }
