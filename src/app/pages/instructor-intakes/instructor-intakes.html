@@ -1,6 +1,6 @@
 <main dir="rtl">
   <app-page-header icon="assignment" title="האינטקים שלי" subtitle="שאלוני קליטה שממתינים למילוי שלך ואינטקים שכבר הושלמו">
-    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" (click)="load()" [disabled]="loading || !!opening">
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" [attr.aria-busy]="loading" (click)="load()" [disabled]="loading || !!opening">
       <span class="ui-icon" aria-hidden="true">refresh</span>רענון
     </button>
   </app-page-header>

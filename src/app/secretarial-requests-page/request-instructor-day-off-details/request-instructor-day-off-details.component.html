@@ -55,8 +55,8 @@
       <div class="impact-title">
         <span>שיעורים שיתבטלו באישור ({{ impactCount() }})</span>
 
-        <button class="mini" type="button" (click)="loadImpact()" [disabled]="loadingImpact()">
-          רענון רשימה
+        <button class="btn-refresh btn-sm" type="button" [class.is-busy]="loadingImpact()" [attr.aria-busy]="loadingImpact()" (click)="loadImpact()" [disabled]="loadingImpact()">
+          <span class="ui-icon" aria-hidden="true">refresh</span>רענון רשימה
         </button>
       </div>
 

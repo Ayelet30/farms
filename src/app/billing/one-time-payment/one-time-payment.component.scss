@@ -108,7 +108,7 @@ h2 {
 }
 
 .otp-actions button {
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 9px 22px;
   border: 1px solid var(--color-primary-600);
   background: var(--color-primary-600);
@@ -229,7 +229,7 @@ h2 {
 }
 
 .otp-actions button {
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 9px 22px;
   border: 1px solid var(--color-primary-600);
   background: var(--color-primary-600);
@@ -256,7 +256,7 @@ h2 {
   left: 16px;              /* אם את רוצה ימני – החליפי ל-right: 16px; */
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-btn-icon);
   border: 1px solid var(--color-primary-600);
   background: var(--color-neutral-100);
   color: var(--color-primary-700);

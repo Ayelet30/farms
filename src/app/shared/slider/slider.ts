@@ -14,6 +14,7 @@ import {
 } from '../../services/legacy-compat';
 import { RequestBadgeService } from '../../services/request-badge.service';
 import { ParentOffersManagementService } from '../../services/parent-offers-management.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type FarmFeature =
   | 'therapeutic_core'
@@ -46,7 +47,7 @@ type MenuItem = {
 @Component({
   selector: 'app-slider',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [UiTipDirective, CommonModule, RouterModule, FormsModule],
   templateUrl: './slider.html',
   styleUrls: ['./slider.scss']
 })

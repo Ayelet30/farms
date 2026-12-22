@@ -19,12 +19,13 @@ import {
   getSupabaseClient
 } from '../services/supabaseClient.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, HeaderComponent, SliderComponent, AccessibilityComponent, PrivacyPolicyComponent],
+  imports: [UiTipDirective, CommonModule, RouterModule, HeaderComponent, SliderComponent, AccessibilityComponent, PrivacyPolicyComponent],
   templateUrl: './layout.html',
   styleUrls: ['./layout.scss']
 })

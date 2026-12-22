@@ -89,6 +89,7 @@
 .chip-neutral,
 .chip-accent,
 .chip-violet,
+.chip-brand,
 .matching-expired {
   @include chip-layout;
 }
@@ -102,6 +103,7 @@
 .chip-neutral { @extend %chip-neutral; }
 .chip-accent  { @extend %chip-accent; }
 .chip-violet  { @extend %chip-violet; }
+.chip-brand   { @extend %chip-brand; }
 
 .count-badge { @extend %count-badge; }
 

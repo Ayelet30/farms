@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type BulkOutcomeKind = 'success' | 'systemRejected' | 'notProcessed';
 type ViewKey = 'all' | 'success' | 'systemRejected' | 'notProcessed';
@@ -40,7 +41,7 @@ type BulkRunReport = {
 @Component({
   selector: 'app-bulk-run-report-dialog',
   standalone: true,
-  imports: [
+  imports: [UiTipDirective,
     CommonModule,
     MatDialogModule,
     MatButtonModule,

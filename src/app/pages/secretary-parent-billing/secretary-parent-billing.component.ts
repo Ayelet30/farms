@@ -25,6 +25,7 @@ import { dbTenant, dbPublic, onTenantChange, requireTenant } from '../../service
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
 import { billingPeriod, israelBillingDate, runParentBilling } from '../../../../functions/src/parent-billing-run';
 import { readBillingRows, readChargeChildren, type BillingRow as ChargeWithPaymentStatus } from './billing-list';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type ParentChildEmailInfo = {
   first_name: string | null;
   last_name: string | null;
@@ -39,7 +40,7 @@ type PaymentRunReportRow = {
 @Component({
   selector: 'app-secretary-parent-billing',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './secretary-parent-billing.component.html',
   styleUrls: ['./secretary-parent-billing.component.scss'],
 })

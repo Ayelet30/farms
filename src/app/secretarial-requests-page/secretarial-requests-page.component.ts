@@ -60,6 +60,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RequestValidationService } from './../services/request-validation.service';
 import { RequestAddIndependentDetailsComponent } from './request-add-independent-details/request-add-independent-details.component';
 import { RequestRiderServiceDetailsComponent } from './request-rider-service-details/request-rider-service-details.component';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 // export enum Check {
 //   Expiry = 'expiry',
 //   Requester = 'requester',
@@ -138,7 +139,7 @@ type BulkRunReport = {
 @Component({
   selector: 'app-secretarial-requests-page',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule, MatButtonModule, MatSidenavModule, MatSidenavModule, MatDialogModule, MatProgressSpinnerModule, RequestMatchingDialogHostComponent
   ],
   templateUrl: './secretarial-requests-page.component.html',
   styleUrls: ['./secretarial-requests-page.component.scss'],

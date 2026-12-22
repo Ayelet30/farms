@@ -48,6 +48,8 @@ import { AddChildWizardComponent } from '../add-child-wizard/add-child-wizard.co
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
+import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
 type SeriesReferral = {
   id: string;
   url: string;
@@ -214,7 +216,7 @@ type HelmetFilter =
 @Component({
   selector: 'app-secretary-children',
   standalone: true,
-  imports: [FilterPanelComponent, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent,
+  imports: [SegmentedComponent, UiTipDirective, FilterPanelComponent, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -604,6 +606,24 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     if (this.isActiveStatus(status)) return 'פעיל';
     if (status?.toLowerCase().includes('pending')) return 'ממתין לאישור';
     return 'לא פעיל';
+  }
+
+  /** סינון מהיר של תקופה בכרטיס הילד (תצוגה בלבד; התאריכים נקבעים ב-selectPeriod) */
+  readonly periodOptions: SegmentOption<'month' | 'previous' | 'all'>[] = [
+    { value: 'month', label: 'החודש', icon: 'calendar_today' },
+    { value: 'previous', label: 'חודש קודם', icon: 'history' },
+    { value: 'all', label: 'כל התקופה', icon: 'date_range' },
+  ];
+
+  /** האפשרות שתואמת את טווח התאריכים הנוכחי, או null (ברירת המחדל 'סביב היום' או טווח ידני) */
+  get activePeriod(): 'month' | 'previous' | 'all' | null {
+    const [year, month] = this.todayDate().split('-').map(Number);
+    const day = (offset: number, d: number) => new Date(Date.UTC(year, month - 1 + offset, d)).toISOString().slice(0, 10);
+    const from = this.lessonsHistoryFrom, to = this.lessonsHistoryTo;
+    if (!from && !to) return 'all';
+    if (from === day(0, 1) && to === day(1, 0)) return 'month';
+    if (from === day(-1, 1) && to === day(0, 0)) return 'previous';
+    return null;
   }
 
   selectPeriod(period: 'month' | 'previous' | 'all' | 'around'): void {

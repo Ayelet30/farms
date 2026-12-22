@@ -263,7 +263,7 @@
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-chip);
     /* קפסולה */
     background-color: var(--color-neutral-100);
     /* שמנת בהירה */
@@ -424,7 +424,7 @@
 
     padding: 4px 10px;
 
-    border-radius: 999px;
+    border-radius: var(--radius-chip);
 
     background: var(--color-primary-100);
     color: var(--color-primary-600);

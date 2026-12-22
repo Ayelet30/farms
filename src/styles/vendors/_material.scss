@@ -10,6 +10,22 @@ $_type-roles: display, headline, title, body, label;
 $_type-sizes: large, medium, small;
 
 html {
+  // צורת כפתורים: מלבן עם פינות מעוגלות (--radius-btn / --radius-btn-icon), לא pill
+  --mat-button-filled-container-shape: var(--radius-btn);
+  --mat-button-outlined-container-shape: var(--radius-btn);
+  --mat-button-protected-container-shape: var(--radius-btn);
+  --mat-button-text-container-shape: var(--radius-btn);
+  --mat-button-tonal-container-shape: var(--radius-btn);
+  --mat-icon-button-container-shape: var(--radius-btn-icon);
+
+  // Tooltip אחיד (matTooltip / uiTip): רקע ירוק כהה, טקסט שמנת, פינות עדינות
+  --mat-tooltip-container-color: var(--color-primary-900);
+  --mat-tooltip-supporting-text-color: var(--color-secondary-50);
+  --mat-tooltip-container-shape: var(--radius-xs);
+  --mat-tooltip-supporting-text-font: var(--font-family);
+  --mat-tooltip-supporting-text-size: var(--font-size-xs);
+  --mat-tooltip-supporting-text-weight: var(--font-weight-medium);
+
   // צבעים
   --mat-sys-primary: var(--color-primary);
   --mat-sys-on-primary: var(--color-on-primary);

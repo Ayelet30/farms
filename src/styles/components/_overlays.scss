@@ -67,7 +67,7 @@
     @include btn-primary;
     min-width: 96px;
     padding: 10px 18px !important;
-    border-radius: var(--radius-pill) !important;
+    border-radius: var(--radius-btn) !important;
   }
 
   .btn-cancel.mat-mdc-button-base {
@@ -75,7 +75,7 @@
     @include btn-secondary;
     min-width: 96px;
     padding: 10px 18px !important;
-    border-radius: var(--radius-pill) !important;
+    border-radius: var(--radius-btn) !important;
   }
 }
 
@@ -152,7 +152,7 @@ p.ui-dialog-question {
     font-family: var(--font-family) !important;
     font-size: var(--font-size-md) !important;
     font-weight: var(--font-weight-black) !important;
-    border-radius: var(--radius-pill) !important;
+    border-radius: var(--radius-btn) !important;
     padding: 4px 14px !important;
   }
 }
@@ -177,16 +177,13 @@ p.ui-dialog-question {
 //  Tooltip — הגדרה אחת
 // =====================================================================
 
-.custom-tooltip,
-.custom-tooltip.mdc-tooltip__surface,
-.wl-action-tooltip .mat-mdc-tooltip-surface,
-.wl-action-tooltip.mat-mdc-tooltip-surface {
-  background-color: var(--color-primary-900);
-  color: var(--color-secondary-50);
-  border-radius: var(--radius-sm);
+// הצבעים, הפונט והעיגול — משתני Material ב-vendors/_material.scss (--mat-tooltip-*).
+// ברירות המחדל (מעל הרכיב, השהיה, מעבר מתחת כשאין מקום) — UI_TOOLTIP_DEFAULTS ב-app.config.
+// אין להוסיף matTooltipClass / matTooltipPosition / matTooltipShowDelay מקומיים.
+.mat-mdc-tooltip .mat-mdc-tooltip-surface {
+  max-width: 280px;
   padding: 6px 10px;
-  font-size: var(--font-size-sm);
   line-height: 1.4;
-  text-align: right;
+  text-align: center;
   box-shadow: var(--shadow-md);
 }

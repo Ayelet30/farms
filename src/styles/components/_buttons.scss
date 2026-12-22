@@ -5,8 +5,10 @@
 //  <button class="btn-delete">מחיקה</button>      (כל וריאנט יורש מ-.btn)
 //  <button class="btn-icon" aria-label="סגירה"><mat-icon>close</mat-icon></button>
 //
-//  וריאנטים:  btn-primary | btn-secondary | btn-ghost | btn-danger
-//              btn-delete  | btn-icon      | btn-link
+//  וריאנטים:  btn-primary | btn-secondary | btn-neutral | btn-ghost | btn-danger
+//              btn-delete  | btn-icon (+ .is-danger) | btn-link
+//  מצבים:     :hover | :active | :focus-visible | :disabled | .is-busy/[aria-busy] | .is-selected/[aria-pressed]
+//  צורה ומידות מהטוקנים: --radius-btn, --radius-btn-icon, --control-height-md/-sm, --btn-gap
 //  פעולות:    btn-save | btn-add | btn-cancel | btn-edit | btn-close | btn-refresh
 //  גדלים:     btn-sm | btn-lg      רוחב מלא: btn-block
 // =====================================================================
@@ -28,6 +30,7 @@ button {
 .btn-primary,
 .btn-secondary,
 .btn-ghost,
+.btn-neutral,
 .btn-danger,
 .btn-delete,
 .btn-link,
@@ -53,6 +56,7 @@ button {
 .btn-primary   { @extend %btn-primary; }
 .btn-secondary { @extend %btn-secondary; }
 .btn-ghost     { @extend %btn-ghost; }
+.btn-neutral   { @extend %btn-neutral; }
 .btn-danger    { @extend %btn-danger; }
 .btn-delete    { @extend %btn-delete; }
 .btn-icon      { @extend %btn-icon; }
@@ -64,8 +68,28 @@ button {
 .btn-edit   { @extend %btn-edit; }
 .btn-close  { @extend %btn-close; }
 .btn-refresh { @extend %btn-refresh; }
+// חיווי טעינה בפרסות לכפתור שאינו רענון (ראשי / משני) — רק האנימציה, בלי שינוי מראה
+// הגדרות גלובליות של חיווי הפרסות — פעם אחת לכל המערכת (ה־mixin מפנה אליהן בשמן)
+:root { --ui-glyph-horseshoe: #{$glyph-horseshoe}; }
+
+@keyframes ui-busy-step {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50%      { transform: translateY(-0.14em); opacity: 0.35; }
+}
+
+.btn-busy-icon { @include btn-busy-icon; }
 
 .btn-sm    { @include btn-sm; }
+// כפתור אייקון קטן (בתוך שורת טבלה / כרטיס)
+.btn-icon.btn-sm {
+  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  padding: 0;
+
+  .mat-icon, mat-icon, .ui-icon { font-size: var(--icon-size-sm); width: var(--icon-size-sm); height: var(--icon-size-sm); }
+}
 .btn-lg    { @include btn-lg; }
 .btn-block { width: 100%; }
 
@@ -87,8 +111,9 @@ button {
 .mat-mdc-outlined-button {
   font-family: var(--font-family);
   font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
 }
+// (צורת כפתורי Material נקבעת גם דרך --mat-button-*-container-shape ב-vendors/_material.scss)
 
 // ---------- כפתור חזרה ----------
 // נקודת הייחוס: "חזרה לרשימה" בכרטיס הילד (ילדים בחווה). כפתור טקסט ללא מסגרת,
@@ -102,7 +127,7 @@ button {
   min-height: 37px;
   padding: 5px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-btn);
   background: transparent;
   color: var(--color-primary-600);
   font-family: var(--font-family);

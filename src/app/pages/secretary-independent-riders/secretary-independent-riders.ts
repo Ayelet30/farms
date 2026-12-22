@@ -10,6 +10,7 @@ import { UiDialogService } from '../../services/ui-dialog.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { dbTenant, getCurrentFarmMetaSync } from '../../services/legacy-compat';
 import { TranzilaService } from '../../services/tranzila.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type RiderStatus = 'active' | 'inactive';
 
 type IndependentRiderRow = {
@@ -61,7 +62,7 @@ type RiderPaymentProfileRow = {
 @Component({
   selector: 'app-secretary-independent-riders',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

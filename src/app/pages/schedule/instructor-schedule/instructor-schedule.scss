@@ -271,7 +271,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-btn-icon);
   background: var(--color-primary-50);
   cursor: pointer;
   font-size: 18px;

@@ -5,8 +5,8 @@
       <input type="month" required [ngModel]="filters.reportMonth" [disabled]="busy"
         (ngModelChange)="onReportMonthChange($event)" />
     </label>
-    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" [disabled]="busy" (click)="reloadCurrentTab()">
-      <mat-icon>refresh</mat-icon>{{ loading ? 'בטעינה…' : 'רענון' }}
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading" [attr.aria-busy]="loading" [disabled]="busy" (click)="reloadCurrentTab()">
+      <span class="ui-icon" aria-hidden="true">refresh</span>רענון
     </button>
   </app-page-header>
 
@@ -303,7 +303,7 @@
   <dialog #editor aria-labelledby="editor-title" (cancel)="saving && $event.preventDefault()">
     <div class="dialog-head">
       <h2 id="editor-title">עדכון שלב {{ drafts.length === 1 ? 'התביעה' : 'ל־' + drafts.length + ' תביעות' }}</h2>
-      <button class="link" aria-label="סגירה" [disabled]="saving" (click)="editor.close()"><mat-icon>close</mat-icon></button>
+      <button uiTip class="link" aria-label="סגירה" [disabled]="saving" (click)="editor.close()"><mat-icon>close</mat-icon></button>
     </div>
     <p class="info">השינוי נשמר במערכת החווה בלבד. הוא לא פותח תביעה, לא שולח דיווח ולא מבטל דיווח קיים בכללית.</p>
     <fieldset [disabled]="saving">

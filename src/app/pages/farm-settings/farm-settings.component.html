@@ -129,7 +129,7 @@
         <ng-template #noWorkingHours>
           <div class="empty-state">
             לא נמצאו שעות פעילות.
-            <button type="button" class="btn btn-ghost" (click)="loadWorkingHours()">רענון</button>
+            <button type="button" class="btn-refresh" [class.is-busy]="refreshingHours" [attr.aria-busy]="refreshingHours" [disabled]="refreshingHours" (click)="refreshWorkingHours()"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>
           </div>
         </ng-template>
         <p class="hours-hint"><mat-icon>info</mat-icon>ביום שישי הפעילות מסתיימת עד 16:00 ובשבת מתחילה מ־19:00.</p>
@@ -2132,7 +2132,7 @@
           <div class="modal-subtitle">חופשה, חג, יום עבודה חלקי או אירוע שנתי</div>
         </div>
 
-        <button type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
+        <button uiTip type="button" class="close-btn" aria-label="סגירה" (click)="closeSpecialDaysModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="form-grid cols-2">

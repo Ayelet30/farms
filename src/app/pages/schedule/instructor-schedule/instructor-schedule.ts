@@ -25,6 +25,7 @@ import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { dbTenant, ensureTenantContextReady } from '../../../services/legacy-compat';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 
 /* ------------ TYPES ------------ */
@@ -113,7 +114,7 @@ interface SlotAttendanceRow {
 @Component({
   selector: 'app-instructor-schedule',
   standalone: true,
-  imports: [PageHeaderComponent, CommonModule, FormsModule, ScheduleComponent, NoteComponent],
+  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule, ScheduleComponent, NoteComponent],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })

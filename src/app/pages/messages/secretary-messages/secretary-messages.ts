@@ -2,6 +2,9 @@ import { TabsFrameComponent } from '../../../shared/components/tabs-frame/tabs-f
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { Component, signal } from '@angular/core';
+import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { UiCellDirective } from '../../../shared/components/data-table/ui-cell.directive';
+import { TableColumn } from '../../../shared/components/data-table/table-columns';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { getAuth } from 'firebase/auth';
@@ -19,7 +22,7 @@ type Option = { id: string; name: string };
 @Component({
   selector: 'app-secretary-messages',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, DataTableComponent, UiCellDirective, CommonModule, FormsModule],
   templateUrl: './secretary-messages.html',
   styleUrls: ['./secretary-messages.scss'],
 })
@@ -31,6 +34,15 @@ export class SecretaryMessagesComponent {
   history = signal<HistoryItem[]>([]);
   detail = signal<Detail | null>(null);
   historyCursor: string | null = null;
+  /** עמודות טבלת היסטוריית השליחות — אותם שדות שהוצגו קודם בשורות, בלי שדות חדשים */
+  readonly historyColumns: TableColumn[] = [
+    { id: 'subject', label: 'נושא', wrap: true, minWidth: '220px' },
+    { id: 'senderName', label: 'שולח/ת', minWidth: '140px' },
+    { id: 'recipientCount', label: 'נמענים', align: 'center', minWidth: '96px' },
+    { id: 'createdAt', label: 'מועד שליחה', minWidth: '140px' },
+  ];
+  readonly historyKey = (item: HistoryItem) => item.id;
+  readonly historyRowLabel = (item: HistoryItem) => `צפייה בפרטי ההודעה: ${item.subject}`;
   instructors: Option[] = [];
   funds: Option[] = [];
   subject = '';

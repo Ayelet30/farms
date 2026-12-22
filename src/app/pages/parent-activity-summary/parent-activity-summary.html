@@ -1,6 +1,6 @@
 <div class="activity-summary" dir="rtl">
   <app-page-header icon="receipt_long" title="סיכום פעילות" subtitle="השיעורים, הנוכחות והחיובים של הילדים לפי חודש ושנה">
-    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" (click)="refresh()" [disabled]="loading()">
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" [attr.aria-busy]="loading()" (click)="refresh()" [disabled]="loading()">
       <span class="ui-icon" aria-hidden="true">refresh</span>רענון
     </button>
     <button headerActions type="button" class="btn-secondary" (click)="exportCsv()">
@@ -112,7 +112,7 @@
           <div class="date">{{ r.date | date:'d.M.yyyy' }}</div>
           <span class="badge success">רגיל</span>
           <span class="spacer"></span>
-          <button class="icon-btn" title="צפייה"><span class="ui-icon" aria-hidden="true">visibility</span></button>
+          <button uiTip class="icon-btn" title="צפייה"><span class="ui-icon" aria-hidden="true">visibility</span></button>
         </div>
         <div class="row-body">
           <div class="line"><b>מדריך:</b> {{ r.instructor || '—' }}</div>

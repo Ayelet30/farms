@@ -24,6 +24,7 @@ import {
   getCurrentRoleInTenantSync,
 } from '../services/supabaseClient.service';
 import type { TaughtChildGender } from '../Types/detailes.model';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 
 
 
@@ -180,7 +181,7 @@ interface CreateSeriesWithValidationResult {
 @Component({
   selector: 'app-appointment-scheduler',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, CommonModule,
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, CommonModule,
     FormsModule,
     MatSelectModule,
     MatInputModule,

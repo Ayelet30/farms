@@ -174,7 +174,7 @@
 }
 
 .matching-slot-kind {
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 4px 8px;
   background: var(--color-primary-100);
   color: var(--color-primary-800);

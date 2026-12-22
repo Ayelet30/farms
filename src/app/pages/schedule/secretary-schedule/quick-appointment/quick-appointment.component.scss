@@ -59,7 +59,7 @@
   height: 34px;
   border: 1px solid var(--color-border);
   background: var(--color-white);
-  border-radius: 50%;
+  border-radius: var(--radius-btn-icon);
   font-size: 22px;
   color: var(--color-primary-800);
   cursor: pointer;
@@ -384,7 +384,7 @@
 .qa-actions button {
   min-width: 120px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 0 18px;
   font-size: 0.86rem;
   font-weight: 800;

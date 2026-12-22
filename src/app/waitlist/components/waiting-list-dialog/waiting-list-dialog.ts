@@ -16,6 +16,7 @@ import {
   ensureTenantContextReady,
   dbTenant
 } from '../../../services/legacy-compat';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 
 type FarmWorkingHour = {
@@ -44,7 +45,7 @@ export interface NewWaitlistMatchingData {
 @Component({
   selector: 'app-waiting-list-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, CommonModule, FormsModule],
   templateUrl: './waiting-list-dialog.html',
   styleUrl: './waiting-list-dialog.scss'
 })

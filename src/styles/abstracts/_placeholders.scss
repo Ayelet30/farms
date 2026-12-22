@@ -12,13 +12,14 @@
 //  ירושה:
 //      %btn
 //       ├─ %btn-primary ── %btn-save, %btn-add
-//       ├─ %btn-secondary ─ %btn-cancel, %btn-edit, %btn-refresh
+//       ├─ %btn-secondary ─ %btn-edit, %btn-refresh
+//       ├─ %btn-neutral ─── %btn-cancel
 //       ├─ %btn-ghost
 //       ├─ %btn-danger
 //       ├─ %btn-delete
 //       ├─ %btn-icon ───── %btn-close
 //       └─ %btn-link
-//      %chip ── %chip-primary / -success / -warning / -danger / -info / -neutral / -accent / -violet
+//      %chip ── %chip-primary / -success / -warning / -danger / -info / -neutral / -accent / -violet / -brand
 //      %card · %card-lift · %stat-card (+ %stat-icon, %stat-value)
 //      %tabs · %tab · %tab-count · %tab-panel
 //      %search · %search-input
@@ -34,6 +35,7 @@
 %btn-primary   { @extend %btn; @include btn-primary; }
 %btn-secondary { @extend %btn; @include btn-secondary; }
 %btn-ghost     { @extend %btn; @include btn-ghost; }
+%btn-neutral   { @extend %btn; @include btn-neutral; }
 %btn-danger    { @extend %btn; @include btn-danger; }
 %btn-delete    { @extend %btn; @include btn-delete; }
 %btn-icon      { @extend %btn; @include btn-icon; }
@@ -43,7 +45,8 @@
 %btn-save   { @extend %btn-primary; }
 // כפתור הוספה / יצירה — כמו "הוספת ילד/ה" במסך ילדים בחווה (תמיד עם אייקון)
 %btn-add    { @extend %btn-primary; @include btn-header-shape; }
-%btn-cancel { @extend %btn-secondary; }
+// ביטול / סגירה עם טקסט — ניטרלי (אפור חם), לא מתחרה בפעולה הראשית
+%btn-cancel { @extend %btn-neutral; }
 %btn-edit   { @extend %btn-secondary; }
 %btn-close  { @extend %btn-icon; }
 %btn-refresh { @extend %btn-secondary; @include btn-refresh; }
@@ -59,6 +62,7 @@
 %chip-neutral { @extend %chip; @include chip-tone(neutral); }
 %chip-accent  { @extend %chip; @include chip-tone(accent); }
 %chip-violet  { @extend %chip; @include chip-tone(violet); }
+%chip-brand   { @extend %chip; @include chip-tone(brand); }
 
 %count-badge { @include count-badge; }
 

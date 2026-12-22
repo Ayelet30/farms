@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import * as legacyCompat from '../../services/legacy-compat';
 
 import * as sb from '../../services/supabaseClient.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 
 interface ChildRow {
@@ -119,7 +120,7 @@ export const ParentActivityDeps = {
 @Component({
   selector: 'app-parent-activity-summary',
   standalone: true,
-  imports: [LoadingPanelComponent, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule],
+  imports: [UiTipDirective, LoadingPanelComponent, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-activity-summary.html',
   styleUrls: ['./parent-activity-summary.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

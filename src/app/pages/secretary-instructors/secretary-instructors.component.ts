@@ -37,6 +37,7 @@ import { TaughtChildGender } from '../../Types/detailes.model';
 import { max } from 'rxjs';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type InstructorRow = {
   id_number: string;
@@ -102,7 +103,7 @@ interface InstructorUnavailabilityRow {
 @Component({
   selector: 'app-secretary-instructors',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatSidenavModule, MatDialogModule,InstructorPayrollComponent , ExternalSubstitutesComponent],
   templateUrl: './secretary-instructors.component.html',
   styleUrls: ['./secretary-instructors.component.scss'],
 })

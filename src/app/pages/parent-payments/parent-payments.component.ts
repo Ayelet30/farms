@@ -14,6 +14,7 @@ import {
 } from '../../services/supabaseClient.service';
 import { TenantBootstrapService } from '../../services/tenant-bootstrap.service';
 import { ParentPaymentsDbService } from '../../services/parent-payments-db.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 declare const TzlaHostedFields: any;
 
@@ -63,7 +64,7 @@ export type SavePaymentMethodResult =
 @Component({
   selector: 'app-parent-payments',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './parent-payments.component.html',
   styleUrls: ['./parent-payments.component.scss'],
 })

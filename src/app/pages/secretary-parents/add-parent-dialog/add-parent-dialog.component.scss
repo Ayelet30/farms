@@ -31,7 +31,7 @@
 }
 
 .icon-close {
-  border-radius: 999px;
+  border-radius: var(--radius-btn-icon);
   border: 1px solid var(--color-primary);
   background: var(--color-white);
   color: var(--color-primary);
@@ -156,7 +156,7 @@ textarea {
 }
 
 .actions button {
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 7px 18px;
   font-size: 0.95rem;
   cursor: pointer;

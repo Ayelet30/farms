@@ -16,6 +16,7 @@ import { FarmSettingsService } from '../../services/farm-settings.service';
 import { ensureTenantContextReady } from '../../services/legacy-compat';
 import { Input } from '@angular/core';
 import { requireTenant } from '../../services/supabaseClient.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 /* ===================== TYPES ===================== */
 
@@ -115,7 +116,7 @@ type InstructorWeeklyRow = {
   standalone: true,
   templateUrl: './availability-tab.html',
   styleUrls: ['./availability-tab.scss'],
-  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, MatSlideToggleModule, MatButtonModule, MatIconModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, MatSlideToggleModule, MatButtonModule, MatIconModule],
 })
 export class AvailabilityTabComponent implements OnInit {
 

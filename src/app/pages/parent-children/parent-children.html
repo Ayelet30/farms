@@ -36,7 +36,7 @@
   <!-- גריד של עד 4 כרטיסים -->
   <div class="cards-grid" *ngIf="selectedChildren.length > 0">
     <div class="child-card" *ngFor="let c of selectedChildren; trackBy: trackByChild">
-      <button class="card-close" type="button" (click)="closeCard(c)" title="סגירת כרטיס" aria-label="סגירת כרטיס">
+      <button uiTip class="card-close" type="button" (click)="closeCard(c)" title="סגירת כרטיס" aria-label="סגירת כרטיס">
         <span class="icon ui-icon" aria-hidden="true">close</span>
       </button>
 
@@ -64,24 +64,24 @@
 
         <div class="actions">
           <div class="actions">
-            <button *ngIf="!editing[childId(c)] && !isPendingAdd(c?.status)" class="icon-btn" type="button"
+            <button uiTip *ngIf="!editing[childId(c)] && !isPendingAdd(c?.status)" class="icon-btn" type="button"
               (click)="startEdit(c)" aria-label="עריכה">
               <span class="icon ui-icon" aria-hidden="true">edit</span>
             </button>
 
-            <button *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="saveChild(c)"
+            <button uiTip *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="saveChild(c)"
               aria-label="שמירה">
               <span class="icon ui-icon" aria-hidden="true">save</span>
             </button>
 
-            <button *ngIf="!editing[childId(c)] 
+            <button uiTip *ngIf="!editing[childId(c)]
               && !isPendingDelete(c?.status) 
               && !isDeletionScheduled(c?.status)" class="icon-btn danger" type="button" (click)="confirmDeleteChild(c)"
               aria-label="מחיקה">
               <span class="icon ui-icon" aria-hidden="true">delete</span>
             </button>
 
-            <button *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="cancelEdit(c)"
+            <button uiTip *ngIf="editing[childId(c)]" class="icon-btn" type="button" (click)="cancelEdit(c)"
               aria-label="ביטול" title="ביטול">
               <span class="icon ui-icon" aria-hidden="true">undo</span>
             </button>
@@ -183,7 +183,7 @@
     <div class="history-modal">
       <div class="history-head">
         <h3 class="history-title">היסטוריית שיעורים — {{ historyChildName }}</h3>
-        <button class="card-close small" (click)="closeHistory()" aria-label="סגור"><span class="ui-icon" aria-hidden="true">close</span></button>
+        <button uiTip class="card-close small" (click)="closeHistory()" aria-label="סגור"><span class="ui-icon" aria-hidden="true">close</span></button>
       </div>
 
       <div class="history-body">

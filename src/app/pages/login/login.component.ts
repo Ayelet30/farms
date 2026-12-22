@@ -14,11 +14,12 @@ import { TokensService } from '../../services/tokens.service';
 import { firstValueFrom } from 'rxjs';
 
 import { ResetPasswordConfirmDialogComponent } from './reset-password-confirm-dialog/reset-password-confirm-dialog.component';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UiTipDirective],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })

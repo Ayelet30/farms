@@ -6,6 +6,7 @@ import { TenantBootstrapService } from '../../services/tenant-bootstrap.service'
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import * as fontkitModule from '@pdf-lib/fontkit';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type FarmDoc = {
   id: string;
@@ -19,7 +20,7 @@ type FarmDoc = {
 @Component({
   selector: 'app-child-terms-sign',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UiTipDirective, CommonModule, FormsModule],
   templateUrl: './child-terms-sign.component.html',
   styleUrls: ['./child-terms-sign.component.scss'],
 })

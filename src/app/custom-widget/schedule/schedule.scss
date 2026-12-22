@@ -142,6 +142,16 @@
 
 .view-buttons {
   justify-self: start;
+  align-items: center;
+  gap: 6px;
+}
+
+/* "רשימה / לפי שעות" (מדריך, תצוגה יומית) — כפתור משני ליד קבוצת הבחירה */
+.agenda-toggle {
+  @extend %btn-secondary;
+  min-height: var(--control-height-md);
+  padding: 0 14px;
+  font-size: var(--font-size-md);
 }
 
 .actions {
@@ -185,15 +195,9 @@
   @extend %btn-secondary;
 }
 
-.tb-icon.spinning {
-  display: inline-block;
-  animation: schedule-reload-spin 0.8s linear infinite;
-}
-
-@keyframes schedule-reload-spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* רענון הלוח: חיווי טעינה בפרסות (אותו מנגנון של כפתורי הרענון במערכת) */
+.reload-btn {
+  @include btn-busy-icon;
 }
 
 .assign-btn {
@@ -218,7 +222,7 @@
   min-width: 280px;
   background: var(--color-primary-50);
   border: 1px solid var(--color-primary-200);
-  border-radius: 999px;
+  border-radius: var(--radius-segmented);
   padding: 2px 6px;
 }
 
@@ -1831,6 +1835,9 @@
   .date-nav .current-date { direction:rtl; font-size:16px; color:var(--color-success-800); white-space:normal; line-height:1.25; }
   .btn-text { display:inline !important; }
   .tb-icon { display:none !important; }
+  /* רענון: אייקון ה-refresh תמיד מוצג (מימין לטקסט) — בו מוצג חיווי הטעינה בפרסות; גובר גם על מצבי הצמצום */
+  .actions .reload-btn.reload-btn .tb-icon { display:inline-block !important; font-size:18px; }
+  .actions .reload-btn.is-busy:disabled { opacity:1; cursor:progress; }
   .day-resource-header,.day-single-header { background:var(--color-neutral-100); color:var(--color-success-700); }
   .day-lesson-card { border-radius:9px; }
   @container (max-width: 960px) {

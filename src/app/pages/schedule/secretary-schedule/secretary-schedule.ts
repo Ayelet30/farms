@@ -43,6 +43,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import {
   ExternalCoverComponent,
 } from '../../../shared/external-substitutes/external-cover.component';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 type ChildRow = {
   child_uuid: string;
@@ -126,7 +127,7 @@ type InstructorBreakOccurrence = {
 @Component({
   selector: 'app-secretary-schedule',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
     ExternalCoverComponent,

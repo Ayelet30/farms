@@ -90,12 +90,12 @@ h2[mat-dialog-title] {
 
 /* כפתור "סגור" – טקסט פשוט */
 .dialog-actions button[mat-button] {
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
 }
 
 /* כפתור "שליחת בקשת ביטול" – כפתור ראשי לפי הסטייל של המערכת */
 .dialog-actions button[mat-flat-button] {
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding-inline: 16px;
   font-weight: 700;
   background: var(--color-primary-600);

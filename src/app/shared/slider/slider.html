@@ -6,10 +6,10 @@
     [class.open]="!isDesktop && !collapsed">
 
     <div class="mobile-drawer-head" *ngIf="!isDesktop">
-      <button type="button" class="close-btn" (click)="toggleMenu(true)" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
+      <button uiTip type="button" class="close-btn" (click)="toggleMenu(true)" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
     </div>
 
-    <button class="toggle-button" (click)="toggleMenu()" [attr.aria-expanded]="!collapsed"
+    <button uiTip class="toggle-button" (click)="toggleMenu()" [attr.aria-expanded]="!collapsed"
       [attr.aria-label]="collapsed ? 'פתח תפריט' : 'סגור תפריט'">
       <span class="chevron ui-icon" [class.left]="collapsed" aria-hidden="true">chevron_right</span>
     </button>

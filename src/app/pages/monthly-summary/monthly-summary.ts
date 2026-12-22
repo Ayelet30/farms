@@ -21,6 +21,7 @@ import {
 import { getAuth } from 'firebase/auth';
 
 import { DB_TENANT } from '../../services/db-tenant.token';
+import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
 
 // ===============================
 //       TYPE DEFINITIONS
@@ -282,7 +283,7 @@ interface AnnualActivity {
   standalone: true,
   templateUrl: './monthly-summary.html',
   styleUrls: ['./monthly-summary.scss'],
-  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent,
+  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent, LoadingPanelComponent, SegmentedComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -1021,6 +1022,12 @@ to = this.toLocalDateString(monthEnd);
   // ===============================
   //        FILTER EVENTS
   // ===============================
+  /** אפשרויות קבוצת הבחירה חודשי / שנתי (תצוגה בלבד; הלוגיקה ב-setMode) */
+  readonly modeOptions: SegmentOption<'month' | 'year'>[] = [
+    { value: 'month', label: 'חודשי', icon: 'calendar_view_month' },
+    { value: 'year', label: 'שנתי', icon: 'date_range' },
+  ];
+
   setMode(m: 'month' | 'year'): void {
     if (this.mode() === m) return;
     this.mode.set(m);

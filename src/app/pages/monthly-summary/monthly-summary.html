@@ -12,7 +12,7 @@
       ? 'סיכום השיעורים, הנוכחות והסטטוסים בתקופה שנבחרה'
       : 'תקבולים, דיווחי קופות, חיובים ושעות מדריכים בתקופה שנבחרה'">
     <button headerActions *ngIf="!isInstructorView && !fromChildCard()" type="button" class="btn-refresh"
-      [class.is-busy]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
+      [class.is-busy]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()" [attr.aria-busy]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
       [disabled]="managementTab() === 'billing' ? managementBillingBusy() : managementBusy()"
       (click)="managementTab() === 'billing' ? loadManagementBilling(true) : refreshManagement(true)">
       <span class="ui-icon" aria-hidden="true">refresh</span>רענון
@@ -50,15 +50,8 @@
       </select>
     </label>
 
-    <!-- טוגל חודשי/שנתי -->
-    <div filterActions class="mode-toggle">
-      <button type="button" class="mode-btn" [class.active]="mode() === 'month'" [attr.aria-pressed]="mode() === 'month'" (click)="setMode('month')">
-        חודשי
-      </button>
-      <button type="button" class="mode-btn" [class.active]="mode() === 'year'" [attr.aria-pressed]="mode() === 'year'" (click)="setMode('year')">
-        שנתי
-      </button>
-    </div>
+    <!-- מצב חודשי/שנתי — קבוצת הבחירה המשותפת -->
+    <app-segmented filterActions label="תקופת הסיכום" [options]="modeOptions" [value]="mode()" (valueChange)="setMode($event)"></app-segmented>
   </app-filter-panel>
   <section class="management" *ngIf="!isInstructorView && !fromChildCard()" aria-label="תמונת מצב החווה">
   <div class="management-context">

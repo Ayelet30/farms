@@ -64,7 +64,7 @@
               <!-- אופציות – רשימה מסוננת -->
               <mat-option *ngFor="let ins of filteredInstructors" [value]="ins.instructor_uid"
                 [matTooltip]="isSecretary && !ins.isEligible ? ins.ineligibleReasonText : ''"
-                [matTooltipDisabled]="!(isSecretary && !ins.isEligible)" matTooltipPosition="left">
+                [matTooltipDisabled]="!(isSecretary && !ins.isEligible)">
                 <span class="instructor-option">
                   <!-- נקודה אדומה רק למזכירה ורק אם לא מתאים -->
                   <span *ngIf="isSecretary && !ins.isEligible" class="dot dot-red" aria-hidden="true"></span>
@@ -90,7 +90,7 @@
       <!-- כרטיס מידע על המדריך שנבחר -->
       <div *ngIf="selectedInstructor && !noInstructorPreference && showInstructorDetails" class="instructor-card">
         <!-- כפתור איקס לסגירה -->
-        <button type="button" class="instructor-close" (click)="showInstructorDetails = false"
+        <button uiTip type="button" class="instructor-close" (click)="showInstructorDetails = false"
           aria-label="סגירת פרטי מדריך">
           <span class="ui-icon" aria-hidden="true">close</span>
         </button>
@@ -145,16 +145,14 @@
       <span uiTab class="ui-tab-wrap" (click)="onTabClick('series')">
         <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'series'" [attr.aria-pressed]="selectedTab === 'series'" [attr.aria-disabled]="tabsLocked"
           [class.tab-disabled]="tabsLocked"
-          matTooltip="קביעת סדרת טיפולים קבועה באותו יום ושעה (לדוגמה: כל חמישי 16:00)" matTooltipPosition="above"
-          matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+          matTooltip="קביעת סדרת טיפולים קבועה באותו יום ושעה (לדוגמה: כל חמישי 16:00)" [matTooltipDisabled]="tabsLocked">
           סדרת טיפולים
         </button>
       </span>
       <!-- Single -->
       <span uiTab class="ui-tab-wrap" (click)="onTabClick('single')">
         <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'single'" [attr.aria-pressed]="selectedTab === 'single'" [attr.aria-disabled]="tabsLocked"
-          [class.tab-disabled]="tabsLocked" matTooltip="קביעת שיעור בודד בתאריך ושעה מסוימים"
-          matTooltipPosition="above" matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+          [class.tab-disabled]="tabsLocked" matTooltip="קביעת שיעור בודד בתאריך ושעה מסוימים" [matTooltipDisabled]="tabsLocked">
           הזמנת שיעור בודד
         </button>
       </span>
@@ -162,8 +160,7 @@
       <span uiTab class="ui-tab-wrap" (click)="onTabClick('makeup')">
         <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'makeup'" [attr.aria-pressed]="selectedTab === 'makeup'" [attr.aria-disabled]="tabsLocked"
           [class.tab-disabled]="tabsLocked"
-          matTooltip="שיעורים עם זכאות להשלמה, בכפוף לזמינות ולתנאי השיבוץ."
-          matTooltipPosition="above" matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+          matTooltip="שיעורים עם זכאות להשלמה, בכפוף לזמינות ולתנאי השיבוץ." [matTooltipDisabled]="tabsLocked">
           שיעור השלמה
         </button>
       </span>
@@ -171,8 +168,7 @@
       <!-- Occupancy -->
       <span uiTab class="ui-tab-wrap" (click)="onTabClick('occupancy')">
         <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'occupancy'" [attr.aria-pressed]="selectedTab === 'occupancy'" [attr.aria-disabled]="tabsLocked"
-          [class.tab-disabled]="tabsLocked" matTooltip="שיעורים שבוטלו על ידי מדריך וזמינים למילוי מקום"
-          matTooltipPosition="above" matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+          [class.tab-disabled]="tabsLocked" matTooltip="שיעורים שבוטלו על ידי מדריך וזמינים למילוי מקום" [matTooltipDisabled]="tabsLocked">
           מילוי מקום
         </button>
       </span>
@@ -461,8 +457,7 @@
                         <td>{{ s.riding_type_name || '—' }}</td>
 
                         <td>
-                          <span class="tooltip-wrap" [matTooltip]="getSeriesDisabledTooltip(s)"
-                            matTooltipPosition="above" [matTooltipDisabled]="!isSeriesDisabled(s)">
+                          <span class="tooltip-wrap" [matTooltip]="getSeriesDisabledTooltip(s)" [matTooltipDisabled]="!isSeriesDisabled(s)">
                             <button type="button" class="appt-cta" (click)="onSeriesSlotChosen(s)"
                               [disabled]="isSeriesDisabled(s)"
                               [attr.aria-disabled]="isSeriesDisabled(s) ? 'true' : null">
@@ -628,7 +623,7 @@
                     <td>{{ s.instructor_name || s.instructor_id }}</td>
                     <td>{{ s.riding_type_name || '—' }}</td>
                     <td>
-                      <span class="tooltip-wrap" [matTooltip]="getSeriesDisabledTooltip(s)" matTooltipPosition="above"
+                      <span class="tooltip-wrap" [matTooltip]="getSeriesDisabledTooltip(s)"
                         [matTooltipDisabled]="!isSeriesDisabled(s)">
 
                         <button type="button" class="appt-cta" (click)="onSeriesSlotChosen(s)"

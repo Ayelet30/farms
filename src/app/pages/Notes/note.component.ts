@@ -33,6 +33,7 @@ import { flagColumns, saveOccurrenceFlag, type ExceptionFlags } from '../../serv
 import { CurrentUserService } from '../../core/auth/current-user.service';
 
 import { Router } from '@angular/router';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 /* ===================== TYPES ===================== */
 
@@ -124,7 +125,7 @@ interface ChildDetails {
   standalone: true,
   templateUrl: './note.component.html',
   styleUrls: ['./note.component.scss'],
-  imports: [
+  imports: [UiTipDirective,
     CommonModule,
     FormsModule,
     MatCardModule,

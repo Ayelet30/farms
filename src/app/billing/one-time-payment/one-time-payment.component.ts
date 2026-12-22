@@ -19,6 +19,7 @@ import { TranzilaService } from '../../services/tranzila.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { BookingPayload } from '../../pages/booking/booking.component';
 import { CommonModule } from '@angular/common';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 
 
@@ -38,7 +39,7 @@ type Product = {
 @Component({
   standalone: true,
   selector: 'app-one-time-payment',
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [UiTipDirective, CommonModule, FormsModule, MatDialogModule],
   templateUrl: './one-time-payment.component.html',
   styleUrls: ['./one-time-payment.component.scss'],
 })

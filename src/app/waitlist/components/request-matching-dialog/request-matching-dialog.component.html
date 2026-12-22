@@ -321,18 +321,14 @@
     <button
       *ngIf="run() || error()"
       type="button"
-      class="matching-search"
+      class="matching-search btn-busy-icon"
+      [class.is-busy]="loading()"
       [disabled]="loading()"
       [attr.aria-label]="loading() ? 'מחפשים התאמות' : 'חיפוש מחדש'"
       [attr.aria-busy]="loading()"
       (click)="loadRun(run() !== null)"
     >
-      <app-button-loading-content
-        label="חיפוש מחדש"
-        [showRefreshIcon]="true"
-        [busy]="loading()"
-      >
-      </app-button-loading-content>
+      <span class="ui-icon" aria-hidden="true">refresh</span>חיפוש מחדש
     </button>
 
     <button type="button" class="matching-cancel" (click)="closed.emit()">

@@ -18,6 +18,7 @@ import {
   SpecialDayImpactRow,
 } from './special-day-impact-dialog/special-day-impact-dialog.component';
 import { MatIconModule } from '@angular/material/icon';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type UUID = string;
 
 type LateCancelPolicy = 'CHARGE_FULL' | 'CHARGE_PARTIAL' | 'NO_CHARGE' | 'NO_MAKEUP';
@@ -308,7 +309,7 @@ const topics = settingsGroups.flatMap<SettingsTopic>(group => group.items);
 @Component({
   selector: 'app-farm-settings',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './farm-settings.component.html',
   styleUrls: ['./farm-settings.component.scss'],
 })
@@ -770,6 +771,14 @@ export class FarmSettingsComponent implements OnInit {
   // =============================
   // Working Hours (per day)
   // =============================
+  /** תצוגה בלבד: מצב הטעינה של כפתור הרענון בשעות הפעילות (הטעינה עצמה ב-loadWorkingHours) */
+  refreshingHours = false;
+  async refreshWorkingHours(): Promise<void> {
+    if (this.refreshingHours) return;
+    this.refreshingHours = true;
+    try { await this.loadWorkingHours(); } finally { this.refreshingHours = false; }
+  }
+
   async loadWorkingHours(): Promise<void> {
     const { data, error } = await this.supabase
       .from('farm_working_hours')

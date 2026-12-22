@@ -26,7 +26,6 @@ import {
   CdkDragDrop,
   DragDropModule
 } from '@angular/cdk/drag-drop';
-import { ButtonLoadingContentComponent } from './components/button-loading-content/button-loading-content.component';
 import { WaitlistEntry } from '../Types/waitlist.types';
 import { WaitlistService, ExternalWaitlistRequest } from '../services/waitlist.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -36,12 +35,13 @@ import { RequestMatchingDialogData } from './components/request-matching-dialog/
 import { RequestMatchingDialogHostComponent } from './components/request-matching-dialog/request-matching-dialog-host.component';
 import { LoadingPanelComponent } from '../shared/components/loading-panel/loading-panel.component';
 import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
+import { UiTipDirective } from '../shared/directives/ui-tip.directive';
 type Priority = 0 | 1 | 2;
 
 @Component({
   selector: 'app-waitlist-board',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent,
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent,
     CommonModule,
     FormsModule,
     DragDropModule,
@@ -53,7 +53,6 @@ type Priority = 0 | 1 | 2;
     LoadingPanelComponent,
     FilterPanelComponent,
     MatTooltipModule,
-    ButtonLoadingContentComponent,
   ],
   templateUrl: './waitlist-board.page.html',
   styleUrls: ['./waitlist-board.page.scss'],

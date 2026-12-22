@@ -10,6 +10,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { getCurrentUserData } from '../../services/legacy-compat';
 import { ServiceTaskActionDialogComponent } from '../secretary-rider-service-tasks/service-task-action-dialog.component';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type HorseGender = 'male' | 'female' | 'gelding' | null;
 type HorseSize = 'pony_small' | 'pony_large' | 'horse' | null;
 interface RiderService {
@@ -94,7 +95,7 @@ type PerformerOption = {
 @Component({
   selector: 'app-secretary-horses',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, CommonModule, FormsModule, FilterPanelComponent],
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, CommonModule, FormsModule, FilterPanelComponent],
   templateUrl: './secretary-horses.component.html',
   styleUrls: ['./secretary-horses.component.scss'],
 })

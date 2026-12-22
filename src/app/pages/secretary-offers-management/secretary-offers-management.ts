@@ -26,6 +26,7 @@ import { UiDialogService } from '../../services/ui-dialog.service';
 import { finalize, Subscription } from 'rxjs';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { A11yModule } from '@angular/cdk/a11y';
+// כפתורי פעולה (שיבוץ / שליחת הצעה) — לא כפתורי רענון
 import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
 type OfferStatus =
   | 'pending'
@@ -75,11 +76,10 @@ interface OfferRow extends OfferRecord {
 @Component({
   selector: 'app-secretary-offers-management',
   standalone: true,
-  imports: [PageHeaderComponent, FilterPanelComponent,
+  imports: [ButtonLoadingContentComponent, PageHeaderComponent, FilterPanelComponent,
     CommonModule,
     A11yModule,
-    LoadingPanelComponent,
-    ButtonLoadingContentComponent
+    LoadingPanelComponent
   ],
   templateUrl: './secretary-offers-management.html',
   styleUrl: './secretary-offers-management.scss'

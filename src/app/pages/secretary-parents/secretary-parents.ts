@@ -26,6 +26,7 @@ import {
 import { PaymentsService } from '../../services/payments.service';
 import { CreateUserService } from '../../services/create-user.service';
 import { MailService } from '../../services/mail.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 
 declare const TzlaHostedFields: any;
@@ -97,7 +98,7 @@ type ParentColumnDef = {
 @Component({
   selector: 'app-secretary-parents',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

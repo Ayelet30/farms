@@ -10,6 +10,7 @@ import {
   getCurrentFarmMetaSync,
 } from '../../services/supabaseClient.service';
 import { TenantBootstrapService } from '../../services/tenant-bootstrap.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 declare const TzlaHostedFields: any;
 
@@ -41,7 +42,7 @@ type PaymentVM = {
 @Component({
   selector: 'app-independent-rider-payments',
   standalone: true,
-  imports: [PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
+  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule],
   templateUrl: './independent-rider-payments.html',
   styleUrls: ['./independent-rider-payments.scss'],
 })

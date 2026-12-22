@@ -108,7 +108,7 @@
   display: inline-flex;
   width: fit-content;
   padding: 5px 10px;
-  border-radius: 30px;
+  border-radius: var(--radius-chip);
   background: var(--color-primary-100);
   color: var(--color-primary-700);
   font-size: 11px;

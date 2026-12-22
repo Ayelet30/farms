@@ -2,7 +2,7 @@
 <dialog #editor dir="rtl" aria-labelledby="editor-title" (cancel)="$event.preventDefault(); close(editor)">
   <header>
     <h2 id="editor-title">ניהול שאלוני אינטק</h2>
-    <button type="button" class="btn-close" (click)="close(editor)" [disabled]="busy" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
+    <button uiTip type="button" class="btn-close" (click)="close(editor)" [disabled]="busy" aria-label="סגירה"><span class="ui-icon" aria-hidden="true">close</span></button>
   </header>
   <p *ngIf="busy" role="status">מעדכן…</p>
   <p *ngIf="error" role="alert">{{error}}</p>

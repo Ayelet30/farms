@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { UiTipDirective } from '../../directives/ui-tip.directive';
 
 /**
  * פאנל הסינון היחיד במערכת (נקודת הייחוס: תיבת הסינון במסך "רשימת המתנה").
@@ -30,7 +30,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
   selector: 'app-filter-panel',
   standalone: true,
-  imports: [MatIconModule, MatTooltipModule],
+  imports: [MatIconModule, UiTipDirective],
   template: `
     <section class="ui-filter-panel" [class.is-expanded]="expanded" dir="rtl">
       <div class="ui-filter-grid" [class.ui-filter-grid--columns]="!!columns" [style.--filter-columns]="columns || null">
@@ -49,8 +49,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
             </button>
           }
           @if (showClear) {
-            <button type="button" class="ui-filter-clear" matTooltip="ניקוי סינון" matTooltipPosition="above"
-              aria-label="ניקוי סינון" (click)="clear.emit()">
+            <button type="button" class="ui-filter-clear" aria-label="ניקוי סינון" uiTip (click)="clear.emit()">
               <span class="ui-icon" aria-hidden="true">filter_alt_off</span>
             </button>
           }

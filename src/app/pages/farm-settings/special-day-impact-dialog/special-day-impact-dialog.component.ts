@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 export interface SpecialDayImpactRow {
   lesson_id: string;
@@ -37,7 +38,7 @@ type ChildGroup = {
 @Component({
   selector: 'app-special-day-impact-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule],
+  imports: [UiTipDirective, CommonModule, MatDialogModule, MatButtonModule],
   templateUrl: './special-day-impact-dialog.component.html',
   styleUrls: ['./special-day-impact-dialog.component.scss'],
 })

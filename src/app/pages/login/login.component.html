@@ -11,7 +11,7 @@
       <div class="password-wrapper">
         <input [type]="showPassword ? 'text' : 'password'" id="password" [(ngModel)]="password" name="password"
           required />
-        <button type="button" class="eye-btn" (click)="showPassword = !showPassword"
+        <button uiTip type="button" class="eye-btn" (click)="showPassword = !showPassword"
           [attr.aria-label]="showPassword ? 'הסתר סיסמא' : 'הצג סיסמא'">
           <span class="ui-icon" aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
         </button>

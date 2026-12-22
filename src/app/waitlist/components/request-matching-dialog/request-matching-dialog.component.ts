@@ -11,8 +11,9 @@ import { ensureTenantContextReady, getSupabaseClient } from '../../../services/l
 import { SupabaseTenantService } from '../../../services/supabase-tenant.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
-import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 import { MatchingSkipsComponent } from '../matching-skips.component';
+// כפתורי פעולה (שיבוץ / שליחת הצעה) — לא כפתורי רענון
+import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 export interface RequestMatchingDialogData {
     requestId: string;
     childName: string;
@@ -22,10 +23,9 @@ export interface RequestMatchingDialogData {
 @Component({
     selector: 'app-request-matching-dialog',
     standalone: true,
-    imports: [
+    imports: [ButtonLoadingContentComponent,
         CommonModule,
         MatchingSkipsComponent,
-        ButtonLoadingContentComponent,
         LoadingPanelComponent
     ],
     templateUrl: './request-matching-dialog.component.html',

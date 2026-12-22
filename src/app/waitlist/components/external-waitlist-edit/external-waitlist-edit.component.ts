@@ -15,6 +15,7 @@ import {
     ExternalWaitlistAvailability,
     WaitlistService
 } from '../../../services/waitlist.service';
+import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
 
 type FarmHours = {
     day_of_week: number;
@@ -31,7 +32,7 @@ type AvailableDay = {
 @Component({
     selector: 'app-external-waitlist-edit',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [UiTipDirective, CommonModule, FormsModule],
     templateUrl: './external-waitlist-edit.component.html',
     styleUrl: './external-waitlist-edit.component.scss'
 })

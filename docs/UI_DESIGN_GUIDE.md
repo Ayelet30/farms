@@ -5,8 +5,8 @@
 | **מטרת המסמך** | מדריך מעשי לשימוש בתשתית העיצוב המשותפת: איפה כל דבר נמצא, איך משתמשים בו, מה משנים ומה ההשפעה של כל שינוי |
 | **תאריך עדכון** | 22.12.2026 |
 | **ענף** | `UI-Design` (מסונכרן עם `origin/UI-Design`) |
-| **הקומיט האחרון שנבדק** | `2d9277b8d58c5f2545b985dedfbcc1109dbd8b39` (סוף סבב 3 + המסמך הזה) |
-| **שינויים מקומיים שנכללו** | סבב 4 (21.12.2026, עדיין לא בקומיט): מקום שמור לפס הגלילה, יישור האייקון בכותרת, רוחב קבוע ל־`.ui-icon`, כפתור "סינון נוסף" / "הסתר סינון" מובנה, Tooltip הניקוי מעל הכפתור, אייקונים בסיכום הפעילות, טעינה, לשוניות וקישורים ב"היום בחווה", וחלון "הוספה לרשימת המתנה". המסמך מתאר את הקוד כולל השינויים האלה |
+| **הקומיט האחרון שנבדק** | `3cabe05eafe75f5d131396312fa6055141fd6508` (סוף סבב 4) |
+| **שינויים מקומיים שנכללו** | סבב 4 נשמר בקומיט `3cabe05` (נקודת שחזור לפני סבב 5). סבב 5 (22.12.2026, עדיין לא בקומיט): טוקנים לכפתורים, תגיות וטבלאות; כפתורים ותגיות בפינות מעוגלות בעדינות במקום גלולה; ‏Tooltip משותף (`uiTip`); בורר תצוגה משותף (`app-segmented`); חיווי טעינה בפרסות בכפתורי רענון; טבלת נתונים משותפת (`app-data-table`) עם הגדרת עמודות, בפיילוט בלשונית "היסטוריית שליחות". המסמך מתאר את הקוד כולל השינויים האלה |
 | **נקודת הייחוס המקורית** | `ee2ac4048393328e8e07d2ce2d745ffc226bf65e` (ענף `master`, 19.12.2026). זו נקודת היצירה של `UI-Design` |
 | **גיבוי ביניים (השוואה משנית בלבד)** | `271656615858889f5b6f7f52e24cb89e1f84f4a0` |
 
@@ -39,7 +39,11 @@
    - 4.14 [כפתור חזרה – `.ui-back-link`](#c-back)
    - 4.15 [Tooltip](#c-tooltip)
    - 4.16 [אייקונים](#c-icons)
-   - 4.17 [תשתיות נוספות: תגיות, טבלאות, הודעות, ערכות צבע לחוות](#c-more)
+   - 4.17 [תשתיות נוספות: מונים, כרטיסים, הודעות, ערכות צבע לחוות](#c-more)
+   - 4.18 [תגיות – `.chip-*`](#c-chips)
+   - 4.19 [בורר תצוגה – `app-segmented`](#c-segmented)
+   - 4.20 [חיווי טעינה בכפתורי רענון (פרסות)](#c-busy)
+   - 4.21 [טבלת נתונים – `app-data-table`](#c-table)
 5. [דרישות העיצוב המחייבות במערכת](#ch5)
 6. [מילון צבעים, גדלים ומשתני עיצוב](#ch6)
 7. [מדריך לבניית מסך חדש מאפס (דוגמה: ניהול ספקים)](#ch7)
@@ -164,13 +168,16 @@
 | ליצור כפתור משני | `.btn-secondary` | כנ״ל | – | `class="btn-secondary"` | 📄 |
 | ליצור כפתור הוספה | `.btn-add` | כנ״ל | – | `<button class="btn-add"><span class="ui-icon" aria-hidden="true">add</span>הוספת …</button>`, תמיד עם אייקון. בכותרת: עם `headerActions` | 📄 |
 | ליצור כפתור ייצוא | `.btn-secondary` + אייקון `download` | כנ״ל. דוגמה: [secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html) | – | `<button headerActions type="button" class="btn-secondary"><span class="ui-icon" aria-hidden="true">download</span>יצוא לאקסל</button>` | 📄 |
-| ליצור כפתור רענון | `.btn-refresh` | כנ״ל. דוגמה: [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html) | – | `<button class="btn-refresh" [class.is-busy]="loading"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>`. האייקון חייב להיות `span.ui-icon` כדי שיסתובב | 📄 |
+| ליצור כפתור רענון | `.btn-refresh` | כנ״ל. דוגמה: [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html) | – | `<button type="button" class="btn-refresh" [class.is-busy]="loading" [attr.aria-busy]="loading" [disabled]="loading"><span class="ui-icon" aria-hidden="true">refresh</span>רענון</button>`. בטעינה מוצגות שתי פרסות במקום האייקון. הטקסט והמידות לא משתנים. ראו [4.20](#c-busy) | 📄 |
 | ליצור כפתור חזרה לרשימה | `.ui-back-link` | כנ״ל. עיצוב: [_buttons.scss](../src/styles/components/_buttons.scss) | – | `<button type="button" class="ui-back-link"><span class="ui-icon" aria-hidden="true">arrow_forward</span>חזרה לרשימה</button>` | 📄 |
 | ליצור כפתור קישור עם אייקון | `.ui-back-link` (קישור עם חץ) או `.btn-link` (קישור טקסט) | [_buttons.scss](../src/styles/components/_buttons.scss) | `.ui-back-link`, ‏`.btn-link` | `.ui-back-link` מתאים לכל קישור־פעולה עם אייקון. `.btn-link` הוא טקסט עם קו תחתון בריחוף, בלי מבנה אייקון | 📄 |
 | לשנות את צבע הכפתורים בכל המערכת | משתני הצבע | [_colors.scss](../src/styles/tokens/_colors.scss) | `--color-primary`, ‏`--color-primary-hover`, ‏`--color-border-strong` | את המשתנים הסמנטיים. כדי לשנות צבע לחווה אחת, דורסים בקובץ החווה ב־`styles/tokens/farms/` | 🌐 |
 | לשנות את צבע ה־Hover | mixins‏ `btn-primary` / `btn-secondary` | [_mixins.scss](../src/styles/abstracts/_mixins.scss), [_colors.scss](../src/styles/tokens/_colors.scss) | `@mixin btn-primary` ← הפרמטר הרביעי של `btn-variant`; ‏`--color-hover` | את המשתנה, או את הפרמטר ב־mixin | 🌐 |
-| לשנות את גובה הכפתורים | mixins‏ `btn-layout` ו־`btn-header-shape` | [_mixins.scss](../src/styles/abstracts/_mixins.scss), [_design.scss](../src/styles/tokens/_design.scss) | `--control-height-md` (38px, כפתורים כלליים); ‏`min-height: 37px` ב־`btn-header-shape` (כותרת והוספה) | את המשתנה או את הערך | 🌐 |
-| לשנות את רדיוס הפינות | mixins‏ `btn-skin` ו־`btn-header-shape` | [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `border-radius: var(--radius-pill)` (כפתורים כלליים); ‏`border-radius: 10px` (כותרת והוספה) | את הערך | 🌐 |
+| לשנות את גובה הכפתורים | mixins‏ `btn-layout` ו־`btn-header-shape` | [_mixins.scss](../src/styles/abstracts/_mixins.scss), [_design.scss](../src/styles/tokens/_design.scss) | `--control-height-md` (38px, כפתורים כלליים); ‏`--control-height-sm` (32px, ‏`btn-sm`); ‏`min-height: 37px` ב־`btn-header-shape` (כותרת והוספה) | את המשתנה או את הערך | 🌐 |
+| ליצור כפתור נייטרלי (ביטול) | `.btn-neutral` (או `.btn-cancel`, שיורש ממנו) | [_buttons.scss](../src/styles/components/_buttons.scss) | – | `class="btn-neutral"`: רקע לבן, טקסט ומסגרת אפורים | 📄 |
+| ליצור כפתור מחיקה שחוזר בכל שורה | `.btn-icon.is-danger` | כנ״ל | – | `<button type="button" class="btn-icon is-danger" aria-label="מחיקת …" uiTip><span class="ui-icon" aria-hidden="true">delete</span></button>`: אייקון אדום על רקע שקוף | 📄 |
+| לסמן כפתור כנבחר | `.is-selected` או `[aria-pressed]="true"` | כנ״ל | – | רקע `--color-primary-100`, מסגרת `--color-primary` | 📄 |
+| לשנות את רדיוס הפינות | טוקנים | [_design.scss](../src/styles/tokens/_design.scss) | ‏`--radius-btn` (10px, כפתורים), ‏`--radius-btn-icon` (8px, כפתורי אייקון), ‏`--radius-chip` (6px, תגיות), ‏`--radius-table` (14px), ‏`--radius-segmented` (12px) | את הטוקן. הוא משפיע גם על כפתורי Material (דרך `--mat-*-container-shape` ב־`_material.scss`) | 🌐 |
 
 ### 1.6 סינון וחיפוש
 
@@ -186,7 +193,7 @@
 | להוסיף סינון נוסף | `[moreToggle]` + `[expanded]` + `(expandedChange)` | ה־HTML + משתנה בוליאני אחד ב־TS. דוגמה: [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | `filtersExpanded` | הכפתור "סינון נוסף" / "הסתר סינון" מובנה ברכיב. ראו [4.5](#c-filter) | 📄 |
 | להוסיף ניקוי סינון | מובנה ברכיב | – | `(clear)` | מספיק לממש `(clear)="clearFilters()"`. הכפתור מוצג אוטומטית | 📄 |
 | לשנות את האייקון של ניקוי סינון | התבנית של הרכיב | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `filter_alt_off` | את שם האייקון | 🧩 כל תיבות הסינון |
-| לשנות את מיקום ה־Tooltip | Material Tooltip | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `matTooltip="ניקוי סינון" matTooltipPosition="above"` | ערך `matTooltipPosition` (היום `above`, מעל הכפתור). אותו ערך גם בשני כפתורי הניקוי שבמסך הילדים (`ui-filter-clear` בחלונית הסינון המתקדם ובחשבוניות) | 🧩 |
+| לשנות את מיקום ה־Tooltip | ברירת המחדל המערכתית (`UI_TOOLTIP_DEFAULTS`) | [ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts), ‏[app.config.ts](../src/app/app.config.ts) | `position: 'above'` | ברירת המחדל לכל המערכת: מעל הכפתור, ממורכז, ומתחתיו כשאין מקום. לא מוסיפים `matTooltipPosition` מקומי. ראו [4.15](#c-tooltip) | 🌐 |
 | להציג את מספר התוצאות אחרי סינון | Inputs‏ `[active]` + `[resultCount]` | ה־HTML + getter ב־TS | `get filtersActive()` | השורה מוצגת רק כש־`active` הוא `true` | 📄 |
 | להגדיר שסינון ברירת המחדל לא ייחשב כסינון שהמשתמש הפעיל | getter‏ `filtersActive` במסך | ה־TS של המסך. דוגמה: [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) | `get filtersActive()` | מחשבים `active` מול ערכי ברירת המחדל (בילדים: סטטוס "פעיל" לא נספר). אפשר להוסיף גם `class="is-unfiltered"` ל־`select` בערך ברירת המחדל, כדי לצבוע אותו אפור | 📄 |
 
@@ -200,6 +207,16 @@
 | להציג טעינה מתחת לתיבת סינון | סדר אלמנטים | כנ״ל | – | ממקמים את `app-loading-panel` **אחרי** `</app-filter-panel>` | 📄 |
 | לטפל ברשימה ריקה אחרי טעינה | שורת "אין נתונים" בטבלה | כנ״ל | `לא נמצאו מחליפים` | אחרי הטעינה מציגים את הטבלה עם כותרות העמודות ושורת הודעה. לא מסתירים את הטבלה | 📄 |
 | לטפל במסך שבו כמה אזורים נטענים בנפרד | `app-loading-panel` לכל אזור | ה־HTML. דוגמה: [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `isLoading`, ‏`drawerLoading`, ‏`lessonsHistoryLoading`, ‏`ledgerLoading` | דגל טעינה נפרד לכל אזור, ורכיב טעינה בתוך האזור עצמו. לא מסתירים את כל המסך בגלל אזור אחד | 📄 |
+
+### 1.8 בורר תצוגה, טבלאות ו־Tooltip (סבב 5)
+
+| מה אני רוצה לבצע? | הרכיב או התשתית | הקובץ | מה לשנות | השפעה |
+|---|---|---|---|---|
+| להוסיף בורר תצוגה (חודשי / שנתי, יומי / שבועי…) | `<app-segmented>` | [segmented.component.ts](../src/app/shared/components/segmented/segmented.component.ts) | `[options]`, ‏`[value]`, ‏`(valueChange)`, ‏`label`. ראו [4.19](#c-segmented) | 📄 |
+| להוסיף Tooltip לכפתור אייקון | `uiTip` | [ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts) | `<button … aria-label="מחיקה" uiTip>`: הטקסט נלקח מ־`aria-label`. ראו [4.15](#c-tooltip) | 📄 |
+| להציג טבלת נתונים | `<app-data-table>` | [data-table.component.ts](../src/app/shared/components/data-table/data-table.component.ts) | `[columns]`, ‏`[rows]`, ‏`mode`, תבניות `uiCell`. ראו [4.21](#c-table) | 📄 |
+| לשנות את מראה הטבלאות המשותפות | טוקני `--table-*` ומחלקות `.ui-table*` | [_design.scss](../src/styles/tokens/_design.scss), ‏[_tables.scss](../src/styles/components/_tables.scss) | גובה שורה, צבע כותרת, מסגרת | 🧩 כל הטבלאות המשותפות |
+| להציג חיווי טעינה בכפתור שאינו `.btn-refresh` | `.btn-busy-icon` + `.is-busy` | [_buttons.scss](../src/styles/components/_buttons.scss) | ראו [4.20](#c-busy) | 📄 |
 
 ---
 
@@ -442,7 +459,7 @@ flowchart TB
 | [src/styles/components/_page-header.scss](../src/styles/components/_page-header.scss) | רכיבים | כל העיצוב של `app-page-header` | כנ״ל | ‏`app-page-header` |
 | [src/styles/components/_forms.scss](../src/styles/components/_forms.scss) | רכיבים | ‏`select` ו־`option` גלובליים, צ'קבוקס ומתג | טוקנים | גלובלי |
 | [src/styles/components/_tables.scss](../src/styles/components/_tables.scss) | רכיבים | ‏`.table`, ‏`.slots-list` ו־`.list-block` | ‏`_mixins` | מסכים שמשתמשים במחלקות אלה |
-| [src/styles/components/_overlays.scss](../src/styles/components/_overlays.scss) | רכיבים | דיאלוג אישור, ‏toast / snackbar ו־`.custom-tooltip` | טוקנים | דיאלוגים, הודעות ו־tooltip |
+| [src/styles/components/_overlays.scss](../src/styles/components/_overlays.scss) | רכיבים | דיאלוג אישור, ‏toast / snackbar ומראה ה־Tooltip (`.mat-mdc-tooltip`) | טוקנים | דיאלוגים, הודעות ו־tooltip |
 | [src/styles/features/_request-details-common.scss](../src/styles/features/_request-details-common.scss) | partial משותף | עיצוב משותף לפרטי בקשות | – | רכיבי `secretarial-requests-page/request-*` |
 | [src/styles/features/_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) | partial משותף | הערות ברשימת המתנה | – | רכיבי רשימת המתנה |
 | [src/app/layout/layout.html](../src/app/layout/layout.html) + [layout.scss](../src/app/layout/layout.scss) | רכיב מעטפת | ‏Header, תפריט צד, ‏`.content-area` ו־`router-outlet` | `_page-shell` | כל אזורי המשתמשים |
@@ -451,6 +468,9 @@ flowchart TB
 | [tabs-frame.component.ts](../src/app/shared/components/tabs-frame/tabs-frame.component.ts) | רכיב Angular | מסגרת לשוניות | `_surfaces.scss` | 17 תבניות |
 | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | רכיב Angular | תיבת סינון | `_search-filter.scss`, ‏`MatTooltipModule` | 20 תבניות |
 | [loading-panel.component.ts](../src/app/shared/components/loading-panel/loading-panel.component.ts) + `.html` + `.scss` | רכיב Angular | רכיב טעינה | ה־SCSS שלו | 32 תבניות |
+| [segmented.component.ts](../src/app/shared/components/segmented/segmented.component.ts) + `.scss` (סבב 5) | רכיב Angular | בורר תצוגה | טוקנים | סיכום וגרפים, הלוח, כרטיס הילד |
+| [data-table.component.ts](../src/app/shared/components/data-table/data-table.component.ts) + `.html`, ‏[table-columns.ts](../src/app/shared/components/data-table/table-columns.ts), ‏[ui-cell.directive.ts](../src/app/shared/components/data-table/ui-cell.directive.ts), ‏[column-settings-panel.component.ts](../src/app/shared/components/data-table/column-settings-panel.component.ts) (סבב 5) | רכיב Angular | טבלת נתונים והגדרת עמודות | ‏`_tables.scss`, ‏`ui-tip`, ‏CDK Overlay / Drag&Drop | היסטוריית שליחות (פיילוט) |
+| [ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts) (סבב 5) | הנחיית Angular | ‏Tooltip אחיד ושם נגיש לכפתורי אייקון | ‏`MatTooltip`, ‏`app.config.ts` | 34 רכיבים |
 | [external-substitutes.component.ts](../src/app/shared/external-substitutes/external-substitutes.component.ts) | רכיב Angular (תשתית קודמת) | ניהול מחליפים חיצוניים | ‏`app-filter-panel`, ‏`app-loading-panel` | "מדריכים בחווה", ‏`external-cover` |
 | [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts) | רכיב Angular (תשתית קודמת) | דיאלוג אישור | `.ui-confirm-dialog` ב־`_overlays.scss` | 11 קבצים |
 | [tokens.service.ts](../src/app/services/tokens.service.ts) | שירות | טעינת קובץ הצבעים של החווה בזמן ריצה | קובצי `tokens-*.css` | ‏`current-user.service.ts`, ‏`login.component.ts` |
@@ -735,8 +755,7 @@ flowchart TB
   <span uiTab class="ui-tab-wrap" (click)="onTabClick('series')">
     <button type="button" class="appt-tab ui-tab" [class.active]="selectedTab === 'series'" [attr.aria-pressed]="selectedTab === 'series'"
       [attr.aria-disabled]="tabsLocked" [class.tab-disabled]="tabsLocked"
-      matTooltip="קביעת סדרת טיפולים קבועה…" matTooltipPosition="above"
-      matTooltipClass="custom-tooltip" [matTooltipDisabled]="tabsLocked">
+      matTooltip="קביעת סדרת טיפולים קבועה…" [matTooltipDisabled]="tabsLocked">
       סדרת טיפולים
     </button>
   </span>
@@ -977,7 +996,7 @@ get filtersActive(): boolean {
 | רווח בין השדות | ‏`@mixin filter-grid` (`gap: 14px`) | 🧩 |
 | כפתור הניקוי (45×45, רדיוס 11px) | ‏`.ui-filter-panel .ui-filter-actions > .ui-filter-clear` | 🧩 |
 | האייקון של ניקוי סינון | ‏`filter_alt_off` בתבנית של הרכיב | 🧩 |
-| מיקום ה־Tooltip של הניקוי | ‏`matTooltip="ניקוי סינון" matTooltipPosition="above"` בתבנית (מעל הכפתור, ממורכז). כשאין מקום מעל, Material מעביר אותו מתחת אוטומטית. ה־Tooltip מוצג בשכבת overlay, ולכן לא נחתך על ידי התיבה. רק לכפתור הזה: שאר ה־Tooltips במערכת לא הושפעו | 🧩 |
+| מיקום ה־Tooltip של הניקוי | ‏`aria-label="ניקוי סינון" uiTip` בתבנית. המיקום (מעל, ממורכז, ומתחת כשאין מקום) מגיע מברירת המחדל המערכתית. ראו [4.15](#c-tooltip) | 🌐 |
 | כיתובי "סינון נוסף" / "הסתר סינון" | התבנית של הרכיב (`.ui-filter-more`) | 🧩 |
 | כפתורים משניים בתיבה ("סינון נוסף" והכפתורים של המסך) | ‏`.ui-filter-panel .ui-filter-actions > :is(button, a):not(…)` ← `filter-clear` | 🧩 |
 | צבע שורת התוצאות | ‏`.ui-filter-count` | 🧩 |
@@ -1401,20 +1420,34 @@ get filtersActive(): boolean {
 | מחלקה | מראה | שימוש |
 |---|---|---|
 | `btn-primary` / `btn-save` | רקע `--color-primary`, טקסט לבן | פעולה ראשית: שמירה, אישור |
-| `btn-secondary` / `btn-cancel` / `btn-edit` | לבן, מסגרת `--color-border-strong`, טקסט `--color-primary-700` | פעולה משנית, ייצוא |
-| `btn-ghost` | רקע שקוף עם מסגרת | פעולה שקטה |
+| `btn-secondary` / `btn-edit` | לבן, מסגרת `--color-border-strong`, טקסט `--color-primary-700` | פעולה משנית, ייצוא. **זה גם כפתור הייחוס** ("רענון נתונים") |
+| `btn-neutral` / `btn-cancel` | לבן, מסגרת `--color-neutral-300`, טקסט `--color-neutral-700` | ביטול, סגירה (סבב 5: ‏`btn-cancel` יורש מ־`btn-neutral`) |
+| `btn-ghost` | רקע שקוף **בלי מסגרת קבועה**. בריחוף מסגרת `--color-primary-200` | פעולה שקטה |
 | `btn-danger` | אדום מלא | אישור מחיקה |
 | `btn-delete` | לבן עם טקסט אדום | מחיקה ברשימה |
-| `btn-icon` / `btn-close` | עיגול שקוף 38×38 | כפתור אייקון (חובה `aria-label`) |
+| `btn-icon` / `btn-close` | שקוף 38×38, רדיוס `--radius-btn-icon` (8px). ‏`btn-icon btn-sm`: ‏32×32, אייקון 18px | כפתור אייקון (חובה `aria-label` + `uiTip`) |
+| `btn-icon is-danger` | אייקון אדום על רקע שקוף, ריחוף `--color-danger-50` | מחיקה שחוזרת בכל שורה |
 | `btn-link` | קישור טקסט | קישור |
 | `btn-add` | ראשי, בצורת כותרת (רדיוס 10px, גובה 37px) | הוספה ויצירה, תמיד עם אייקון |
-| `btn-refresh` | משני, אייקון מסתובב ב־`.is-busy` | רענון |
+| `btn-refresh` | משני. ב־`.is-busy` שתי פרסות "צועדות" במקום האייקון ([4.20](#c-busy)) | רענון, חיפוש מחדש |
+| `btn-busy-icon` | אותו חיווי טעינה לכל כפתור אחר עם `span.ui-icon` | חיפוש, סנכרון |
 | `btn-sm` / `btn-lg` / `btn-block` | שינויי גודל ורוחב | – |
 | `btn` | בסיס (נראה כמשני) | – |
 
 **כפתורים כלליים לעומת כפתורי כותרת.**
-- מחלקות כלליות (`btn-primary` מחוץ לכותרת): מקבלות `btn-layout`, כלומר גובה 38px, ריפוד 16px וצורת גלולה (`--radius-pill`).
-- בתוך `headerActions` ובכל `.btn-add`: אותם צבעים, אבל בצורת `btn-header-shape`, כלומר 37px גובה ורדיוס 10px.
+- מחלקות כלליות (`btn-primary` מחוץ לכותרת): מקבלות `btn-layout`, כלומר גובה 38px (`--control-height-md`), ריפוד `--btn-padding-x` (14px), רווח `--btn-gap` (8px) ורדיוס `--radius-btn` (10px). מסבב 5 אין כפתורי גלולה.
+- בתוך `headerActions` ובכל `.btn-add`: אותם צבעים, בצורת `btn-header-shape`, כלומר 37px גובה ואותו רדיוס (`--radius-btn`).
+
+**מצבים (סבב 5).** כל המצבים מוגדרים פעם אחת ב־`btn-skin`:
+
+| מצב | איך מפעילים | מראה |
+|---|---|---|
+| Hover | – | לפי הווריאנט (`btn-variant`) |
+| Active (לחיצה) | – | רקע `--color-primary-100` |
+| Focus | מקלדת | `focus-ring` |
+| Disabled | `[disabled]` | ‏`opacity: 0.55`, ‏`cursor: not-allowed` |
+| Loading | `.is-busy` / `[aria-busy="true"]` | בלי שקיפות, ‏`cursor: progress`; בכפתורי רענון: פרסות ([4.20](#c-busy)) |
+| Selected | `.is-selected` / `[aria-pressed="true"]` | רקע `--color-primary-100`, מסגרת `--color-primary`, טקסט `--color-primary-800` |
 
 **ד. שימוש מינימלי.**
 
@@ -1448,14 +1481,19 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | Hover | הפרמטר הרביעי ואילך של `btn-variant`. ‏`--color-hover` עבור משני ו־ghost |
 | Focus | ‏`&:focus-visible { @include focus-ring; }` ב־`btn-skin` (‏`--shadow-focus`) |
 | Disabled | ב־`btn-skin`: ‏`opacity: 0.55; cursor: not-allowed` |
-| גובה | ‏`--control-height-md` (כללי), ‏`min-height: 37px` ב־`btn-header-shape` |
-| רדיוס | ‏`--radius-pill` ב־`btn-skin`, ‏`10px` ב־`btn-header-shape` |
-| כפתורי Material | ‏`.mat-mdc-button…` ב־`_buttons.scss` |
+| גובה | ‏`--control-height-md` (כללי), ‏`--control-height-sm` (‏32px, ‏`btn-sm`), ‏`min-height: 37px` ב־`btn-header-shape` |
+| רדיוס | ‏`--radius-btn` (כפתורים), ‏`--radius-btn-icon` (כפתורי אייקון), ב־[_design.scss](../src/styles/tokens/_design.scss) |
+| ריפוד ורווח | ‏`--btn-padding-x` / ‏`--btn-padding-x-sm` / ‏`--btn-gap` |
+| מעבר | ‏`--transition-fast` (0.15s) |
+| כפתורי Material | ‏`.mat-mdc-button…` ב־`_buttons.scss`, ובנוסף `--mat-*-container-shape` ב־[_material.scss](../src/styles/vendors/_material.scss) |
 
 **ז. טעויות נפוצות.**
 - **כלל מקומי `button { … }` כללי.** הוא דורס כפתורי כותרת, לשוניות, כרטיסיות וכפתורי סינון, כי תוכן מוקרן שייך למסך. מצמצמים אותו עם `:where(:not(…))` או עם מחלקה מקומית.
 - **כפתור בלי `type="button"` בתוך `<form>`.** הוא שולח את הטופס. בסבב 3 נוסף `type="button"` ל"חזרה לרשימה" בכרטיס הילד.
 - **צבע קשיח לכפתור במסך.** הדרישה היא רק `var(--color-…)`.
+- **רדיוס קשיח (`20px`, ‏`999px`) לכפתור במסך.** משתמשים בטוקנים `--radius-btn` / `--radius-btn-icon`. עיגול מלא נשאר רק למונים, תמונות פרופיל, מתגים ומספרי שלבים.
+
+**אלמנטים שלא הוסבו בכוונה:** כפתור הנגישות החיצוני (`accessibility-fab`), מתגים, מוני לשוניות, תמונות פרופיל, מספרי שלבים, ידיות גרירה, הלוח (FullCalendar) ורכיבי צד שלישי.
 
 <a id="c-btn-actions"></a>
 ### 4.13 כפתורי הוספה, ייצוא ורענון (חדש בענף)
@@ -1464,17 +1502,14 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 |---|---|---|---|
 | הוספה / יצירה | `btn-add` | אייקון + טקסט "הוספת …". בכותרת: `headerActions`. אחרון בסדר הכפתורים | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html): ‏`<button headerActions type="button" class="btn-add" (click)="openAddChildDialog()"><mat-icon>person_add</mat-icon>הוספת ילד/ה</button>` |
 | ייצוא | `btn-secondary` + אייקון `download` | בכותרת, לפני כפתור ההוספה | [secretary-parents.html](../src/app/pages/secretary-parents/secretary-parents.html): ‏`<button headerActions type="button" class="btn-secondary" (click)="exportToExcel()"><span class="ui-icon" aria-hidden="true">download</span>יצוא לאקסל</button>` |
-| רענון | `btn-refresh` + `[class.is-busy]` | **`<span class="ui-icon">refresh</span>`**. הסיבוב מוגדר רק ל־`> .ui-icon` | [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html), ‏[secretary-intakes.html](../src/app/pages/secretary-intakes/secretary-intakes.html) |
+| רענון | `btn-refresh` + `[class.is-busy]` + `[attr.aria-busy]` + `[disabled]` | **`<span class="ui-icon" aria-hidden="true">refresh</span>`** מימין לטקסט. הטקסט לא מתחלף ל"בטעינה". החיווי (פרסות) מוגדר רק ל־`> .ui-icon` | [admin-billing.html](../src/app/admin/admin-billing/admin-billing.html), ‏[secretary-intakes.html](../src/app/pages/secretary-intakes/secretary-intakes.html), ‏[claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) |
 
 **הנוסח של כפתור הייצוא אינו אחיד.**
 - בהורים: "יצוא לאקסל".
 - במדריכים: "ייצוא רשימת מדריכים".
 - המראה זהה בשניהם (נבדק בהשוואת סגנונות מחושבים בסבב 3).
 
-**כפתורי רענון שלא מסתובבים:**
-- בתביעות ([claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html)) ובחיובים ([secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html)) האייקון הוא `<mat-icon>`.
-- ב"היום בחווה" ([secretary.component.html](../src/app/pages/secretary/secretary.component.html)) האייקון הוא `<i class="material-icons">`.
-- בשלושתם `is-busy` מופעל, אבל האייקון **לא מסתובב**. ראו [פרק 12](#ch12).
+**כפתורי רענון (סבב 5).** כל כפתורי הרענון והחיפוש מחדש עברו ל־`span.ui-icon` עם `is-busy` ו־`aria-busy`, כולל "היום בחווה", תביעות, חיובים, ניהול הצעות, משימות שירות, בקשות (כפתור אייקון), הלוח, כרטיס הילד, שעות פעילות בהגדרות החווה, "רענון רשימה" בבקשת יום חופש, וחיפוש / סנכרון ברשימת ההמתנה. פירוט ב־[4.20](#c-busy).
 
 <a id="c-back"></a>
 ### 4.14 כפתור חזרה – `.ui-back-link` (חדש בענף)
@@ -1542,41 +1577,48 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
   ראו [פרק 9](#ch9).
 
 <a id="c-tooltip"></a>
-### 4.15 ‏Tooltip
+### 4.15 ‏Tooltip – `uiTip` (סבב 5)
 
-**א. מטרה.** טקסט עזר בריחוף או בפוקוס. משתמשים ב־`matTooltip` של Angular Material.
+**א. מטרה.** טקסט עזר אחיד לכל כפתור אייקון: אותו מיקום, אותו מראה ואותו עיכוב, בלי הגדרות מקומיות.
 
 **ב. קבצים.**
-- [_overlays.scss](../src/styles/components/_overlays.scss): ‏`.custom-tooltip` ו־`.wl-action-tooltip`.
-- צבעי ברירת המחדל של Material ממופים ב־[_material.scss](../src/styles/vendors/_material.scss).
+- [ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts): ההנחיה `uiTip` וברירת המחדל `UI_TOOLTIP_DEFAULTS`.
+- [app.config.ts](../src/app/app.config.ts): ‏`{ provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: UI_TOOLTIP_DEFAULTS }`.
+- [_material.scss](../src/styles/vendors/_material.scss): צבעים, רדיוס וגופן (`--mat-tooltip-*`).
+- [_overlays.scss](../src/styles/components/_overlays.scss): ‏`.mat-mdc-tooltip .mat-mdc-tooltip-surface` (רוחב מקסימלי 280px, ריפוד, צל).
 
-**ג. דרישות שימוש.**
-- `MatTooltipModule` ב־`imports` של הרכיב.
-- `app-filter-panel` כבר מייבא אותו עבור כפתור הניקוי.
+**ג. איך זה עובד.**
+- `uiTip` עוטף את `MatTooltip` של Material (`hostDirectives`). הוא לא מימוש חדש של Tooltip.
+- **הטקסט:** הערך של `uiTip`, ואם הוא ריק, ה־`aria-label` של הכפתור. כך אין כפילות בין השם הנגיש לטקסט העזר.
+- **שם נגיש:** אם לכפתור אין `aria-label`, ההנחיה מעתיקה אליו את טקסט ה־Tooltip. אם יש לכפתור `title`, הוא מוסר (כדי שלא יוצג Tooltip כפול של הדפדפן) והופך ל־`aria-label`.
+- **מיקום:** מעל, ממורכז, במרווח 8px. כשאין מקום מעל, Material מעביר אותו מתחת. הוא לא נחתך (שכבת CDK).
+- **עיכוב:** הופעה אחרי 350ms, היעלמות מיידית. במגע: נשאר 1.5 שניות.
+- **מקלדת:** מופיע בפוקוס מהמקלדת (לא בפוקוס מקוד), ונסגר ב־Esc.
+- **מובייל:** לא מסתמכים על ריחוף. השם הנגיש (`aria-label`) הוא המידע העיקרי.
 
-| מאפיין | חובה | ברירת מחדל | הערה |
-|---|---|---|---|
-| `matTooltip` | חובה | – | הטקסט |
-| `matTooltipPosition` | אופציונלי | `below` | ‏`above` / `below` / `before` / `after` (`before` / `after` מתחשבים ב־RTL) |
-| `matTooltipClass="custom-tooltip"` | אופציונלי | – | המראה המערכתי: רקע `--color-primary-900`, טקסט `--color-secondary-50`, 13px, יישור לימין |
-| `[matTooltipDisabled]` | אופציונלי | `false` | ביטול לפי מצב |
-| `aria-label` | **חובה בכפתור אייקון** | – | ה־Tooltip אינו תחליף לשם נגיש |
+| קלט | חובה | הערה |
+|---|---|---|
+| `uiTip` | – | טקסט. ריק = `aria-label` |
+| `uiTipDisabled` | – | ביטול לפי מצב |
+| `uiTipPosition` | – | רק למקרה חריג. לא בשימוש במערכת |
 
-**ד. שימוש מינימלי.**
+**ד. שימוש מינימלי.** `UiTipDirective` ב־`imports` של הרכיב:
 
 ```html
-<button type="button" class="btn-icon" matTooltip="מחיקה" aria-label="מחיקה"><span class="ui-icon" aria-hidden="true">delete</span></button>
+<button type="button" class="btn-icon is-danger" aria-label="מחיקת הערה" uiTip>
+  <span class="ui-icon" aria-hidden="true">delete</span>
+</button>
+<button type="button" class="btn-icon" uiTip="חישוב מחדש להורה זה"><span class="ui-icon" aria-hidden="true">calculate</span></button>
 ```
 
-**ה. דוגמאות אמיתיות.**
-- כפתור הניקוי ב־[filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts): ‏`matTooltip="ניקוי סינון" matTooltipPosition="above" aria-label="ניקוי סינון"`. בסבב 4 הוא הועבר אל מעל הכפתור, ממורכז ובמרווח של 8px. אותו דבר בשני כפתורי הניקוי של מסך הילדים. כשאין מקום מעל, Material מעביר את ה־Tooltip מתחת אוטומטית. בפריסה הקיימת תמיד יש מקום, כי מעל אזור התוכן נמצא ה־Header (80px). שאר ה־Tooltips במערכת לא שונו.
-- הלשוניות ב־[appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html): ‏`matTooltipPosition="above" matTooltipClass="custom-tooltip"`.
+**ה. דוגמאות אמיתיות.** ‏63 כפתורי אייקון ב־34 רכיבים עברו ל־`uiTip` בסבב 5, ביניהם כפתור הניקוי של [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts), פעולות השורה ב־[waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), העין וכפתור הגדרת העמודות ב־`app-data-table`.
 
-**ו. שינוי.** המראה המערכתי נמצא ב־`.custom-tooltip` ב־`_overlays.scss` (🌐 לכל מי שמשתמש במחלקה).
+**ו. שימוש ישיר ב־`matTooltip`.** עדיין נתמך (למשל בלשוניות הזימון, ‏[appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html)) ומקבל את אותה ברירת מחדל מ־`app.config.ts`. **לא מוסיפים** `matTooltipPosition`, ‏`matTooltipClass` או `matTooltipShowDelay` מקומיים. ‏`.custom-tooltip` ו־`.wl-action-tooltip` הוסרו.
 
 **ז. טעויות נפוצות.**
-- **Tooltip על אלמנט `disabled`.** אלמנט מושבת לא מקבל אירועי עכבר, ולכן ה־Tooltip לא מופיע. משתמשים ב־`aria-disabled` עם עטיפה (`.ui-tab-wrap`), כמו בזימון התורים.
-- **Tooltip שנחתך או מוסתר.** ה־overlay של CDK מקבל `z-index` מקסימלי ב־`_material.scss`. אם בכל זאת מוסתר, בודקים `overflow: hidden` על מכל עם `transform`.
+- **Tooltip על אלמנט `disabled`.** אלמנט מושבת לא מקבל אירועי עכבר. משתמשים ב־`aria-disabled` עם עטיפה (`.ui-tab-wrap`), כמו בזימון התורים.
+- **Tooltip בתוך חלון שגם הוא שכבת CDK.** כשה־Tooltip פתוח הוא "בולע" את Esc הראשון. בחלון הגדרת העמודות זה מטופל: החלון מאזין ל־Esc בעצמו.
+- **`title` במקום Tooltip.** לא משתמשים ב־`title` לכפתורי אייקון. `uiTip` מסיר אותו ממילא.
 
 <a id="c-icons"></a>
 ### 4.16 אייקונים (חדש בענף)
@@ -1613,22 +1655,197 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 
 **ז. טעויות נפוצות.**
 - **שכחת `aria-hidden="true"` באייקון דקורטיבי.** קורא המסך מקריא את שם האייקון באנגלית.
-- **`<i class="material-icons">`.** הוא עובד (מופנה לאותו גופן), אבל לא נתפס בכללים שמחפשים `.ui-icon`, למשל הסיבוב של `btn-refresh`.
+- **`<i class="material-icons">` או `<mat-icon>` בכפתור רענון.** הם עובדים (מופנים לאותו גופן), אבל לא נתפסים בכללים שמחפשים `> .ui-icon`, למשל חיווי הפרסות של `btn-refresh`.
 
 <a id="c-more"></a>
 ### 4.17 תשתיות נוספות
 
 | תשתית | מחלקות | קובץ | הערה |
 |---|---|---|---|
-| תגיות | `chip`, ‏`chip-primary`, ‏`chip-success`, ‏`chip-warning`, ‏`chip-danger`, ‏`chip-info`, ‏`chip-neutral`, ‏`chip-accent`, ‏`chip-violet` | [_surfaces.scss](../src/styles/components/_surfaces.scss), ‏`chip-*` ב־`_mixins.scss` | לסטטוסים: `chip-tone(tone)` נותן רקע `-50`, טקסט `-700` ומסגרת `-200` |
+| תגיות | ראו [4.18](#c-chips) | | |
 | מונה | `count-badge` | ‏`_surfaces.scss` | עיגול אדום עם מספר |
 | כרטיס | `card`, ‏`app-card`, ‏`child-card` | ‏`_surfaces.scss` | ‏`ui-card-lift` לריחוף עם הרמה |
 | תפריט ופריט ברשימה | `menu`, ‏`menu-item`, ‏`list-item` | ‏`_surfaces.scss` | – |
-| טבלה | `table`, ‏`slots-list`, ‏`list-block` | [_tables.scss](../src/styles/components/_tables.scss) | ‏`table-skin`: כותרת `--color-surface-alt`, ריחוף `--color-hover`. רוב המסכים מגדירים טבלאות מקומית |
+| טבלה ישנה | `table`, ‏`slots-list`, ‏`list-block` | [_tables.scss](../src/styles/components/_tables.scss) | ‏`table-skin`: כותרת `--color-surface-alt`, ריחוף `--color-hover`. רוב המסכים מגדירים טבלאות מקומית. התשתית החדשה: [4.21](#c-table) |
 | דיאלוג אישור (תשתית קודמת) | `ConfirmDialogComponent` + `.ui-confirm-dialog` | [confirm-dialog.component.ts](../src/app/shared/components/confirm-dialog/confirm-dialog.component.ts), ‏[_overlays.scss](../src/styles/components/_overlays.scss) | – |
 | הודעות (toast / snackbar) | `snack-success`, ‏`snack-reject`, ‏`snack-warn`, ‏`app-toast-*` | ‏`_overlays.scss` | הגדרה אחת לארבעה גוונים. מעבירים כ־`panelClass` |
 | מתג וצ'קבוקס | `custom-toggle`, ‏`.list-block .wh-check` | [_forms.scss](../src/styles/components/_forms.scss) | – |
 | ערכת צבע לחווה | `tokens-<schema>.scss` | `src/styles/tokens/farms/` | **רק דריסת משתני צבע.** חווה חדשה: קובץ חדש + רשומה ב־`angular.json` (`inject: false`) |
+
+<a id="c-chips"></a>
+### 4.18 תגיות – `.chip-*` (סבב 5)
+
+**א. מטרה.** תגית סטטוס אחידה: מלבן עם פינות מעוגלות בעדינות (`--radius-chip`, 6px), רקע עדין, **בלי מסגרת בולטת**.
+
+**ב. קבצים.** ‏`chip-skin`, ‏`chip-layout`, ‏`chip-tone` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss); ‏`%chip-*` ב־[_placeholders.scss](../src/styles/abstracts/_placeholders.scss); המחלקות ב־[_surfaces.scss](../src/styles/components/_surfaces.scss).
+
+| משפחה | מחלקה | רקע / טקסט |
+|---|---|---|
+| הצלחה | `chip-success` | ‏`--color-success-100` / ‏`-700` |
+| אזהרה | `chip-warning` | ‏`--color-warning-100` / ‏`-700` |
+| שגיאה | `chip-danger` | ‏`--color-danger-100` / ‏`-700` |
+| מידע | `chip-info` | ‏`--color-info-100` / ‏`-700` |
+| נייטרלי | `chip-neutral` (וגם `chip` בלי גוון) | ‏`--color-neutral-100` / ‏`-700` |
+| מותג | `chip-brand` (= `chip-primary`) | ‏`--color-primary-100` / ‏`-700` |
+| ישנים | `chip-accent`, ‏`chip-violet` | באותו מבנה |
+
+מידות: ‏`min-height: var(--chip-height)` (24px), ריפוד `2px var(--chip-padding-x)` (8px), מסגרת שקופה.
+
+**תגית סינון פעיל.** כל התגית היא כפתור שמסיר את הסינון, עם אייקון `close` ושם נגיש. דוגמה מ־[secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html):
+
+```html
+<button type="button" class="filter-chip" [attr.aria-label]="'הסרת הסינון: ' + chip.label" (click)="clearChip(chip)">
+  {{ chip.label }} <span class="ui-icon" aria-hidden="true">close</span>
+</button>
+```
+
+**נשארים עגולים בכוונה:** מונים (`count-badge`, ‏`ui-tab-count`), מספרי תור, תגיות דף הבית הציבורי (`home`).
+
+**לא לשנות:** ערכי הסטטוס והלוגיקה שבוחרת את הגוון נשארים במסך. התשתית קובעת רק מראה.
+
+<a id="c-segmented"></a>
+### 4.19 בורר תצוגה – `app-segmented` (סבב 5)
+
+**א. מטרה.** בורר אחד לכל מעבר בין תצוגות של אותו מידע: מסגרת חיצונית אחת, אפשרויות ברוחב שווה, והאפשרות הפעילה מסומנת.
+
+**ב. קבצים.** [segmented.component.ts](../src/app/shared/components/segmented/segmented.component.ts), ‏[segmented.component.scss](../src/app/shared/components/segmented/segmented.component.scss).
+
+**ג. ממשק.** הרכיב גנרי לחלוטין, בלי לוגיקה עסקית:
+
+| קלט / פלט | סוג | הערה |
+|---|---|---|
+| `[options]` | `SegmentOption<T>[]` = ‏`{ value, label, icon?, disabled? }` | האייקון מימין לטקסט |
+| `[value]` | `T \| null` | ‏`null` = אף אפשרות לא פעילה (למשל טווח תאריכים ידני) |
+| `label` | `string` | שם נגיש לקבוצה (`role="radiogroup"`) |
+| `[disabled]` | `boolean` | למשל בזמן טעינה |
+| `size` | `'md' \| 'sm'` | ‏`md` (ברירת מחדל): ‏45px, ליד שדות סינון. ‏`sm`: ‏38px, ליד כפתורים רגילים |
+| `(valueChange)` | `T` | נשלח רק כשנבחרה אפשרות **אחרת** |
+
+**ד. מראה.** מסגרת 1px ‏`--color-primary-200`, רדיוס `--radius-segmented` (12px), ריפוד ורווח 3px, רוחב לפי התוכן. האפשרות הפעילה: רקע `--color-primary-100`, מסגרת `--color-primary`, טקסט `--color-primary-800` מודגש. כל האפשרויות ברוחב של הארוכה מביניהן, והרוחב שמור גם לגרסה המודגשת, כך שבחירה לא מזיזה דבר. עד 480px: רוחב מלא.
+
+**ה. נגישות.** ‏`role="radio"` + `aria-checked`, תחנת Tab אחת (roving tabindex), חיצים (מותאם ל־RTL), ‏Home / End.
+
+**ו. שימושים.**
+
+| מסך | קובץ | אפשרויות | גודל |
+|---|---|---|---|
+| סיכום וגרפים | [monthly-summary.html](../src/app/pages/monthly-summary/monthly-summary.html) | חודשי / שנתי | ‏`md` (בתוך `app-filter-panel`, ‏`filterActions`) |
+| הלוח | [schedule.html](../src/app/custom-widget/schedule/schedule.html) | יומי / שבועי / חודשי | ‏`sm` |
+| כרטיס הילד → שיעורים | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | החודש / חודש קודם / כל התקופה | ‏`md`. הערך הפעיל מחושב מהתאריכים (`activePeriod`), ולכן עריכת תאריך ידנית מבטלת את הסימון |
+
+```html
+<app-segmented label="תקופת הסיכום" [options]="modeOptions" [value]="mode()" (valueChange)="setMode($event)"></app-segmented>
+```
+
+<a id="c-busy"></a>
+### 4.20 חיווי טעינה בכפתורי רענון – פרסות (סבב 5)
+
+**א. מטרה.** חיווי טעינה על הכפתור עצמו, בלי לשנות את הטקסט ובלי לשנות את מידות הכפתור אפילו בפיקסל.
+
+**ב. איך זה עובד.**
+- ‏`@mixin btn-busy-icon` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss). ‏`btn-refresh` כולל אותו. לכל כפתור אחר: המחלקה `.btn-busy-icon` (ב־`_buttons.scss`) או `@include btn-busy-icon` במסך.
+- ב־`.is-busy` / `[aria-busy="true"]` גליף האייקון (`refresh`) נעשה שקוף, ובמקומו שתי פרסות (‏SVG מקומי בתוך ה־CSS, ‏`mask` בצבע `currentColor`) "צועדות" לסירוגין: 0.9 שניות, הפרש של חצי מחזור.
+- כל הציור נעשה בתוך הקופסה של `.ui-icon` הקיים, ולכן הרוחב והגובה של הכפתור לא משתנים.
+- ‏`prefers-reduced-motion`: הפרסות מוצגות בלי תנועה.
+- אין אמוג'י, אין ספינר, ואין השהיה מלאכותית: המצב נקבע לפי דגל הטעינה האמיתי של המסך.
+
+**ג. דרישות שימוש.**
+
+```html
+<button type="button" class="btn-refresh" (click)="reload()"
+        [disabled]="loading" [class.is-busy]="loading" [attr.aria-busy]="loading">
+  <span class="ui-icon" aria-hidden="true">refresh</span>רענון נתונים
+</button>
+```
+
+- ‏`[disabled]` מונע לחיצה כפולה. ‏`aria-busy` מודיע לטכנולוגיות מסייעות.
+- במקרה של שגיאה המסך חייב לאפס את הדגל (`finally`), אחרת הכפתור יישאר בטעינה.
+- האייקון חייב להיות `span.ui-icon` שהוא **ילד ישיר** של הכפתור.
+
+**ד. שימושים (סבב 5).** "היום בחווה", תביעות, חיובים, ניהול הצעות, אינטקים, משימות שירות, סיכום וגרפים, בקשות (כפתור אייקון), הלוח, סיכום פעילות בהורה, כרטיס הילד (שיעורים, חשבוניות), שעות פעילות בהגדרות החווה, "רענון רשימה" בבקשת יום חופש, "חישוב מחדש של משבצות" בלוח המזכירה, וחיפוש / סנכרון / "חיפוש מחדש" ברשימת ההמתנה.
+
+**ה. לא בתחום.** שעון החול של `app-loading-panel` והסוס הדוהר לא שונו. כפתורי פעולה עם `app-button-loading-content` (ספינר: "שיבוץ", "שליחת הצעה") לא הוסבו, כי הם אינם כפתורי רענון.
+
+<a id="c-table"></a>
+### 4.21 טבלת נתונים – `app-data-table` (סבב 5, פיילוט)
+
+**א. מטרה.** טבלה אחידה עם גלילה פנימית, כותרת דביקה, הגדרת עמודות ושורות לחיצות. בסבב 5 היא מוטמעת **רק** בלשונית "היסטוריית שליחות" במסך יצירת הקשר. שאר הטבלאות במערכת לא הוסבו.
+
+**ב. הפרדת אחריות.**
+
+| שכבה | קובץ | תפקיד |
+|---|---|---|
+| עיצוב | [_tables.scss](../src/styles/components/_tables.scss) (`.ui-table*`, ‏`.ui-colpanel*`), טוקני `--table-*` ב־[_design.scss](../src/styles/tokens/_design.scss) | מסגרת, כותרת, שורות, חלון העמודות |
+| עטיפת גלילה וגובה | [data-table.component.html](../src/app/shared/components/data-table/data-table.component.html) | ‏`.ui-table-scroll`, תקרת שורות |
+| הגדרת עמודות וסדר | [table-columns.ts](../src/app/shared/components/data-table/table-columns.ts) | ‏`TableColumn`, ‏`ColumnState` (בלי Angular) |
+| הצגת תא | [ui-cell.directive.ts](../src/app/shared/components/data-table/ui-cell.directive.ts) | ‏`ng-template uiCell="id"` במסך |
+| חלון העמודות | [column-settings-panel.component.ts](../src/app/shared/components/data-table/column-settings-panel.component.ts) | הצגה/הסתרה, גרירה, חיצים, איפוס |
+| פעולות ולוגיקה עסקית | המסך | ‏`(rowOpen)`, תבנית `uiRowActions` |
+
+הרכיב **לא** מבצע שאילתות, מיון, דפדוף או וירטואליזציה. השורות מגיעות מוכנות מהמסך.
+
+**ג. מראה.**
+- מסגרת אחת 1px ‏`--table-border`, רדיוס `--radius-table` (14px).
+- כותרת: רקע `--table-head-bg` (ירוק־שמנת), טקסט `--table-head-fg` מודגש, גובה `--table-head-h` (44px), דביקה בגלילה.
+- שורות לבנות בגובה `--table-row-h` (48px), קו אופקי דק בין שורות, בלי קווים אנכיים ובלי מסגרת לשורה. גופן 14px (`--font-size-md`), לא מוקטן במסך צר.
+- גובה: לפי מספר השורות, עד תקרה של 8 שורות (`visibleRows`, מקסימום 10). במסך עד 600px: עד 6 שורות. במסך נמוך: עד 60% מגובה החלון. מעבר לזה: גלילה פנימית.
+- ‏`scrollbar-gutter: stable` (אין קפיצת רוחב). גלילה אופקית פנימית כשהעמודות לא נכנסות. בדף עצמו אין גלילה אופקית.
+
+**ד. ממשק.**
+
+| קלט / פלט | הערה |
+|---|---|
+| `[columns]` | ‏`TableColumn[]`: ‏`{ id, label, align?, minWidth?, maxWidth?, wrap?, hideable?, hiddenByDefault?, field? }`. ‏`id` יציב |
+| `[rows]` | השורות, כמו שהן |
+| `mode` | ‏`details` / `readonly` / `actions` (ראו למטה) |
+| `label` | שם נגיש לטבלה |
+| `[rowKey]` | מפתח יציב לשורה (ברירת מחדל `row.id`) |
+| `[rowLabel]` | שם נגיש לעין בשורה, למשל "צפייה בפרטי ההודעה: …" |
+| `visibleRows` | תקרת השורות הגלויות (ברירת מחדל 8, מקסימום 10) |
+| `[disabled]` | חוסם פתיחת שורות (למשל בזמן טעינה) |
+| `emptyText`, ‏`actionsLabel` | טקסטים |
+| `[columnLayout]` / `(columnLayoutChange)` | מצב עמודות התחלתי / כל שינוי, למי שירצה לשמור |
+| `(rowOpen)` | לחיצה על שורה או על העין, פעם אחת בלבד |
+
+**ה. מיקום כפתור הגדרת העמודות.** כפתור אייקון (`view_column`) בלי מסגרת, ‏`uiTip="הגדרת עמודות"`, בשורת הכותרת, בצד השמאלי. הוא אינו עמודה בפני עצמה:
+
+| מצב | איפה הכפתור | בשורות |
+|---|---|---|
+| `details` | עמודה צרה קבועה משמאל (דביקה בגלילה אופקית) | עין "צפייה בפרטים" בכל שורה; השורה כולה לחיצה |
+| `readonly` | בצד השמאלי של כותרת העמודה הגלויה **האחרונה**. עובר אוטומטית כשמסתירים או מזיזים עמודות | אין עמודה נוספת; השורות לא לחיצות |
+| `actions` | בכותרת עמודת הפעולות (קבועה משמאל) | תבנית `uiRowActions` של המסך |
+
+**ו. חלון הגדרת העמודות.**
+- נפתח מעוגן לכפתור (שכבת CDK, מתחת לכפתור; כשאין מקום, מעליו), לא נחתך, ונשאר צמוד לכפתור גם כשהוא עובר לעמודה אחרת.
+- תיבת סימון לכל עמודה, ידית גרירה, וחיצים למעלה/למטה כחלופת מקלדת (הפוקוס נשאר על החץ אחרי ההזזה).
+- "איפוס" מחזיר את הסדר וההסתרה של ברירת המחדל.
+- אי אפשר להסתיר את כל העמודות: תיבת העמודה הגלויה האחרונה מושבתת, ומוצגת הודעה.
+- נסגר ב־Esc (הפוקוס חוזר לכפתור), בלחיצה מחוץ לחלון או בלחיצה חוזרת על הכפתור.
+- שינוי סדר העמודות לא ממיין את השורות.
+
+**ז. שמירת העדפות.** אין שמירה. המצב מקומי לרכיב ומתאפס במעבר מסך. במערכת אין תשתית העדפות לפי משתמש ולפי חווה: יש רק `localStorage` מקומי במסכי הילדים, ההורים והרוכבים העצמאיים (ללא הפרדה למשתמש, ורק בחלקם עם הפרדה לחווה, למשל `children-history-columns-v2:<schema>`). חלופות: ראו [12.24](#ch12).
+
+**ח. שורות לחיצות (`details`).**
+- סמן יד, רקע ירוק בהיר בריחוף, עין זיתית בלי מסגרת עם `uiTip="צפייה בפרטים"`.
+- לחיצה על השורה ולחיצה על העין מפעילות את אותה פעולה, פעם אחת.
+- לא נפתח בלחיצה על תיבת סימון, שדה, כפתור, קישור, תפריט או ידית גרירה, וגם לא כשבוחרים טקסט בשורה. מחלקה `.ui-table__no-open` חוסמת פתיחה מאזור נוסף.
+- מקלדת: תחנת Tab אחת לכל שורה (העין). השורה עצמה לא מקבלת פוקוס, כדי שלא יהיו תחנות כפולות.
+
+**ט. דוגמה: הפיילוט** ([secretary-messages.html](../src/app/pages/messages/secretary-messages/secretary-messages.html)):
+
+```html
+<app-data-table *ngIf="history().length" label="היסטוריית שליחות" mode="details"
+  [columns]="historyColumns" [rows]="history()" [rowKey]="historyKey" [rowLabel]="historyRowLabel"
+  [disabled]="busy()" (rowOpen)="openMessage($event.id)">
+  <ng-template uiCell="subject" let-row><strong>{{ row.subject }}</strong></ng-template>
+  <ng-template uiCell="recipientCount" let-row>{{ row.recipientCount }} הורים</ng-template>
+  <ng-template uiCell="createdAt" let-row><time><bdi>{{ row.createdAt | date:'dd/MM/yyyy HH:mm' }}</bdi></time></ng-template>
+</app-data-table>
+```
+
+ב־TS: ‏`DataTableComponent` ו־`UiCellDirective` ב־`imports`, ו־`historyColumns: TableColumn[]` עם אותם ארבעה שדות שהוצגו קודם. "שליחות נוספות" (דפדוף) ו"אין שליחות להצגה" נשארו כמו שהיו.
+
+**י. הסבת טבלה נוספת.** מגדירים `TableColumn[]` מהעמודות הקיימות, מעבירים תאים מיוחדים לתבניות `uiCell`, בוחרים `mode` לפי מה שיש בשורה, ומשאירים את הפעולות והשאילתות במסך. **לא** מעבירים עמודות שהמשתמש אינו מורשה לראות: הרכיב מציג רק את מה שהועבר לו.
 
 ---
 
@@ -1658,7 +1875,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | 5.12 | **פעולות של לשוניות.** כפתורים שקשורים ללשוניות יושבים ב־`tabsActions`, ומשפט הסבר ב־`tabsHint`, בתוך המסגרת | slots ברכיב | ✅ במסכים שמשתמשים במסגרת |
 | 5.13 | **מבנה תיבת סינון.** ‏`app-filter-panel` בלבד. שדות בתוך `label.ui-filter-field` | הרכיב + `_search-filter.scss` | ✅ (20 שימושים). ⚠️ "סינון מתקדם" בילדים פותח חלונית צפה ולא מרחיב את התיבה, וזה חריג מכוון שנשמר |
 | 5.14 | **פריסת שדות.** שורה אחת במחשב בלי גלילה אופקית. שדה חיפוש `--wide`. השדות בגובה 45px | ‏`filter-grid` + מחלקות רוחב | ✅ |
-| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip **מעל** הכפתור ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` (`matTooltipPosition="above"`) | ✅ |
+| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip **מעל** הכפתור ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` (`uiTip`, סבב 5) | ✅ |
 | 5.15א | **סינון נוסף.** הכפתור מציג "סינון נוסף" כשהשדות סגורים ו"הסתר סינון" כשהם פתוחים. ‏`aria-expanded` תואם, הרוחב קבוע והערכים נשמרים | ‏`[moreToggle]` ב־`app-filter-panel` (ניהול חיובים, טיפול בתביעות) | ✅ |
 | 5.16 | **מספר התוצאות.** מוצג רק כשהמשתמש הפעיל סינון. סינון ברירת מחדל לא נספר | ‏`[active]` + `countText` | ✅ |
 | 5.17 | **רכיב טעינה.** ‏`app-loading-panel` בלבד. מוצג מתחת לתיבת הסינון ובמקום הטבלה. אחרי הטעינה מוצגת טבלה עם כותרות והודעת "אין נתונים" | הרכיב + סדר ב־HTML | ⚠️ בתצוגות שבוע וחודש של לוח מדריך יחיד (לא מבט צוות) אין רכיב טעינה. הלוח רק מקבל `inert` בזמן הטעינה, וזה מצב שהיה קיים לפני הענף |
@@ -1739,7 +1956,8 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | שורת התוצאות | – | ‏`--color-primary-700` | ‏`.ui-filter-count` |
 | שדה (`input-skin`) | ריחוף / פוקוס | מסגרת `--color-border-strong` / `--color-primary` + `--shadow-focus` | ‏`@mixin input-skin` |
 | רכיב טעינה | – | מסגרת `--color-primary-300`, רקע `--color-primary-50`, פס `--color-primary-200` / `-500` | ‏`loading-panel.component.scss` |
-| Tooltip (`custom-tooltip`) | – | רקע `--color-primary-900`, טקסט `--color-secondary-50` | ‏`_overlays.scss` |
+| Tooltip (כל המערכת) | – | רקע `--color-primary-900`, טקסט `--color-secondary-50`, רדיוס `--radius-xs` | ‏`--mat-tooltip-*` ב־`_material.scss`, ‏`.mat-mdc-tooltip` ב־`_overlays.scss` |
+| טבלה משותפת | `--table-border` / `--table-head-bg` / `--table-head-fg` / `--table-row-hover` | ‏`--color-primary-200` / `-50` / `-800` / `-50` | ‏`_design.scss` |
 | תגית סטטוס | `chip-<tone>` | רקע `-50`, טקסט `-700`, מסגרת `-200` | ‏`@mixin chip-tone` |
 
 ### 6.3 טיפוגרפיה
@@ -1762,7 +1980,10 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | משתנה / הגדרה | ערך | שימוש |
 |---|---|---|
 | `--space-1…10` | 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40px | ריווחים כלליים |
-| `--control-height-sm` / `md` / `lg` | 30 / 38 / 46px | ‏`btn-sm`, כפתור כללי ושדה, ‏`btn-lg` |
+| `--control-height-sm` / `md` / `lg` | 32 / 38 / 46px (‏`sm` היה 30 עד סבב 5) | ‏`btn-sm`, כפתור כללי ושדה, ‏`btn-lg` |
+| `--btn-padding-x` / `--btn-padding-x-sm` / `--btn-gap` | 14 / 10 / 8px | ריפוד ורווח בכפתורים (סבב 5) |
+| `--chip-height` / `--chip-padding-x` | 24 / 8px | תגיות (סבב 5) |
+| `--table-row-h` / `--table-head-h` / `--table-cell-px` | 48 / 44 / 14px | טבלה משותפת (סבב 5) |
 | **ערך קשיח:** כפתור כותרת והוספה | `min-height: 37px`, ‏`padding: 6px 12px` | ‏`@mixin btn-header-shape` |
 | **ערך קשיח:** שדות סינון וכפתורי הסינון | `height: 45px` | ‏`filter-field`, ‏`filter-clear`, ‏`_search-filter.scss`, ‏`_material.scss` |
 | **ערך קשיח:** שדה חיפוש עצמאי | `min-height: var(--control-height-md)` (38px) | ‏`@mixin search-box` |
@@ -1774,6 +1995,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | **ערך קשיח:** אייקון כותרת | 48×48 בתוך ריבוע, אייקון 26px | ‏`.ui-page-head__symbol` |
 | **ערך קשיח:** אייקון כרטיסייה | `var(--stat-icon-size, 40px)`, אייקון 22px | ‏`@mixin stat-icon` |
 | `--radius-xs` / `sm` / `md` / `lg` / `xl` / `pill` / `round` | 4 / 8 / 12 / 16 / 22 / 999px / 50% | ‏`sm`: שדות. ‏`md`: אייקונים ולשוניות. ‏`lg`: כרטיסים ומסגרות. ‏`xl`: תיבת סינון. ‏`pill`: כפתורים כלליים |
+| `--radius-btn` / `--radius-btn-icon` / `--radius-chip` / `--radius-table` / `--radius-segmented` | 10 / 8 / 6 / 14 / 12px | כפתורים, כפתורי אייקון, תגיות, טבלה משותפת ובורר תצוגה (סבב 5). ‏`pill` נשאר רק למונים, מתגים ופס גלילה |
 | **ערך קשיח:** רדיוס כפתור כותרת, הוספה וחזרה | `10px` | ‏`btn-header-shape`, ‏`.ui-back-link` |
 | **ערך קשיח:** רדיוס כפתורי סינון | `11px` | ‏`filter-clear`, ‏`.ui-filter-actions > button` |
 | **ערך קשיח:** רדיוס רכיב טעינה | `18px` | ‏`loading-panel.component.scss` |
@@ -1794,7 +2016,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | `--shadow-xs` … `--shadow-xl` | ‏`color-mix` של `--color-shadow` (6%–18%) | כרטיסים ותפריטים |
 | `--shadow-focus` | `0 0 0 3px` עם `--color-focus-ring` ב־45% | ‏`@mixin focus-ring` |
 | **ערך קשיח:** צל כרטיסייה ומסגרת לשוניות | `0 3px 10px` עם `--color-shadow` ב־4% | ‏`stat-card`, ‏`.ui-tabs-frame` |
-| `--transition-fast` / `--transition-base` | ‏`0.12s ease` / `0.2s ease` | כפתורים, שדות, כרטיסיות |
+| `--transition-fast` / `--transition-base` | ‏`0.15s ease` / `0.2s ease` (‏`fast` היה 0.12s עד סבב 5) | כפתורים, שדות, כרטיסיות |
 | `--z-dropdown` / `--z-sticky` / `--z-modal` / `--z-toast` | 1000 / 1100 / 1300 / 1400 | שכבות |
 | **ערך קשיח:** ‏z-index של CDK overlay | `2147483647 !important` | ‏`_material.scss` |
 
@@ -2176,7 +2398,7 @@ table {
 | רכיבים משותפים | `app-page-header`, `ui-stat-card`, `btn-add`, `btn-refresh`, `app-loading-panel`, `app-tabs-frame`, `ui-back-link` |
 | שינויים שבוצעו (מימוש סופי) | `headerNote` "פעילות היום עודכנה ב־…". רענון + "זימון תור" (`a.btn-add`). כרטיס "בקשות ממתינות" הוא `a.ui-stat-card`, בלי קו תחתון. עוטף `main` מקומי עם ריווח הוסר. **סבב 4:** טעינה ב־`app-loading-panel`: אחד מרכזי ("טוענים את הפעילות של היום…"), ואחד בכל אחד מהאזורים הכספיים. לשוניות "שיעורי היום" ב־`app-tabs-frame`, כשהאזור כבר לא `.panel` (אין מסגרת כפולה). "ללוח המלא" ו"לכל הבקשות" ב־`.ui-back-link`. הריסט המקומי של `button`/`a` מחריג את `.ui-tab` ו־`.ui-back-link`. |
 | הגדרות מקומיות | 125 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
-| נקודות מיוחדות | כפתור הרענון משתמש ב־`<i class="material-icons">`, ולכן האייקון לא מסתובב. הכרטיסיות מוצגות רק עם התכונה `therapeutic_core`. |
+| נקודות מיוחדות | כפתור הרענון עבר ל־`span.ui-icon` עם חיווי פרסות (סבב 5). הכרטיסיות מוצגות רק עם התכונה `therapeutic_core`. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
 
 </details>
@@ -2383,7 +2605,7 @@ table {
 | SCSS | [appointment-scheduler.component.scss](../src/app/appointment-scheduler/appointment-scheduler.component.scss) |
 | כותרת | `icon="calendar_add_on"` · `זימון תורים` |
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `ui-select` |
-| שינויים שבוצעו (מימוש סופי) | לשוניות "סוג הזימון" ב־`app-tabs-frame` עם `.ui-tab-wrap` ללשונית נעולה ו־Tooltip `custom-tooltip`. `mat-select.ui-select` עם שורת חיפוש. |
+| שינויים שבוצעו (מימוש סופי) | לשוניות "סוג הזימון" ב־`app-tabs-frame` עם `.ui-tab-wrap` ללשונית נעולה ו־Tooltip במראה המערכתי (סבב 5: בלי `matTooltipPosition` / `matTooltipClass` מקומיים). `mat-select.ui-select` עם שורת חיפוש. |
 | הגדרות מקומיות | 722 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏17 × `!important` |
 | נקודות מיוחדות | אותו רכיב משמש גם את `/parent/appointment`. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -2404,7 +2626,7 @@ table {
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-loading-panel` |
 | שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית. `app-tabs-frame`. רכיב טעינה. |
 | הגדרות מקומיות | 148 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
-| נקודות מיוחדות | הטופס מוסתר **רק** בטעינה הראשונית (`optionsLoading`), והטיוטה לא אובדת בתצוגה מקדימה או בשליחה. "חזרה להיסטוריית שליחות" עדיין כפתור רגיל. |
+| נקודות מיוחדות | הטופס מוסתר **רק** בטעינה הראשונית (`optionsLoading`), והטיוטה לא אובדת בתצוגה מקדימה או בשליחה. "חזרה להיסטוריית שליחות" עדיין כפתור רגיל. **סבב 5:** רשימת ההיסטוריה (שורות `.message-row`) הוחלפה ב־`app-data-table` (פיילוט, ‏`mode="details"`): נושא, שולח/ת, נמענים, מועד שליחה. לחיצה על שורה או על העין פותחת את ההודעה (`openMessage`). הדפדוף וההודעה "אין שליחות להצגה" לא שונו. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
 
 </details>
@@ -2461,7 +2683,7 @@ table {
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-stat-card`, `ui-search`, `btn-refresh`, `mat-table` |
 | שינויים שבוצעו (מימוש סופי) | כרטיסיות עם `tone-*` (רק אייקון) ו־`aria-pressed`. הצבעים המקומיים (`--ink`/`--shade`) הוסרו בסבב 3. לשוניות קופות ב־`app-tabs-frame [flush]` עם כלי תחזוקה ב־`tabsActions`. סינון מורחב (`[expanded]`). עיצוב הטבלה, ה־paginator והדיאלוג שוחזר בסבב 3 (כ־59 שורות שנמחקו בסבב 2). **סבב 4:** "סינון נוסף" / "הסתר סינון" דרך `[moreToggle]`. הכפתור המקומי הוסר. |
 | הגדרות מקומיות | 199 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
-| נקודות מיוחדות | חודש דיווח (`input type="month"`) ב־`headerActions`. כפתור רענון עם `<mat-icon>`, ולכן האייקון לא מסתובב. צבעי סטטוס בטבלה (`.status[data-state]`) לא שונו. |
+| נקודות מיוחדות | חודש דיווח (`input type="month"`) ב־`headerActions`. כפתור רענון עם `span.ui-icon` וחיווי פרסות (סבב 5). צבעי סטטוס בטבלה (`.status[data-state]`) לא שונו. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
 
 </details>
@@ -2575,7 +2797,7 @@ table {
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-refresh` |
 | שינויים שבוצעו (מימוש סופי) | "סינון נוסף" נפתח בתוך `app-filter-panel` (`[expanded]`) במקום `<section class="more">`. כרטיסיות עם `tone-*`, ללא צבעי `--ink` מקומיים. שדה החיפוש `--wide` (סבב 3). **סבב 4:** "סינון נוסף" / "הסתר סינון" דרך `[moreToggle]` + `[moreCount]`. הכפתור המקומי הוסר. |
 | הגדרות מקומיות | 756 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏9 × `!important` |
-| נקודות מיוחדות | כפתור "חזרה לרשימה" בתצוגת "נבחרו לגבייה" עדיין `class="link"`, לא `.ui-back-link`. רענון עם `<mat-icon>`, לא מסתובב. |
+| נקודות מיוחדות | כפתור "חזרה לרשימה" בתצוגת "נבחרו לגבייה" עדיין `class="link"`, לא `.ui-back-link`. רענון עם `span.ui-icon` וחיווי פרסות (סבב 5). |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
 
 </details>
@@ -3395,6 +3617,11 @@ table {
 | אייקונים | פונט Material Icons מ־CDN / Roboto | ‏`material-symbols` (חבילה) + `material-icons` מקומי + `.ui-icon` | ‏`<span class="ui-icon">` | קישורי CDN חדשים |
 | טוקנים של חוות | קבצי טוקנים ישנים (נמחקו ב־`0891c14`) | ‏`src/styles/tokens/farms/tokens-*.scss`, נטענים בזמן ריצה | קובץ חווה חדש באותה תבנית | שם חווה בקוד רכיב |
 | הורה: רשימת המתנה | נתיב `parent/waitlist` → `waitlist-my.page` | הנתיב הוסר ב־`dde8369` | – | – |
+| כפתורים ותגיות בצורת גלולה | ‏`border-radius: 20px / 999px` מקומי | ‏`--radius-btn` / `--radius-btn-icon` / `--radius-chip` (סבב 5) | הטוקנים | – |
+| ‏Tooltip | ‏`matTooltipPosition` / `matTooltipClass="custom-tooltip"` / `title` מקומיים | ‏`uiTip` + ברירת מחדל מערכתית (סבב 5) | ‏`uiTip` | ‏`.custom-tooltip`, ‏`.wl-action-tooltip` |
+| מחליף חודשי/שנתי, יומי/שבועי/חודשי, תקופות בכרטיס הילד | ‏`.mode-toggle`, ‏`.btn-group`, ‏`.periods` מקומיים | ‏`app-segmented` (סבב 5) | הרכיב | ‏`.mode-btn`, ‏`.periods` |
+| חיווי טעינה בכפתורי רענון | אייקון מסתובב (`spin`), ‏`app-button-loading-content`, טקסט "בטעינה…" | פרסות (`btn-busy-icon`, סבב 5) | ‏`.is-busy` | ‏`requests-spin`, ‏`.tb-icon.spinning` |
+| היסטוריית שליחות | שורות `button.message-row` | ‏`app-data-table` (סבב 5, פיילוט) | הרכיב | ‏`.message-row` |
 
 ### 9.1 מימושים ישנים שעדיין בשימוש
 
@@ -3403,7 +3630,10 @@ table {
 | כפתור חזרה שאינו `.ui-back-link` | ‏`secretary-parent-billing` ("חזרה לרשימה", `class="link"`), ‏`intake-form-editor.html` (היסטוריה), ‏`secretary-messages.html` ("חזרה להיסטוריית שליחות"), ‏`quick-appointment.component.html` ("חזרה לכל ההשלמות") | טרם הוסבו |
 | ‏`nav.ui-tabs` עצמאי | ‏`parent-intakes`, ‏`instructor-intakes`, ‏`quick-appointment`, מגירת סוס, מגירת רוכב | מכוון (דיאלוגים ומגירות) |
 | ‏`.action-btn` / `.delete-btn` | מסכים ישנים | כינוי תואם, נשמר |
-| כפתור רענון עם `<mat-icon>` או `<i class="material-icons">` | ‏`claims-page`, ‏`secretary-parent-billing`, ‏`secretary` (בית) | עובד, אבל האייקון לא מסתובב |
+| כפתורי פעולה עם `app-button-loading-content` (ספינר) | ‏"שיבוץ" ו"שליחת הצעה" ב־`secretary-offers-management`, ‏`request-matching-dialog`, ‏`matching-results` | מכוון: אלה לא כפתורי רענון (סבב 5) |
+| ספינרים מקומיים | חידוש אוטומטי בחיובים, שמירת הערות | לא בתחום סבב 5 |
+| טבלאות מקומיות | כל הטבלאות מלבד היסטוריית השליחות | יוסבו בהדרגה ל־`app-data-table` ([12.25](#ch12)) |
+| ‏`instructor-settings.html` | ‏`src/app/pages/instructor-settings/` | הקובץ בקידוד UTF-16, ולכן לא נסרק בהוספת `uiTip` בסבב 5 |
 | קבצי `waitlist-my.page.*` | ‏`src/app/waitlist/` | הקבצים קיימים, אבל אין להם נתיב (ראו [פרק 12](#ch12)) |
 | ‏`select` גלובלי עם `!important` | ‏`_forms.scss` | ירושה מ־`styles.scss` הישן |
 
@@ -3448,7 +3678,9 @@ table {
 | רכיב הטעינה מוצג מעל תיבת הסינון | סדר שגוי ב־HTML | בדיקת סדר האלמנטים | סינון ← טעינה ← טבלה. **דוגמה:** מחליפים חיצוניים |
 | ה־placeholder נחתך | שדה צר מדי | ‏Computed ← `width` של `.ui-filter-field` | ‏`ui-filter-field--wide`. **דוגמה:** מדריכים וחיובים |
 | גלילה אופקית של כמה פיקסלים במובייל | תוכן ארוך בלי `max-width` או `ellipsis` | סקריפט הקונסול בסעיף 10.1 | ‏`max-width: 100%` + `text-overflow: ellipsis`. **דוגמה:** תגית ילד ב"מערכת שיעורים" (הורה), ‏4px ב־390 |
-| אייקון הרענון לא מסתובב | האנימציה חלה רק על `> .ui-icon` | ‏Elements: האייקון הוא `mat-icon` או `i` | להשתמש ב־`<span class="ui-icon">` |
+| אין חיווי פרסות בכפתור רענון | החיווי חל רק על `> .ui-icon` | ‏Elements: האייקון הוא `mat-icon` או `i`, או שאינו ילד ישיר של הכפתור | להשתמש ב־`<span class="ui-icon">` ישירות בכפתור |
+| כפתור רענון נשאר "בטעינה" אחרי שגיאה | הדגל לא אופס | הדגל ב־TS | לאפס ב־`finally` |
+| חלון הגדרת העמודות לא נסגר ב־Esc הראשון | ‏Tooltip פתוח על כפתור בחלון | – | מטופל ברכיב (Esc בתוך החלון). אם מוסיפים חלון CDK דומה, להאזין ל־Esc בחלון עצמו |
 | ‏`mat-select` או תפריט צף מתחת לדיאלוג | ‏z-index | Elements ← `.cdk-overlay-container` | כבר מוגדר ב־`_material.scss`. לא לדרוס מקומית |
 | צבע לא מתעדכן לחווה | הצבע כתוב בקוד, או שקובץ הטוקנים של החווה לא נטען | ‏`<link id="tenant-tokens">`, וחיפוש `#` בקובץ | להשתמש ב־`var(--color-…)`. לוודא שהקובץ קיים ב־`angular.json` עם `inject:false` |
 | אזהרת budget ב־build | קובץ SCSS מקומי גדול מ־30kB | הודעת ה־build | לפצל, או להעביר עיצוב משותף לתשתית. כרגע 2 אזהרות קיימות |
@@ -3469,6 +3701,10 @@ table {
 - [ ] סינון ב־`app-filter-panel`. ‏`[active]` לא סופר ברירות מחדל, ו־`(clear)` מחזיר את ברירות המחדל.
 - [ ] טעינה ב־`app-loading-panel`, מתחת לסינון ובמקום הטבלה. בסיום מוצגת טבלה או "אין נתונים".
 - [ ] חזרה ב־`.ui-back-link` + `arrow_forward`.
+- [ ] כפתור אייקון: `aria-label` + `uiTip`. בלי `title` ובלי `matTooltipPosition` מקומי.
+- [ ] כפתור רענון: ‏`btn-refresh` + `span.ui-icon` + `[class.is-busy]` + `[attr.aria-busy]` + `[disabled]`, והדגל מתאפס ב־`finally`.
+- [ ] מעבר בין תצוגות: ‏`app-segmented`.
+- [ ] טבלה חדשה: ‏`app-data-table` ([4.21](#c-table)).
 
 **עיצוב**
 
@@ -3476,13 +3712,14 @@ table {
 - [ ] אין שם חווה בקוד.
 - [ ] אין `!important` חדש (אם חייבים, להוסיף הערה עם הסיבה).
 - [ ] אין `::ng-deep` בלי `:host`.
+- [ ] רדיוס מהטוקנים (`--radius-btn`, ‏`--radius-btn-icon`, ‏`--radius-chip`, ‏`--radius-table`), בלי `999px` / `20px` לכפתורים ותגיות.
 
 **בדיקה**
 
 - [ ] רוחב 1920, ‏1536, ‏1366 ו־390: בלי גלילה אופקית ובריווח זהה ל"ילדים בחווה".
 - [ ] מדידה אוטומטית (Playwright): להפעיל את הדפדפן עם `ignoreDefaultArgs: ['--hide-scrollbars']`, ולמדוד במהלך הטעינה ולא רק בסופה (השהיה מבוקרת של תשובות הנתונים). אחרת תזוזות של פס הגלילה לא נראות.
 - [ ] מקלדת: Tab מגיע לכל כפתור, עם טבעת פוקוס.
-- [ ] ‏`npx ng build --configuration production` עובר. מותרות רק 2 אזהרות ה־budget הקיימות.
+- [ ] ‏`npx ng build --configuration production` עובר. מותרות רק 3 אזהרות ה־budget הקיימות (`schedule.scss`, ‏`secretary-schedule.scss`, ‏`secretary-children.component.scss`).
 - [ ] ‏`npx ng test`: ידועות 10 שגיאות קומפילציה קיימות בקובצי spec שאינן קשורות לעיצוב. לוודא שלא נוספו חדשות.
 - [ ] ‏`git diff --check` נקי.
 - [ ] **לא** שונתה פונקציונליות. השינוי חזותי בלבד.
@@ -3505,7 +3742,7 @@ table {
 
 | # | בעיה | איפה | השפעה | המלצה |
 |---|---|---|---|---|
-| 12.1 | אייקון הרענון לא מסתובב | ‏`claims-page` ו־`secretary-parent-billing` (`<mat-icon>`), ‏`secretary` (`<i class="material-icons">`) | חזותית: אין חיווי טעינה על הכפתור | להחליף ל־`<span class="ui-icon">`, או להרחיב את `btn-refresh` |
+| 12.1 | ~~אייקון הרענון לא מסתובב~~ **טופל בסבב 5** (פרסות) | ‏`claims-page` ו־`secretary-parent-billing` (`<mat-icon>`), ‏`secretary` (`<i class="material-icons">`) | חזותית: אין חיווי טעינה על הכפתור | להחליף ל־`<span class="ui-icon">`, או להרחיב את `btn-refresh` |
 | 12.2 | ערך `red` בטוקן החווה | ‏`tokens-toranto_farm.scss`: ‏`--color-bg-gradient-start: red;` | רקע אדום בגרדיאנט אצל החווה הזו | לבדוק אם זה מכוון, ואם לא להחליף בצבע מהפלטה |
 | 12.3 | ממשקים לא בשימוש | ‏slot ‏`headerSubtitle`, ‏`filterFooter`, הקלטים `columns` / `resultText` / `showClear`, ‏`--narrow`, ‏`ui-search-input` | קוד מת, מבלבל | להשאיר ולתעד, או להסיר בסבב ניקוי |
 | 12.4 | ניסוח לא אחיד: "יצוא" / "ייצוא" | כפתורי ייצוא בכמה מסכים | עקביות טקסטואלית | לבחור נוסח אחד |
@@ -3519,15 +3756,19 @@ table {
 | 12.12 | קבצים בלי נתיב | ‏`src/app/waitlist/waitlist-my.page.*` (הנתיב הוסר ב־`dde8369`) | קוד מת | למחוק או להחזיר נתיב, בהחלטה מוצרית |
 | 12.13 | תיקייה ריקה | ‏`src/app/shared/components/waitlist-styles/` (לא במעקב Git) | אין | למחוק מקומית |
 | 12.14 | שני דיאלוגי אישור | ‏`shared/components/confirm-dialog` ו־`secretarial-requests-page/confirm-dialog.component.ts` | כפילות | לאחד |
-| 12.15 | חריגת budget | ‏`secretary-schedule.scss` ועוד קובץ אחד (2 אזהרות) | אזהרת build | לפצל |
+| 12.15 | חריגת budget | ‏`schedule.scss` (36.85kB), ‏`secretary-schedule.scss` (33.61kB) ו־`secretary-children.component.scss` (30.44kB, חדש בסבב 5). הגבול: אזהרה ב־30kB | אזהרת build בלבד. בסבב 5 הגודל עלה כי מצבי הכפתור החדשים (active / selected / busy) מוגדרים ב־`btn-skin`, וכל רכיב שעושה `@extend %btn-*` מקבל עותק שלהם | לפצל את הקבצים, או להעביר כפתורים מקומיים למחלקות הגלובליות (`class="btn-secondary"`) במקום `@extend` |
 | 12.16 | אין טעינה בלוח מדריך יחיד (שבוע / חודש) | ‏`schedule` | אין חיווי | להוסיף `app-loading-panel` (שינוי שחורג מנראות בלבד, דורש אישור) |
 | 12.17 | נקודות שבירה בלי משתנים | ‏`1100` / `1023.98` / `1024` / `1000` / `720` / `360` מפוזרים | קשה לשנות | ‏mixin ‏`@include bp(md)` |
 | 12.18 | מסכי admin וציבוריים לא הוסבו | ‏`/admin/*`, ‏`/platform/*`, ‏`/home` ועוד | אין מעטפת וכותרת אחידות | להחליט אם להחיל עליהם את התשתית |
-| 12.19 | ‏`ng test` | 10 שגיאות קומפילציה קיימות בקובצי spec | בדיקות לא רצות | לתקן בנפרד |
+| 12.19 | ‏`ng test` | 10 שגיאות קומפילציה קיימות בקובצי spec (ללא שינוי בסבב 5) | בדיקות לא רצות | לתקן בנפרד |
 | 12.20 | הערת הצד בכותרת זזה כשהגופן Heebo נטען | בית הורה ובית מדריך (`ui-page-head__aside`) | הטקסט נשבר מחדש לשורות כשהגופן מתחלף. אייקון הכותרת והכותרת עצמה לא זזים | לשקול `font-display: optional` או preload לגופן. זה שינוי בטעינת הגופנים לכל המערכת, ולכן לא בוצע |
 | 12.21 | מיקום חלופי של ה־tooltip לא נבדק בכפייה | כפתורי `ui-filter-clear` | אין. בפריסה האמיתית תמיד יש מקום מעל הכפתור (כותרת האתר בגובה 80px) | ‏Material עובר מתחת אוטומטית אם אין מקום. לבדוק אם ייווצר מסך בלי כותרת עליונה |
 | 12.22 | כותרות כרטיסי הסיכום נשברות לשתי שורות ב־1366 | ‏`secretary-parent-offers` ("ממתינות לתשובה", "אושרו – ממתינות לטיפול") | חזותית בלבד. הכרטיסים נשארים בגובה אחיד (95px). המצב היה קיים גם קודם, כשהופיע פס גלילה | לשקול כותרות קצרות יותר או 4 כרטיסים בשורה ברוחב בינוני |
 | 12.23 | שני כפתורי "סינון" שונים | ‏`secretary-children` ("סינון מתקדם", פותח חלון) מול billing / claims ("סינון נוסף", פותח שדות בתוך הפאנל) | מכוון: אלה שתי התנהגויות שונות | לא לאחד בלי החלטה מוצרית |
+| 12.24 | אין שמירת הגדרות עמודות | ‏`app-data-table` | המצב מתאפס במעבר מסך | חלופות: (א) ‏`localStorage` עם מפתח `table-cols:<tableId>:<schema>:<uid>` (מקומי למכשיר, בלי שינוי שרת); (ב) טבלת העדפות לפי משתמש וחווה ב־Supabase עם RLS (דורש שינוי סכמה והרשאות, לא בוצע); (ג) שמירה בפרופיל המשתמש. החיבור: ‏`[columnLayout]` + ‏`(columnLayoutChange)` |
+| 12.25 | הסבת טבלאות נוספות | כל הטבלאות המקומיות | חוסר אחידות | להסב טבלה אחת בכל פעם לפי [4.21](#c-table), עם בדיקה של כל מצב (`details` / `readonly` / `actions`) |
+| 12.26 | עיצוב הדוגמה (Farms-05) לא היה זמין בסבב 5 | הקבצים המצורפים לא נמצאו | המימוש לפי האפיון הכתוב | להשוות למסמך העיצוב כשיהיה זמין |
+| 12.27 | חיתוך עמודה מתחת לעמודה הקבועה במובייל | ‏`app-data-table` בגלילה אופקית | העמודה הנגללת נחתכת בלי קו מפריד (לפי הדרישה "בלי קווים אנכיים") | אם יתברר כמבלבל, לשקול צל עדין רק בזמן גלילה |
 
 ---
 
@@ -3536,8 +3777,8 @@ table {
 
 | בדיקה | תוצאה |
 |---|---|
-| כל הקישורים היחסיים (`](../…)`) מצביעים לקובץ קיים | ‏✅ 721 קישורים ל־313 קבצים שונים. כולם קיימים (בדיקת סקריפט, 0 שבורים) |
-| עוגנים פנימיים (`](#…)`) קיימים במסמך | ‏✅ 71 קישורים פנימיים. כולם מצביעים לעוגן קיים |
+| כל הקישורים היחסיים (`](../…)`) מצביעים לקובץ קיים | ‏✅ 767 קישורים ל־321 קבצים שונים (סבב 5). כולם קיימים (בדיקת סקריפט, 0 שבורים; לא כולל דוגמת התחביר `](../…)` בשורה זו) |
+| עוגנים פנימיים (`](#…)`) קיימים במסמך | ‏✅ 94 קישורים פנימיים (סבב 5). כולם מצביעים לעוגן קיים |
 | שמות רכיבים, קלטים ו־slots תואמים לקוד | נבדק מול קובצי ה־TS של `page-header`, ‏`tabs-frame`, ‏`filter-panel` ו־`loading-panel` |
 | מידע אישי, נתוני חוות אמיתיים ומפתחות | אין. הדוגמאות כתובות בנתונים כלליים. שמות קובצי הטוקנים של החוות מופיעים רק כנתיבי קבצים |
 | ספירות השימוש (פרק 4) | חיפוש טקסט (`grep -l`) על `src/`, נכון ל־`dde8369` |
@@ -3548,13 +3789,33 @@ table {
 - סיווג "מקור" בנספח מבוסס על רשימות הקבצים של כל קומיט. קובץ ששונה גם בעיצוב וגם במיזוג מסומן בשניהם.
 - המדידות ב־5.19 נלקחו מבדיקות סבב 3. מדידות הפריסה והיציבות (5.1, ‏5.2א) עודכנו בסבב 4: ‏46 מסכים, עם פסי גלילה אמיתיים, ב־1366 / 1536 / 1920 / 390 ועם תפריט מכווץ.
 - עמודת "שינויים שבוצעו" בפרק 8 מפורטת למסכים העיקריים. בשאר המסכים היא כללית.
+- סבב 5: הבדיקות החזותיות רצו על הרכיבים האמיתיים בסביבת בדיקה מבודדת, עם נתונים סינתטיים ופסי גלילה אמיתיים (1366×768 עם תפריט פתוח ומכווץ, 1920×1080, ‏820×1180, ‏390×844). מצבי `readonly` ו־`actions` של הטבלה נבדקו במסך מעבדה שקיים רק בסביבת הבדיקה, כי עדיין אין מסך אמיתי שמשתמש בהם.
 
 ---
 
 <a id="appA"></a>
 ## נספח א׳: כל הקבצים שנוספו, שונו או נמחקו בענף
 
-**שינויי סבב 4** (מקומיים, מעל `2d9277b`; לא נוספו או נמחקו קבצים):
+**שינויי סבב 5** (מקומיים, מעל `3cabe05`; לא בקומיט):
+
+| קובץ / קבוצה | מה השתנה |
+|---|---|
+| [src/app/shared/components/segmented/](../src/app/shared/components/segmented/segmented.component.ts) | **נוסף**: ‏`app-segmented` ([4.19](#c-segmented)) |
+| [src/app/shared/components/data-table/](../src/app/shared/components/data-table/data-table.component.ts) | **נוסף**: ‏`app-data-table`, ‏`ColumnState`, ‏`uiCell`, חלון העמודות ([4.21](#c-table)) |
+| [src/app/shared/directives/ui-tip.directive.ts](../src/app/shared/directives/ui-tip.directive.ts) | **נוסף**: ‏`uiTip` ו־`UI_TOOLTIP_DEFAULTS` ([4.15](#c-tooltip)) |
+| [src/app/app.config.ts](../src/app/app.config.ts) | ‏`MAT_TOOLTIP_DEFAULT_OPTIONS` |
+| [src/styles/tokens/_design.scss](../src/styles/tokens/_design.scss) | טוקני כפתורים, תגיות וטבלאות; ‏`--transition-fast` 0.15s; ‏`--control-height-sm` 32px |
+| [src/styles/abstracts/_mixins.scss](../src/styles/abstracts/_mixins.scss), ‏[_placeholders.scss](../src/styles/abstracts/_placeholders.scss) | מצבי כפתור (active / selected / busy), ‏`btn-neutral`, ‏`btn-icon.is-danger`, תגיות בלי מסגרת ובפינות 6px, ‏`btn-busy-icon` (פרסות) |
+| [src/styles/components/](../src/styles/components/_buttons.scss) (`_buttons`, ‏`_surfaces`, ‏`_tables`, ‏`_overlays`, ‏`_search-filter`), ‏[_material.scss](../src/styles/vendors/_material.scss) | מחלקות חדשות (`.btn-neutral`, ‏`.btn-busy-icon`, ‏`.chip-brand`, ‏`.ui-table*`, ‏`.ui-colpanel*`), מראה ה־Tooltip, רדיוס כפתורי Material ודיאלוג האישור |
+| ‏34 רכיבים (HTML + TS) | ‏`uiTip` לכפתורי אייקון, ושמות נגישים חסרים |
+| כ־45 קובצי SCSS של מסכים | רדיוס מקומי של כפתורים ותגיות הוחלף בטוקנים |
+| [monthly-summary](../src/app/pages/monthly-summary/monthly-summary.html), ‏[schedule](../src/app/custom-widget/schedule/schedule.html), ‏[secretary-children](../src/app/pages/secretary-children/secretary-children.component.html) | ‏`app-segmented` במקום מחליפים מקומיים |
+| כפתורי רענון / חיפוש מחדש בכ־15 מסכים | ‏`span.ui-icon`, ‏`is-busy`, ‏`aria-busy`, טקסט קבוע ([4.20](#c-busy)) |
+| [farm-settings.component.ts](../src/app/pages/farm-settings/farm-settings.component.ts) | דגל `refreshingHours` לכפתור הרענון של שעות הפעילות (עוטף את הטעינה הקיימת, בלי שינוי לוגיקה) |
+| [secretary-messages](../src/app/pages/messages/secretary-messages/secretary-messages.html) | פיילוט הטבלה בלשונית "היסטוריית שליחות" |
+| ‏`docs/UI_DESIGN_GUIDE.md` | המסמך הזה |
+
+**שינויי סבב 4** (נשמרו בקומיט `3cabe05`; לא נוספו או נמחקו קבצים):
 
 | קובץ | מה השתנה |
 |---|---|

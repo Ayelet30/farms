@@ -1,0 +1,88 @@
+<div class="ui-table-scroll" [style.--ui-table-rows]="cap()">
+  <table class="ui-table" [class.ui-table--clickable]="clickable" [attr.aria-label]="label || null">
+    <thead>
+      <tr>
+        @for (col of visibleColumns(); track col.id; let last = $last) {
+          <th scope="col" [attr.data-col]="col.id" [attr.data-align]="col.align || null"
+              [class.ui-table__th--settings]="mode === 'readonly' && last"
+              [style.min-width]="col.minWidth || null" [style.max-width]="col.maxWidth || null">
+            @if (mode === 'readonly' && last) {
+              <span class="ui-table__th-split">
+                <span class="ui-table__th-label">{{ col.label }}</span>
+                <ng-container *ngTemplateOutlet="settingsButton"></ng-container>
+              </span>
+            } @else {
+              <span class="ui-table__th-label">{{ col.label }}</span>
+            }
+          </th>
+        }
+        @if (mode === 'details') {
+          <th scope="col" class="ui-table__aux">
+            <span class="ui-table__sr">צפייה בפרטים</span>
+            <ng-container *ngTemplateOutlet="settingsButton"></ng-container>
+          </th>
+        }
+        @if (mode === 'actions') {
+          <th scope="col" class="ui-table__aux ui-table__aux--actions">
+            <span class="ui-table__th-split">
+              <span class="ui-table__th-label">{{ actionsLabel }}</span>
+              <ng-container *ngTemplateOutlet="settingsButton"></ng-container>
+            </span>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows; track rowKey(row, i); let i = $index) {
+        <tr [class.is-clickable]="clickable && !disabled" (click)="onRowClick($event, row)">
+          @for (col of visibleColumns(); track col.id) {
+            <td [attr.data-col]="col.id" [attr.data-align]="col.align || null" [class.is-wrap]="col.wrap"
+                [style.min-width]="col.minWidth || null" [style.max-width]="col.maxWidth || null">
+              @if (cell(col.id); as c) {
+                <ng-container *ngTemplateOutlet="c.template; context: { $implicit: row, row: row, index: i }"></ng-container>
+              } @else {
+                {{ text(row, col) }}
+              }
+            </td>
+          }
+          @if (mode === 'details') {
+            <td class="ui-table__aux">
+              <button type="button" class="ui-table__eye" uiTip="צפייה בפרטים" [attr.aria-label]="rowLabel(row)"
+                      [disabled]="disabled" (click)="onEyeClick($event, row)">
+                <span class="ui-icon" aria-hidden="true">visibility</span>
+              </button>
+            </td>
+          }
+          @if (mode === 'actions') {
+            <td class="ui-table__aux ui-table__aux--actions">
+              @if (actionsTemplate) {
+                <ng-container *ngTemplateOutlet="actionsTemplate.template; context: { $implicit: row, row: row, index: i }"></ng-container>
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr class="ui-table__empty"><td [attr.colspan]="colspan()">{{ emptyText }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<ng-template #settingsButton>
+  <button #settingsBtn type="button" class="ui-table__settings" aria-label="הגדרת עמודות" uiTip="הגדרת עמודות"
+          aria-haspopup="dialog" [attr.aria-expanded]="panelOpen()" (click)="togglePanel()">
+    <span class="ui-icon" aria-hidden="true">view_column</span>
+  </button>
+</ng-template>
+
+<ng-template cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="panelOrigin()!"
+  [cdkConnectedOverlayOpen]="panelOpen()"
+  [cdkConnectedOverlayPositions]="panelPositions"
+  [cdkConnectedOverlayViewportMargin]="8"
+  [cdkConnectedOverlayPush]="true"
+  (overlayOutsideClick)="onOutsideClick($event)"
+  (overlayKeydown)="onPanelKeydown($event)"
+  (detach)="closePanel(false)">
+  <app-column-settings-panel [state]="state" (changed)="onColumnsChanged()" (closeRequest)="closePanel()"></app-column-settings-panel>
+</ng-template>

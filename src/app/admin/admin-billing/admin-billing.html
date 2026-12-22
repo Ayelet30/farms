@@ -3,7 +3,7 @@
     <button headerActions type="button" class="btn-secondary" (click)="exit()">
       <span class="ui-icon" aria-hidden="true">logout</span>יציאה מניהול הפלטפורמה
     </button>
-    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" (click)="loadData()" [disabled]="loading()">
+    <button headerActions type="button" class="btn-refresh" [class.is-busy]="loading()" [attr.aria-busy]="loading()" (click)="loadData()" [disabled]="loading()">
       <span class="ui-icon" aria-hidden="true">refresh</span>רענון
     </button>
     <button headerActions type="button" [class.btn-add]="!showCustomerForm" [class.btn-secondary]="showCustomerForm" (click)="showCustomerForm = !showCustomerForm">

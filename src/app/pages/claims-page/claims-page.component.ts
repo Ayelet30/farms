@@ -29,6 +29,7 @@ import {
   activeJob, claimKey, Correction, JobState, reportingStage, validClaimNumber,
 } from '../../../../functions/src/automation/clalit-stage';
 import { SupabaseTenantService } from '../../services/supabase-tenant.service';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
 type ClaimStatus =
   | 'NONE'
@@ -127,7 +128,7 @@ interface FiltersState {
 @Component({
   selector: 'app-claims-page',
   standalone: true,
-  imports: [TabsFrameComponent, PageHeaderComponent, FilterPanelComponent,
+  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, FilterPanelComponent,
     CommonModule,
     FormsModule,
     MatIconModule,

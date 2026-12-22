@@ -8,18 +8,15 @@
     <!-- התאמות שיעורים -->
     <button headerActions *ngIf="selectedTab() === 'matching'"
       type="button"
-      class="btn-primary"
+      class="btn-primary btn-busy-icon"
+      [class.is-busy]="matchingResults.loading()"
       [disabled]="matchingResults.loading()"
       [attr.aria-label]="matchingResults.loading()
         ? 'טוענים התאמות'
         : matchingResults.searched() ? 'חיפוש מחדש' : 'חיפוש התאמות'"
       [attr.aria-busy]="matchingResults.loading()"
       (click)="matchingResults.search()">
-      <app-button-loading-content
-        [label]="matchingResults.searched() ? 'חיפוש מחדש' : 'חיפוש התאמות'"
-        [showRefreshIcon]="true"
-        [busy]="matchingResults.loading()">
-      </app-button-loading-content>
+      <span class="ui-icon" aria-hidden="true">refresh</span>{{ matchingResults.searched() ? 'חיפוש מחדש' : 'חיפוש התאמות' }}
     </button>
     <span headerNote *ngIf="selectedTab() === 'matching' && matchingResults.lastRunAt()">
       עודכן לאחרונה {{ matchingResults.lastRunAt() | date:'dd/MM/yyyy HH:mm' }}
@@ -490,9 +487,9 @@
         <button
           filterActions
           type="button"
-          class="wl-sync-btn"
-          matTooltip="סנכרון בקשות"
-          matTooltipPosition="above"
+          class="wl-sync-btn btn-busy-icon"
+          [class.is-busy]="externalLoading()"
+          uiTip="סנכרון בקשות"
           [attr.aria-label]="externalLoading()
       ? 'מסנכרנים בקשות'
       : 'סנכרון בקשות'"
@@ -500,12 +497,7 @@
           [disabled]="externalLoading() || saving() || externalCloseSaving()"
           (click)="loadExternalRequests()"
         >
-          <app-button-loading-content
-            label=""
-            [showRefreshIcon]="true"
-            [busy]="externalLoading()"
-          >
-          </app-button-loading-content>
+          <span class="ui-icon" aria-hidden="true">refresh</span>
         </button>
       </app-filter-panel>
 
@@ -783,20 +775,17 @@
     </div>
 
     <div class="wl-col actions-col active-row-actions">
-      <button type="button" class="row-action-btn wl-icon-action" matTooltip="חיפוש התאמה" matTooltipPosition="above"
-        [matTooltipShowDelay]="0" matTooltipClass="wl-action-tooltip" aria-label="חיפוש התאמה" [disabled]="saving()"
+      <button type="button" class="row-action-btn wl-icon-action" uiTip aria-label="חיפוש התאמות" [disabled]="saving()"
         (click)="$event.stopPropagation(); openRequestMatching(entry)">
         <span class="ui-icon" aria-hidden="true">search</span>
       </button>
 
-      <button type="button" class="row-action-btn wl-icon-action" matTooltip="השהיה" matTooltipPosition="above"
-        [matTooltipShowDelay]="0" matTooltipClass="wl-action-tooltip" aria-label="השהיה" [disabled]="saving()"
+      <button type="button" class="row-action-btn wl-icon-action" uiTip aria-label="השהיית בקשה" [disabled]="saving()"
         (click)="$event.stopPropagation(); togglePause(entry)">
         <span class="ui-icon" aria-hidden="true">pause</span>
       </button>
 
-      <button type="button" class="row-action-btn wl-icon-action danger" matTooltip="מחיקה" matTooltipPosition="above"
-        [matTooltipShowDelay]="0" matTooltipClass="wl-action-tooltip" aria-label="מחיקה" [disabled]="saving()"
+      <button type="button" class="row-action-btn wl-icon-action danger" uiTip aria-label="מחיקת בקשה" [disabled]="saving()"
         (click)="$event.stopPropagation(); deleteRequest(entry)">
         <span class="ui-icon" aria-hidden="true">delete</span>
       </button>
@@ -823,7 +812,7 @@
         <!-- כותרת קבועה -->
         <div class="wl-side-header">
 
-          <button type="button" class="close-side-btn" aria-label="סגירה" (click)="closeExternalDetails()">
+          <button uiTip type="button" class="close-side-btn" aria-label="סגירה" (click)="closeExternalDetails()">
             <span class="ui-icon" aria-hidden="true">close</span>
           </button>
 
@@ -1083,7 +1072,7 @@
         <!-- כותרת -->
         <div class="wl-side-header">
 
-          <button type="button" class="close-side-btn" aria-label="סגירה" (click)="closeDetails()">
+          <button uiTip type="button" class="close-side-btn" aria-label="סגירה" (click)="closeDetails()">
             <span class="ui-icon" aria-hidden="true">close</span>
           </button>
 

@@ -54,7 +54,7 @@ select {
 /* כפתורי התוכן; כפתורי הכותרת המשותפת (headerActions) בעיצוב המערכת */
 button:where(:not([headerActions])) {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 11px 18px;
   background: var(--color-neutral-800);
   color: var(--color-white);
@@ -140,7 +140,7 @@ th {
 .status {
   display: inline-block;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--color-neutral-100);
   color: var(--color-neutral-700);
   font-size: 13px;

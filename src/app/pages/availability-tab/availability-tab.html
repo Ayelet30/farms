@@ -189,7 +189,7 @@
             <!-- טווחי שיעור -->
             <div class="slot-row" *ngFor="let slot of day.slots; let i = index">
 
-              <button class="icon-btn danger" (click)="removeSlot(day, i)" [class.disabled]="!allowEdit"
+              <button uiTip aria-label="מחיקת משבצת" class="icon-btn danger" (click)="removeSlot(day, i)" [class.disabled]="!allowEdit"
                 [disabled]="!allowEdit">
                 <mat-icon>delete</mat-icon>
               </button>

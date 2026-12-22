@@ -102,7 +102,7 @@
   display: inline-flex;
 
   padding: 4px 9px;
-  border-radius: 20px;
+  border-radius: var(--radius-chip);
 
   background: var(--color-secondary-200);
   color: var(--color-warning-600);

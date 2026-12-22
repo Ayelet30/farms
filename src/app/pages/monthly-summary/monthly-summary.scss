@@ -47,19 +47,6 @@
     display: block;
     margin-bottom: 20px;
   }
-  .mode-toggle {
-    display: flex;
-    gap: 6px;
-  }
-  .mode-btn {
-    @extend %btn-secondary;
-    min-height: 45px;
-    padding: 0 18px;
-    font-size: 14px;
-    &.active {
-      @extend %btn-primary;
-    }
-  }
   /* ספינר טעינה */
   .loading-container {
     display: flex;
@@ -97,7 +84,7 @@
       align-items: center;
       gap: 8px;
       background: var(--color-neutral-50);
-      border-radius: 999px;
+      border-radius: var(--radius-segmented);
       padding: 4px 10px;
       border: 1px solid var(--color-neutral-300);
     }
@@ -107,7 +94,7 @@
       margin-right: 4px;
     }
     button {
-      border-radius: 999px;
+      border-radius: var(--radius-btn);
       padding: 3px 12px;
       font-size: 13px;
       border-color: transparent;
