@@ -1,0 +1,125 @@
+<main dir="rtl">
+  <header>
+    <div>
+      <h1>שלום {{ name() }}</h1>
+      <small>{{ now().label }} · {{ now().time }}</small>
+    </div>
+    <button class="refresh" aria-label="רענון הנתונים" (click)="refresh()" [disabled]="loading() || sending">
+      <i class="material-icons" aria-hidden="true">refresh</i>
+    </button>
+  </header>
+  <nav aria-label="פעולות מהירות">
+    <a class="primary" routerLink="/instructor/schedule"><i class="material-icons" aria-hidden="true">calendar_today</i>ללוח שלי</a>
+    <button (click)="compose.focus()"><i class="material-icons" aria-hidden="true">chat_bubble_outline</i>הודעה למשרד</button>
+  </nav>
+
+  <ng-template #state let-value>
+    @if (value === null || error()) { <p role="alert">הנתונים לא נטענו. אפשר לרענן את הדף.</p> }
+    @else { <p role="status">טוענים נתונים…</p> }
+  </ng-template>
+
+  @if (error()) {
+    <p role="alert">לא ניתן לטעון את פרטי המדריך בחווה. נסו לרענן.</p>
+  } @else {
+    @if (agenda(); as day) {
+      <a class="next" routerLink="/instructor/schedule">
+        <span class="tile"><strong>{{ day.count }}</strong>שיעורים היום</span>
+        <div>
+          @if (day.next; as next) {
+            <small>{{ next.start_time.slice(0,5) <= now().time ? 'עכשיו' : 'השיעור הבא' }} · <bdi>{{ next.start_time.slice(0,5) }}–{{ next.end_time.slice(0,5) }}</bdi></small>
+            <strong>{{ day.names }}</strong>
+          } @else { <strong>{{ day.count ? 'השיעורים להיום הסתיימו' : 'אין שיעורים להיום' }}</strong> }
+        </div>
+        <i class="material-icons" aria-hidden="true">chevron_left</i>
+      </a>
+    } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:agenda()}" /> }
+
+    <div class="columns">
+      <div class="stack">
+        <section>
+          <h2><i class="material-icons amber" aria-hidden="true">fact_check</i>נוכחות ודיווחים
+            @if (tasks(); as rows) { <b>{{ rows.length }}</b> }
+          </h2>
+          @if (tasks(); as rows) {
+            @for (r of rows.slice(0,taskLimit); track r.key) {
+              <a class="row" routerLink="/instructor/schedule" [queryParams]="{day:r.occur_date,lesson:r.lesson_id,child:r.child_id}">
+                <div><strong>{{ r.child_name }}</strong><small>{{ r.occur_date | date:'dd/MM/yy' }} · {{ r.start_time.slice(0,5) }}</small></div>
+                <span class="tag" [class.amber]="r.kind === 'חסרה נוכחות'">{{ r.kind }}</span>
+                <i class="material-icons" aria-hidden="true">chevron_left</i>
+              </a>
+            } @empty {
+              @if (history() === 'ready') { <p>כל סימוני הנוכחות והדיווחים הושלמו</p> }
+            }
+            @if (history() === 'loading') { <p role="status">בודקים גם שיעורים מלפני יותר מ־30 יום…</p> }
+            @if (history() === 'error') { <p role="alert">לא ניתן לבדוק שיעורים מלפני יותר מ־30 יום</p> }
+            @if (rows.length > taskLimit) { <button class="link" (click)="taskLimit = taskLimit + 10">הצגת משימות נוספות</button> }
+          } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:tasks()}" /> }
+        </section>
+
+        <section>
+          <h2><i class="material-icons violet" aria-hidden="true">flag</i>סיום סדרות ושיעורי פרידה</h2>
+          @if (endings(); as rows) {
+            @for (r of rows.slice(0,endLimit); track r.child_id) {
+              <a class="row" [class.farewell]="r.farewell" routerLink="/instructor/schedule" [queryParams]="{day:r.occur_date}">
+                <div><strong>{{ r.child_name }}</strong><small>{{ r.farewell ? 'שיעור פרידה' : 'שיעור אחרון' }} · {{ r.occur_date | date:'dd/MM/yy' }} · {{ r.start_time.slice(0,5) }}</small></div>
+                <span class="tag violet">{{ r.remaining === 1 ? 'שיעור אחרון' : 'נותרו ' + r.remaining }}</span>
+              </a>
+            } @empty { <p>אין סדרות עם מועד סיום ידוע ושיעורים שנותרו</p> }
+            @if (rows.length > endLimit) { <button class="link" (click)="endLimit = endLimit + 10">הצגת סדרות נוספות</button> }
+          } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:endings()}" /> }
+        </section>
+
+        <section>
+          <h2><i class="material-icons blue" aria-hidden="true">event_busy</i>ביטולי הורים</h2>
+          <small>מהשבוע האחרון ולשבוע הקרוב</small>
+          @if (agenda(); as day) {
+            @for (r of day.cancellations; track $index) {
+              <a class="row" routerLink="/instructor/schedule" [queryParams]="{day:r.occur_date}">
+                <strong>{{ r.child_name }}</strong><small>{{ r.occur_date | date:'dd/MM' }} · {{ r.start_time.slice(0,5) }}</small>
+              </a>
+            } @empty { <p>אין ביטולי הורים בתקופה הזאת</p> }
+          } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:agenda()}" /> }
+        </section>
+      </div>
+      <div class="stack">
+        <section>
+          <h2><i class="material-icons" aria-hidden="true">bar_chart</i>שיעורים לשכר החודש</h2>
+          @if (pay(); as report) {
+            <strong>{{ report.total }} שיעורים עד עכשיו</strong>
+            @for (type of report.types; track type.name) {
+              <div class="bar"><span>{{ type.name }}</span><meter min="0" [max]="report.total" [value]="type.count" [attr.aria-label]="type.name"></meter><strong>{{ type.count }}</strong></div>
+            }
+            <small>לפי סוג התשלום, כולל ביטולי הורים שנכללים בשכר וללא הפסקות</small>
+          } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:pay()}" /> }
+          <a class="link" routerLink="/instructor/monthly-summary">לסיכום החודשי ‹</a>
+        </section>
+
+        <section>
+          <h2><i class="material-icons blue" aria-hidden="true">assignment</i>בקשות ואישורים</h2>
+          @if (requests(); as rows) {
+            @for (r of rows; track r.id) {
+              <a class="row" routerLink="/instructor/requests">
+                <div><strong>{{ r.summary || requestLabel(r.request_type) }}</strong>
+                  <small>{{ r.from_date ? 'לתאריך' : 'נשלח ב־' }}{{ (r.from_date || r.created_at) | date:'dd/MM/yy' }}</small>
+                  @if (r.decision_note) { <p>{{ r.decision_note }}</p> }
+                </div>
+                <span class="tag" [class.amber]="r.status === 'PENDING'">{{ r.request_type === 'OTHER_REQUEST' && r.status === 'APPROVED' ? 'טופל' : statuses[r.status] || r.status }}</span>
+              </a>
+            } @empty { <p>אין בקשות קודמות</p> }
+          } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:requests()}" /> }
+          <a class="link" routerLink="/instructor/requests">לכל הבקשות ‹</a>
+        </section>
+      </div>
+    </div>
+  }
+  <section class="message">
+    <h2><i class="material-icons" aria-hidden="true">chat_bubble_outline</i><label for="message">הודעה למשרד</label></h2>
+    <textarea #compose id="message" rows="3" placeholder="מה חשוב לעדכן?" maxlength="2000"
+      [(ngModel)]="message" (ngModelChange)="feedback = ''" [readOnly]="sending"></textarea>
+    <button class="primary" [disabled]="sending || !message.trim() || error() || !ready" (click)="send()">
+      {{ sending ? 'בשליחה…' : 'שליחה למשרד' }}
+    </button>
+    <p role="status">{{ feedback }}</p>
+  </section>
+  <a class="link" routerLink="/instructor/guide">מדריך לשימוש במערכת ‹</a>
+</main>

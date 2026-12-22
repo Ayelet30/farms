@@ -20,7 +20,7 @@
 
             <span class="sub-pill" *ngIf="lessonDetails!.start_time">
               <mat-icon>schedule</mat-icon>
-              {{ lessonDetails.end_time!.slice(0,5) }}–{{ lessonDetails.start_time!.slice(0,5) }}
+              <bdi>{{ lessonDetails.start_time!.slice(0,5) }}–{{ lessonDetails.end_time!.slice(0,5) }}</bdi>
             </span>
 
             <span class="dot">•</span>
@@ -30,8 +30,6 @@
             </span>
             <span class="dot">•</span>
 
-            <!-- Attendance chip -->
-            <!-- Attendance / Cancelled chip -->
             <!-- Attendance / Cancelled chip -->
             <ng-container *ngIf="isCancelledLesson; else attendanceBlock">
               <span class="att-chip cancelled">
@@ -93,6 +91,105 @@
     <!-- BODY (single scroll) -->
     <div class="sheet-body" #scrollable>
       <ng-container *ngIf="!isInitializing">
+        @if (isInstructorView) {
+          <ng-container *ngTemplateOutlet="attendance"></ng-container>
+          <ng-container *ngTemplateOutlet="office"></ng-container>
+          <ng-container *ngTemplateOutlet="addLessonNote"></ng-container>
+        }
+
+        <ng-template #attendance>
+          <section class="block" *ngIf="occurrence && canEditNotes && !isCancelledLesson">
+            <div class="block-title">
+              <mat-icon>how_to_reg</mat-icon>
+              <span>נוכחות</span>
+            </div>
+
+            <div class="segmented">
+              <button
+                type="button"
+                mat-stroked-button
+                class="seg"
+                [class.active]="attendanceStatus === 'present'"
+                [disabled]="!canMarkAttendanceNow() || isDeletingAttendance"
+                [attr.title]="
+                  canDeleteAttendance && attendanceStatus === 'present'
+                    ? 'לחיצה כפולה להסרת הנוכחות'
+                    : null
+                "
+                (click)="onAttendanceClick($event, 'present')"
+                (dblclick)="onAttendanceDoubleClick($event, 'present')">
+
+                הגיע
+              </button>
+
+              <button
+                type="button"
+                mat-stroked-button
+                class="seg seg--danger"
+                [class.active]="attendanceStatus === 'absent'"
+                [disabled]="!canMarkAttendanceNow() || isDeletingAttendance"
+                [attr.title]="
+                  canDeleteAttendance && attendanceStatus === 'absent'
+                    ? 'לחיצה כפולה להסרת הנוכחות'
+                    : null
+                "
+                (click)="onAttendanceClick($event, 'absent')"
+                (dblclick)="onAttendanceDoubleClick($event, 'absent')">
+
+                לא הגיע
+              </button>
+            </div>
+          </section>
+        </ng-template>
+
+        <ng-template #office>
+          <details class="acc office" *ngIf="notesOffice.length || canEditOfficeNotes"
+            [attr.open]="notesOffice.length && (!isInstructorView || notesOffice.length <= 2) ? '' : null">
+
+            <summary>
+              <span>הערות משרד</span>
+              <span class="count">{{ notesOffice.length || 0 }}</span>
+            </summary>
+
+            <div class="acc-body">
+              <p class="empty" *ngIf="!notesOffice.length">
+                אין הערות משרד.
+              </p>
+
+              <div *ngFor="let note of notesOffice; trackBy: trackByNote" class="note-card office">
+
+                <div class="note-text">
+                  {{ note.display_text }}
+                </div>
+
+                <div class="note-meta">
+                  {{ note.created_at | date:'dd.MM.yyyy HH:mm' }}
+                </div>
+              </div>
+            </div>
+          </details>
+        </ng-template>
+
+        <ng-template #addLessonNote>
+          <section class="block" *ngIf="canEditNotes">
+            <div class="block-title">
+              <mat-icon>add_comment</mat-icon>
+              <span>{{ isInstructorView ? 'הוספת הערת מדריך לשיעור' : 'הוספת הערה' }}</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="full">
+              <mat-label>כתוב הערה</mat-label>
+              <textarea matInput [(ngModel)]="newNote" rows="2"
+                (focus)="suggestions.open()" (click)="suggestions.open()"></textarea>
+            </mat-form-field>
+
+            <app-note-suggestions #suggestions [(draft)]="newNote" />
+            <div class="row">
+              <button type="button" class="btn-add" (click)="suggestions.close(); addNote()"><span class="ui-icon" aria-hidden="true">add</span>הוסף</button>
+            </div>
+          </section>
+        </ng-template>
+
         <!-- QUICK CHILD SUMMARY -->
         <section class="block" *ngIf="childDetails">
           <div class="block-title">
@@ -113,7 +210,11 @@
 
             <div class="quick" *ngIf="childDetails.parent_phone">
               <span class="k">טלפון</span>
-              <span class="v">{{ childDetails.parent_phone }}</span>
+              @if (isInstructorView) {
+                <a class="v" dir="ltr" [href]="'tel:' + childDetails.parent_phone">{{ childDetails.parent_phone }}</a>
+              } @else {
+                <span class="v">{{ childDetails.parent_phone }}</span>
+              }
             </div>
 
             <div class="quick span-2" *ngIf="childDetails.parent_email">
@@ -139,49 +240,9 @@
           </div>
         </section>
 
-        <!-- ATTENDANCE (only if not chosen yet) -->
-        <section class="block" *ngIf="occurrence && canEditNotes && !isCancelledLesson">
-          <div class="block-title">
-            <mat-icon>how_to_reg</mat-icon>
-            <span>נוכחות</span>
-          </div>
-
-          <div class="segmented">
-  <button
-    type="button"
-    mat-stroked-button
-    class="seg"
-    [class.active]="attendanceStatus === 'present'"
-    [disabled]="!canMarkAttendanceNow() || isDeletingAttendance"
-    [attr.title]="
-      canDeleteAttendance && attendanceStatus === 'present'
-        ? 'לחיצה כפולה להסרת הנוכחות'
-        : null
-    "
-    (click)="onAttendanceClick($event, 'present')"
-    (dblclick)="onAttendanceDoubleClick($event, 'present')">
-
-    הגיע
-  </button>
-
-  <button
-    type="button"
-    mat-stroked-button
-    class="seg seg--danger"
-    [class.active]="attendanceStatus === 'absent'"
-    [disabled]="!canMarkAttendanceNow() || isDeletingAttendance"
-    [attr.title]="
-      canDeleteAttendance && attendanceStatus === 'absent'
-        ? 'לחיצה כפולה להסרת הנוכחות'
-        : null
-    "
-    (click)="onAttendanceClick($event, 'absent')"
-    (dblclick)="onAttendanceDoubleClick($event, 'absent')">
-
-    לא הגיע
-  </button>
-</div>
-        </section>
+        @if (!isInstructorView) {
+          <ng-container *ngTemplateOutlet="attendance"></ng-container>
+        }
 
         <!-- LESSON DETAILS -->
         <section class="block" *ngIf="lessonDetails">
@@ -342,62 +403,10 @@
           </details>
         </section>
 
-        <!-- ADD NOTE -->
-        <section class="block" *ngIf="canEditNotes">
-          <div class="block-title">
-            <mat-icon>add_comment</mat-icon>
-            <span>הוספת הערה</span>
-          </div>
-
-          <mat-form-field appearance="fill" class="full">
-            <mat-label>כתוב הערה</mat-label>
-            <textarea matInput [(ngModel)]="newNote" rows="2"></textarea>
-          </mat-form-field>
-
-          <div class="row">
-            <button type="button" class="btn-add" (click)="addNote()"><span class="ui-icon" aria-hidden="true">add</span>הוסף</button>
-          </div>
-        </section>
-
-        <!-- READY NOTES -->
-        <section class="block" *ngIf="canEditNotes && (readyNotes!.length || 0) > 0">
-          <div class="block-title">
-            <mat-icon>auto_awesome</mat-icon>
-            <span>הערות מוכנות</span>
-          </div>
-
-          <div class="chips">
-            <button mat-stroked-button class="chip" *ngFor="let rn of readyNotes; trackBy: trackByReady"
-              (click)="addReadyNote(rn.content)">
-              {{ rn.content }}
-            </button>
-          </div>
-        </section>
-        <!-- OFFICE NOTES -->
-        <details class="acc office" *ngIf="true" [attr.open]="notesOffice.length ? '' : null">
-
-          <summary>
-            <span>הערות משרד</span>
-            <span class="count">{{ notesOffice.length || 0 }}</span>
-          </summary>
-
-          <div class="acc-body">
-            <p class="empty" *ngIf="!notesOffice.length">
-              אין הערות משרד.
-            </p>
-
-            <div *ngFor="let note of notesOffice; trackBy: trackByNote" class="note-card office">
-
-              <div class="note-text">
-                {{ note.display_text }}
-              </div>
-
-              <div class="note-meta">
-                {{ note.created_at | date:'dd.MM.yyyy HH:mm' }}
-              </div>
-            </div>
-          </div>
-        </details>
+        @if (!isInstructorView) {
+          <ng-container *ngTemplateOutlet="addLessonNote"></ng-container>
+          <ng-container *ngTemplateOutlet="office"></ng-container>
+        }
 
         <section class="block" *ngIf="canEditOfficeNotes">
           <div class="block-title">

@@ -702,18 +702,6 @@ input[type="checkbox"] {
   min-height: 40px !important;
 }
 
-/* ===== Ready notes chips ===== */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.chip {
-  @extend %chip-primary;
-  padding: 6px 14px !important;
-}
-
 .bottom-space { height: 8px; }
 
 
@@ -847,25 +835,73 @@ input[type="checkbox"] {
   .intake-modal-backdrop {
   inset: 0;
   }
-  .note-overlay { padding: 0; }
-  .sheet {
-    width: 100%;
-    max-height: 100vh;
-    height: 90vh;
-    top: 65px;
-    border-radius: 0;
-  }
-  .sheet-body { padding: 12px; }
+  :host(:not(.instructor)) {
+    .note-overlay { padding: 0; }
+    .sheet {
+      width: 100%;
+      max-height: 100vh;
+      height: 90vh;
+      top: 65px;
+      border-radius: 0;
+    }
+    .sheet-body { padding: 12px; }
 
-  .quick-grid, .meta-grid, .resources-grid {
-    grid-template-columns: 1fr;
-  }
+    .quick-grid, .meta-grid, .resources-grid {
+      grid-template-columns: 1fr;
+    }
 
-  .segmented { flex-direction: column; }
-  .seg { width: 100%; }
-  .chips { flex-direction: column; }
-  .chip { width: 100%; justify-content: center; }
+    .segmented { flex-direction: column; }
+    .seg { width: 100%; }
+  }
+  :host(.instructor) {
+    .note-overlay { padding: 0; align-items:flex-end }
+    .sheet {
+      width:100%; height:96dvh; max-height:96dvh;
+      border-radius:22px 22px 0 0;
+    }
+    .sheet-body { padding:10px 10px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior:contain }
+    .avatar,.dot { display:none }
+    .sheet-header { padding:14px 12px; align-items:flex-start }
+    .lesson-subline { gap:4px }
+    .quick-grid,.meta-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .resources-grid { grid-template-columns:minmax(0,1fr) }
+    .quick .v,.meta { overflow-wrap:anywhere }
+    .primary,.soft-action,.note-actions .a { min-height:44px; height:auto; white-space:normal }
+    .note-actions .a { width:44px }
+    .note-card textarea { min-width:0 }
+    .row button { width:100% }
+  }
 }
+
+:host(.instructor) {
+  /* תצוגת מדריך: אותם תפקידי צבע, מתוך ערכת הצבעים של החווה */
+  --bg-cream: var(--color-surface-alt);
+  --ink: var(--color-text);
+  --ink-muted: var(--color-text-muted);
+  --line: var(--color-divider);
+
+  --olive-50: var(--color-primary-50);
+  --olive-300: var(--color-primary-300);
+  --olive-600: var(--color-primary-700);
+
+  .note-overlay { z-index: 4100 }
+  .sheet-header, .top-alerts { border-bottom-color: var(--line) }
+  .child-name { font-size: 20px }
+  .sheet-body { background: var(--color-surface-alt) }
+  .block-title { font-size: 17px }
+  .block-title mat-icon { background:var(--olive-50); border-radius:10px; padding:6px; box-sizing:content-box }
+  .quick, .meta, .note-card { border-color: var(--line) }
+  .seg { min-height: 46px }
+  textarea { font-size: 16px }
+  .note-text { font-size: 15px; font-weight: 500; overflow-wrap:anywhere }
+  .office summary { background:var(--color-warning-50); color:var(--color-warning-800) }
+  .sheet-body .block { border-radius:18px; box-shadow:0 4px 14px color-mix(in srgb, var(--color-shadow) 2.4%, transparent) }
+  .block .quick .k { font-size:13px }
+  .block .quick .v { font-size:15px }
+  .block .seg { border-radius:12px !important; font-size:16px !important }
+  .block .primary { border-radius:12px !important }
+}
+
 .card-loading {
   min-height: 320px;
   display: flex;

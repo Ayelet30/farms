@@ -1,4 +1,4 @@
-import { bootstrapApplication, provideClientHydration } from '@angular/platform-browser';
+import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
@@ -15,7 +15,6 @@ registerLocaleData(localeHe);
 
 bootstrapApplication(App, {
   providers: [
-    provideClientHydration(),
     provideAnimations(),
     { provide: LOCALE_ID, useValue: 'he' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'ILS' },

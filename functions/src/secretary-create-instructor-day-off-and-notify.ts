@@ -4,7 +4,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
 import { createClient } from '@supabase/supabase-js';
-import { insertFarmCancellations, prepareFarmCancellations } from './farm-cancellation';
+import { registerInstructorAbsence, validAbsenceWindow } from './register-instructor-absence';
 import { SUPABASE_URL_S, SUPABASE_KEY_S } from './gmail/email-core';
 import { notifyUserInternal } from './notify-user-client';
 import { buildInstructorDayOffDecisionEmail } from './email-builders/send-instructor-day-off-decision-email';
@@ -196,6 +196,9 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
 
       const startTime = fmtTime(body.startTime);
       const endTime = fmtTime(body.endTime);
+      if (!validAbsenceWindow(tenantSchema, body.allDay, startTime, endTime)) {
+        return void res.status(400).json({ ok: false, message: 'יש לציין יום מלא או שעות היעדרות חלקית באופן מפורש' });
+      }
 
       const requestType = normalizeRequestType(body.requestType);
 
@@ -255,28 +258,19 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
           ? null
           : String(body.medicalCertificateUrl).trim();
 
-      const { defaults, occurrences } = await prepareFarmCancellations(sbTenant, {
-        instructorId, fromDate, toDate, hours: allDay ? null : { start: startTime!, end: endTime! },
+      const registration = await registerInstructorAbsence(sbTenant, {
+        schema: tenantSchema, instructorId, fromDate, toDate, decidedByUid, decisionNote,
+        hours: allDay ? null : { start: startTime!, end: endTime! },
+        absence: {
+          instructor_id_number: instructorId, from_ts: fromTs, to_ts: toTs, all_day: allDay,
+          category: requestType, reason: reason,
+          sick_note_file_path: requestType === 'SICK' ? sickNoteFilePath : null,
+        },
       });
-
-      const { error: unErr } = await sbTenant
-        .from('instructor_unavailability')
-        .insert({
-          instructor_id_number: instructorId,
-          from_ts: fromTs,
-          to_ts: toTs,
-
-          reason,
-          all_day: allDay,
-
-          category: requestType,
-          sick_note_file_path:
-            requestType === 'SICK' ? sickNoteFilePath : null,
-        } as any);
-      if (unErr) throw unErr;
-
-      const affected = await insertFarmCancellations(sbTenant, occurrences, defaults,
-        'secretary', decisionNote?.trim() || 'בוטל עקב היעדרות מדריך');
+      if (!registration) {
+        return void res.status(409).json({ ok: false, message: 'הבקשה השתנתה או שכבר טופלה. יש לרענן.' });
+      }
+      const { affected, reviewCount } = registration;
 
       // 4) מידע עזר למיילים
       const { data: farmRow, error: farmErr } = await sbPublic
@@ -365,6 +359,7 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
       // 6) שליחת מיילים
       let mailOk = true;
       const warnings: string[] = [];
+      if (reviewCount) warnings.push(`${reviewCount} שיעורים נשארו לבירור במשרד ללא ביטול אוטומטי.`);
       const mailErrors: any[] = [];
       const mailResults: any[] = [];
 
@@ -497,6 +492,7 @@ export const secretaryCreateInstructorDayOffAndNotify = onRequest(
         mailResults,
         mailErrors,
         meta: {
+          ...(reviewCount ? { reviewCount } : {}),
           impactCount: affected.length,
           fromDate,
           toDate,

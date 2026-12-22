@@ -1163,6 +1163,14 @@ export async function createParentCredit(input: {
     child_id,
   } = input;
 
+  if (requireTenant().schema === 'bereshit_farm') {
+    const { error } = await dbTenant().rpc('edit_parent_billing', {
+      p_action: 'credit', p_parent_uid: parent_uid, p_child_id: child_id,
+      p_charge_id: related_charge_id ?? null, p_amount: Math.abs(amount_agorot), p_reason: reason,
+    });
+    if (error) throw error;
+    return;
+  }
   const { error } = await dbTenant()
     .from('parent_credits')
     .insert({

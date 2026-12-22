@@ -81,8 +81,8 @@ export class WaitlistService {
     await ensureTenantContextReady();
     const { data, error } = await dbTenant()
       .from('riding_types')
-      .select('*')
-      .eq('active', true)
+      .select('*,active:is_active')
+      .eq('is_active', true)
       .order('name', { ascending: true });
 
     if (error) throw error;
@@ -114,17 +114,71 @@ export class WaitlistService {
     return (data ?? []) as WaitlistEntry[];
   }
 
-  async listMyEntries(parentUid: string): Promise<WaitlistEntry[]> {
+  async listMyEntries() {
     await ensureTenantContextReady();
-    const { data, error } = await dbTenant()
+    const parentUid = getAuth().currentUser?.uid;
+    if (!parentUid) throw new Error('יש להתחבר כדי לצפות ברשימת ההמתנה');
+    const db = dbTenant();
+    const { data, error } = await db
       .from('waitlist_entries')
-      .select('*')
+      .select('id,child_uuid,created_at,status,riding_type_id,requested_day,time_window_start,time_window_end,all_riding_types,all_instructors,all_times')
       .eq('parent_uid', parentUid)
-      .in('status', ['active', 'paused', 'offered'])
+      // Offers are tracked separately in offer_status.
+      .in('status', ['active', 'paused'])
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return (data ?? []) as WaitlistEntry[];
+    type Entry = Pick<WaitlistEntry, 'id' | 'child_uuid' | 'created_at' | 'status' | 'riding_type_id'
+      | 'requested_day' | 'time_window_start' | 'time_window_end' | 'all_riding_types' | 'all_instructors' | 'all_times'>;
+    type Person = { first_name: string | null; last_name: string | null };
+    type Link = { waitlist_entry_id: string };
+    const entries: Entry[] = data ?? [];
+    if (!entries.length) return [];
+    const ids = entries.map(e => e.id);
+    const [children, types, teachers, slots] = await Promise.all([
+      db.from('children').select('child_uuid,first_name,last_name')
+        .eq('parent_uid', parentUid).in('child_uuid', entries.map(e => e.child_uuid)),
+      db.from('waitlist_entry_riding_types').select('waitlist_entry_id,riding_type_id').in('waitlist_entry_id', ids),
+      db.from('waitlist_entry_instructors').select('waitlist_entry_id,instructor_id_number').in('waitlist_entry_id', ids),
+      db.from('waitlist_entry_availability').select('waitlist_entry_id,day_of_week,all_day,time_from,time_to')
+        .in('waitlist_entry_id', ids).order('day_of_week').order('time_from')
+    ]);
+    const teacherLinks: (Link & { instructor_id_number: string })[] = teachers.data ?? [];
+    const typeLinks: (Link & { riding_type_id: string })[] = types.data ?? [];
+    const times: (Link & { day_of_week: number; all_day: boolean; time_from: string | null; time_to: string | null })[] = slots.data ?? [];
+    const teacherIds = [...new Set(teacherLinks.map(t => t.instructor_id_number))];
+    const names = teacherIds.length ? await db.from('instructors')
+      .select('id_number,first_name,last_name').in('id_number', teacherIds) : null;
+    const instructorsById: (Person & {id_number: string})[] = names?.data ?? [];
+    const childRows: (Person & {child_uuid: string})[] = children.data ?? [];
+    const fullName = (person?: Person) =>
+      [person?.first_name, person?.last_name].filter(Boolean).join(' ');
+    const days = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    const hours = (start?: string | null, end?: string | null) => {
+      const from = start?.slice(0,5), to = end?.slice(0,5);
+      if (from && to) return '\u2066' + from + '–' + to + '\u2069';
+      return from ? 'משעה ' + from : to ? 'עד ' + to : 'כל השעות';
+    };
+    return entries.map(e => {
+      const belongs = (row: {waitlist_entry_id: string}) => row.waitlist_entry_id === e.id;
+      const typeIds = typeLinks.filter(belongs).map(r => r.riding_type_id);
+      if (!typeIds.length && e.riding_type_id) typeIds.push(e.riding_type_id);
+      const instructors = teacherLinks.filter(belongs).map(t =>
+        fullName(instructorsById.find(n => n.id_number === t.instructor_id_number)) || 'שם המדריך אינו זמין');
+      const availability = times.filter(belongs).map(s =>
+        days[s.day_of_week] + ' · ' + (s.all_day ? 'כל השעות' : hours(s.time_from, s.time_to)));
+      if (!availability.length && (e.requested_day || e.time_window_start || e.time_window_end)) {
+        availability.push([e.requested_day?.split('-').reverse().join('/'), hours(e.time_window_start,e.time_window_end)]
+          .filter(Boolean).join(' · '));
+      }
+      return {
+        ...e, typeIds,
+        childName: fullName(childRows.find(c => c.child_uuid === e.child_uuid)),
+        instructorNames: e.all_instructors ? 'כל המדריכים' : instructors.join(', '),
+        availability: e.all_times ? ['כל הימים והשעות'] : availability,
+        incomplete: !!(children.error || types.error || teachers.error || slots.error || names?.error)
+      };
+    });
   }
 
   async addEntry(payload: {

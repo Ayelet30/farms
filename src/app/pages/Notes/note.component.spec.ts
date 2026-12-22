@@ -86,7 +86,7 @@ describe('NoteComponent cancellation flags', () => {
     fixture = TestBed.createComponent(NoteComponent);
     card = fixture.componentInstance;
     for (const name of ['loadChildDetails', 'loadIntakeDocument', 'loadHorses', 'loadArenas',
-      'loadReadyNotes', 'loadAttendance', 'loadNotes'] as const) {
+      'loadAttendance', 'loadNotes'] as const) {
       spyOn(card, name).and.resolveTo();
     }
     emitted = jasmine.createSpy('cancellationChange');
@@ -96,6 +96,54 @@ describe('NoteComponent cancellation flags', () => {
     render();
     return fixture.nativeElement.querySelectorAll('.st-actions input') as NodeListOf<HTMLInputElement>;
   }
+
+  it('keeps child details first for the secretary and puts reporting first for instructors', fakeAsync(() => {
+    open();
+    card.childDetails = { parent_name: 'הורה' } as any;
+    render();
+    const host: HTMLElement = fixture.nativeElement;
+    const first = () => host.querySelector('.sheet-body .block-title')?.textContent;
+    expect(first()).toContain('פרטי ילד');
+    expect(host.classList.contains('instructor')).toBeFalse();
+    expect(host.querySelectorAll('textarea').length).toBe(2);
+    fixture.componentRef.setInput('role', 'instructor');
+    render();
+    expect(host.classList.contains('instructor')).toBeTrue();
+    expect(first()).toContain('הוספת הערת מדריך');
+    expect(host.querySelectorAll('textarea').length).toBe(1);
+  }));
+
+  it('loads suggestions on demand, filters all words and appends to the draft', fakeAsync(() => {
+    open();
+    fixture.componentRef.setInput('role', 'instructor');
+    card.newNote = 'התחלה';
+    const select = jasmine.createSpy().and.resolveTo({ data: [
+      { note: 'תרגול שיווי משקל על הסוס' }, { note: 'תרגול הליכה' }, { note: 'רכיבה' },
+      { note: 'היכרות עם הסוס' }, { note: '  ' },
+    ] });
+    (SupabaseTenantService.prototype.db as jasmine.Spy).and.returnValue({ from: () => ({ select }) });
+    render();
+    const host: HTMLElement = fixture.nativeElement;
+    const choices = () => host.querySelectorAll<HTMLButtonElement>('.suggestion');
+    expect(select).not.toHaveBeenCalled();
+    expect(choices().length).toBe(0);
+    host.querySelector('textarea')!.click();
+    render();
+    expect(choices().length).toBe(3);
+    host.querySelectorAll<HTMLButtonElement>('nav button')[1].click();
+    render();
+    expect(choices().length).toBe(1);
+    const input = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    input.value = 'סוס   משקל';
+    input.dispatchEvent(new Event('input'));
+    render();
+    expect(choices().length).toBe(1);
+    choices()[0].click();
+    render();
+    expect(card.newNote).toBe('התחלה\nתרגול שיווי משקל על הסוס');
+    expect(choices().length).toBe(0);
+    expect(select).toHaveBeenCalledTimes(1);
+  }));
 
   it('keeps parent cancellation defaults for an ordinary secretary cancellation', async () => {
     const query = { select() { return this; }, order() { return this; }, limit() { return this; },

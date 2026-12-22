@@ -234,6 +234,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   };
 
   manualMoveModal = {
+    needsReason: false,
+    reason: '',
     open: false,
     saving: false,
     error: '',
@@ -655,6 +657,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       String(this.moveChoiceModal.endTime || '').slice(0, 5);
 
     this.manualMoveModal = {
+      needsReason: requireTenant().schema === 'bereshit_farm',
+      reason: '',
       open: true,
       saving: false,
       error: '',
@@ -971,6 +975,10 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         'יש לאשר שההזזה תתבצע גם אם המועד חורג מכללי המערכת';
       return;
     }
+    if (this.manualMoveModal.needsReason && !this.manualMoveModal.reason.trim()) {
+      this.manualMoveModal.error = 'יש לתעד את הסיבה לדריסה הידנית';
+      return;
+    }
 
     const instructor =
       this.instructors.find(
@@ -1002,6 +1010,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
        * מידע תצוגתי בלבד.
        */
       is_manual_override: true,
+      overrideApproved: this.manualMoveModal.confirmOverride,
+      overrideReason: this.manualMoveModal.reason.trim(),
     };
 
     this.moveConfirmModal = {
@@ -5188,8 +5198,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
           .filter(Boolean)
           .join(' ');
 
-        const { data, error } = await dbTenant().rpc(
-          'move_lesson_occurrence',
+        const reviewed = isManualOverride && requireTenant().schema === 'bereshit_farm';
+        const { error } = await dbTenant().rpc(
+          reviewed ? 'move_lesson_occurrence_reviewed' : 'move_lesson_occurrence',
           {
             p_lesson_id:
               this.moveChoiceModal.lessonId,
@@ -5209,6 +5220,10 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
             p_note: moveNote,
             p_created_by_role: 'secretary',
             p_created_by_uid: null,
+            ...(reviewed ? {
+              p_override_approved: slot.overrideApproved === true,
+              p_override_reason: slot.overrideReason,
+            } : {}),
           }
         );
 

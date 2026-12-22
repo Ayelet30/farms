@@ -132,6 +132,10 @@ export class TranzilaService {
     );
   }
   chargeSelectedChargesForParent(args: {
+    chargeId?: string;
+    expectedRemainingAgorot?: number;
+    approvalId?: string;
+    attemptId?: string;
     parentUid: string;
     tenantSchema: string;
     secretaryEmail: string;
@@ -180,6 +184,9 @@ export class TranzilaService {
   }
 
   createManualPaymentAndInvoice(args: {
+    expectedRemainingAgorot?: number;
+    approvalId?: string;
+    attemptId?: string;
     tenantSchema: string;
     parentUid: string;
     chargeId: string;
@@ -190,7 +197,7 @@ export class TranzilaService {
     invoiceExtraLinesByChild?: Record<string, string>;
   }) {
     return firstValueFrom(
-      this.http.post<{ ok: boolean; paymentId: string; invoiceUrl?: string | null }>(
+      this.http.post<{ ok: boolean; paymentId: string; chargeId?: string; amountAgorot?: number; invoiceUrl?: string | null }>(
         `https://us-central1-bereshit-ac5d8.cloudfunctions.net/createManualPaymentAndInvoice`,
         args
       )

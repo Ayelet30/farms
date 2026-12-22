@@ -101,6 +101,35 @@ dd { font-weight: 600; }
 .contact { gap: 6px; }
 .contact a { justify-content: flex-start; min-height: 26px; font-size: 13px; padding: 0; min-width: 0; }
 .contact a:hover, .doc-link { text-decoration: underline; }
+.parent-card-link, .contact a.parent-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  color: var(--olive-600);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lesson-instructor { display: inline-flex; align-items: center; gap: 5px; }
+.cover-indicator {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-success-200);
+  border-radius: 50%;
+  background: var(--color-success-50);
+  color: var(--color-success-800);
+  padding: 0;
+}
+.cover-indicator:is(:hover,:focus-visible) { background: var(--color-success-800); color: var(--color-white); }
+@media (pointer: coarse) {
+  .cover-indicator { width: 40px; height: 40px; }
+  .contact a.parent-card-link { min-height: 40px; }
+}
 .drawer-actions button { flex: 1 1 auto; }
 .panel { display: block; container-type: inline-size; }
 /* לשוניות כרטיס הילד ממלאות את רוחב הפס */

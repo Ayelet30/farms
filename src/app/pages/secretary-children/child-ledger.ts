@@ -8,6 +8,7 @@ export interface LessonItem {
   amount_agorot: number | null;
 }
 export interface ChildInvoice {
+  id: string;
   child_id: string;
   charge_id: string;
   payment_id: string;
@@ -115,14 +116,12 @@ export class ChildLedger {
   }
 }
 
-export async function readChildLedger(db: any, id: string): Promise<ChildLedger> {
+export async function readChildLedger(db: any, id: string, readInvoices: () => Promise<ChildInvoice[]>): Promise<ChildLedger> {
   const [lines, documents] = await Promise.allSettled([
     readAllPages<LessonItem>(() => db.from('lesson_billing_items')
       .select('lesson_id,occur_date,child_id,charge_id,amount_agorot', { count: 'exact' })
       .eq('child_id', id).order('occur_date').order('lesson_id').order('charge_id')),
-    readAllPages<ChildInvoice>(() => db.from('payment_invoices')
-      .select('child_id,charge_id,payment_id,created_at,document_number,amount_agorot,invoice_url,tranzila_pdf_url,invoice_storage_bucket,invoice_storage_path', { count: 'exact' })
-      .eq('child_id', id).eq('status', 'ready').order('created_at', { ascending: false }).order('payment_id')),
+    readInvoices(),
   ]);
   const items = lines.status === 'fulfilled' ? lines.value : [];
   const invoices = documents.status === 'fulfilled' ? documents.value : [];

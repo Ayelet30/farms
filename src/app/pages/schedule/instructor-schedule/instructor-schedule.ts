@@ -9,6 +9,9 @@ import {
   HostListener,
 } from '@angular/core';
 
+import { ActivatedRoute } from '@angular/router';
+import { AttendanceChoice, canMarkLesson } from '../../../custom-widget/schedule/instructor-agenda';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,6 +24,7 @@ import type { EventClickArg } from '@fullcalendar/core';
 
 import { ScheduleItem } from '../../../models/schedule-item.model';
 import { Lesson } from '../../../models/lesson-schedule.model';
+import { NoteSuggestionsComponent, LessonNoteLibrary } from '../../Notes/note-suggestions.component';
 import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
@@ -105,6 +109,7 @@ interface SlotAttendanceRow {
   status: SlotAttendanceStatus;
   report: string;
   reportId: string | null;
+  office: {note:string; created_at:string}[];
   saving: boolean;
   error: string;
   saved: boolean;
@@ -114,7 +119,8 @@ interface SlotAttendanceRow {
 @Component({
   selector: 'app-instructor-schedule',
   standalone: true,
-  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule, ScheduleComponent, NoteComponent],
+  providers: [LessonNoteLibrary],
+  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule, A11yModule, ScheduleComponent, NoteComponent, NoteSuggestionsComponent],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })
@@ -162,7 +168,10 @@ export class InstructorScheduleComponent implements OnInit {
     color: string;
   }> = [];
 
+  private readonly route = inject(ActivatedRoute, { optional: true });
   slotRows: SlotAttendanceRow[] = [];
+  officeError = false;
+  private choice: SlotAttendanceStatus = null;
 slotLoading = false;
 slotLoadError = '';
 slotStart: Date | null = null;
@@ -181,17 +190,25 @@ private slotIsCancelled(status: unknown): boolean {
   return /cancel|בוטל|מבוטל/i.test(String(status ?? ''));
 }
 
-private getSlotRows(arg: EventClickArg): SlotAttendanceRow[] {
-  const start = arg.event.start?.getTime();
-  const props = arg.event.extendedProps;
-  const meta = props['meta'] ?? props;
-  const instructorId = meta.new_instructor_id || meta.instructor_id;
+quickAttendance({item, status}: AttendanceChoice): void {
+  if (!canMarkLesson(item, new Date())) return;
+  const start = new Date(item.start);
+  const rows = this.getSlotRows(start, item.meta);
+  const index = rows.findIndex(row => row.item.id === item.id);
+  if (index < 0) return;
+  if (index > 0) rows.unshift(...rows.splice(index,1));
+  void this.openSlotAttendance(rows, start, rows.length === 1 ? status : null);
+}
+
+private getSlotRows(date: Date | null, meta: any): SlotAttendanceRow[] {
+  const start = date?.getTime();
+  const instructorId = meta?.new_instructor_id || meta?.instructor_id;
 
   if (
     start == null ||
-    !instructorId ||
+    !instructorId || String(instructorId) !== this.instructorId ||
     !meta.child_id ||
-    this.slotIsCancelled(meta.status ?? props['status'])
+    this.slotIsCancelled(meta.status)
   ) {
     return [];
   }
@@ -214,7 +231,8 @@ private getSlotRows(arg: EventClickArg): SlotAttendanceRow[] {
     !occurDate ||
     assignedInstructor !== instructorId ||
     new Date(item.start).getTime() !== start ||
-    this.slotIsCancelled(participant['status'] ?? item.status)
+    this.slotIsCancelled(participant['status'] ?? item.status) ||
+    /pending|ממתין/i.test(item.status)
   ) {
     continue;
   }
@@ -231,6 +249,7 @@ private getSlotRows(arg: EventClickArg): SlotAttendanceRow[] {
     status: null,
     report: '',
     reportId: null,
+    office: [],
     saving: false,
     error: '',
     saved: false,
@@ -243,7 +262,10 @@ private getSlotRows(arg: EventClickArg): SlotAttendanceRow[] {
 private async openSlotAttendance(
   rows: SlotAttendanceRow[],
   start: Date | null,
+  choice: SlotAttendanceStatus = null,
 ): Promise<void> {
+  this.choice = choice;
+  this.officeError = false;
   const version = ++this.slotLoadVersion;
 
   this.onCloseNote();
@@ -253,16 +275,24 @@ private async openSlotAttendance(
   this.slotLoadError = '';
 
   try {
-    const { data, error } = await lessonDb()
-      .from('lesson_attendance')
-      .select('lesson_id, child_id, occur_date, attendance_status')
-      .in('lesson_id', [...new Set(rows.map(row => row.lessonId))])
-      .in('child_id', [...new Set(rows.map(row => row.childId))])
-      .in('occur_date', [...new Set(rows.map(row => row.occurDate))]);
+    const db = lessonDb();
+    const children = [...new Set(rows.map(row => row.childId))];
+    const [marks, notes] = await Promise.all([
+      db.from('lesson_attendance')
+        .select('lesson_id, child_id, occur_date, attendance_status')
+        .in('lesson_id', [...new Set(rows.map(row => row.lessonId))])
+        .in('child_id', children)
+        .in('occur_date', [...new Set(rows.map(row => row.occurDate))]),
+      db.from('lesson_notes_simple').select('child_id,note,created_at')
+        .eq('category', 'office').in('child_id', children)
+        .order('created_at', { ascending: false }),
+    ]);
+    const {data, error} = marks;
 
     if (error) throw error;
     if (version !== this.slotLoadVersion) return;
 
+    this.officeError = !!notes.error;
     const attendance = new Map(
       (data ?? []).map((record: { lesson_id: any; child_id: any; occur_date: any; attendance_status: any; }) => [
         `${record.lesson_id}|${record.child_id}|${record.occur_date}`,
@@ -281,7 +311,9 @@ private async openSlotAttendance(
         row.status = 'absent';
       }
 
+      row.office = (notes.data ?? []).filter((n: {child_id:string}) => n.child_id === row.childId);
       row.savedStatus = row.status;
+      if (choice && rows.length === 1) this.chooseSlotStatus(row, choice);
     }
   } catch {
     if (version === this.slotLoadVersion) {
@@ -295,7 +327,7 @@ private async openSlotAttendance(
 }
 
 retrySlotAttendance(): void {
-  void this.openSlotAttendance(this.slotRows, this.slotStart);
+  void this.openSlotAttendance(this.slotRows, this.slotStart, this.choice);
 }
 
 closeSlotAttendance(): boolean {
@@ -321,24 +353,7 @@ closeSlotAttendance(): boolean {
 }
 
 canEditSlotAttendance(row: SlotAttendanceRow): boolean {
-  if (this.currentUserRole !== 'instructor') return false;
-
-  const start = new Date(row.item.start);
-  const now = new Date();
-
-  if (!Number.isFinite(start.getTime())) return false;
-
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const lessonDay = new Date(
-    start.getFullYear(),
-    start.getMonth(),
-    start.getDate(),
-  );
-
-  return (
-    lessonDay.getTime() <= today.getTime() &&
-    start.getTime() - now.getTime() <= 60 * 60 * 1000
-  );
+  return this.currentUserRole === 'instructor' && canMarkLesson(row.item, new Date());
 }
 
 chooseSlotStatus(row: SlotAttendanceRow, status: 'present' | 'absent'): void {
@@ -597,11 +612,17 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 
       this.instructorColor = instructor?.color_hex ?? null;
 
-      await this.loadFarmWorkingHours();
-      await this.loadInstructorWorkingHours();
+      await Promise.all([this.loadFarmWorkingHours(), this.loadInstructorWorkingHours()]);
+      const params = this.route?.snapshot.queryParamMap;
+      const requested = params?.get('day') ?? '';
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(requested) && dateKey(new Date(requested+'T12:00:00')) === requested
+        ? requested : dateKey(new Date());
+      if (requested === day) this.scheduleComp?.goToDay(day);
       this.initialized = true;
-      const today = dateKey(new Date());
-      await this.onViewRangeChange({ start: today, end: today, viewType: 'timeGridDay' });
+      await this.onViewRangeChange({ start: day, end: day, viewType: 'timeGridDay' });
+      const item = this.items.find(i => i.meta?.['lesson_id'] === params?.get('lesson')
+        && i.meta?.child_id === params?.get('child') && i.meta?.['occur_date'] === day);
+      if (item && params?.has('lesson')) this.quickAttendance({ item, status: null });
     } catch (err: any) {
       console.error('[INIT ERROR]', err);
       this.loadError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
@@ -713,6 +734,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
   instructor_id,
   lesson_type,
   status,
+  is_cancellation,
 
   start_datetime,
   end_datetime,
@@ -1298,7 +1320,7 @@ const validLessons = lessonsForDisplay.filter((l: any) => {
 
         // תופס כל צורה של ביטול
         const isCancelled =
-          upperStatus.includes('CANCEL') ||
+          l.is_cancellation === true || upperStatus.includes('CANCEL') ||
           rawStatus.includes('בוטל') ||
           rawStatus.includes('מבוטל');
 
@@ -1348,7 +1370,7 @@ const validLessons = lessonsForDisplay.filter((l: any) => {
             instructor_id: l.instructor_id,
             instructor_name: l.new_instructor_name ?? '',
 
-            status: l.status,
+            status: isCancelled ? 'בוטל' : l.status,
             lesson_type: lessonTypeLabel,
 
             horse_name: l.horse_name ?? null,
@@ -1427,7 +1449,7 @@ const validLessons = lessonsForDisplay.filter((l: any) => {
             instructor_color:
               this.instructorColor,
           } as any,
-          status: l.status as any,
+          status: isCancelled ? 'בוטל' : l.status as any,
         };
 
         return item;
@@ -1495,7 +1517,7 @@ const validLessons = lessonsForDisplay.filter((l: any) => {
       return;
     }
 
-    const slotRows = this.getSlotRows(arg);
+    const slotRows = this.getSlotRows(arg.event.start, eventProps.meta ?? eventProps);
 
 if (slotRows.length > 1) {
   void this.openSlotAttendance(slotRows, arg.event.start);
@@ -2029,20 +2051,19 @@ if (slotRows.length > 1) {
       this.loading = true;
 
       await this.loadLessonsForRange(startYmd, endYmd);
-      await this.loadBreakOccurrences(startYmd, endYmd);
-      await this.loadLessonResourcesForRange(startYmd, endYmd);
 
       const ids = Array.from(
         new Set(this.lessons.map((l: any) => l.child_id).filter(Boolean)),
       ) as string[];
 
-      if (ids.length) {
-        await this.loadChildrenAndRefs(ids);
-      } else {
-        this.children = [];
-      }
-      await this.loadRequestsForRange(startYmd, endYmd);
-      await this.loadFarmDaysOffForRange(startYmd, endYmd);
+      if (!ids.length) this.children = [];
+      await Promise.all([
+        this.loadBreakOccurrences(startYmd, endYmd),
+        this.loadLessonResourcesForRange(startYmd, endYmd),
+        ids.length ? this.loadChildrenAndRefs(ids) : undefined,
+        this.loadRequestsForRange(startYmd, endYmd),
+        this.loadFarmDaysOffForRange(startYmd, endYmd),
+      ]);
 
       if (!this.instructorWorkingHours.length) {
         await this.loadInstructorWorkingHours();

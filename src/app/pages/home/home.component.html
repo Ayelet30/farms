@@ -1,42 +1,16 @@
-<div class="home-page">
-  <section class="login-shell">
-
-    <div class="brand-panel">
-      <div class="brand-overlay"></div>
-
-      <img src="assets/images/logo.png" alt="Smart Farm" class="app-logo" />
-
-      <div class="brand-text">
-        <div class="eyebrow">Smart Farm</div>
-        <h2>החווה שלך. מסודרת. חכמה. זמינה.</h2>
-        <p>ניהול שיעורים, הורים, תשלומים ועדכונים — במקום אחד.</p>
-      </div>
+<main class="home-page" dir="rtl">
+  <div class="landscape" aria-hidden="true">
+    <img src="assets/images/hors.png" alt="" fetchpriority="high" />
+  </div>
+  <div class="login-panel">
+    <div class="brand">
+      <img src="assets/images/logo.png" alt="" width="62" height="62" />
+      <strong lang="en" dir="ltr">Smart Farm</strong>
     </div>
-
-    <div class="login-panel">
-      <div class="mobile-logo-wrap">
-        <img src="assets/images/logo.png" alt="Smart Farm" class="mobile-logo" />
-      </div>
-
-      <div class="tag">מערכת ניהול חוות מתקדמת</div>
-
-      <h1>כניסה לאזור האישי</h1>
-
-      <p class="subtitle">
-        התחברות מהירה לצפייה בלו״ז, עדכונים, תשלומים וניהול החווה.
-      </p>
-
-      <button class="main-login-btn" type="button" (click)="goToLogin()">
-        כניסה למערכת
-      </button>
-
-      <div class="features">
-        <span>לו״ז</span>
-        <span>הורים</span>
-        <span>תשלומים</span>
-        <span>עדכונים</span>
-      </div>
-    </div>
-
-  </section>
-</div>
+    <app-login />
+    <footer>
+      <a routerLink="/privacy-policy">מדיניות פרטיות</a>
+      <a routerLink="/accessibility">הצהרת נגישות</a>
+    </footer>
+  </div>
+</main>

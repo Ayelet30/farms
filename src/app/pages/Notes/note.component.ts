@@ -32,6 +32,7 @@ import { dbTenant, getCurrentUserDetails } from '../../services/legacy-compat';
 import { flagColumns, saveOccurrenceFlag, type ExceptionFlags } from '../../services/occurrence-flags';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 
+import { NoteSuggestionsComponent, LessonNoteLibrary } from './note-suggestions.component';
 import { Router } from '@angular/router';
 import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 
@@ -59,11 +60,6 @@ interface NoteVM {
   category: Category;
   isEditing?: boolean;
   occur_date?: string | null;
-}
-
-interface ReadyNote {
-  id: string;
-  content: string;
 }
 
 export interface CancellationFlags {
@@ -122,6 +118,8 @@ interface ChildDetails {
 
 @Component({
   selector: 'app-note',
+  host: { '[class.instructor]': 'isInstructorView' },
+  providers: [LessonNoteLibrary],
   standalone: true,
   templateUrl: './note.component.html',
   styleUrls: ['./note.component.scss'],
@@ -136,6 +134,7 @@ interface ChildDetails {
     MatSelectModule,
     MatListModule,
     MatChipsModule,
+    NoteSuggestionsComponent,
      MatSlideToggleModule,
   ],
 })
@@ -225,8 +224,6 @@ notesOffice: NoteVM[] = [];
 newOfficeNote = '';
 
 
-  readyNotes: ReadyNote[] = [];
-
   newNote = '';
 
   intakeUrl: string | null = null;
@@ -276,6 +273,10 @@ showCloseWarning: any;
       'coordinator',
     ];
     return allowed.includes(raw as RoleInTenant) ? (raw as RoleInTenant) : null;
+  }
+
+  get isInstructorView(): boolean {
+    return this.effectiveRole() === 'instructor';
   }
 
   get isSecretaryView(): boolean {
@@ -334,7 +335,6 @@ async ngOnInit() {
   await this.loadIntakeDocument();
   await this.loadHorses();
   await this.loadArenas();
-  await this.loadReadyNotes();
   await this.loadLessonDetails();
   await this.loadAttendance();
   await this.loadNotes();
@@ -1431,27 +1431,6 @@ if (this.childDetails?.behavior_notes?.trim()) {
   });
 }
 
-  async loadReadyNotes() {
-    const { data } = await this.dbc.from('list_notes').select('id,note');
-    this.readyNotes =
-      (data ?? []).map((n: any) => ({
-        id: String(n.id),
-        content: String(n.note ?? ''),
-      })) ?? [];
-  }
-
-  addReadyNote(content: string) {
-    if (!this.canEditNotes) return;
-
-    const noteToAdd = content.trim();
-    if (!noteToAdd) return;
-
-    const currentText = this.newNote.trimEnd();
-    this.newNote = currentText
-      ? `${currentText}\n${noteToAdd}`
-      : noteToAdd;
-  }
-
   async addNote() {
 
   if (!this.canEditNotes) return;
@@ -1530,9 +1509,6 @@ this.recalcPresenceFlags();
 
   /* ===================== TRACK BY ===================== */
 
-  trackByReady(_: number, item: ReadyNote) {
-    return item.id;
-  }
   trackByNote(_: number, item: NoteVM) {
     return item.id;
   }

@@ -487,6 +487,19 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }
+.day-marks {
+  display:flex; gap:4px; pointer-events:auto; align-items:center;
+  button {
+    cursor:pointer; border:1px solid currentColor; border-radius:10px;
+    background:var(--color-success-50); color:var(--color-success-800); font:inherit; white-space:nowrap;
+    height:min(100%,44px); padding:0 10px;
+    & + button { background:var(--color-danger-50); color:var(--color-danger-700) }
+    &[aria-pressed=true] { box-shadow:inset 0 0 0 2px currentColor }
+  }
+}
+@media(max-width:520px) {
+  .day-marks button { padding:0 4px; font-size:13px }
+}
 
 .day-cluster-inner.multi .day-lesson-card {
   width: 100%;

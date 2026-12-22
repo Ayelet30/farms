@@ -5,7 +5,7 @@
   <div class="schedule-main-card">
     <app-schedule [items]="items" [resources]="[]" [availableDayCells]="instructorAvailableDayCells"
       [breakOccurrences]="breakOccurrences" [viewerInstructorId]="instructorId" [farmWorkingHours]="farmWorkingHours"
-      viewerMode="instructor" initialView="timeGridDay" (eventClick)="onEventClick($event)"
+      viewerMode="instructor" initialView="timeGridDay" (eventClick)="onEventClick($event)" (attendance)="quickAttendance($event)"
       [rangeLoading]="loading" [reloadLoading]="loading" (reloadRequested)="onViewRangeChange($event, true)"
       (dateClick)="onDateClick($event)" (viewRange)="onViewRangeChange($event)"
       (rightClickDay)="onRightClickDay($event)" (rightClickEvent)="onRightClickEvent($event)">
@@ -42,7 +42,7 @@
 </app-note>
 
 <div
-  class="modal-backdrop"
+  class="modal-backdrop attendance-backdrop"
   *ngIf="slotRows.length"
   (click)="closeSlotAttendance()"
 >
@@ -51,6 +51,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="slot-attendance-title"
+    cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
     dir="rtl"
     (click)="$event.stopPropagation()"
     (keydown.escape)="$event.stopPropagation(); closeSlotAttendance()"
@@ -66,7 +67,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="slot-attendance-title">נוכחות ודיווח לשיעור</h3>
-        <p>{{ slotStart | date:'dd/MM/yyyy HH:mm' }} · {{ slotRows.length }} ילדים</p>
+        <p>{{ slotStart | date:'dd/MM/yyyy HH:mm' }} · {{ slotRows.length === 1 ? 'שיעור אישי' : slotRows.length + ' ילדים' }}</p>
       </div>
 
       <p *ngIf="slotLoading" role="status">טוען נוכחות…</p>
@@ -90,6 +91,26 @@
             >כרטיס ילד</button>
           </div>
 
+          @if (officeError) { <small role="alert">הערות המשרד לא נטענו</small> }
+          @if (row.office.length || row.item.meta?.['occurrence_change_note']) {
+            <aside class="office">
+              <strong>הערות משרד</strong>
+              @if (row.item.meta?.['occurrence_change_note']; as move) { <p>{{ move }}</p> }
+              @for (note of row.office.slice(0, 2); track $index) {
+                <p><small>{{ note.created_at | date:'dd/MM' }}</small> {{ note.note }}</p>
+              }
+              @if (row.office.length > 2) {
+                <details>
+                  <summary>עוד {{ row.office.length - 2 }} הערות</summary>
+                  @for (note of row.office.slice(2); track $index) {
+                    <p><small>{{ note.created_at | date:'dd/MM' }}</small> {{ note.note }}</p>
+                  }
+                </details>
+              }
+            </aside>
+          }
+          @if (!canEditSlotAttendance(row)) { <small>אפשר לסמן נוכחות החל משעה לפני השיעור ביום השיעור.</small> }
+
           <div
             class="slot-attendance-actions"
             role="group"
@@ -111,18 +132,21 @@
           </div>
 
           <label class="slot-report-field">
-  {{ row.status === 'absent' ? 'הערה על ההיעדרות' : 'דיווח על השיעור' }}
+            {{ row.status === 'absent' ? 'הערה על ההיעדרות' : row.status === 'present' && row.savedStatus !== 'present' ? 'דיווח על השיעור (חובה)' : 'דיווח על השיעור' }}
 
-  <textarea
-    rows="2"
-    [(ngModel)]="row.report"
-    [placeholder]="row.status === 'absent'
-      ? 'אפשר להוסיף הערה על ההיעדרות'
-      : 'מה תרגלתם ואיך הילד השתתף?'"
-    [disabled]="row.saving || !canEditSlotAttendance(row)"
-    (ngModelChange)="row.saved = false; row.error = ''"
-  ></textarea>
-</label>
+            <textarea
+              rows="2"
+              [(ngModel)]="row.report"
+              (focus)="suggestions.open()" (click)="suggestions.open()"
+              [placeholder]="row.status === 'absent'
+                ? 'אפשר להוסיף הערה על ההיעדרות'
+                : 'מה תרגלתם ואיך הילד השתתף?'"
+              [disabled]="row.saving || !canEditSlotAttendance(row)"
+              (ngModelChange)="row.saved = false; row.error = ''"
+            ></textarea>
+          </label>
+          <app-note-suggestions #suggestions [draft]="row.report"
+            (draftChange)="row.report = $event; row.saved = false; row.error = ''" />
 
           <div class="slot-attendance-actions">
             <button
@@ -134,7 +158,7 @@
                 !canEditSlotAttendance(row) ||
                 (row.status === row.savedStatus && !row.report.trim())
               "
-              (click)="saveSlotRow(row)"
+              (click)="suggestions.close(); saveSlotRow(row)"
             >{{ row.saving ? 'שומר…' : 'שמירה' }}</button>
 
             <span *ngIf="row.saved" role="status">נשמר</span>

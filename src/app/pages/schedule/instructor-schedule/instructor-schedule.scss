@@ -194,12 +194,16 @@
   display: block;
 }
 .instructor-page {
+  isolation:isolate;
   min-width: 0;
   color: var(--color-text);
 
   [role=alert] { color: var(--color-danger-700); background: var(--color-white); padding: 12px; border-radius: 12px; }
 }
 
+@media (max-width:1023px) {
+  .instructor-page h2 { padding-inline:48px; min-height:42px }
+}
 @media (max-width: 760px) {
   :host .modal-backdrop { padding: 10px; }
   :host .schedule-modal { max-height: calc(100dvh - 24px); }
@@ -349,6 +353,30 @@
   color: var(--color-white);
 }
 
+.attendance-backdrop { padding:12px; box-sizing:border-box }
+.slot-attendance-modal .modal-content { padding:16px; overscroll-behavior:contain }
+.slot-attendance-modal .modal-close { width:44px; height:44px; font-size:24px; z-index:1 }
+.slot-attendance-modal .slot-attendance-row {
+  color:var(--color-text); border-color:var(--color-divider);
+  button { min-height:44px; color:var(--color-primary-700); background:var(--color-primary-50); border-color:var(--color-divider) }
+  textarea { font-size:16px; background:var(--color-surface); border-color:var(--color-border-strong) }
+  .slot-attendance-actions button { flex:1; font-weight:600 }
+  button.confirm:not(:disabled) { color:var(--color-text-inverse); background:var(--color-primary-700); border-color:var(--color-primary-700) }
+}
+.office {
+  padding:10px 12px; border-radius:12px; color:var(--color-warning-800); background:var(--color-warning-50); overflow-wrap:anywhere;
+  p { margin:4px 0; white-space:pre-wrap }
+  summary { cursor:pointer; padding-block:6px }
+}
+@media (max-width:600px) {
+  :host .attendance-backdrop { padding:0; align-items:flex-end }
+  .attendance-backdrop .slot-attendance-modal {
+    width:100%; max-height:95dvh; border-radius:22px 22px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+    .modal-content { padding:16px 10px 6px }
+    .slot-attendance-row { padding:12px }
+  }
+}
 .slot-attendance-modal {
   width: min(42rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);

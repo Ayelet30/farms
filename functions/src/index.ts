@@ -33,6 +33,7 @@ export * from "./publicSignup.js";
 export { processDueChildDeletions } from './processDueChildDeletions';
 
 export { openClaimsClalit } from './clalit-claims';
+export { secretaryChildRecords } from './secretary-child-records';
 
 export { connectClalitForFarm, connectHmoForFarm } from './connectHmoForFarm';
 

@@ -57,6 +57,148 @@ async function unbilledParents(db: BillingDb, month: string, parents: Set<string
   return new Set([...ids].filter(id => parents.has(id)));
 }
 
+export const monthlyBillingSchema = 'bereshit_farm';
+
+interface BillingChange {
+  kind: 'missing' | 'lesson' | 'offset' | 'remove' | 'special' | 'reprice';
+  oldPrice?: number;
+  newPrice?: number;
+  day: string | null;
+  amount: number;
+  child?: string;
+  childName?: string;
+  lesson?: string;
+  exception?: string;
+  description?: string;
+}
+
+export interface MonthlyPlan {
+  chargeId?: string | null;
+  blockedCancellation?: string;
+  history?: {
+    month: string;
+    chargeId: string | null;
+    before: number;
+    after: number;
+    lines: { day: string; childName: string; reason: string; oldPrice: number; newPrice: number }[];
+  }[];
+  date: string;
+  parentUid: string;
+  parentName: string;
+  token: string;
+  expiresAt?: string;
+  before: number;
+  after: number;
+  remaining: number;
+  requiresApproval: boolean;
+  protected: boolean;
+  created: boolean;
+  changes: BillingChange[];
+  issues: { reason: string; source: Partial<BillingChange> }[];
+}
+
+export interface MonthlyRun {
+  date: string;
+  mode: 'preview' | 'apply' | 'scheduled';
+  plans: MonthlyPlan[];
+  failed: { uid: string; message: string }[];
+  offsets: number;
+  missing: number;
+  removed: number;
+  remaining: number;
+  issues: number;
+}
+
+// Each RPC is atomic for one family. Never retry a failed save as a legacy run.
+export async function reconcileMonthlyBilling(
+  db: BillingDb, date: string,
+  request: { mode: 'preview' | 'scheduled' } | { mode: 'apply'; preview: MonthlyRun; approveHistory?: boolean },
+  active = () => true,
+  currentDb: () => BillingDb = () => db,
+): Promise<MonthlyRun> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date) {
+    throw new Error('תאריך החיוב אינו תקין');
+  }
+  const day = billingPeriod(date).day;
+  const ids = await readIds(offset =>
+    db.from('parents').select('uid', { count: 'exact' })
+      .eq('billing_day_of_month', day).order('uid').range(offset, offset + 999), 'uid');
+  const tokens = new Map<string, string>();
+  let queue = [...ids];
+  if (request.mode === 'apply') {
+    const preview = request.preview;
+    if (preview.plans.some(p => p.requiresApproval) && request.approveHistory !== true) {
+      throw new Error('נדרש אישור מפורש לתיקוני עבר');
+    }
+    const byExpiry = [...preview.plans].sort((a,b) => Date.parse(a.expiresAt!) - Date.parse(b.expiresAt!));
+    if (byExpiry.some(p => !(Date.parse(p.expiresAt!) > Date.now()))) {
+      throw new Error('תוקף התצוגה פג. יש לחשב מחדש לפני שמירה');
+    }
+    for (const p of byExpiry) tokens.set(p.parentUid, p.token);
+    queue = [...tokens.keys()];
+    if (preview.mode !== 'preview' || preview.date !== date || preview.failed.length ||
+        ids.size !== tokens.size || [...ids].some(uid => !tokens.get(uid))) {
+      throw new Error('רשימת ההורים או התאריך השתנו. יש להציג מחדש את החישוב');
+    }
+  }
+  const result: MonthlyRun = {
+    date, mode: request.mode, plans: [], failed: [], offsets: 0, missing: 0, removed: 0,
+    remaining: 0, issues: 0,
+  };
+  async function processFamily(uid: string) {
+    if (!active()) throw new Error('החווה השתנתה. הריצה הופסקה');
+    try {
+      const call = () => currentDb().rpc('reconcile_parent_month', {
+        p_parent_uid: uid, p_billing_date: date, p_mode: request.mode, p_expected: tokens.get(uid) ?? null,
+        p_approve_history: request.mode === 'apply' && request.approveHistory === true,
+      });
+      let response = await call();
+      // Only retry a confirmed PostgreSQL lock rollback, never an uncertain write.
+      for (let retry = 1; response.error?.code === '55P03' && retry <= 2 && active(); retry++) {
+        await new Promise(resolve => setTimeout(resolve, 200 * retry));
+        if (!active()) break;
+        response = await call();
+      }
+      if (response.error) throw response.error;
+      const plan = response.data as MonthlyPlan;
+      if (typeof plan?.requiresApproval !== 'boolean' ||
+          (request.mode === 'preview' && !Number.isFinite(Date.parse(plan.expiresAt!))) ||
+          (request.mode === 'scheduled' && plan.requiresApproval) || plan?.date !== date || plan.parentUid !== uid || !plan.token ||
+          !Array.isArray(plan.changes) || !Array.isArray(plan.issues) ||
+          ![plan.before, plan.after, plan.remaining].every(Number.isSafeInteger) ||
+          (request.mode === 'apply' && plan.token !== tokens.get(uid))) {
+        throw new Error('תוצאת חישוב לא תקינה. יש לבדוק את הטיוטה');
+      }
+      result.plans.push(plan);
+      result.remaining += plan.remaining;
+      result.issues += plan.issues.length;
+      for (const c of plan.changes) {
+        if (c.kind === 'offset') result.offsets -= c.amount;
+        if (c.kind === 'missing') result.missing += c.amount;
+        if (c.kind === 'remove') result.removed -= c.amount;
+      }
+    } catch (e: any) {
+      result.failed.push({ uid, message: e?.message || 'החישוב נכשל' });
+      if (e?.code === 'PGRST202' || e?.code === '42501') {
+        if (request.mode === 'apply') {
+          // Keep successful families visible after a partial save.
+          const index = queue.indexOf(uid);
+          result.failed.push(...queue.slice(index + 1).map(uid => ({uid, message: 'לא נשמר עקב הפסקת הריצה'})));
+          queue.length = index + 1;
+          return;
+        }
+        throw new Error('מנגנון החישוב אינו זמין לחווה או שאין הרשאה. יש לבדוק את מצב הטיוטות');
+      }
+    }
+  }
+  // Previews read independent snapshots. Financial writes remain sequential.
+  const width = request.mode === 'preview' ? 4 : 1;
+  for (let i = 0; i < queue.length; i += width) {
+    await Promise.all(queue.slice(i, i + width).map(processFamily));
+  }
+  return result;
+}
+
 async function calculateCharge(
   db: BillingDb, parentUid: string, date: string, hasMissingLessons: boolean,
 ) {

@@ -5,8 +5,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { getCurrentUserData } from '../../services/legacy-compat';
 import { dbTenant, supabase } from '../../services/supabaseClient.service';
-import { createClient } from '@supabase/supabase-js';
-import { environment } from '../../../environments/environment';
 import { EnumOptionsService, DbOption } from '../../services/enum-options';
 import { ActivatedRoute } from '@angular/router';
 type RiderServiceType = {
@@ -551,10 +549,6 @@ export class IndependentServiceRequestComponent implements OnInit {
 
         return !!data?.length;
     }
-    private storageClient = createClient(
-        environment.supabaseUrl,
-        environment.supabaseAnonKey
-    );
     private todayYmd(): string {
         const d = new Date();
         const y = d.getFullYear();

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { InstructorScheduleComponent } from './instructor-schedule';
+import { LessonNoteLibrary } from '../../Notes/note-suggestions.component';
 import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef } from '@angular/core';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
@@ -111,7 +112,10 @@ describe('InstructorScheduleComponent', () => {
           data: [{ ...key, child_id: 'a', attendance_status: 'absent' }],
           upsert: attendance,
         },
-        lesson_notes_simple: { insert, select() { return this; }, match },
+        lesson_notes_simple: { insert, select() { return this; }, match,
+          in() { return this; }, eq() { return this; }, order() { return this; },
+          data: [{ child_id: 'a', note: 'לבדוק ציוד', created_at: date }],
+        },
       };
       setDbTenantForTests(() => ({ from: (table: keyof typeof tables) => tables[table] }));
       component.instructorId = '123456';
@@ -135,6 +139,29 @@ describe('InstructorScheduleComponent', () => {
       expect(component.slotRows.length).toBe(2);
       return component.slotRows;
     }
+
+    it('shows suggestions only for the active child and keeps each draft separate', fakeAsync(() => {
+      const [a,b] = openGroup();
+      fixture.debugElement.injector.get(LessonNoteLibrary).texts.set(['תרגול הליכה']);
+      a.report = 'טיוטה';
+      b.saved = true;
+      fixture.detectChanges();
+      flushMicrotasks();
+      const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.slot-attendance-row'));
+      rows[0].querySelector('textarea')!.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(rows[0].querySelector('.suggestion')).toBeTruthy();
+      rows[1].querySelector('textarea')!.click();
+      fixture.detectChanges();
+      expect(rows[0].querySelector('.suggestion')).toBeNull();
+      rows[1].querySelector<HTMLButtonElement>('.suggestion')!.click();
+      fixture.detectChanges();
+      flushMicrotasks();
+      expect(a.report).toBe('טיוטה');
+      expect(b.report).toBe('תרגול הליכה');
+      expect(b.saved).toBeFalse();
+      expect(insert).not.toHaveBeenCalled();
+    }));
 
     it('saves present and absent with separate reports from the two rows in the dialog', fakeAsync(() => {
       const [a, b] = openGroup();
@@ -170,6 +197,62 @@ describe('InstructorScheduleComponent', () => {
         expect(rows[i].querySelector('[role="status"]')?.textContent).toContain('נשמר');
       }
       expect(insert.calls.argsFor(0)[0].id).not.toBe(insert.calls.argsFor(1)[0].id);
+    }));
+
+    it('opens an individual report with the chosen mark and office notes before committing', fakeAsync(() => {
+      component.items = component.items.slice(0,1);
+      component.quickAttendance({item:component.items[0],status:'present'});
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(component.slotRows.length).toBe(1);
+      const row = component.slotRows[0];
+      expect(row.savedStatus).toBe('absent');
+      expect(row.status).toBe('present');
+      expect(fixture.nativeElement.querySelector('.office').textContent).toContain('לבדוק ציוד');
+      expect(attendance).not.toHaveBeenCalled();
+      row.report = 'דיווח';
+      void component.saveSlotRow(row);
+      flushMicrotasks();
+      expect(attendance).toHaveBeenCalledTimes(1);
+      expect(insert.calls.first().args[0].category).toBe('general');
+      expect(row.saved).toBeTrue();
+    }));
+
+    it('keeps marks and office notes separate for simultaneous children', fakeAsync(() => {
+      component.quickAttendance({item:component.items[1],status:'present'});
+      flushMicrotasks();
+      expect(component.slotRows.map(r => r.status)).toEqual([null,'absent']);
+      expect(component.slotRows.map(r => r.office.length)).toEqual([0,1]);
+    }));
+
+    it('blocks an early, cancelled, pending or foreign assignment', fakeAsync(() => {
+      const item = component.items[0];
+      component.items = [item];
+      for (const status of ['בוטל','ממתין לאישור'] as const) {
+        item.status = status;
+        component.quickAttendance({item,status:'absent'});
+        expect(component.slotRows).toEqual([]);
+      }
+      item.status = 'אושר';
+      item.meta!.instructor_id = 'other';
+      component.quickAttendance({item,status:'absent'});
+      expect(component.slotRows).toEqual([]);
+      item.meta!.instructor_id = component.instructorId;
+      item.start = '2099-01-01T08:00:00';
+      component.quickAttendance({item,status:'absent'});
+      expect(component.slotRows).toEqual([]);
+    }));
+
+    it('opens the selected group child card with its own saved status', fakeAsync(() => {
+      const [row] = openGroup();
+      component.children = [{child_uuid:'a',first_name:'דנה'}] as any;
+      component.openSlotChildDetails(row);
+      expect(component.slotRows.length).toBe(0);
+      expect(component.selectedChild?.child_uuid).toBe('a');
+      expect(component.selectedOccurrence).toEqual(jasmine.objectContaining({
+        ...key,child_id:'a',attendance_status:'absent',
+      }));
+      expect(component.attendanceStatus).toBe('absent');
     }));
 
     it('keeps the draft and does not write a note when attendance fails', fakeAsync(() => {

@@ -3,9 +3,11 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ChildInvoice, ChildLedger, readChildLedger, readAllPages } from './child-ledger';
 import { SecretaryChildrenComponent } from './secretary-children.component';
+import { matchLessonCovers } from './child-lesson-covers';
 
 const item = { child_id: 'a', lesson_id: 'series', occur_date: '2026-12-03', charge_id: 'family', amount_agorot: 4500 };
 const invoice: ChildInvoice = {
+  id: 'document',
   child_id: 'a', charge_id: 'family', payment_id: 'tx', document_number: '12345',
   amount_agorot: 4500, created_at: '2026-12-04T12:00:00Z', invoice_url: null, tranzila_pdf_url: null,
   invoice_storage_bucket: null, invoice_storage_path: null,
@@ -18,6 +20,17 @@ const lesson = { lessonId: 'series', childId: 'a', occurDate: '2026-12-03', stat
   startTime: '13:00', endTime: '13:45', intakeType: 'REGULAR', isBillable: true };
 
 describe('Child ledger', () => {
+  it('matches a cover only to the effective slot and instructor, including same-day moves', () => {
+    const slot = { ...item, instructor_id: 'original', start_time: '19:00:00', end_time: '19:30:00' };
+    const cover = { ...slot, original_instructor_id: 'original', external_substitutes: { full_name: 'שקד' } };
+    expect(matchLessonCovers([cover], [slot]).get(key)).toBe('שקד');
+    for (const changed of [{ start_time: '17:30:00' }, { end_time: '18:00:00' },
+      { instructor_id: 'another' }, { occur_date: '2026-12-10' }, { is_cancellation: true }]) {
+      expect(matchLessonCovers([cover], [{ ...slot, ...changed }]).size).toBe(0);
+    }
+    expect(matchLessonCovers([cover], [slot, slot]).size).toBe(0);
+  });
+
   it('never uses a sibling invoice, a different occurrence, or family amounts', () => {
     const ledger = new ChildLedger('a', [item, { ...item, child_id: 'b' }, { ...item, occur_date: '2026-12-10' }],
       [invoice, { ...invoice, child_id: 'b' }], [paid]);
@@ -65,7 +78,7 @@ describe('Child ledger', () => {
           { data: table === 'v_parent_charges' ? [paid] : [item], count: 1 }; },
       };
     } };
-    const ledger = await readChildLedger(db, 'a');
+    const ledger = await readChildLedger(db, 'a', async () => { throw new Error('denied'); });
     expect(ledger.invoicesError).toBeTrue();
     expect(ledger.byOccurrence.get(key)?.state).toBe('paid');
   });
@@ -84,9 +97,59 @@ describe('Secretary child workspace', () => {
     host = fixture.nativeElement;
     card = fixture.componentInstance;
     Object.assign(card, { isLoading: false, children: [child, second], drawerChild: child, selectedId: 'a',
-      lessonsHistory: [lesson], ledger: new ChildLedger('a', [item], [invoice], [paid]) });
+      lessonsHistory: [{ ...lesson }], ledger: new ChildLedger('a', [item], [invoice], [paid]) });
     (card as any).buildChildForm(child);
     fixture.detectChanges();
+  });
+
+  it('links the parent name to that parent even when another parent has the same name', () => {
+    card.drawerChild = { ...child, parent_uid: 'parent-a',
+      parent: { uid: 'parent-a', first_name: 'הורה', last_name: 'אחד', phone: null, email: null } };
+    fixture.detectChanges();
+    const link = host.querySelector<HTMLAnchorElement>('.profile .parent-card-link')!;
+    expect(new URL(link.href).pathname).toBe('/secretary/parents');
+    expect(new URL(link.href).searchParams.get('parentUid')).toBe('parent-a');
+    expect(link.textContent).toContain('הורה אחד');
+  });
+
+  it('shows a substitute tooltip on tap without upgrading an unconfirmed assignment to a held lesson', () => {
+    const row = card.lessonsHistory[0];
+    Object.assign(row, { instructorName: 'ליהי', substituteName: 'שקד', attendanceStatus: null });
+    fixture.detectChanges();
+    expect(card.substituteBadge(row)?.label).toContain('שיבוץ');
+    row.officeNotes = 'לחייב שקד העבירה את השיעור';
+    fixture.detectChanges();
+    const button = host.querySelector<HTMLButtonElement>('.cover-indicator')!;
+    expect(button.getAttribute('aria-label')).toBe('התקיים ע"י מחליף חיצוני – שקד');
+    button.click();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container')?.textContent).toContain('שקד');
+    row.officeNotes = null;
+    row.attendanceStatus = 'present';
+    expect(card.substituteBadge(row)?.label).toContain('התקיים');
+    row.isCancellation = true;
+    fixture.detectChanges();
+    expect(host.querySelector('.cover-indicator')).toBeNull();
+  });
+
+  it('reads the child documents independently of payment and lesson visibility', async () => {
+    const db = { from: () => ({
+      select() { return this; }, order() { return this; }, eq() { return this; }, in() { return this; },
+      range() { return { data: [], count: 0 }; },
+    }) };
+    spyOn<any>(card, 'dbc').and.resolveTo(db);
+    const documents = spyOn<any>(card, 'childRecords').and.resolveTo([invoice, { ...invoice, child_id: 'b' }]);
+    await card.loadLedger();
+    card.tab = 'invoices';
+    fixture.detectChanges();
+    expect(documents).toHaveBeenCalledOnceWith('a', 'invoices');
+    expect(host.querySelectorAll('.invoice-summary').length).toBe(1);
+    expect(host.querySelector('.invoice-summary')?.textContent).toContain('12345');
+    documents.and.resolveTo([invoice, { ...invoice, id: 'second', document_number: '12346' }]);
+    host.querySelector<HTMLButtonElement>('.invoices .section-bar button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.querySelectorAll('.invoice-summary').length).toBe(2);
   });
 
   it('opens the associated document in the card and preserves lesson and directory filters', () => {

@@ -1,16 +1,14 @@
-import { Component, inject, Optional } from '@angular/core';
+import { Component, ElementRef, inject, Optional, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
 } from 'firebase/auth';
 
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '@angular/fire/auth';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { TokensService } from '../../services/tokens.service';
 import { firstValueFrom } from 'rxjs';
 
 import { ResetPasswordConfirmDialogComponent } from './reset-password-confirm-dialog/reset-password-confirm-dialog.component';
@@ -19,7 +17,7 @@ import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiTipDirective],
+  imports: [FormsModule, UiTipDirective],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
@@ -27,7 +25,10 @@ export class LoginComponent {
   email = '';
   password = '';
   errorMessage = '';
-  loading = false;
+  resetting = false;
+  invalidField: 'email' | 'password' | null = null;
+  @ViewChild('emailInput') private emailInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') private passwordInput!: ElementRef<HTMLInputElement>;
   isLoading = false;
   successMessage = '';
   showPassword = false;
@@ -38,7 +39,6 @@ export class LoginComponent {
     private router: Router,
     private cuSvc: CurrentUserService,
     private dialog: MatDialog,
-    private tokens: TokensService,
     @Optional() private dialogRef?: MatDialogRef<LoginComponent>
   ) {
     (this.auth as any).languageCode = 'he';
@@ -57,31 +57,36 @@ export class LoginComponent {
     }
   }
 
-  async login() {
-    this.errorMessage = "";
-    this.successMessage = "";
-    if (!this.email) {
-      this.errorMessage = 'יש להכניס שם משתמש';
-      return;
-    }
-    else if (!this.password) {
-      this.errorMessage = 'יש להכניס סיסמא';
-      return;
-    }
+  clearFeedback() {
+    this.invalidField = null;
     this.errorMessage = '';
-    this.isLoading = true;   // ← מסך טעינה מתחיל
+    this.successMessage = '';
+  }
 
+  private validateEmail(): boolean {
+    this.email = this.email.trim();
+    if (this.email && !this.emailInput.nativeElement.validity.typeMismatch) return true;
+    this.invalidField = 'email';
+    this.errorMessage = this.email ? 'כתובת הדוא״ל אינה תקינה.' : 'יש להזין כתובת דוא״ל.';
+    this.emailInput.nativeElement.focus();
+    return false;
+  }
+
+  async login() {
+    if (this.isLoading) return;
+    this.clearFeedback();
+    if (!this.validateEmail()) return;
+    if (!this.password) {
+      this.invalidField = 'password';
+      this.errorMessage = 'יש להזין סיסמה.';
+      this.passwordInput.nativeElement.focus();
+      return;
+    }
+    this.isLoading = true;
     try {
-      const cred = await signInWithEmailAndPassword(this.auth, this.email, this.password);
-      const uid = cred.user.uid;
-
+      await signInWithEmailAndPassword(this.auth, this.email, this.password);
       const { selected } = await this.cuSvc.hydrateAfterLogin();
-
-      const memberships = this.cuSvc.current?.memberships || [];
-      let activeRole: string | null | undefined =
-        selected?.role_in_tenant ?? this.cuSvc.current?.role;
-      let activeFarm: string | null | undefined = selected?.farm?.schema_name;
-
+      const activeRole = selected?.role_in_tenant ?? this.cuSvc.current?.role;
       const target = this.routeByRole(activeRole);
       this.dialogRef?.close({ success: true, role: activeRole, target });
 
@@ -91,15 +96,15 @@ export class LoginComponent {
     } catch (e: any) {
       const code = e?.code || '';
       if (code === 'auth/invalid-credential') {
-        this.errorMessage = 'שם משתמש או סיסמא שגויים';
+        this.errorMessage = 'כתובת הדוא״ל או הסיסמה שגויה.';
       } else if (code === 'auth/invalid-email') {
-        this.errorMessage = 'כתובת דוא"ל לא תקינה.';
+        this.errorMessage = 'כתובת הדוא״ל אינה תקינה.';
       } else if (code === 'auth/missing-password') {
-        this.errorMessage = 'יש להכניס סיסמא.';
+        this.errorMessage = 'יש להזין סיסמה.';
       } else if (code === 'auth/too-many-requests') {
-        this.errorMessage = 'נחסמו ניסיונות לזמן קצר. נסה שוב מאוחר יותר.';
+        this.errorMessage = 'בוצעו ניסיונות רבים מדי. נסו שוב מאוחר יותר.';
       } else {
-        this.errorMessage = 'אירעה שגיאה בכניסה למערכת אנא פנה לתמיכה.';
+        this.errorMessage = 'לא הצלחנו להתחבר. נסו שוב בעוד כמה רגעים.';
         console.error(e);
       }
     } finally {
@@ -108,18 +113,14 @@ export class LoginComponent {
   }
 
   async forgotPassword(): Promise<void> {
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    const email = (this.email || '').trim();
-    if (!email) {
-      this.errorMessage = 'הכנס את כתובת הדוא"ל ואז לחץ "שכחתי סיסמא".';
-      return;
-    }
-
-    // שלב 1: פתיחת פופאפ אישור
+    if (this.isLoading) return;
+    this.clearFeedback();
+    if (!this.validateEmail()) return;
+    const email = this.email;
     const dialogRef = this.dialog.open(ResetPasswordConfirmDialogComponent, {
-      width: '360px',
+      width: '400px',
+      maxWidth: 'calc(100vw - 24px)',
+      direction: 'rtl',
       data: { email },
     });
 
@@ -128,7 +129,7 @@ export class LoginComponent {
       return; // המשתמש בחר ביטול
     }
 
-    // שלב 2: שליחת המייל
+    this.resetting = true;
     this.isLoading = true;
 
     try {
@@ -136,21 +137,21 @@ export class LoginComponent {
 
       // הודעת הצלחה כללית (הנכונה מבחינה אבטחתית)
       this.successMessage =
-        'אם קיים במערכת משתמש עם כתובת הדוא"ל הזו - נשלח אליו קישור לאיפוס סיסמא.';
+        'אם הכתובת רשומה במערכת, יישלח אליה קישור לאיפוס הסיסמה.';
     } catch (e: any) {
       console.error('forgotPassword error:', e);
       const code = e?.code || '';
 
       if (code === 'auth/invalid-email') {
-        this.errorMessage = 'כתובת דוא"ל לא תקינה.';
+        this.errorMessage = 'כתובת הדוא״ל אינה תקינה.';
       } else if (code === 'auth/too-many-requests') {
-        this.errorMessage = 'נחסמו ניסיונות לזמן קצר. נסה שוב מאוחר יותר.';
+        this.errorMessage = 'בוצעו ניסיונות רבים מדי. נסו שוב מאוחר יותר.';
       } else {
         this.errorMessage = 'אירעה שגיאה בשליחת מייל האיפוס.';
       }
     } finally {
       this.isLoading = false;
+      this.resetting = false;
     }
   }
-
 }

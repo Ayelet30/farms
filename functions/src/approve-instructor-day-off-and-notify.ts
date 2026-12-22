@@ -6,7 +6,7 @@ import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { insertFarmCancellations, prepareFarmCancellations } from './farm-cancellation';
+import { registerInstructorAbsence, validAbsenceWindow } from './register-instructor-absence';
 
 import { SUPABASE_URL_S, SUPABASE_KEY_S } from './gmail/email-core';
 import { notifyUserInternal } from './notify-user-client';
@@ -140,6 +140,9 @@ console.log('APPROVE FUNCTION CALLED', {
       // שעות מגיעות אצלך ב-requested_*
       const startTime = fmtTime(payload?.requested_start_time);
       const endTime = fmtTime(payload?.requested_end_time);
+      if (!validAbsenceWindow(tenantSchema, payload?.all_day, startTime, endTime)) {
+        return void res.status(400).json({ ok: false, message: 'יש לציין יום מלא או שעות היעדרות חלקית באופן מפורש' });
+      }
 
       const instructorId =
         String(
@@ -163,65 +166,26 @@ console.log('APPROVE FUNCTION CALLED', {
           message: 'all_day=false but missing requested_start_time/requested_end_time',
         });
       }
-      const { defaults, occurrences } = await prepareFarmCancellations(sbTenant, {
-        instructorId, fromDate, toDate, hours: allDay ? null : { start: startTime!, end: endTime! },
-      });
-// 5) עדכון הבקשה ל-APPROVED (מותנה PENDING)
-      const { data: upd, error: updErr } = await sbTenant
-        .from('secretarial_requests')
-        .update({
-          status: 'APPROVED',
-          decided_by_uid: decidedByUid,
-          decided_at: new Date().toISOString(),
-          decision_note: decisionNote ?? null,
-        })
-        .eq('id', requestId)
-        .eq('status', 'PENDING')
-        .select('id,status')
-        .maybeSingle();
-
-      if (updErr) throw updErr;
-      if (!upd) {
-        return void res.status(409).json({ ok: false, message: 'הבקשה כבר לא במצב ממתין (ייתכן שכבר עודכנה).' });
-      }
-
-      // 2) יצירת Unavailability (כמו RPC)
- const fromTs = allDay
-  ? toLocalTimestamp(fromDate, '00:00')
-  : toLocalTimestamp(fromDate, startTime!);
-
-const toTs = allDay
-  ? toLocalTimestamp(toDate, '23:59')
-  : toLocalTimestamp(toDate, endTime!);
       const dayOffCategory = String(payload?.category ?? 'OTHER').trim().toUpperCase();
+      const freeTextReason = String(payload?.note ?? '').trim() || null;
+      const sickNoteFilePath = String(payload?.medical_certificate_url ?? '').trim() || null;
+      const fromTs = toLocalTimestamp(fromDate, allDay ? '00:00' : startTime!);
+      const toTs = toLocalTimestamp(toDate, allDay ? '23:59' : endTime!);
+      const registration = await registerInstructorAbsence(sbTenant, {
+        schema: tenantSchema, instructorId, fromDate, toDate, decidedByUid, decisionNote,
+        hours: allDay ? null : { start: startTime!, end: endTime! },
+        request: { id: requestId, snapshot: reqRow },
+        absence: {
+          instructor_id_number: instructorId, from_ts: fromTs, to_ts: toTs, all_day: allDay,
+          category: dayOffCategory, reason: freeTextReason,
+          sick_note_file_path: sickNoteFilePath,
+        },
+      });
+      if (!registration) {
+        return void res.status(409).json({ ok: false, message: 'הבקשה השתנתה או שכבר טופלה. יש לרענן.' });
+      }
+      const { affected, reviewCount } = registration;
 
-const freeTextReason =
-  payload?.note == null || String(payload.note).trim() === ''
-    ? null
-    : String(payload.note).trim();
-const sickNoteFilePath =
-  payload?.medical_certificate_url == null ||
-  String(payload.medical_certificate_url).trim() === ''
-    ? null
-    : String(payload.medical_certificate_url).trim();
-const { error: unErr } = await sbTenant
-  .from('instructor_unavailability')
- .insert({
-  instructor_id_number: instructorId,
-  from_ts: fromTs,
-  to_ts: toTs,
-  category: dayOffCategory,
-  reason: freeTextReason,
-  sick_note_file_path: sickNoteFilePath,
-  all_day: allDay,
-} as any);
-
-      if (unErr) throw unErr;
-
-      const affected = await insertFarmCancellations(sbTenant, occurrences, defaults,
-        'instructor', decisionNote?.trim() || 'בוטל עקב חופש מדריך');
-
-      
       // 6) מידע עזר למיילים
       const { data: farmRow, error: farmErr } = await sbPublic
         .from('farms')
@@ -299,6 +263,7 @@ const { error: unErr } = await sbTenant
       // 8) שליחת מיילים (לא מפילה אישור)
       let mailOk = true;
       const warnings: string[] = [];
+      if (reviewCount) warnings.push(`${reviewCount} שיעורים נשארו לבירור במשרד ללא ביטול אוטומטי.`);
       const mailErrors: any[] = [];
       const mailResults: any[] = [];
 
@@ -402,6 +367,7 @@ const { error: unErr } = await sbTenant
         mailResults,
         mailErrors,
         meta: {
+          ...(reviewCount ? { reviewCount } : {}),
           impactCount: affected.length,
           fromDate,
           toDate,
