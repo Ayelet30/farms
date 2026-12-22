@@ -3,10 +3,10 @@
 | פריט | ערך |
 |---|---|
 | **מטרת המסמך** | מדריך מעשי לשימוש בתשתית העיצוב המשותפת: איפה כל דבר נמצא, איך משתמשים בו, מה משנים ומה ההשפעה של כל שינוי |
-| **תאריך עדכון** | 21.12.2026 |
+| **תאריך עדכון** | 22.12.2026 |
 | **ענף** | `UI-Design` (מסונכרן עם `origin/UI-Design`) |
-| **הקומיט האחרון שנבדק** | `dde8369acd2f466659f56120b1bfea45083a7ff8` |
-| **שינויים מקומיים שנכללו** | אין. עץ העבודה היה נקי בזמן הכתיבה (`git status` ריק). המסמך מתאר את הקוד שבקומיט `dde8369` |
+| **הקומיט האחרון שנבדק** | `2d9277b8d58c5f2545b985dedfbcc1109dbd8b39` (סוף סבב 3 + המסמך הזה) |
+| **שינויים מקומיים שנכללו** | סבב 4 (21.12.2026, עדיין לא בקומיט): מקום שמור לפס הגלילה, יישור האייקון בכותרת, רוחב קבוע ל־`.ui-icon`, כפתור "סינון נוסף" / "הסתר סינון" מובנה, Tooltip הניקוי מעל הכפתור, אייקונים בסיכום הפעילות, טעינה, לשוניות וקישורים ב"היום בחווה", וחלון "הוספה לרשימת המתנה". המסמך מתאר את הקוד כולל השינויים האלה |
 | **נקודת הייחוס המקורית** | `ee2ac4048393328e8e07d2ce2d745ffc226bf65e` (ענף `master`, 19.12.2026). זו נקודת היצירה של `UI-Design` |
 | **גיבוי ביניים (השוואה משנית בלבד)** | `271656615858889f5b6f7f52e24cb89e1f84f4a0` |
 
@@ -183,10 +183,10 @@
 | להוסיף Dropdown עם חיפוש | `mat-select.ui-select` + `mat-option` עם `input` | ה־HTML. דוגמה: [appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html) | `<mat-option class="search-option" …>` | ראו [4.7](#c-select). אין רכיב משותף ייעודי | 📄 |
 | להוסיף שדה תאריך | `input type="date"` בתוך `.ui-filter-field` | ה־HTML. דוגמה: [claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) | `type="date"` | ראו [4.8](#c-date). אין תשתית ייעודית לתאריך | 📄 |
 | לשנות את הרוחב של שדה מסוים | מחלקות `ui-filter-field--wide` / `--medium` / `--narrow` | ה־HTML. הגדרה: [_mixins.scss](../src/styles/abstracts/_mixins.scss) | `@mixin filter-grid` | מוסיפים את המחלקה המתאימה לשדה. לא נותנים רוחב בפיקסלים במסך | 📄 בחירה / 🌐 הגדרה |
-| להוסיף סינון נוסף | `[expanded]` + כפתור `filterActions` | ה־HTML + signal ב־TS. דוגמה: [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | `filtersExpanded` | ראו [4.5](#c-filter) | 📄 |
+| להוסיף סינון נוסף | `[moreToggle]` + `[expanded]` + `(expandedChange)` | ה־HTML + משתנה בוליאני אחד ב־TS. דוגמה: [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | `filtersExpanded` | הכפתור "סינון נוסף" / "הסתר סינון" מובנה ברכיב. ראו [4.5](#c-filter) | 📄 |
 | להוסיף ניקוי סינון | מובנה ברכיב | – | `(clear)` | מספיק לממש `(clear)="clearFilters()"`. הכפתור מוצג אוטומטית | 📄 |
 | לשנות את האייקון של ניקוי סינון | התבנית של הרכיב | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `filter_alt_off` | את שם האייקון | 🧩 כל תיבות הסינון |
-| לשנות את מיקום ה־Tooltip | Material Tooltip | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `matTooltip="ניקוי סינון"` | להוסיף `matTooltipPosition="above"` (ברירת המחדל: מתחת) | 🧩 |
+| לשנות את מיקום ה־Tooltip | Material Tooltip | [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | `matTooltip="ניקוי סינון" matTooltipPosition="above"` | ערך `matTooltipPosition` (היום `above`, מעל הכפתור). אותו ערך גם בשני כפתורי הניקוי שבמסך הילדים (`ui-filter-clear` בחלונית הסינון המתקדם ובחשבוניות) | 🧩 |
 | להציג את מספר התוצאות אחרי סינון | Inputs‏ `[active]` + `[resultCount]` | ה־HTML + getter ב־TS | `get filtersActive()` | השורה מוצגת רק כש־`active` הוא `true` | 📄 |
 | להגדיר שסינון ברירת המחדל לא ייחשב כסינון שהמשתמש הפעיל | getter‏ `filtersActive` במסך | ה־TS של המסך. דוגמה: [secretary-children.component.ts](../src/app/pages/secretary-children/secretary-children.component.ts) | `get filtersActive()` | מחשבים `active` מול ערכי ברירת המחדל (בילדים: סטטוס "פעיל" לא נספר). אפשר להוסיף גם `class="is-unfiltered"` ל־`select` בערך ברירת המחדל, כדי לצבוע אותו אפור | 📄 |
 
@@ -500,6 +500,7 @@ flowchart TB
 |---|---|---|---|
 | `--page-shell-pad` | משתנה CSS | `clamp(10px, 1.5vw, 24px)` | ריווח המסך בתוך `.content-area`, בכל הצדדים |
 | הסלקטור `.content-area > router-outlet + *` | כלל CSS | – | פוגע ב־Host של המסך: האח הראשון אחרי `router-outlet` |
+| `.content-area { scrollbar-gutter: stable }` | כלל CSS (סבב 4) | – | שומר תמיד מקום לפס הגלילה האנכי של אזור התוכן. כך הרוחב לא משתנה כשהנתונים נטענים והמסך נעשה ארוך מהחלון, ומסכים קצרים וארוכים מתיישרים זהה |
 
 **ד. שימוש מינימלי.** אין קוד. מספיק לא להוסיף ריווח חיצוני ל־`:host`.
 
@@ -511,6 +512,7 @@ flowchart TB
 |---|---|---|
 | ריווח מעטפת לכל המסכים | ‏`--page-shell-pad` ב־`_page-shell.scss` | 🌐 |
 | ריווח בסיס | ‏`.content-area` ב־`layout.scss` (`40px 30px`, ובמובייל `12px`) | 🌐 |
+| מקום שמור לפס הגלילה | ‏`.content-area { scrollbar-gutter: stable }` ב־`_page-shell.scss`. **לא להסיר**: בלי זה הכותרת והתוכן זזים כשפס הגלילה מופיע | 🌐 |
 | הגבלת רוחב לכל המסכים | להוסיף `max-width` + `margin-inline: auto` בכלל של `_page-shell.scss` | 🌐 |
 | מסך שחייב פריסה מיוחדת (למשל לוח במסך מלא) | עוטף פנימי בתוך המסך. לא לשנות את ה־Host | 📄 |
 
@@ -519,6 +521,7 @@ flowchart TB
 - **סלקטור שלא תאם לתבנית.** ב־[guide.component.scss](../src/app/pages/guide/guide.component.scss) הכלל הראשי היה `.parent-home`, אבל בתבנית יש `.instructor-home`. העיצוב לא חל בכלל. הבעיה תוקנה בסבב 3.
 - **`margin-bottom` מקומי על `app-page-header`.** הוא יוצר מרווח שונה בין הכותרת לתוכן. הערך האחיד הוא 16px ומגיע מהקובץ הגלובלי.
 - **מסך שעוטף את עצמו ב־`main` עם `padding`.** הריווח מוכפל. הבעיה הוסרה ב"היום בחווה" ובמסכי האינטקים.
+- **תזוזה בזמן טעינה בגלל פס הגלילה (תוקן בסבב 4).** `.content-area` הוא אזור הגלילה. לפני התיקון, כשהנתונים נטענו והמסך נעשה ארוך מהחלון, הופיע פס גלילה (כ־10–15px). אז רוחב התוכן קטן, והכותרת והתוכן זזו. גם מסכים קצרים (בלי פס) וארוכים (עם פס) לא התיישרו זה לזה. **הפתרון:** `scrollbar-gutter: stable`. **שימו לב:** Playwright במצב headless מסתיר פסי גלילה כברירת מחדל (`--hide-scrollbars`), ולכן מדידה אוטומטית לא מגלה את הבעיה. במדידות צריך להפעיל את הדפדפן עם `ignoreDefaultArgs: ['--hide-scrollbars']`.
 
 <a id="c-header"></a>
 ### 4.2 כותרת מסך – `app-page-header` (חדש בענף)
@@ -624,6 +627,7 @@ flowchart TB
 | גודל וצבע הכותרת | `.ui-page-head__title { font-size: 23px; color: var(--color-text); }` |
 | משפט ההסבר | `.ui-page-head__subtitle` (14px, ‏`--color-text-muted`) |
 | ריבוע האייקון | `.ui-page-head__symbol` (48×48, רדיוס 12px, רקע `--color-primary-100`, אייקון 26px ‏`--color-primary-600`) |
+| יישור אנכי של האייקון והכותרות | `.ui-page-head__symbol, .ui-page-head__titles { align-self: flex-start; }`. הם צמודים לראש הכותרת, כך שמיקומם זהה בכל המסכים, גם כשאזור הכפתורים גבוה יותר (משפט עדכון, שורת כפתורים שנייה, איור) או כשהכפתורים מופיעים רק אחרי הטעינה (סבב 4) |
 | מרווח מתחת לכותרת | `.ui-page-head-host { margin-bottom: 16px; }` |
 | צורת הכפתורים | ‏`@mixin btn-header-shape` ב־`_mixins.scss` (משפיע גם על כל `.btn-add` במערכת) |
 | צבעי הכפתורים, ‏Hover, ‏Focus ו־Disabled | ‏`btn-skin`, ‏`btn-secondary` ו־`btn-primary` ב־`_mixins.scss` |
@@ -636,6 +640,7 @@ flowchart TB
 - **אייקון שונה מהתפריט.** הדרישה היא אותו אייקון כמו בתפריט הצד. המיפוי נמצא ב־[slider.scss](../src/app/shared/slider/slider.scss), למשל `.i-children` ← `child_care`.
 - **כלל מקומי `button { … }` במסך.** התוכן המוקרן שייך למסך, ולכן כלל כזה חל גם על כפתורי הכותרת. הכלל הגלובלי הוגבר (`.ui-page-head .ui-page-head__actions > …`) כדי לגבור על כלל כזה. אם בכל זאת יש דריסה, צריך לצמצם את הכלל המקומי, למשל `button:where(:not([headerActions]))`.
 - **`<h1>` או `<h2>` מקומיים לצד הרכיב.** הם יוצרים כותרת כפולה. כל הכותרות עברו לרכיב.
+- **אייקון "יורד" במסכים עם `headerNote` או איור (תוקן בסבב 4).** לפני התיקון, `.ui-page-head` יישר את כל הילדים במרכז (`align-items: center`). כשאזור הכפתורים היה גבוה מהכותרות, האייקון ירד: 4px במשימות שירותים, 11px בהגדרות ובמסכי הבית של הורה ומדריך, ו־21px בבית רוכב עצמאי. במסכי הבית הוא גם זז בזמן הטעינה. הפתרון הוא `align-self: flex-start` לאייקון ולכותרות.
 
 <a id="c-tabs"></a>
 ### 4.3 מסגרת לשוניות – `app-tabs-frame` (חדש בענף)
@@ -691,6 +696,27 @@ flowchart TB
   </section>
 </app-tabs-frame>
 ```
+
+**לשוניות בתוך אזור פנימי של מסך (סבב 4).** "שיעורי היום" ב"היום בחווה" ([secretary.component.html](../src/app/pages/secretary/secretary.component.html)):
+
+```html
+<section class="lessons" #lessons id="lessons" tabindex="-1" aria-labelledby="lessons-title">
+  <div class="heading lessons-heading">
+    <h2 id="lessons-title">שיעורי היום</h2>
+    <a class="ui-back-link" routerLink="/secretary/schedule" [state]="{dashboardDay: {date: now().date}}">ללוח המלא<span class="ui-icon" aria-hidden="true">arrow_back</span></a>
+  </div>
+  <app-tabs-frame class="lessons-frame" label="סינון שיעורים">
+    <button uiTab type="button" class="ui-tab" [attr.aria-pressed]="filter() === 'upcoming'" (click)="filter.set('upcoming')">עכשיו ובהמשך</button>
+    <button uiTab type="button" class="ui-tab" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">כל היום</button>
+    <button uiTab type="button" class="ui-tab" [attr.aria-pressed]="filter() === 'missing'" (click)="filter.set('missing')" [disabled]="!d.hasAttendance">ללא סימון</button>
+    <div class="summary">…</div>
+    <div class="entries">…</div>
+  </app-tabs-frame>
+</section>
+```
+
+- **אין מסגרת כפולה:** האזור (`section.lessons`) כבר לא `.panel`. מסגרת הלשוניות היא הכרטיס, והכותרת והקישור נמצאים מעליה.
+- **ריסט מקומי לכפתורים:** אם במסך יש ריסט כללי ל־`button`, צריך להחריג ממנו את `.ui-tab` ואת `.ui-back-link`, למשל `:is(button,a):where(:not([headerActions], .ui-stat-card, .ui-tab, .ui-back-link))`. אחרת הריסט דורס את עיצוב הלשוניות (התוכן המוקרן שייך למסך).
 
 לשונית עם אייקון ([secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html)) ולשונית עם מונה ([secretary-horses.component.html](../src/app/pages/secretary-horses/secretary-horses.component.html)):
 
@@ -810,7 +836,7 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 - מה הרכיב מספק:
   - שדות בשורה אחת במחשב;
   - כפתור "ניקוי סינון" אחיד, אייקון בלבד;
-  - כפתורים נוספים (למשל "סינון נוסף");
+  - כפתור "סינון נוסף" / "הסתר סינון" מובנה (סבב 4), וכפתורים נוספים של המסך;
   - הרחבה לשורות נוספות;
   - שורת "נמצאו X תוצאות".
 
@@ -824,12 +850,12 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 | Dropdown של Material | [_material.scss](../src/styles/vendors/_material.scss) (`.ui-filter-field > mat-select`) |
 
 **ג. דרישות שימוש.**
-- Standalone. מייבאים את `FilterPanelComponent` מ־`shared/components/filter-panel/filter-panel.component`. הרכיב מייבא בעצמו את `MatTooltipModule`.
+- Standalone. מייבאים את `FilterPanelComponent` מ־`shared/components/filter-panel/filter-panel.component`. הרכיב מייבא בעצמו את `MatTooltipModule` ואת `MatIconModule`.
 - **מה המסך צריך לממש:**
   - getter או signal שמחזיר האם הסינון שונה מברירת המחדל (`filtersActive`);
   - מספר התוצאות המסוננות;
   - פונקציה שמחזירה את כל השדות לברירת המחדל (`clearFilters()` / `resetFilters()`);
-  - לסינון נוסף: signal בוליאני (`filtersExpanded`).
+  - לסינון נוסף: משתנה או signal בוליאני אחד (`filtersExpanded`). זה המצב היחיד. הכיתוב וה־`aria-expanded` של הכפתור נגזרים ממנו.
 - **מבנה HTML נדרש לכל שדה:** `<label class="ui-filter-field">`, ובתוכו `<span>כותרת</span>` ואחריו `input` / `select` / `mat-select` / `span.ui-search`. בלי המבנה הזה השדה לא יקבל גובה 45px והמסגרת לא תהיה אחידה.
 
 | שם הפרמטר | סוג | חובה/אופציונלי | ברירת מחדל | תפקיד | דוגמה |
@@ -838,7 +864,10 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 | `resultCount` | `number \| null` | **חובה בפועל** | `null` | מספר התוצאות לשורת הסטטוס | `[resultCount]="filtered.length"` |
 | `resultText` | `string \| null` | אופציונלי | `''` | טקסט חלופי לשורת התוצאות (כרגע לא בשימוש) | `[resultText]="'…'"` |
 | `showClear` | `boolean` | אופציונלי | `true` | הצגת כפתור ניקוי הסינון (כרגע לא בשימוש) | `[showClear]="false"` |
-| `expanded` | `boolean` | אופציונלי | `false` | סינון נוסף פתוח: השדות יורדים לשורות נוספות | `[expanded]="filtersExpanded()"` |
+| `expanded` | `boolean` | אופציונלי | `false` | סינון נוסף פתוח: השדות יורדים לשורות נוספות. גם הכיתוב של כפתור "סינון נוסף" נגזר ממנו | `[expanded]="filtersExpanded()"` |
+| `moreToggle` | `boolean` | אופציונלי | `false` | מציג את הכפתור המובנה "סינון נוסף" (סגור) / "הסתר סינון" (פתוח), עם אייקון `tune`, לפני כפתור הניקוי (סבב 4) | `[moreToggle]="true"` |
+| `moreCount` | `number \| null` | אופציונלי | `null` | מספר שדות הסינון הנוסף שמופעלים. מוצג בסוגריים כשהשדות סגורים: "סינון נוסף (2)" | `[moreCount]="extraCount()"` |
+| `(expandedChange)` | `EventEmitter<boolean>` | חובה עם `moreToggle` | – | נפלט בלחיצה על הכפתור, עם המצב המבוקש. המסך מעדכן את המשתנה שלו. הסתרת השדות **לא** מאפסת את הערכים | `(expandedChange)="filtersExpanded.set($event)"` |
 | `columns` | `string` | אופציונלי | `''` | פריסת עמודות קבועה (`grid-template-columns`) (כרגע לא בשימוש) | `columns="2fr 1fr 1fr"` |
 | `(clear)` | `EventEmitter<void>` | **חובה בפועל** | – | נפלט בלחיצה על ניקוי סינון | `(clear)="clearFilters()"` |
 | slot‏ `filterActions` | אלמנט מוקרן | אופציונלי | – | כפתורים לפני כפתור הניקוי | `<button filterActions class="btn-secondary">` |
@@ -876,7 +905,8 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
 **ה. דוגמה מלאה: סינון נוסף שנפתח באותה תיבה.** מתוך [secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) (מקוצר):
 
 ```html
-<app-filter-panel [expanded]="filtersExpanded()" [active]="filtersActive" [resultCount]="filteredResultCount" (clear)="resetFilters()">
+<app-filter-panel [moreToggle]="true" [expanded]="filtersExpanded()" (expandedChange)="filtersExpanded.set($event)"
+  [moreCount]="extraCount()" [active]="filtersActive" [resultCount]="filteredResultCount" (clear)="resetFilters()">
   <label class="ui-filter-field ui-filter-field--wide">
     <span>חיפוש</span>
     <span class="ui-search">
@@ -897,12 +927,16 @@ SCSS מקומי, למיקום בלבד ([intake-form-editor.scss](../src/app/pag
     <label class="ui-filter-field"><span>יתרה מינימלית (₪)</span><input type="number" min="0" …></label>
     <label class="ui-filter-field ui-filter-field--check"><input type="checkbox" …>רק עם זיכויים</label>
   }
-  <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded()"
-    (click)="filtersExpanded.set(!filtersExpanded())">
-    <mat-icon>tune</mat-icon>סינון נוסף @if (extraCount()) { ({{ extraCount() }}) }
-  </button>
+  <!-- אין צורך בכפתור "סינון נוסף" במסך: הוא מובנה ברכיב (moreToggle) -->
 </app-filter-panel>
 ```
+
+בטיפול בתביעות ([claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html)) המצב הוא משתנה רגיל: `[moreToggle]="true" [expanded]="filtersExpanded" (expandedChange)="toggleFilters()"`.
+
+**איך הכפתור המובנה עובד:**
+- שני הכיתובים, "סינון נוסף" ו"הסתר סינון", מוצגים באותו תא (`.ui-filter-more__labels` עם `display: inline-grid`). רק אחד מהם גלוי, והשני מקבל `visibility: hidden` ו־`aria-hidden`.
+- לכן רוחב הכפתור הוא רוחב הכיתוב הארוך בכל מצב. החלפת הכיתוב לא מזיזה את הכפתור ואת השדות הסמוכים.
+- ‏`aria-expanded` הוא הערך של `[expanded]`.
 
 בצד ה־TS ([secretary-parent-billing.component.ts](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts)):
 
@@ -943,8 +977,9 @@ get filtersActive(): boolean {
 | רווח בין השדות | ‏`@mixin filter-grid` (`gap: 14px`) | 🧩 |
 | כפתור הניקוי (45×45, רדיוס 11px) | ‏`.ui-filter-panel .ui-filter-actions > .ui-filter-clear` | 🧩 |
 | האייקון של ניקוי סינון | ‏`filter_alt_off` בתבנית של הרכיב | 🧩 |
-| מיקום ה־Tooltip של הניקוי | ‏`matTooltip` בתבנית (ללא `matTooltipPosition`, ולכן מתחת) | 🧩 |
-| כפתורים משניים בתיבה ("סינון נוסף") | ‏`.ui-filter-panel .ui-filter-actions > :is(button, a):not(…)` ← `filter-clear` | 🧩 |
+| מיקום ה־Tooltip של הניקוי | ‏`matTooltip="ניקוי סינון" matTooltipPosition="above"` בתבנית (מעל הכפתור, ממורכז). כשאין מקום מעל, Material מעביר אותו מתחת אוטומטית. ה־Tooltip מוצג בשכבת overlay, ולכן לא נחתך על ידי התיבה. רק לכפתור הזה: שאר ה־Tooltips במערכת לא הושפעו | 🧩 |
+| כיתובי "סינון נוסף" / "הסתר סינון" | התבנית של הרכיב (`.ui-filter-more`) | 🧩 |
+| כפתורים משניים בתיבה ("סינון נוסף" והכפתורים של המסך) | ‏`.ui-filter-panel .ui-filter-actions > :is(button, a):not(…)` ← `filter-clear` | 🧩 |
 | צבע שורת התוצאות | ‏`.ui-filter-count` | 🧩 |
 | התנהגות רספונסיבית | ‏`@media (max-width: 1100px)`: שורות, `flex-basis: 180px`. ‏`@media (max-width: 720px)`: עמודה אחת | 🧩 |
 | Hover, ‏Focus ו־Disabled של השדות | ‏`@mixin input-skin` (‏input ו־select) ו־`search-box` | 🌐 |
@@ -956,6 +991,8 @@ get filtersActive(): boolean {
 - **הוספת טקסט לכפתור הניקוי.** בסבב 3 הניקוי הפך לאייקון בלבד (הכיתוב עבר ל־Tooltip ול־`aria-label`) כדי לפנות מקום לשדות.
 - **placeholder חתוך.** כשיש הרבה שדות, שדה החיפוש מתכווץ. הפתרון: `ui-filter-field--wide` לשדה החיפוש. בסבב 3 נוסף למדריכים, לתביעות ולחיובים, ובמצב מורחב נוסף `flex-basis: 280px`.
 - **סינון נוסף באזור נפרד מתחת לתיבה.** בחיובים היה `<section class="more">` נפרד. הוא הועבר לתוך התיבה עם `[expanded]`.
+- **כפתור "סינון נוסף" ידני ב־`filterActions`.** כך היה עד סבב 4. היום משתמשים ב־`[moreToggle]`, כדי שהכיתוב יתחלף ל"הסתר סינון" בכל המסכים באותה צורה. לא יוצרים משתנה נוסף לכיתוב.
+- **"סינון מתקדם" בילדים אינו "סינון נוסף".** הוא פותח חלונית צפה ולכן נשאר כפתור `filterActions` רגיל, וכיתובו לא מתחלף.
 
 <a id="c-search"></a>
 ### 4.6 שדות חיפוש – `.ui-search` (חדש בענף)
@@ -965,7 +1002,7 @@ get filtersActive(): boolean {
 - היא פותרת את בעיית "המסגרת הכפולה" (מסגרת גם לעוטף וגם ל־`input`), ואת מקרי האייקון שיצא מחוץ לשדה.
 
 **ב. קבצים.**
-- [_search-filter.scss](../src/styles/components/_search-filter.scss): ‏`.ui-search[class]` ו־`input.ui-search-input`.
+- [_search-filter.scss](../src/styles/components/_search-filter.scss): ‏`.ui-search[class]`, ‏`.ui-search--lg` (סבב 4) ו־`input.ui-search-input`.
 - ה־mixins‏ `search-box` ו־`search-input` ב־[_mixins.scss](../src/styles/abstracts/_mixins.scss).
 
 **ג. דרישות שימוש.**
@@ -973,6 +1010,14 @@ get filtersActive(): boolean {
 - מבנה: עוטף עם `class="ui-search"` (label או span), ובתוכו אייקון (`.ui-icon`, ‏`mat-icon` או `.search-icon`) ו־`input`.
 - `input.ui-search-input` הוא שדה חיפוש בודד בלי עוטף ובלי אייקון. כרגע הוא לא בשימוש.
 - גובה: 38px (`--control-height-md`) כשהשדה עומד לבד, ו־45px בתוך `.ui-filter-field` או `.ui-filter-grid`.
+- `ui-search--lg` (סבב 4): שדה עצמאי בגובה שדות הסינון (45px), בלי תיבת סינון סביבו. משמש בחלון "הוספה לרשימת המתנה" ([waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), שדה חיפוש הילד):
+
+```html
+<label class="ui-search ui-search--lg wl-picker-search">
+  <span class="ui-icon" aria-hidden="true">search</span>
+  <input type="search" aria-label="חיפוש ילד/ה" placeholder="חיפוש לפי שם הילד/ה..." [value]="childPickerSearch()" (input)="…" />
+</label>
+```
 
 | מצב | הגדרה |
 |---|---|
@@ -1151,6 +1196,22 @@ get filtersActive(): boolean {
 <app-loading-panel *ngIf="ledgerLoading" message="טוענים חשבוניות…"></app-loading-panel>                 <!-- לשונית -->
 ```
 
+**"היום בחווה": טעינה מרכזית ואזורים עצמאיים (סבב 4).** ([secretary.component.html](../src/app/pages/secretary/secretary.component.html)):
+
+```html
+@switch (access()) {
+  @case ('loading') { <app-loading-panel message="טוענים את הפעילות של היום…"></app-loading-panel> }
+  …
+}
+<!-- בתוך האזורים הכספיים, שנטענים בנפרד ולא חוסמים את שאר המסך: -->
+} @else { <app-loading-panel class="panel-loading" message="טוענים יתרות…"></app-loading-panel> }
+<app-loading-panel class="panel-loading" message="בודקים דיווחים קודמים…"></app-loading-panel>
+```
+
+- בכניסה (גם דרך לוגו החווה) הכותרת והתאריך מוצגים מיד, ומתחתם רכיב טעינה אחד. אין כרטיסיות, ערכים זמניים או הודעות "אין…" לפני שהנתונים מגיעים.
+- נתוני היום (שיעורים, נוכחות, בקשות) נטענים יחד, ולכן יש להם רכיב טעינה אחד. החיובים והתביעות נטענים בנפרד, וכל אחד מהם מציג רכיב טעינה בתוך האזור שלו רק עד שהוא מגיע.
+- **רענון:** ידני (הכפתור), או אוטומטי כל דקה. בזמן רענון הנתונים שכבר נטענו נשארים מוצגים, וכפתור הרענון במצב `is-busy`. השורה "מרעננים נתונים כספיים…" היא שורת סטטוס, לא רכיב טעינה.
+
 **טעינה בתוך לוח השיעורים** ([schedule.html](../src/app/custom-widget/schedule/schedule.html)):
 - היום: `<app-loading-panel class="day-loading-panel" message="טוען לוח…">`.
 - שבוע וחודש במבט צוות: `message="טוענים את לוח המדריכים…"`.
@@ -1308,6 +1369,20 @@ get filtersActive(): boolean {
 - **איפוס מקומי `button { color: inherit; font: inherit }`.** הכרטיס יורש את צבע המכל (ירוק כהה). הפתרון היה ספציפיות מוגברת בכלל הגלובלי. במסך חדש לא כותבים איפוס `button` כללי.
 - **כרטיסיות בשתי שורות במחשב.** זה קורה כשהן לא עטופות ב־`.ui-stat-grid`, או כשיש עוטף מקומי עם `flex-wrap` או `grid-template-columns`.
 - **כרטיס קישור עם קו תחתון.** הבעיה הופיעה ב"בקשות ממתינות" בבית המזכירה, ונפתרה בכלל `a.ui-stat-card { text-decoration: none }`.
+- **כרטיסייה בלי אייקון.** לכל כרטיסייה יש אייקון בתוך `span.ui-stat-icon`. בסבב 4 הוסבו כרטיסיות "סיכום פעילות" של ההורה ([parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html)) מ־`.stat` מקומי (בלי אייקון, עם צבע לערך) לכרטיסיות המשותפות. הן נשארו `div` כי הן לא לחיצות:
+  - פרטי חודש: שיעורים (`event`), סבסוד כולל (`request_quote`, ‏`tone-violet`), סכום סופי (`payments`);
+  - פרטי שנה: שיעורים פעילים (`event_available`), ביטולים בתשלום (`event_busy`, ‏`tone-danger`), ביטולים ללא תשלום (`free_cancellation`, ‏`tone-neutral`), סכום לתשלום (`payments`).
+
+  ```html
+  <div class="ui-stat-grid summary-cards">
+    <div class="ui-stat-card tone-violet">
+      <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">request_quote</span></span>
+      <span class="ui-stat-label">סבסוד כולל</span>
+      <strong class="ui-stat-value">₪{{ monthSubsidies() | number:'1.0-0':'he-IL' }}</strong>
+    </div>
+    …
+  </div>
+  ```
 
 <a id="c-buttons"></a>
 ### 4.12 כפתורים – תשתית כללית (חדש בענף)
@@ -1422,6 +1497,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | Focus | ‏`focus-ring` |
 | Disabled | ‏`opacity: .55` |
 | אייקון | 19px |
+| גופן | ‏`var(--font-family)`, ‏14px, ‏600 (סבב 4: הגופן מוגדר במפורש במקום `inherit`, כדי שמסך עם `font` מקומי, כמו "היום בחווה", לא ישנה אותו) |
 
 **ד. שימוש מינימלי.**
 
@@ -1431,13 +1507,26 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 </button>
 ```
 
-**ה. שימושים אמיתיים.** שלושה מקומות, וכולם משתמשים באותו כלל:
+**ה. שימושים אמיתיים.** כולם משתמשים באותו כלל:
 
 | מסך | קובץ | קוד |
 |---|---|---|
 | כרטיס ילד | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<button type="button" class="flat ui-back-link" (click)="returnToList()" [disabled]="cardBusy"><mat-icon>arrow_forward</mat-icon>חזרה לרשימה</button>` |
 | התאמות → משבצת | [matching-results.component.html](../src/app/waitlist/components/matching-results/matching-results.component.html) | `<button type="button" class="matching-back ui-back-link" (click)="closeSlot()">… חזרה לכל המשבצות</button>` |
 | התאמות לבקשה | [request-matching-dialog.component.html](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | `class="matching-back ui-back-link"`, ‏"חזרה לכל ההתאמות" |
+| היום בחווה: קישורי ניווט (סבב 4) | [secretary.component.html](../src/app/pages/secretary/secretary.component.html) | `<a class="ui-back-link" routerLink="/secretary/requests">לכל הבקשות<span class="ui-icon" aria-hidden="true">arrow_back</span></a>`, וכך גם "ללוח המלא" |
+| רשימת המתנה: "בחירה" בחלון הוספה (סבב 4) | [waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) | `<span class="wl-picker-child-action ui-back-link">בחירה<span class="ui-icon" aria-hidden="true">arrow_back</span></span>` בתוך כפתור השורה |
+
+**כיוון החץ (RTL):**
+- חזרה אחורה: `arrow_forward` (חץ ימינה) **לפני** הטקסט.
+- מעבר קדימה (ניווט למסך אחר, בחירה): `arrow_back` (חץ שמאלה) **אחרי** הטקסט.
+
+**`.ui-back-link` בתוך שורה לחיצה.** כשהשורה כולה היא הכפתור, למשל ברשימת הילדים בחלון "הוספה לרשימת המתנה", `.ui-back-link` הוא `span` בתוך ה־`button`. שני כללים ב־`_buttons.scss` מעבירים אליו את הריחוף והפוקוס של השורה:
+
+```scss
+:is(button, a):hover:not(:disabled) > .ui-back-link { background: var(--color-primary-100); }
+:is(button, a):focus-visible > .ui-back-link { @include focus-ring; }
+```
 
 ב־SCSS המקומי של רשימת המתנה נשאר רק מיקום: `.matching-back { width: fit-content; }`.
 
@@ -1480,7 +1569,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 ```
 
 **ה. דוגמאות אמיתיות.**
-- כפתור הניקוי ב־[filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts): ‏`matTooltip="ניקוי סינון" aria-label="ניקוי סינון"`.
+- כפתור הניקוי ב־[filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts): ‏`matTooltip="ניקוי סינון" matTooltipPosition="above" aria-label="ניקוי סינון"`. בסבב 4 הוא הועבר אל מעל הכפתור, ממורכז ובמרווח של 8px. אותו דבר בשני כפתורי הניקוי של מסך הילדים. כשאין מקום מעל, Material מעביר את ה־Tooltip מתחת אוטומטית. בפריסה הקיימת תמיד יש מקום, כי מעל אזור התוכן נמצא ה־Header (80px). שאר ה־Tooltips במערכת לא שונו.
 - הלשוניות ב־[appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html): ‏`matTooltipPosition="above" matTooltipClass="custom-tooltip"`.
 
 **ו. שינוי.** המראה המערכתי נמצא ב־`.custom-tooltip` ב־`_overlays.scss` (🌐 לכל מי שמשתמש במחלקה).
@@ -1518,6 +1607,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 
 **ו. שינוי.**
 - גודל `.ui-icon` בתוך טקסט: `1.15em` (🌐).
+- רוחב `.ui-icon`: ‏`width: 1em; overflow: hidden; flex-shrink: 0` (סבב 4). הפונט נטען עם `font-display: block`, ועד שהוא נטען שם האייקון ("refresh") תופס רוחב של מילה. הרוחב הקבוע מונע תזוזה של כפתורים ושדות כשהפונט מגיע.
 - גודל `mat-icon`: ‏24px עם ספציפיות `:where`, כדי שגודל מקומי יגבר.
 - גודל בתוך כפתורים: נקבע ב־`btn-layout` (18px) ובצורת הכותרת (19px).
 
@@ -1553,8 +1643,9 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 
 | # | דרישה | איך היא נאכפת בקוד היום | סטטוס |
 |---|---|---|---|
-| 5.1 | **מעטפת וריווח.** כל מסך במרחק זהה ל"ילדים בחווה" מלמעלה, מימין ומשמאל, וברוחב זהה. אין ריווח חיצוני מקומי | ‏`_page-shell.scss` + `.content-area`. נמדד בסבב 3 ב־43 מסכים, בארבעה גדלי מסך, בסטייה של 0px | ✅ (מסכים ציבוריים ו־`/admin/*` מחוץ ל־layout, ולכן הדרישה לא חלה עליהם) |
-| 5.2 | **מבנה כותרת.** ‏`app-page-header` עם אייקון, כותרת ומשפט הסבר. כפתורים ב־`headerActions`, והכפתור הראשי אחרון. מרווח של 16px עד התוכן | הרכיב + `_page-header.scss` | ✅ בכל 42 המסכים שבתוך ה־layout |
+| 5.1 | **מעטפת וריווח.** כל מסך במרחק זהה ל"ילדים בחווה" מלמעלה, מימין ומשמאל, וברוחב זהה. אין ריווח חיצוני מקומי | ‏`_page-shell.scss` + `.content-area` + `scrollbar-gutter: stable`. בסבב 4 נמדד ב־46 מסכים, בארבעה גדלי מסך ובתפריט פתוח ומכווץ, **עם פסי גלילה אמיתיים**, לאורך כל הטעינה (לפני, במהלך ואחרי, רענון ומעבר לשונית). סטייה של 0px | ✅ (מסכים ציבוריים ו־`/admin/*` מחוץ ל־layout, ולכן הדרישה לא חלה עליהם) |
+| 5.2 | **מבנה כותרת.** ‏`app-page-header` עם אייקון, כותרת ומשפט הסבר. כפתורים ב־`headerActions`, והכפתור הראשי אחרון. מרווח של 16px עד התוכן. האייקון והכותרות צמודים לראש הכותרת | הרכיב + `_page-header.scss` | ✅ בכל המסכים שבתוך ה־layout |
+| 5.2א | **יציבות בזמן טעינה.** המעטפת והכותרת לא זזות בין הרגע הראשון לסיום הטעינה, אחרי רענון או במעבר בין לשוניות. התוכן שמתחת מתחלף במקום רכיב הטעינה | ‏`scrollbar-gutter: stable`, ‏`align-self: flex-start` לאייקון ולכותרות, רוחב קבוע ל־`.ui-icon`. נמדד עם `requestAnimationFrame` ו־`PerformanceObserver` (סבב 4) | ✅ |
 | 5.3 | **אייקון מהתפריט.** האייקון בכותרת זהה לאייקון של המסך בתפריט הצד | השוואה ידנית מול `slider.scss` (נבדק לצורך המסמך: 42 מתוך 42 מסכים מנותבים תואמים) | ✅ |
 | 5.4 | **כפתורים ראשיים ומשניים.** ראשי: `btn-primary` / `btn-add`. משני: `btn-secondary`. רק `var(--color-…)` | ‏`_buttons.scss` + mixins | ⚠️ עדיין יש מסכים עם מחלקות כפתור מקומיות (`.primary`, ‏`.secondary`, ‏`.link`, ‏`.flat`) שיורשות מ־placeholders או מעוצבות מקומית |
 | 5.5 | **צבעי כפתורים.** ראשי `--color-primary`, ‏hover ‏`--color-primary-hover`. משני: לבן, מסגרת `--color-border-strong`, ‏hover ‏`--color-hover` | ‏mixins‏ `btn-primary` ו־`btn-secondary` | ✅ |
@@ -1567,7 +1658,8 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | 5.12 | **פעולות של לשוניות.** כפתורים שקשורים ללשוניות יושבים ב־`tabsActions`, ומשפט הסבר ב־`tabsHint`, בתוך המסגרת | slots ברכיב | ✅ במסכים שמשתמשים במסגרת |
 | 5.13 | **מבנה תיבת סינון.** ‏`app-filter-panel` בלבד. שדות בתוך `label.ui-filter-field` | הרכיב + `_search-filter.scss` | ✅ (20 שימושים). ⚠️ "סינון מתקדם" בילדים פותח חלונית צפה ולא מרחיב את התיבה, וזה חריג מכוון שנשמר |
 | 5.14 | **פריסת שדות.** שורה אחת במחשב בלי גלילה אופקית. שדה חיפוש `--wide`. השדות בגובה 45px | ‏`filter-grid` + מחלקות רוחב | ✅ |
-| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` | ✅ |
+| 5.15 | **ניקוי סינון.** אייקון בלבד (45×45), ‏Tooltip **מעל** הכפתור ו־`aria-label` "ניקוי סינון". רק בתוך התיבה | התבנית של `app-filter-panel` (`matTooltipPosition="above"`) | ✅ |
+| 5.15א | **סינון נוסף.** הכפתור מציג "סינון נוסף" כשהשדות סגורים ו"הסתר סינון" כשהם פתוחים. ‏`aria-expanded` תואם, הרוחב קבוע והערכים נשמרים | ‏`[moreToggle]` ב־`app-filter-panel` (ניהול חיובים, טיפול בתביעות) | ✅ |
 | 5.16 | **מספר התוצאות.** מוצג רק כשהמשתמש הפעיל סינון. סינון ברירת מחדל לא נספר | ‏`[active]` + `countText` | ✅ |
 | 5.17 | **רכיב טעינה.** ‏`app-loading-panel` בלבד. מוצג מתחת לתיבת הסינון ובמקום הטבלה. אחרי הטעינה מוצגת טבלה עם כותרות והודעת "אין נתונים" | הרכיב + סדר ב־HTML | ⚠️ בתצוגות שבוע וחודש של לוח מדריך יחיד (לא מבט צוות) אין רכיב טעינה. הלוח רק מקבל `inert` בזמן הטעינה, וזה מצב שהיה קיים לפני הענף |
 | 5.18 | **כפתור חזרה.** ‏`.ui-back-link` עם `arrow_forward` | ‏`_buttons.scss` | ⚠️ ארבעה כפתורי חזרה עדיין לא הוסבו, ראו [פרק 9](#ch9) |
@@ -1674,6 +1766,9 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | **ערך קשיח:** כפתור כותרת והוספה | `min-height: 37px`, ‏`padding: 6px 12px` | ‏`@mixin btn-header-shape` |
 | **ערך קשיח:** שדות סינון וכפתורי הסינון | `height: 45px` | ‏`filter-field`, ‏`filter-clear`, ‏`_search-filter.scss`, ‏`_material.scss` |
 | **ערך קשיח:** שדה חיפוש עצמאי | `min-height: var(--control-height-md)` (38px) | ‏`@mixin search-box` |
+| **ערך קשיח:** שדה חיפוש עצמאי גדול | `min-height: 45px`, ‏`font-weight: bold` (כמו בתוך תיבת סינון) | ‏`.ui-search[class].ui-search--lg` ב־`_search-filter.scss` |
+| **ערך קשיח:** רוחב אייקון בטקסט | `width: 1em` | ‏`.ui-icon` ב־`_icons.scss` |
+| `scrollbar-gutter` | `stable` | ‏`.content-area` ב־`_page-shell.scss` |
 | **ערך קשיח:** לשונית | `min-height: 42px`, ‏`padding: 0 16px` | ‏`@mixin tab-layout` |
 | `--icon-size-sm` / `md` / `lg` | 18 / 22 / 28px | אייקון בכפתור או בלשונית / ברירת מחדל / גדול |
 | **ערך קשיח:** אייקון כותרת | 48×48 בתוך ריבוע, אייקון 26px | ‏`.ui-page-head__symbol` |
@@ -1911,7 +2006,8 @@ export class SecretarySuppliersComponent {
     <span tabsHint>לחצי על ספק כדי לראות את הפרטים שלו.</span>
 
     <!-- 10–15. תיבת סינון: חיפוש, Dropdown, ניקוי (מובנה), סינון נוסף ומספר תוצאות (מובנה) -->
-    <app-filter-panel [expanded]="filtersExpanded()" [active]="filtersActive" [resultCount]="filtered().length" (clear)="clearFilters()">
+    <app-filter-panel [moreToggle]="true" [expanded]="filtersExpanded()" (expandedChange)="filtersExpanded.set($event)" [moreCount]="extraCount()"
+      [active]="filtersActive" [resultCount]="filtered().length" (clear)="clearFilters()">
       <label class="ui-filter-field ui-filter-field--wide">
         <span>חיפוש</span>
         <span class="ui-search">
@@ -1937,10 +2033,7 @@ export class SecretarySuppliersComponent {
           <input type="checkbox" [ngModel]="onlyWithPhone()" (ngModelChange)="onlyWithPhone.set($event)" />רק עם טלפון
         </label>
       }
-      <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded()"
-        (click)="filtersExpanded.set(!filtersExpanded())">
-        <span class="ui-icon" aria-hidden="true">tune</span>סינון נוסף @if (extraCount()) { ({{ extraCount() }}) }
-      </button>
+      <!-- 14. "סינון נוסף" / "הסתר סינון": כפתור מובנה ברכיב (moreToggle). הכיתוב נגזר מ-[expanded] -->
     </app-filter-panel>
 
     <!-- 16. טעינה: מתחת לתיבת הסינון, ובמקום הטבלה -->
@@ -2017,7 +2110,7 @@ table {
 | 5–6. הוספה וייצוא | צורת כותרת, צבעים, ‏hover, ‏focus | מחלקה (`btn-add` / `btn-secondary`), אייקון, ‏`(click)` | גובה, רדיוס, צבעים |
 | 7–8. כרטיסיות | פריסה בשורה אחת, ריחוף, נבחר, גוונים | ‏`button` או `div`, ‏`aria-pressed`, ‏`(click)`, נתונים | צבעי כיתוב ומספר |
 | 9. לשוניות | מסגרת, פס, מצב פעיל, מונה | משתנה הלשונית, ‏`(click)`, ‏`[class.active]` + `aria-pressed` | צבע לשונית פעילה |
-| 10–15. סינון | תיבה, שדות בגובה 45px, ניקוי (אייקון + Tooltip), שורת התוצאות, הרחבה | השדות, `filtersActive`, ‏`clearFilters()`, ‏`filtersExpanded` | כפתור ניקוי, טקסט התוצאות |
+| 10–15. סינון | תיבה, שדות בגובה 45px, ניקוי (אייקון + Tooltip מעל), כפתור "סינון נוסף" / "הסתר סינון", שורת התוצאות, הרחבה | השדות, `filtersActive`, ‏`clearFilters()`, ‏`filtersExpanded` (משתנה אחד) ו־`extraCount` | כפתור ניקוי, כפתור סינון נוסף, טקסט התוצאות |
 | 16. טעינה | הרכיב עצמו, כולל נגישות | תנאי ההצגה והכיתוב | ספינר |
 | 17. ללא נתונים | – (אין רכיב משותף) | שורת `@empty` בטבלה | – |
 | 18. טבלה | ‏mixins‏ `table-skin` ו־`table-layout` (אופציונלי) | העמודות, ו־`overflow-x: auto` לעוטף | – |
@@ -2080,8 +2173,8 @@ table {
 | HTML | [secretary.component.html](../src/app/pages/secretary/secretary.component.html) |
 | SCSS | [secretary.component.scss](../src/app/pages/secretary/secretary.component.scss) |
 | כותרת | `icon="home"` · `היום בחווה` |
-| רכיבים משותפים | `app-page-header`, `ui-stat-card`, `btn-add`, `btn-refresh` |
-| שינויים שבוצעו (מימוש סופי) | `headerNote` "פעילות היום עודכנה ב־…". רענון + "זימון תור" (`a.btn-add`). כרטיס "בקשות ממתינות" הוא `a.ui-stat-card`, בלי קו תחתון. עוטף `main` מקומי עם ריווח הוסר. |
+| רכיבים משותפים | `app-page-header`, `ui-stat-card`, `btn-add`, `btn-refresh`, `app-loading-panel`, `app-tabs-frame`, `ui-back-link` |
+| שינויים שבוצעו (מימוש סופי) | `headerNote` "פעילות היום עודכנה ב־…". רענון + "זימון תור" (`a.btn-add`). כרטיס "בקשות ממתינות" הוא `a.ui-stat-card`, בלי קו תחתון. עוטף `main` מקומי עם ריווח הוסר. **סבב 4:** טעינה ב־`app-loading-panel`: אחד מרכזי ("טוענים את הפעילות של היום…"), ואחד בכל אחד מהאזורים הכספיים. לשוניות "שיעורי היום" ב־`app-tabs-frame`, כשהאזור כבר לא `.panel` (אין מסגרת כפולה). "ללוח המלא" ו"לכל הבקשות" ב־`.ui-back-link`. הריסט המקומי של `button`/`a` מחריג את `.ui-tab` ו־`.ui-back-link`. |
 | הגדרות מקומיות | 125 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
 | נקודות מיוחדות | כפתור הרענון משתמש ב־`<i class="material-icons">`, ולכן האייקון לא מסתובב. הכרטיסיות מוצגות רק עם התכונה `therapeutic_core`. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -2366,7 +2459,7 @@ table {
 | SCSS | [claims-page.component.scss](../src/app/pages/claims-page/claims-page.component.scss) |
 | כותרת | `icon="request_quote"` · `תביעות לקופות החולים` |
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `ui-stat-card`, `ui-search`, `btn-refresh`, `mat-table` |
-| שינויים שבוצעו (מימוש סופי) | כרטיסיות עם `tone-*` (רק אייקון) ו־`aria-pressed`. הצבעים המקומיים (`--ink`/`--shade`) הוסרו בסבב 3. לשוניות קופות ב־`app-tabs-frame [flush]` עם כלי תחזוקה ב־`tabsActions`. סינון מורחב (`[expanded]`). עיצוב הטבלה, ה־paginator והדיאלוג שוחזר בסבב 3 (כ־59 שורות שנמחקו בסבב 2). |
+| שינויים שבוצעו (מימוש סופי) | כרטיסיות עם `tone-*` (רק אייקון) ו־`aria-pressed`. הצבעים המקומיים (`--ink`/`--shade`) הוסרו בסבב 3. לשוניות קופות ב־`app-tabs-frame [flush]` עם כלי תחזוקה ב־`tabsActions`. סינון מורחב (`[expanded]`). עיצוב הטבלה, ה־paginator והדיאלוג שוחזר בסבב 3 (כ־59 שורות שנמחקו בסבב 2). **סבב 4:** "סינון נוסף" / "הסתר סינון" דרך `[moreToggle]`. הכפתור המקומי הוסר. |
 | הגדרות מקומיות | 199 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏3 × `!important` |
 | נקודות מיוחדות | חודש דיווח (`input type="month"`) ב־`headerActions`. כפתור רענון עם `<mat-icon>`, ולכן האייקון לא מסתובב. צבעי סטטוס בטבלה (`.status[data-state]`) לא שונו. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -2385,7 +2478,7 @@ table {
 | SCSS | [waitlist-board.page.scss](../src/app/waitlist/waitlist-board.page.scss) |
 | כותרת | `icon="pending_actions"` · `selectedTab() === 'matching' ? 'ניהול התאמות' : 'ניהול רשימת המתנה'` |
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-add` |
-| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית ("ניהול רשימת המתנה" / "ניהול התאמות"). תיבת הסינון של מסך זה היא נקודת הייחוס של `app-filter-panel`. כפתורי חזרה בהתאמות: `.ui-back-link`. |
+| שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית ("ניהול רשימת המתנה" / "ניהול התאמות"). תיבת הסינון של מסך זה היא נקודת הייחוס של `app-filter-panel`. כפתורי חזרה בהתאמות: `.ui-back-link`. **סבב 4:** בחלון "הוספה לרשימת המתנה" שדה חיפוש הילד הוא `label.ui-search.ui-search--lg`, ו"בחירה" הוא `span.ui-back-link` בתוך כפתור השורה. החיפוש והבחירה לא השתנו. |
 | הגדרות מקומיות | 1144 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏4 × `!important` |
 | נקודות מיוחדות | רכיבי `waitlist/components/*` הגיעו מהמיזוג. `.is-unfiltered` ב־select ברירת מחדל. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -2480,7 +2573,7 @@ table {
 | SCSS | [secretary-parent-billing.component.scss](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.scss) |
 | כותרת | `icon="payments"` · `ניהול חיובים` |
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-stat-card`, `ui-search`, `btn-refresh` |
-| שינויים שבוצעו (מימוש סופי) | "סינון נוסף" נפתח בתוך `app-filter-panel` (`[expanded]`) במקום `<section class="more">`. כרטיסיות עם `tone-*`, ללא צבעי `--ink` מקומיים. שדה החיפוש `--wide` (סבב 3). |
+| שינויים שבוצעו (מימוש סופי) | "סינון נוסף" נפתח בתוך `app-filter-panel` (`[expanded]`) במקום `<section class="more">`. כרטיסיות עם `tone-*`, ללא צבעי `--ink` מקומיים. שדה החיפוש `--wide` (סבב 3). **סבב 4:** "סינון נוסף" / "הסתר סינון" דרך `[moreToggle]` + `[moreCount]`. הכפתור המקומי הוסר. |
 | הגדרות מקומיות | 756 שורות SCSS מקומיות, משתמש ב־`@use 'ui'`, ‏9 × `!important` |
 | נקודות מיוחדות | כפתור "חזרה לרשימה" בתצוגת "נבחרו לגבייה" עדיין `class="link"`, לא `.ui-back-link`. רענון עם `<mat-icon>`, לא מסתובב. |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -2614,8 +2707,8 @@ table {
 | HTML | [parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html) |
 | SCSS | [parent-activity-summary.scss](../src/app/pages/parent-activity-summary/parent-activity-summary.scss) |
 | כותרת | `icon="receipt_long"` · `סיכום פעילות` |
-| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `btn-refresh` |
-| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. |
+| רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `btn-refresh`, `ui-stat-card` |
+| שינויים שבוצעו (מימוש סופי) | הוסב לתשתית: כותרת משותפת, הסרת ריווח חיצוני מקומי, ושימוש ברכיבים המשותפים שבעמודה הקודמת. **סבב 4:** הכרטיסיות (3 בפרטי חודש, 4 בפרטי שנה) הוסבו ל־`.ui-stat-grid` / `div.ui-stat-card`, עם אייקון בכל כרטיס וגוון `tone-*` לאייקון בלבד. ה־`.cards` / `.stat` המקומיים הוסרו. |
 | הגדרות מקומיות | 102 שורות SCSS מקומיות, משתמש ב־`@use 'ui'` |
 | נקודות מיוחדות | — |
 | קבצים שהשתנו בענף | 3 מתוך 3 |
@@ -3290,9 +3383,15 @@ table {
 | לשוניות | פסי לשוניות מקומיים (`.tabs`, ‏`mat-tab-group` בחלק מהמסכים) | ‏`app-tabs-frame` | הרכיב. בדיאלוג או במגירה: `nav.ui-tabs` | עיצוב לשוניות מקומי |
 | תיבת סינון | ‏`.filters` / `.toolbar` מקומיים, ו־`<section class="more">` ל"סינון נוסף" | ‏`app-filter-panel` (+ `[expanded]`) | הרכיב | פאנל סינון מקומי |
 | ניקוי סינון | כפתור טקסט "נקה" / "ניקוי" | כפתור אייקון `filter_alt_off` מובנה ב־`app-filter-panel` | ‏`(clear)` | כפתור ניקוי ידני בתוך התיבה |
+| כפתור "סינון נוסף" | כפתור `filterActions` ידני בכל מסך, עם כיתוב קבוע | ‏`[moreToggle]` ב־`app-filter-panel` (סבב 4): "סינון נוסף" / "הסתר סינון" לפי `[expanded]` | ‏`[moreToggle]` + `(expandedChange)` | כפתור ידני, או משתנה נוסף לכיתוב |
+| כרטיסיות "סיכום פעילות" (הורה) | ‏`.cards` / `.stat` מקומיים, בלי אייקון, עם צבע לערך | ‏`.ui-stat-grid` / `.ui-stat-card` עם אייקון (סבב 4) | המחלקות המשותפות | ‏`.stat` מקומי |
 | טעינה | ‏`mat-spinner` / "טוען…" כטקסט / `.loading` מקומי | ‏`app-loading-panel` (הועבר מ־`waitlist/components` ל־`shared/components` ב־`2716566`) | הרכיב | ספינר מקומי |
 | כרטיסיות מידע | ‏`.stat`, ‏`.kpi`, ‏`.summary-card` מקומיים, עם צבעי `--ink`/`--shade` | ‏`.ui-stat-grid` / `.ui-stat-card` + `tone-*` | המחלקות הגלובליות | צבע כיתוב או רקע מקומי |
 | כפתור חזרה | ‏`button.link` / `.back` מקומי, חץ `arrow_back` | ‏`.ui-back-link` + `arrow_forward` | המחלקה | – |
+| קישורי ניווט ו"בחירה" | קישור טקסט מקומי (`.heading a`, ‏`.wl-picker-child-action`) | ‏`.ui-back-link` עם `arrow_back` אחרי הטקסט (סבב 4) | ‏`.ui-back-link` | עיצוב קישור מקומי |
+| טעינה ב"היום בחווה" | ‏`<p class="panel empty">טוענים…</p>` וטקסטים "טוענים יתרות…" / "בודקים דיווחים קודמים…" | ‏`app-loading-panel` (סבב 4) | הרכיב | טקסט טעינה |
+| לשוניות "שיעורי היום" | ‏`.filters` מקומי (כפתורי pill בתוך `.panel`) | ‏`app-tabs-frame` (סבב 4) | הרכיב | ‏`.filters` מקומי |
+| שדה חיפוש בחלון "הוספה לרשימת המתנה" | ‏`input.wl-picker-search` עם מסגרת מקומית | ‏`label.ui-search.ui-search--lg` (סבב 4) | ‏`.ui-search` | ‏input עם מסגרת מקומית |
 | אייקונים | פונט Material Icons מ־CDN / Roboto | ‏`material-symbols` (חבילה) + `material-icons` מקומי + `.ui-icon` | ‏`<span class="ui-icon">` | קישורי CDN חדשים |
 | טוקנים של חוות | קבצי טוקנים ישנים (נמחקו ב־`0891c14`) | ‏`src/styles/tokens/farms/tokens-*.scss`, נטענים בזמן ריצה | קובץ חווה חדש באותה תבנית | שם חווה בקוד רכיב |
 | הורה: רשימת המתנה | נתיב `parent/waitlist` → `waitlist-my.page` | הנתיב הוסר ב־`dde8369` | – | – |
@@ -3338,6 +3437,9 @@ table {
 | בעיה | סיבה נפוצה | איך מאתרים | פתרון |
 |---|---|---|---|
 | ריווח המסך שונה מ"ילדים בחווה" | ‏`:host { padding }`, ‏`max-width` או `margin` מקומי, או עוטף עם ריווח | ‏Computed ← `padding` / `margin` של הילד הראשון של `.content-area` | למחוק את הריווח המקומי |
+| התוכן "קופץ" כמה פיקסלים אחרי שהנתונים נטענים, או שמסכים קצרים וארוכים לא מיושרים | הופעת פס גלילה ב־`.content-area` מצמצמת את הרוחב. **דוגמה אמיתית (לפני סבב 4):** ב־26 מתוך 46 מסכים הכותרת זזה 10px, למשל ברשימת המתנה, ניהול חיובים, תשלומים והוספת שירות לסוס | ב־DevTools: ‏`offsetWidth - clientWidth` של `.content-area`. ב־Playwright: להפעיל עם `ignoreDefaultArgs: ['--hide-scrollbars']`, אחרת פס הגלילה לא קיים | ‏`scrollbar-gutter: stable` כבר קיים ב־`_page-shell.scss`. לא לבטל אותו, ולא להוסיף `overflow` לעוטף ראשי של מסך |
+| אייקון הכותרת נמוך יותר במסך מסוים | אזור הכפתורים גבוה יותר (משפט עדכון, איור), והאייקון ממורכז אנכית | השוואת `top` של `.ui-page-head__symbol` | תוקן בסבב 4 (`align-self: flex-start`). לא להחזיר `align-self: center` לאייקון |
+| כפתורים או שדות זזים מעט בטעינה הראשונה | פונט האייקונים עוד לא נטען, ושם האייקון מוצג כמילה רחבה | ‏Performance ← Layout Shift ← מקור `span.ui-icon` | תוקן בסבב 4 (`.ui-icon { width: 1em }`). ל־`<i class="material-icons">` אין את הרוחב הזה, ולכן משתמשים ב־`.ui-icon` |
 | כיתוב הכרטיסייה בצבע אחר | כלל מקומי `button { color: inherit }` גבר על `.ui-stat-card` | ‏Computed ← `color` מראה כלל עם `[_ngcontent]` | למחוק את הכלל המקומי. **דוגמה אמיתית:** בטיפול בתביעות הכיתוב יצא `rgb(25, 61, 48)` במקום `--color-text`. תוקן בסבב 3 ונוספה ספציפיות ב־`.ui-stat-grid > .ui-stat-card` |
 | עיצוב טבלה נעלם אחרי ניקוי SCSS | בלוקים מקומיים נמחקו יחד עם הקוד הכפול | השוואה מול `git show <commit>:<file>` | לשחזר את הבלוקים. **דוגמה:** ניהול הצעות (22 בלוקים) וטיפול בתביעות (כ־59 שורות) שוחזרו בסבב 3 |
 | התוכן נחתך בתוך המסגרת | ‏`overflow: hidden` במסגרת, ותוכן רחב | ‏Computed ← `overflow` | ‏`app-tabs-frame [flush]` או `overflow-x: auto` על עוטף הטבלה. **דוגמה:** מסגרת הקופות בתביעות |
@@ -3378,6 +3480,7 @@ table {
 **בדיקה**
 
 - [ ] רוחב 1920, ‏1536, ‏1366 ו־390: בלי גלילה אופקית ובריווח זהה ל"ילדים בחווה".
+- [ ] מדידה אוטומטית (Playwright): להפעיל את הדפדפן עם `ignoreDefaultArgs: ['--hide-scrollbars']`, ולמדוד במהלך הטעינה ולא רק בסופה (השהיה מבוקרת של תשובות הנתונים). אחרת תזוזות של פס הגלילה לא נראות.
 - [ ] מקלדת: Tab מגיע לכל כפתור, עם טבעת פוקוס.
 - [ ] ‏`npx ng build --configuration production` עובר. מותרות רק 2 אזהרות ה־budget הקיימות.
 - [ ] ‏`npx ng test`: ידועות 10 שגיאות קומפילציה קיימות בקובצי spec שאינן קשורות לעיצוב. לוודא שלא נוספו חדשות.
@@ -3396,9 +3499,9 @@ table {
 <a id="ch12"></a>
 ## 12. הערות והמלצות להמשך
 
-> הבעיות כאן **תועדו ולא תוקנו** במסגרת משימת התיעוד.
+> הבעיות כאן **תועדו ולא תוקנו**. אין לראות בהן תיקונים שבוצעו.
 >
-> אין לראות בהן תיקונים שבוצעו. גם תיקונים שתוכננו לסבב 4 אינם מתוארים במסמך כאילו בוצעו.
+> מה שתוקן בסבב 4 מתואר בפרקים 4–5 ו־8 ולא ברשימה הזו. שורות 12.20–12.23 נוספו בסבב 4, מממצאי הבדיקות שלו.
 
 | # | בעיה | איפה | השפעה | המלצה |
 |---|---|---|---|---|
@@ -3421,6 +3524,10 @@ table {
 | 12.17 | נקודות שבירה בלי משתנים | ‏`1100` / `1023.98` / `1024` / `1000` / `720` / `360` מפוזרים | קשה לשנות | ‏mixin ‏`@include bp(md)` |
 | 12.18 | מסכי admin וציבוריים לא הוסבו | ‏`/admin/*`, ‏`/platform/*`, ‏`/home` ועוד | אין מעטפת וכותרת אחידות | להחליט אם להחיל עליהם את התשתית |
 | 12.19 | ‏`ng test` | 10 שגיאות קומפילציה קיימות בקובצי spec | בדיקות לא רצות | לתקן בנפרד |
+| 12.20 | הערת הצד בכותרת זזה כשהגופן Heebo נטען | בית הורה ובית מדריך (`ui-page-head__aside`) | הטקסט נשבר מחדש לשורות כשהגופן מתחלף. אייקון הכותרת והכותרת עצמה לא זזים | לשקול `font-display: optional` או preload לגופן. זה שינוי בטעינת הגופנים לכל המערכת, ולכן לא בוצע |
+| 12.21 | מיקום חלופי של ה־tooltip לא נבדק בכפייה | כפתורי `ui-filter-clear` | אין. בפריסה האמיתית תמיד יש מקום מעל הכפתור (כותרת האתר בגובה 80px) | ‏Material עובר מתחת אוטומטית אם אין מקום. לבדוק אם ייווצר מסך בלי כותרת עליונה |
+| 12.22 | כותרות כרטיסי הסיכום נשברות לשתי שורות ב־1366 | ‏`secretary-parent-offers` ("ממתינות לתשובה", "אושרו – ממתינות לטיפול") | חזותית בלבד. הכרטיסים נשארים בגובה אחיד (95px). המצב היה קיים גם קודם, כשהופיע פס גלילה | לשקול כותרות קצרות יותר או 4 כרטיסים בשורה ברוחב בינוני |
+| 12.23 | שני כפתורי "סינון" שונים | ‏`secretary-children` ("סינון מתקדם", פותח חלון) מול billing / claims ("סינון נוסף", פותח שדות בתוך הפאנל) | מכוון: אלה שתי התנהגויות שונות | לא לאחד בלי החלטה מוצרית |
 
 ---
 
@@ -3429,8 +3536,8 @@ table {
 
 | בדיקה | תוצאה |
 |---|---|
-| כל הקישורים היחסיים (`](../…)`) מצביעים לקובץ קיים | ‏✅ 697 קישורים ל־312 קבצים שונים. כולם קיימים (בדיקת סקריפט, 0 שבורים) |
-| עוגנים פנימיים (`](#…)`) קיימים במסמך | ‏✅ 62 קישורים פנימיים. כולם מצביעים לעוגן קיים |
+| כל הקישורים היחסיים (`](../…)`) מצביעים לקובץ קיים | ‏✅ 721 קישורים ל־313 קבצים שונים. כולם קיימים (בדיקת סקריפט, 0 שבורים) |
+| עוגנים פנימיים (`](#…)`) קיימים במסמך | ‏✅ 71 קישורים פנימיים. כולם מצביעים לעוגן קיים |
 | שמות רכיבים, קלטים ו־slots תואמים לקוד | נבדק מול קובצי ה־TS של `page-header`, ‏`tabs-frame`, ‏`filter-panel` ו־`loading-panel` |
 | מידע אישי, נתוני חוות אמיתיים ומפתחות | אין. הדוגמאות כתובות בנתונים כלליים. שמות קובצי הטוקנים של החוות מופיעים רק כנתיבי קבצים |
 | ספירות השימוש (פרק 4) | חיפוש טקסט (`grep -l`) על `src/`, נכון ל־`dde8369` |
@@ -3439,7 +3546,7 @@ table {
 - היסטוריית מימושי הביניים בין הקומיטים לא נשמרה בקומיטים, ולכן לא שוחזרה.
 - נספח א׳ מתאר רק את המצב שבין נקודת הבסיס לקצה הענף.
 - סיווג "מקור" בנספח מבוסס על רשימות הקבצים של כל קומיט. קובץ ששונה גם בעיצוב וגם במיזוג מסומן בשניהם.
-- המדידות (5.1, ‏5.19) נלקחו מבדיקות סבב 3 ולא חזרו עליהן במסגרת התיעוד.
+- המדידות ב־5.19 נלקחו מבדיקות סבב 3. מדידות הפריסה והיציבות (5.1, ‏5.2א) עודכנו בסבב 4: ‏46 מסכים, עם פסי גלילה אמיתיים, ב־1366 / 1536 / 1920 / 390 ועם תפריט מכווץ.
 - עמודת "שינויים שבוצעו" בפרק 8 מפורטת למסכים העיקריים. בשאר המסכים היא כללית.
 
 ---
@@ -3447,7 +3554,25 @@ table {
 <a id="appA"></a>
 ## נספח א׳: כל הקבצים שנוספו, שונו או נמחקו בענף
 
-**מקור הנתונים:** `git diff --name-status -M ee2ac40 UI-Design`. סך הכול 315 רשומות.
+**שינויי סבב 4** (מקומיים, מעל `2d9277b`; לא נוספו או נמחקו קבצים):
+
+| קובץ | מה השתנה |
+|---|---|
+| [src/styles/base/_page-shell.scss](../src/styles/base/_page-shell.scss) | ‏`scrollbar-gutter: stable` ל־`.content-area` ([4.1](#ch4)) |
+| [src/styles/components/_page-header.scss](../src/styles/components/_page-header.scss) | אייקון הכותרת והכותרות מיושרים לראש השורה ([4.2](#ch4)) |
+| [src/styles/base/_icons.scss](../src/styles/base/_icons.scss) | רוחב קבוע `1em` ל־`.ui-icon`, כך שהאייקון לא משנה רוחב בזמן טעינת הגופן ([4.16](#ch4)) |
+| [src/styles/components/_buttons.scss](../src/styles/components/_buttons.scss) | ‏`.ui-back-link`: גופן המערכת, ו־hover / focus כשהקישור בתוך שורה שלמה לחיצה ([4.14](#ch4)) |
+| [src/styles/components/_search-filter.scss](../src/styles/components/_search-filter.scss) | ‏`.ui-search--lg` מודגש, כמו החיפוש בפאנל הסינון ([4.6](#ch4)) |
+| [src/app/shared/components/filter-panel/filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts) | כפתור "סינון נוסף" / "הסתר סינון" (`moreToggle`, ‏`moreCount`, ‏`expandedChange`), ו־tooltip "ניקוי סינון" מעל הכפתור ([4.5](#ch4)) |
+| [src/app/pages/claims-page/claims-page.component.html](../src/app/pages/claims-page/claims-page.component.html) | הכפתור הידני הוחלף ב־`moreToggle` |
+| [src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html](../src/app/pages/secretary-parent-billing/secretary-parent-billing.component.html) | הכפתור הידני הוחלף ב־`moreToggle` ו־`moreCount` |
+| [src/app/pages/secretary-children/secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | ‏tooltip הניקוי מעל הכפתור (2 מקומות) |
+| [src/app/pages/parent-activity-summary/parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html) / [.scss](../src/app/pages/parent-activity-summary/parent-activity-summary.scss) | כרטיסי מידע עם אייקונים, בתשתית `ui-stat-*` ([4.11](#ch4)) |
+| [src/app/pages/secretary/secretary.component.html](../src/app/pages/secretary/secretary.component.html) / [.ts](../src/app/pages/secretary/secretary.component.ts) / [.scss](../src/app/pages/secretary/secretary.component.scss) | בית מזכירה: ‏`app-loading-panel`, לשוניות "שיעורי היום" ב־`app-tabs-frame`, קישורים ב־`.ui-back-link` ([4.3](#ch4), [4.9](#ch4)) |
+| [src/app/waitlist/waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) / [.scss](../src/app/waitlist/waitlist-board.page.scss) | דיאלוג "הוספה לרשימת המתנה": שדה `ui-search--lg`, ו"בחירה" ב־`.ui-back-link` |
+| [docs/UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) | עדכון המסמך הזה |
+
+**מקור הנתונים (מכאן והלאה):** `git diff --name-status -M ee2ac40 UI-Design`. סך הכול 315 רשומות.
 
 **עמודת "מקור":**
 - **עיצוב**: הקובץ שונה באחד מקומיטי העיצוב (`0891c14`, `fe45704`, `2716566`, `dde8369`).

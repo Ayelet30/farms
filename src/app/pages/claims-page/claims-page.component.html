@@ -75,7 +75,7 @@
     תביעות כללית זמינות לצפייה בלבד עד לעדכון מסד הנתונים.
   </p>
     <section class="claims-body">
-    <app-filter-panel class="claims-filter" [expanded]="filtersExpanded" [active]="filtersActive" [resultCount]="dataSource.data.length" (clear)="resetFilters()">
+    <app-filter-panel class="claims-filter" [moreToggle]="true" [expanded]="filtersExpanded" (expandedChange)="toggleFilters()" [active]="filtersActive" [resultCount]="dataSource.data.length" (clear)="resetFilters()">
       <label class="ui-filter-field ui-filter-field--wide">
         <span>חיפוש</span>
         <span class="ui-search">
@@ -174,9 +174,6 @@
         />
       </label>
       </ng-container>
-      <button filterActions type="button" class="btn-secondary" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">
-        <mat-icon>tune</mat-icon>סינון נוסף
-      </button>
     </app-filter-panel>
 
     <div class="table-tools" #feedback tabindex="-1">

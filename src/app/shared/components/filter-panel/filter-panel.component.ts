@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 /**
@@ -10,8 +11,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
  *       <span class="ui-search"><span class="ui-icon">search</span><input type="search"></span>
  *     </label>
  *     <label class="ui-filter-field"><span>סטטוס</span><select>…</select></label>
- *     <button filterActions class="btn-secondary">סינון נוסף</button>
  *   </app-filter-panel>
+ *
+ * סינון נוסף (שדות שנפתחים בתוך אותה תיבה):
+ *   <app-filter-panel [moreToggle]="true" [expanded]="filtersExpanded" (expandedChange)="filtersExpanded = $event" [moreCount]="extraCount">
+ *     …שדות קבועים…
+ *     @if (filtersExpanded) { …שדות נוספים… }
+ *   </app-filter-panel>
+ *   הכפתור מובנה: "סינון נוסף" כשהשדות סגורים, "הסתר סינון" כשהם פתוחים. הכיתוב
+ *   ו-aria-expanded נגזרים מ-[expanded] (המצב של המסך) — אין מצב כפול. הסתרת השדות לא מאפסת ערכים.
  *
  * - במחשב השדות בשורה אחת; [expanded]=true מאפשר שורות נוספות (סינון נוסף פתוח).
  * - כפתור ניקוי הסינון אחיד בכל המערכת: אייקון בלבד (ריבוע בגובה השדות),
@@ -22,16 +30,27 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
   selector: 'app-filter-panel',
   standalone: true,
-  imports: [MatTooltipModule],
+  imports: [MatIconModule, MatTooltipModule],
   template: `
     <section class="ui-filter-panel" [class.is-expanded]="expanded" dir="rtl">
       <div class="ui-filter-grid" [class.ui-filter-grid--columns]="!!columns" [style.--filter-columns]="columns || null">
         <ng-content></ng-content>
         <div class="ui-filter-actions">
           <ng-content select="[filterActions]"></ng-content>
+          @if (moreToggle) {
+            <button type="button" class="ui-filter-more" [attr.aria-expanded]="expanded"
+              (click)="expandedChange.emit(!expanded)">
+              <mat-icon>tune</mat-icon>
+              <!-- שני הכיתובים תופסים את אותו מקום: רוחב הכפתור לא משתנה בהחלפה -->
+              <span class="ui-filter-more__labels">
+                <span [class.is-off]="expanded" [attr.aria-hidden]="expanded || null">סינון נוסף{{ moreCount ? ' (' + moreCount + ')' : '' }}</span>
+                <span [class.is-off]="!expanded" [attr.aria-hidden]="!expanded || null">הסתר סינון</span>
+              </span>
+            </button>
+          }
           @if (showClear) {
-            <button type="button" class="ui-filter-clear" matTooltip="ניקוי סינון" aria-label="ניקוי סינון"
-              (click)="clear.emit()">
+            <button type="button" class="ui-filter-clear" matTooltip="ניקוי סינון" matTooltipPosition="above"
+              aria-label="ניקוי סינון" (click)="clear.emit()">
               <span class="ui-icon" aria-hidden="true">filter_alt_off</span>
             </button>
           }
@@ -46,6 +65,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   styles: [`
     :host { display: block; min-width: 0; }
     .ui-filter-actions:empty { display: none; }
+    .ui-filter-more__labels { display: inline-grid; }
+    .ui-filter-more__labels > span { grid-area: 1 / 1; text-align: center; }
+    .ui-filter-more__labels > .is-off { visibility: hidden; }
   `],
 })
 export class FilterPanelComponent {
@@ -58,6 +80,11 @@ export class FilterPanelComponent {
   @Input() showClear = true;
   /** סינון נוסף פתוח — מותר לתיבה להתרחב לשורות נוספות */
   @Input() expanded = false;
+  /** מציג את כפתור "סינון נוסף" / "הסתר סינון" (מחליף את מצב [expanded] דרך expandedChange) */
+  @Input() moreToggle = false;
+  /** מספר שדות הסינון הנוסף שמופעלים — מוצג בסוגריים כשהשדות סגורים */
+  @Input() moreCount: number | null = null;
+  @Output() expandedChange = new EventEmitter<boolean>();
   /** פריסת עמודות מותאמת (grid-template-columns). ריק = שורה אחת גמישה */
   @Input() columns = '';
   @Output() clear = new EventEmitter<void>();

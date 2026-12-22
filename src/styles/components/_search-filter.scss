@@ -18,6 +18,14 @@
 // [class] מגביר ספציפיות, כדי שכללי input כלליים של מסך לא יחזירו מסגרת לשדה הפנימי
 .ui-search[class] { @extend %search; }
 
+// שדה חיפוש עצמאי בגובה שדות הסינון (45px) — למשל חיפוש ילד בחלון בחירה
+// (גובה ומשקל הכתב זהים לשדה החיפוש שבתוך .ui-filter-field — "ילדים בחווה", "רשימת המתנה")
+.ui-search[class].ui-search--lg {
+  min-height: 45px;
+  font-weight: var(--font-weight-bold);
+  > input { min-height: 43px; }
+}
+
 // שדה חיפוש בודד, בלי עוטף
 input.ui-search-input { @extend %search-input; }
 

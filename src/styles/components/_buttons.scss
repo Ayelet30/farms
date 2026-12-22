@@ -105,7 +105,7 @@ button {
   border-radius: 10px;
   background: transparent;
   color: var(--color-primary-600);
-  font-family: inherit;
+  font-family: var(--font-family);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -124,3 +124,8 @@ button {
     flex-shrink: 0;
   }
 }
+
+// .ui-back-link כחלק משורה לחיצה (span בתוך button / a, למשל "בחירה" ברשימת ילדים):
+// אותו מראה, והריחוף והפוקוס נגזרים מהשורה — השורה היא הכפתור האמיתי.
+:is(button, a):hover:not(:disabled) > .ui-back-link { background: var(--color-primary-100); }
+:is(button, a):focus-visible > .ui-back-link { @include focus-ring; }

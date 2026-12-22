@@ -28,6 +28,13 @@
   box-shadow: none;
 }
 
+// האייקון והכותרות צמודים לראש הכותרת: כך מיקומם זהה בכל המסכים,
+// גם כשאזור הכפתורים גבוה יותר (משפט עדכון, שורת כפתורים שנייה) או כשהוא מופיע רק אחרי הטעינה.
+.ui-page-head__symbol,
+.ui-page-head__titles {
+  align-self: flex-start;
+}
+
 .ui-page-head__symbol {
   display: grid;
   flex: 0 0 auto;

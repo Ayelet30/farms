@@ -1488,13 +1488,17 @@
       </div>
 
       <div class="wl-picker-content wl-child-picker-content">
-        <input
-          type="search"
-          class="wl-picker-search"
-          placeholder="חיפוש לפי שם הילד/ה..."
-          [value]="childPickerSearch()"
-          (input)="childPickerSearch.set($any($event.target).value)"
-        />
+        <!-- שדה חיפוש עצמאי — העיצוב המשותף של שדות החיפוש (.ui-search), בגובה שדות הסינון -->
+        <label class="ui-search ui-search--lg wl-picker-search">
+          <span class="ui-icon" aria-hidden="true">search</span>
+          <input
+            type="search"
+            aria-label="חיפוש ילד/ה"
+            placeholder="חיפוש לפי שם הילד/ה..."
+            [value]="childPickerSearch()"
+            (input)="childPickerSearch.set($any($event.target).value)"
+          />
+        </label>
 
         <div class="wl-picker-message" *ngIf="loadingFarmChildren()">
           טוען את ילדי החווה...
@@ -1519,7 +1523,7 @@
               {{ getFarmChildName(child) }}
             </span>
 
-            <span class="wl-picker-child-action"> בחירה <span class="ui-icon" aria-hidden="true">arrow_back</span></span>
+            <span class="wl-picker-child-action ui-back-link">בחירה<span class="ui-icon" aria-hidden="true">arrow_back</span></span>
           </button>
 
           <div

@@ -16,6 +16,14 @@
   --page-shell-pad: clamp(10px, 1.5vw, 24px);
 }
 
+// אזור הגלילה של כל המסכים (.content-area ב-layout) שומר תמיד מקום לפס הגלילה האנכי.
+// בלי זה, כשהנתונים נטענים והמסך נעשה ארוך מגובה החלון, פס הגלילה מופיע,
+// רוחב התוכן קטן והכותרת והתוכן זזים (וגם מסכים קצרים וארוכים מתיישרים אחרת).
+// הפס מופיע באותו צד גם ב-RTL — המקום נשמר בצד שבו הוא מוצג.
+.content-area {
+  scrollbar-gutter: stable;
+}
+
 .content-area > router-outlet + * {
   display: block;
   box-sizing: border-box;

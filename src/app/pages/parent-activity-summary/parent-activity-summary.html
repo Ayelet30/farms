@@ -80,15 +80,17 @@
     </div>
 
     <!-- Stat cards row -->
-    <div class="cards">
-      <div class="stat">
-        <div class="stat-title">שיעורים</div>
-        <div class="stat-value">{{ monthLessonsCount() }}</div>
+    <div class="ui-stat-grid summary-cards">
+      <div class="ui-stat-card">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">event</span></span>
+        <span class="ui-stat-label">שיעורים</span>
+        <strong class="ui-stat-value">{{ monthLessonsCount() }}</strong>
       </div>
 
-      <div class="stat violet">
-        <div class="stat-title">סבסוד כולל</div>
-        <div class="stat-value">₪{{ monthSubsidies() | number:'1.0-0':'he-IL' }}</div>
+      <div class="ui-stat-card tone-violet">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">request_quote</span></span>
+        <span class="ui-stat-label">סבסוד כולל</span>
+        <strong class="ui-stat-value">₪{{ monthSubsidies() | number:'1.0-0':'he-IL' }}</strong>
       </div>
 
       <!-- <div class="stat pink">
@@ -96,9 +98,10 @@
         <div class="stat-value">₪{{ monthDiscounts() | number:'1.0-0':'he-IL' }}</div>
       </div> -->
 
-      <div class="stat green">
-        <div class="stat-title">סכום סופי</div>
-        <div class="stat-value">₪{{ monthTotal() | number:'1.0-0':'he-IL' }}</div>
+      <div class="ui-stat-card">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">payments</span></span>
+        <span class="ui-stat-label">סכום סופי</span>
+        <strong class="ui-stat-value">₪{{ monthTotal() | number:'1.0-0':'he-IL' }}</strong>
       </div>
     </div>
 
@@ -133,11 +136,27 @@
       <div class="muted">סקירה כללית של כל השיעורים והפעילויות בשנה</div>
     </div>
 
-    <div class="cards">
-      <div class="stat"><div class="stat-title">שיעורים פעילים</div><div class="stat-value">{{ yearActive() }}</div></div>
-      <div class="stat pink"><div class="stat-title">ביטולים בתשלום</div><div class="stat-value">{{ yearCancelPaid() }}</div></div>
-      <div class="stat"><div class="stat-title">ביטולים ללא תשלום</div><div class="stat-value">{{ yearCancelFree() }}</div></div>
-      <div class="stat green"><div class="stat-title">סכום לתשלום</div><div class="stat-value">₪{{ yearTotal() | number:'1.0-0':'he-IL' }}</div></div>
+    <div class="ui-stat-grid summary-cards">
+      <div class="ui-stat-card">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">event_available</span></span>
+        <span class="ui-stat-label">שיעורים פעילים</span>
+        <strong class="ui-stat-value">{{ yearActive() }}</strong>
+      </div>
+      <div class="ui-stat-card tone-danger">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">event_busy</span></span>
+        <span class="ui-stat-label">ביטולים בתשלום</span>
+        <strong class="ui-stat-value">{{ yearCancelPaid() }}</strong>
+      </div>
+      <div class="ui-stat-card tone-neutral">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">free_cancellation</span></span>
+        <span class="ui-stat-label">ביטולים ללא תשלום</span>
+        <strong class="ui-stat-value">{{ yearCancelFree() }}</strong>
+      </div>
+      <div class="ui-stat-card">
+        <span class="ui-stat-icon"><span class="ui-icon" aria-hidden="true">payments</span></span>
+        <span class="ui-stat-label">סכום לתשלום</span>
+        <strong class="ui-stat-value">₪{{ yearTotal() | number:'1.0-0':'he-IL' }}</strong>
+      </div>
     </div>
 
        <!-- Bar chart – גרף עמודות אנכי -->

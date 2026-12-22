@@ -1034,22 +1034,9 @@
 }
 
 /* חיפוש שנשאר קבוע למעלה */
+/* שדה החיפוש: העיצוב המשותף .ui-search.ui-search--lg (גובה, מסגרת, אייקון, ריחוף ופוקוס) */
 .wl-picker-search {
-  width: 100%;
   flex: 0 0 auto;
-
-  padding: 12px 14px;
-
-  border: 1px solid var(--color-info-100);
-  border-radius: 10px;
-
-  font: inherit;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.wl-picker-search:focus {
-  border-color: var(--color-primary-700);
 }
 
 /* מספר הילדים */
@@ -1114,16 +1101,10 @@
   color: var(--color-neutral-800);
 }
 
-/* כפתור בחירה - ירוק החווה */
+/* "בחירה": עיצוב כפתור הקישור המשותף (.ui-back-link). הריחוף והפוקוס נגזרים מהשורה הלחיצה (_buttons.scss) */
 .wl-picker-child-action {
-  color: var(--color-primary-700);
-  font-size: 13px;
-  font-weight: 700;
+  flex-shrink: 0;
   white-space: nowrap;
-}
-
-.wl-picker-child:hover .wl-picker-child-action {
-  color: var(--color-primary-800);
 }
 
 /* הודעות */
@@ -1223,7 +1204,7 @@
 }
 
 /* איקס ניקוי החיפוש - ירוק כהה בשני שדות החיפוש */
-.wl-picker-search::-webkit-search-cancel-button,
+.wl-picker-search input::-webkit-search-cancel-button,
 #wl-child-search::-webkit-search-cancel-button,
 #external-search::-webkit-search-cancel-button {
   filter: grayscale(1) sepia(1) hue-rotate(35deg) saturate(3) brightness(0.65);
