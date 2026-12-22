@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { InstructorScheduleComponent } from './instructor-schedule';
+import { LessonNoteLibrary } from '../../Notes/note-suggestions.component';
 import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef } from '@angular/core';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
@@ -138,6 +139,29 @@ describe('InstructorScheduleComponent', () => {
       expect(component.slotRows.length).toBe(2);
       return component.slotRows;
     }
+
+    it('shows suggestions only for the active child and keeps each draft separate', fakeAsync(() => {
+      const [a,b] = openGroup();
+      fixture.debugElement.injector.get(LessonNoteLibrary).texts.set(['תרגול הליכה']);
+      a.report = 'טיוטה';
+      b.saved = true;
+      fixture.detectChanges();
+      flushMicrotasks();
+      const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.slot-attendance-row'));
+      rows[0].querySelector('textarea')!.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(rows[0].querySelector('.suggestion')).toBeTruthy();
+      rows[1].querySelector('textarea')!.click();
+      fixture.detectChanges();
+      expect(rows[0].querySelector('.suggestion')).toBeNull();
+      rows[1].querySelector<HTMLButtonElement>('.suggestion')!.click();
+      fixture.detectChanges();
+      flushMicrotasks();
+      expect(a.report).toBe('טיוטה');
+      expect(b.report).toBe('תרגול הליכה');
+      expect(b.saved).toBeFalse();
+      expect(insert).not.toHaveBeenCalled();
+    }));
 
     it('saves present and absent with separate reports from the two rows in the dialog', fakeAsync(() => {
       const [a, b] = openGroup();

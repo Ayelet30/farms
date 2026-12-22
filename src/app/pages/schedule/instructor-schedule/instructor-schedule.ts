@@ -23,6 +23,7 @@ import type { EventClickArg } from '@fullcalendar/core';
 
 import { ScheduleItem } from '../../../models/schedule-item.model';
 import { Lesson } from '../../../models/lesson-schedule.model';
+import { NoteSuggestionsComponent, LessonNoteLibrary } from '../../Notes/note-suggestions.component';
 import { NoteComponent } from '../../Notes/note.component';
 
 import { CurrentUserService } from '../../../core/auth/current-user.service';
@@ -116,7 +117,8 @@ interface SlotAttendanceRow {
 @Component({
   selector: 'app-instructor-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule, ScheduleComponent, NoteComponent],
+  providers: [LessonNoteLibrary],
+  imports: [CommonModule, FormsModule, A11yModule, ScheduleComponent, NoteComponent, NoteSuggestionsComponent],
   templateUrl: './instructor-schedule.html',
   styleUrls: ['./instructor-schedule.scss'],
 })

@@ -209,4 +209,4 @@ GRANT EXECUTE ON FUNCTION bereshit_farm.approve_collection(jsonb) TO authenticat
 GRANT EXECUTE ON FUNCTION bereshit_farm.claim_collection(uuid,uuid,text,text,text,uuid,integer,text),
  bereshit_farm.finish_collection(uuid,text,text,uuid,text,boolean) TO service_role;
 NOTIFY pgrst,'reload schema';
-ROLLBACK;
+COMMIT;

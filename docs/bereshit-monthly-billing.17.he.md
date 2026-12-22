@@ -39,7 +39,7 @@
 
 ## מה בחבילה
 
-* `sql/bereshit-monthly-billing.rollback.sql` מסתיים בביטול. `sql/bereshit-monthly-billing.preflight.select.sql` ו־`sql/bereshit-monthly-billing.snapshot.select.sql` לקריאה בלבד.
+* `sql/bereshit-december/01-monthly-billing.sql` מסתיים ב־COMMIT ומיועד להתקנת בסיס בלבד. `sql/bereshit-monthly-billing.preflight.select.sql` ו־`sql/bereshit-monthly-billing.snapshot.select.sql` לקריאה בלבד.
 * `functions.patch` כולל את dailyBilling.ts, parent-billing-run.ts, parent-billing-run.spec.ts ו־tranzila.ts מתוך functions/src. בסיס Git הוא `ee2ac4048393328e8e07d2ce2d745ffc226bf65e`. שלוש נקודות הפריסה הן runDailyBilling, chargeSelectedChargesForParent ו־createManualPaymentAndInvoice. אין לפרוס את כל השרת.
 * `hosting.zip` כולל אתר מלא ותצורת Hosting בלבד. `hosting.patch` מתעד את שינויי האתר ביחס לבסיס. השינויים חלים על billing-list.ts וארבעת קובצי secretary-parent-billing.component, על payments.service.ts ו־supabaseClient.service.ts ועל המודול המשותף parent-billing-run.ts. שני קובצי ההבדלים חופפים במודול זה ומיועדים לבסיסים נפרדים. אין להחיל את שניהם בזה אחר זה. השינוי המקומי במסך הילדים אינו כלול.
 * בסיס האתר הוא השחזור המקומי historical-build של גרסת 17.12.2026, מזהה 8dfc3044ca55c392. יש להשוות לגרסה הפעילה לפני פריסה. אם השתנתה, יש לבנות מחדש על המקור הפעיל עם שינויי החיובים בלבד כדי שלא להחזיר לאחור שינויים אחרים. אין לפתוח את אתר הייצור המהודר כאתר בדיקה מול נתונים חיים.

@@ -86,7 +86,7 @@ reset search_path;`;
 const secretary = `set local role authenticated;
   set local request.jwt.claims='{"sub":"user","tenant_id":"farm","role":"authenticated","role_in_tenant":"secretary"}';`;
 const service = `set local role service_role; set local request.jwt.claims='{"role":"service_role"}';`;
-const install = readFileSync(join(__dirname, '../sql/bereshit-monthly-billing.rollback.sql'), 'utf8');
+const install = readFileSync(join(__dirname, '../sql/bereshit-december/01-monthly-billing.sql'), 'utf8');
 
 async function setup(db) {
   await db.exec(schema);
@@ -96,16 +96,16 @@ async function setup(db) {
       alter table bereshit_farm.payments add column payment_method public.payment_method,add column date date,
         add column payment_profile_id uuid,add column office_note text;`);
   }
-  assert.match(install, /ROLLBACK;\s*$/);
-  await db.exec(install);
+  assert.match(install, /COMMIT;\s*$/);
+  await db.exec(install.replace(/COMMIT;\s*$/, 'ROLLBACK;'));
   assert.equal((await db.query("select to_regnamespace('bereshit_billing_private') as n")).rows[0].n, null);
   // Freeze the database clock only in this in-memory test copy.
-  await db.exec(install.replace(/ROLLBACK;\s*$/, '').replace(
+  await db.exec(install.replace(/COMMIT;\s*$/, '').replace(
     "(statement_timestamp() AT TIME ZONE 'Asia/Jerusalem')::date", "date '2026-12-10'").replace(
     "date_trunc('month',statement_timestamp() AT TIME ZONE 'Asia/Jerusalem')::date", "date '2026-12-01'"));
   if (process.env.TEST_APPROVED_COLLECTION === '1') {
-    const addon = readFileSync(join(__dirname,'../sql/bereshit-approved-collection.rollback.sql'),'utf8');
-    await db.exec(addon.slice(addon.indexOf('BEGIN;')+6,addon.lastIndexOf('ROLLBACK;')));
+    const addon = readFileSync(join(__dirname,'../sql/bereshit-december/02-approved-collection.sql'),'utf8');
+    await db.exec(addon.slice(addon.indexOf('BEGIN;')+6,addon.lastIndexOf('COMMIT;')));
   }
   await db.exec(`grant usage on schema bereshit_farm to authenticated,service_role;
     set local search_path=pg_catalog,bereshit_farm,pg_temp;`);

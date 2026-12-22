@@ -4,7 +4,7 @@ const fs=require('node:fs'),{join}=require('node:path'),{tmpdir}=require('node:o
 const {Client}=require('pg');
 const read=f=>fs.readFileSync(join(__dirname,f),'utf8');
 const schema=read('bereshit-monthly-billing.test.cjs').split(String.fromCharCode(96))[1];
-const install=sql=>sql.replace(/ROLLBACK;\s*$/,'COMMIT;');
+const dryRun=sql=>sql.replace(/COMMIT;\s*$/,'ROLLBACK;');
 const extra=`
 create type public.payment_method as enum ('credit_card','cash','check','bank_transfer');
 alter table bereshit_farm.payments add column payment_method public.payment_method,add column date date,
@@ -36,11 +36,11 @@ test('v17 and approved collection on PostgreSQL',async t=>{
   const q=async(sql,args=[],conn=db)=>(await conn.query(sql,args)).rows?.[0];
   const exec=sql=>db.query(sql);
   await exec(schema);await exec(extra);
-  await exec(install(read('../sql/bereshit-monthly-billing.rollback.sql')));
-  const migration=read('../sql/bereshit-approved-collection.rollback.sql');
-  await exec(migration);
+  await exec(read('../sql/bereshit-december/01-monthly-billing.sql'));
+  const migration=read('../sql/bereshit-december/02-approved-collection.sql');
+  await exec(dryRun(migration));
   assert.equal((await q("select to_regclass('bereshit_billing_private.collection_attempt') as rel")).rel,null);
-  await exec(install(migration));
+  await exec(migration);
   const check=()=>q(read('../sql/bereshit-approved-collection.verify.select.sql'));
   assert.equal((await check()).clean_install,true);
   const charge=async parentUid=>{

@@ -132,18 +132,21 @@
           </div>
 
           <label class="slot-report-field">
-  {{ row.status === 'absent' ? 'הערה על ההיעדרות' : row.status === 'present' && row.savedStatus !== 'present' ? 'דיווח על השיעור (חובה)' : 'דיווח על השיעור' }}
+            {{ row.status === 'absent' ? 'הערה על ההיעדרות' : row.status === 'present' && row.savedStatus !== 'present' ? 'דיווח על השיעור (חובה)' : 'דיווח על השיעור' }}
 
-  <textarea
-    rows="2"
-    [(ngModel)]="row.report"
-    [placeholder]="row.status === 'absent'
-      ? 'אפשר להוסיף הערה על ההיעדרות'
-      : 'מה תרגלתם ואיך הילד השתתף?'"
-    [disabled]="row.saving || !canEditSlotAttendance(row)"
-    (ngModelChange)="row.saved = false; row.error = ''"
-  ></textarea>
-</label>
+            <textarea
+              rows="2"
+              [(ngModel)]="row.report"
+              (focus)="suggestions.open()" (click)="suggestions.open()"
+              [placeholder]="row.status === 'absent'
+                ? 'אפשר להוסיף הערה על ההיעדרות'
+                : 'מה תרגלתם ואיך הילד השתתף?'"
+              [disabled]="row.saving || !canEditSlotAttendance(row)"
+              (ngModelChange)="row.saved = false; row.error = ''"
+            ></textarea>
+          </label>
+          <app-note-suggestions #suggestions [draft]="row.report"
+            (draftChange)="row.report = $event; row.saved = false; row.error = ''" />
 
           <div class="slot-attendance-actions">
             <button
@@ -155,7 +158,7 @@
                 !canEditSlotAttendance(row) ||
                 (row.status === row.savedStatus && !row.report.trim())
               "
-              (click)="saveSlotRow(row)"
+              (click)="suggestions.close(); saveSlotRow(row)"
             >{{ row.saving ? 'שומר…' : 'שמירה' }}</button>
 
             <span *ngIf="row.saved" role="status">נשמר</span>

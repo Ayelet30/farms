@@ -1,23 +1,24 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Auth } from '@angular/fire/auth';
+import { CurrentUserService } from '../../core/auth/current-user.service';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {
-  let component: HomeComponent;
-  let fixture: ComponentFixture<HomeComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [HomeComponent]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(HomeComponent);
-    component = fixture.componentInstance;
+  it('displays the login form directly on the home page', () => {
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [
+        provideRouter([]),
+        { provide: Auth, useValue: {} },
+        { provide: CurrentUserService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('input[autocomplete="username"]')).toBeTruthy();
+    expect(host.querySelector('input[autocomplete="current-password"]')).toBeTruthy();
+    expect(host.querySelectorAll('button[type="submit"]').length).toBe(1);
   });
 });

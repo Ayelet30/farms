@@ -3,6 +3,8 @@
   "include": [
     "src/**/*.d.ts",
     "src/test-setup.ts",
+    "src/app/pages/home/home.component.spec.ts",
+    "src/app/pages/login/login.component.spec.ts",
     "src/app/services/payment-access.spec.ts",
     "src/app/pages/secretary-children/child-card.spec.ts",
     "src/app/services/farm-settings.service.spec.ts",

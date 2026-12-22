@@ -21,7 +21,7 @@ import { dbTenant, dbPublic, onTenantChange, requireTenant } from '../../service
 import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
 import {
   billingPeriod, israelBillingDate, runParentBilling, monthlyBillingSchema,
-  reconcileMonthlyBilling, type MonthlyRun,
+  reconcileMonthlyBilling, type MonthlyRun, type MonthlyPlan,
 } from '../../../../functions/src/parent-billing-run';
 import { parseVerified, matchVerified, checkChoices, bindAttempts, type VerifiedCharge } from './verified-selection';
 import { readBillingRows, readChargeChildren, readChargeInstructors, type BillingRow as ChargeWithPaymentStatus } from './billing-list';
@@ -97,6 +97,7 @@ export class SecretaryParentBillingComponent implements OnInit {
   private loadedSchema = '';
   private unsubscribeTenant?: () => void;
   private reviewRef?: MatDialogRef<CollectPaymentsDialogComponent>;
+  private billingReviewRef?: MatDialogRef<BillingReviewDialog>;
   private readonly destroyRef = inject(DestroyRef);
   private readonly listTop = viewChild<ElementRef>('listTop');
 
@@ -257,6 +258,8 @@ private async changeDraftItem(
     return Math.min(...run.plans.map(p => Date.parse(p.expiresAt!)));
   });
   readonly historyApproved = signal(false);
+  readonly historyDelta = computed(() => this.monthlyRun()?.plans.reduce((sum, p) =>
+    sum + (p.history ?? []).reduce((delta, h) => delta + h.after - h.before, 0), 0) ?? 0);
   readonly needsHistoryApproval = computed(() => this.monthlyRun()?.plans.some(p => p.requiresApproval) ?? false);
   readonly changeLabels = {
     offset: 'קיזוז שיעור ששולם', remove: 'הסרה מטיוטה', missing: 'חיוב השלמה נפרד',
@@ -378,7 +381,7 @@ private async changeDraftItem(
         (!instructor || this.instructorsByCharge()?.get(c.id)?.toLowerCase().includes(instructor)) &&
         (!child || this.childrenByCharge()?.get(c.id)?.toLowerCase().includes(child)) &&
         this.matchesQuick(c, this.quick()) &&
-        (!this.statusFilter() || this.statusFilter() === this.displayStatus(c)) &&
+        (!this.statusFilter() || this.statusFilter() === this.filterStatus(c)) &&
         (!this.cardFilter() || this.cardFilter() === card) &&
         (!this.methodFilter() || this.methodFilter() === c.collectedPaymentMethod) &&
         (!this.creditsOnly() || this.creditsAgorot(c) > 0) && this.remainingAgorot(c) >= min;
@@ -509,7 +512,14 @@ private async changeDraftItem(
       [charge.first_name, charge.last_name].filter(Boolean).join(' ').trim() || 'הורה ללא שם';
   }
 
+  filterStatus(c: ParentChargeRow) {
+    const status = this.displayStatus(c);
+    return this.usesMonthlyPreview() && status === 'paid' && !this.paidAgorot(c) ? 'closed' : status;
+  }
+
   displayStatus(c: ParentChargeRow): ParentChargeRow['status'] {
+    if (this.usesMonthlyPreview() && c.raw_status === 'draft' && c.status !== 'cancelled' &&
+        !this.chargeTotalAgorot(c) && !this.paidAgorot(c) && !this.creditsAgorot(c)) return 'draft';
     if (c.status === 'cancelled' || c.status === 'paid') return c.status;
     if (!this.remainingAgorot(c) && this.chargeTotalAgorot(c) > 0) return 'paid';
     if (c.status === 'failed' || this.failedChargeIds().has(c.id)) return 'failed';
@@ -539,6 +549,7 @@ private async changeDraftItem(
     this.generation++;
     this.loadedSchema = '';
     this.reviewRef?.close();
+    this.billingReviewRef?.close();
     this.clearSelection();
     this.closeChargeDetails();
     this.charges.set([]);
@@ -673,13 +684,10 @@ private async changeDraftItem(
     if (!this.canRecalculateParentCharge(charge)) return;
 
     const parentName = this.chargeParentName(charge);
-    const confirmed = window.confirm(
-  `לחשב מחדש את החיוב של ${parentName}?\n\n` +
-  (this.usesMonthlyPreview() ? 'יעודכנו מחירי השיעורים ויתווספו שיעורים חסרים בחודש השוטף. תיקוני עבר והסרות דורשים תצוגה מקדימה ואישור.' :
-    'שורות השיעורים ייבנו מחדש לפי הנתונים וההגדרות העדכניים.')
-);
-
-    if (!confirmed) return;
+    const reviewed = this.usesMonthlyPreview();
+    const generation = this.generation;
+    if (this.loadedSchema !== this.currentSchema() || this.busy()) return;
+    if (!reviewed && !window.confirm(`לחשב מחדש את החיוב של ${parentName}?\n\nשורות השיעורים ייבנו מחדש לפי הנתונים וההגדרות העדכניים.`)) return;
 
     const next = new Set(this.recalculatingChargeIds());
     next.add(charge.id);
@@ -688,11 +696,35 @@ private async changeDraftItem(
     this.successMessage.set(null);
 
     try {
-      const { error } = await dbTenant().rpc('recalculate_draft_charge', {
-        p_charge_id: charge.id,
-      });
-
-      if (error) throw error;
+      if (reviewed) {
+        const active = () => generation === this.generation && this.currentSchema() === monthlyBillingSchema;
+        const args = { p_parent_uid: charge.parent_uid, p_billing_date: israelBillingDate() };
+        const preview = await dbTenant().rpc('reconcile_parent_month', { ...args, p_mode: 'single_preview' });
+        if (!active()) return;
+        if (preview.error) throw preview.error;
+        const plan = preview.data as MonthlyPlan;
+        if (plan?.blockedCancellation) throw new Error(plan.blockedCancellation);
+        if (!plan?.token || plan.parentUid !== charge.parent_uid || plan.chargeId !== charge.id ||
+            plan.date !== args.p_billing_date || plan.protected || !Array.isArray(plan.history) ||
+            plan.requiresApproval !== (plan.history.length > 0)) {
+          throw new Error('טיוטה לא תואמת. יש לרענן את רשימת החיובים.');
+        }
+        this.billingReviewRef = this.dialog.open(BillingReviewDialog, { data: plan, width: '650px', direction: 'rtl' });
+        const confirmed = await firstValueFrom(this.billingReviewRef.afterClosed());
+        this.billingReviewRef = undefined;
+        if (confirmed !== true || !active()) return;
+        const saved = await dbTenant().rpc('reconcile_parent_month', {
+          ...args, p_mode: 'single_apply', p_expected: plan.token, p_approve_history: plan.requiresApproval,
+        });
+        if (!active()) return;
+        if (saved.error) throw saved.error;
+        this.monthlyRun.set(null);
+        this.historyApproved.set(false);
+        this.clearSelection();
+      } else {
+        const { error } = await dbTenant().rpc('recalculate_draft_charge', { p_charge_id: charge.id });
+        if (error) throw error;
+      }
 
       await this.loadCharges();
 
@@ -808,6 +840,10 @@ private async changeDraftItem(
     const credits = this.creditsAgorot(c);
     const status = this.displayStatus(c);
     if (status === 'cancelled') return 'בוטל';
+    if (this.usesMonthlyPreview() && paid === 0) {
+      if (status === 'draft' && total === 0 && credits === 0) return 'טיוטה בסכום אפס';
+      if (status === 'paid') return credits > 0 ? 'נסגר ללא גבייה · זיכוי' : 'נסגר ללא גבייה';
+    }
     if (status === 'failed') return 'נכשל';
     if (status === 'pending') return 'ממתין לחיוב';
     if (status === 'open') return 'פתוח';
@@ -1660,7 +1696,7 @@ const allDetailItems = [
     }
     this.activeTab.set(tab);
     this.pageIndex.set(0);
-    if (tab === 'open' && ['paid', 'cancelled'].includes(this.statusFilter())) this.statusFilter.set('');
+    if (tab === 'open' && ['paid', 'closed', 'cancelled'].includes(this.statusFilter())) this.statusFilter.set('');
   }
 
   returnToList() {
@@ -2088,4 +2124,54 @@ export class PaymentRunReportDialogComponent {
   approve(): void {
     this.ref.close(true);
   }
+}
+
+@Component({
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <section dir="rtl">
+      <h2>בדיקת החיוב של {{ plan.parentName }}</h2>
+      <div class="lines">
+        <strong>{{ plan.date | date:'MM/yyyy' }} · מ־{{ money(plan.before) }} ל־{{ money(plan.after) }}</strong>
+        @for (item of plan.changes; track $index) {
+          <p>{{ item.day | date:'dd.MM' }} {{ item.childName }} {{ item.description }} · הפרש {{ money(item.amount) }}</p>
+        }
+        @for (h of plan.history; track h.month) {
+          <h3>{{ h.month | date:'MM/yyyy' }} · {{ h.chargeId ? 'עדכון טיוטה' : 'יצירת טיוטה' }}
+            מ־{{ money(h.before) }} ל־{{ money(h.after) }}</h3>
+          @for (line of h.lines; track $index) {
+            <p>{{ line.day | date:'dd.MM' }} {{ line.childName }} · {{ line.reason }} · מ־{{ money(line.oldPrice) }} ל־{{ money(line.newPrice) }}</p>
+          }
+        }
+        @if (plan.issues.length) { <h3>לבירור בלבד</h3> }
+        @for (issue of plan.issues; track $index) {
+          <p>{{ issue.source.day | date:'dd.MM.yyyy' }} {{ issue.source.childName }} · {{ issue.reason }}</p>
+        }
+      </div>
+      @if (plan.requiresApproval) {
+        <label><input type="checkbox" (change)="approved = $any($event.target).checked">
+          בדקתי ואני מאשרת את תיקוני העבר המפורטים כאן</label>
+      }
+      <footer>
+        <button (click)="ref.close(false)">ביטול</button>
+        <button [disabled]="plan.requiresApproval && !approved" (click)="ref.close(true)">שמירה ללא סליקה</button>
+      </footer>
+    </section>`,
+  styles: [`
+    section { padding: 1.4rem; color: #203c31 }
+    h2 { margin-top: 0 }
+    .lines { max-height: 48vh; overflow: auto; margin-bottom: 1rem }
+    footer { display: flex; justify-content: end; gap: .75rem; margin-top: 1rem }
+    button { background: white; border: 1px solid #bdcfc1; border-radius: .6rem; padding: .7rem; font: inherit }
+    button:last-child { background: #286047; color: white }
+    button:disabled { opacity: .45 }
+  `],
+})
+class BillingReviewDialog {
+  readonly plan = inject<MonthlyPlan>(MAT_DIALOG_DATA);
+  readonly ref = inject(MatDialogRef);
+  approved = false;
+  private readonly currency = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS' });
+  money(amount: number) { return this.currency.format(amount / 100); }
 }

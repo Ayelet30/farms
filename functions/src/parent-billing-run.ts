@@ -73,6 +73,15 @@ interface BillingChange {
 }
 
 export interface MonthlyPlan {
+  chargeId?: string | null;
+  blockedCancellation?: string;
+  history?: {
+    month: string;
+    chargeId: string | null;
+    before: number;
+    after: number;
+    lines: { day: string; childName: string; reason: string; oldPrice: number; newPrice: number }[];
+  }[];
   date: string;
   parentUid: string;
   parentName: string;

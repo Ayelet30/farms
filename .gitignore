@@ -53,3 +53,29 @@ node_modules/
 /sql-snippets-export/
 
 /supabase/.temp/
+
+# Local deployments, reports, credentials and database work files
+/.firebase/
+*.log
+*.csv
+*.xlsx
+*.xls
+*.bak
+*.dump
+*.backup
+*.zip
+*.tmp
+.env
+.env.*
+!.env.example
+.runtimeconfig.json
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+/sql/local/
+/sql/bereshit-december/*.rollback.sql
+/sql/bereshit-december/bereshit-lihi-*
+/sql/bereshit-december/bereshit-retro-plans.*.sql
+!/sql/bereshit-december/bereshit-retro-plans.scope.select.sql

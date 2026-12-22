@@ -1,198 +1,116 @@
-//@import 'styles/variables';
-
-.login-container {
-  display: flex;
+:host { display: block }
+* { box-sizing: border-box }
+form { display: grid; grid-template-columns: minmax(0, 1fr) }
+h1, p { margin: 0 }
+h1 {
+  font: 700 clamp(32px, 3.3vw, 44px)/1.2 var(--font-ui);
+  color: var(--ink);
+  letter-spacing: -.9px;
+}
+.subtitle { color: var(--muted); margin: 8px 0 34px; font-size: 18px }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0 }
+button {
+  display: inline-flex;
   justify-content: center;
   align-items: center;
-  background-color: #f4f6f3;
-  /* רקע בהיר ירקרק */
-  direction: rtl;
+  min-height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
 }
-
-.login-card {
-  background-color: #e6ecd9;
-  /* ירוק זית בהיר */
-  border: 2px solid #7a8b55;
-  /* ירוק זית כהה */
-  border-radius: 20px;
-  padding: 30px 40px;
-  box-shadow: 0 4px 12px rgba(122, 139, 85, 0.2);
-  max-width: 400px;
-  width: 100%;
+button:disabled { cursor: wait }
+button:focus-visible { outline: 3px solid #377b67; outline-offset: 3px }
+label { display: block; font-size: 15px; font-weight: 600 }
+svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }
-
-h2 {
-  text-align: center;
-  color: #5e6f3c;
-  /* כותרת בירוק כהה */
-  margin-bottom: 20px;
+.field {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 15px;
+  min-height: 54px;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid #c8d7cf;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #173e3305;
+  transition: border-color .15s, box-shadow .15s;
 }
-
-label {
-  display: block;
-  margin-top: 10px;
-  color: #4b5e30;
-  font-weight: 600;
+label[for=email] + .field { margin-top: 7px }
+.field:focus-within {
+  color: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #1a664e1a;
 }
-
+.field.invalid { border-color: #b44940 }
 input {
-  width: 92%;
-  padding: 10px;
-  margin-top: 5px;
-  border: 1px solid #a2b37c;
-  border-radius: 8px;
-  background-color: #f9faf6;
-  font-family: inherit;
+  min-width: 0;
+  flex: 1;
+  height: 50px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  outline: none;
+  font-size: 16px;
+  text-align: right;
 }
-
-.actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 10px;
-  justify-content: flex-start; // מיושר לשמאל (ב־RTL זה עדיין הצד השמאלי)
+input::placeholder { color: #73847d }
+.password-label, .forgot { grid-area: 5 / 1; align-self: center; margin-top: 10px }
+.password-label { justify-self: start }
+.forgot { justify-self: end; font-size: 14px; color: var(--green); font-weight: 600 }
+.forgot:hover { text-decoration: underline; text-underline-offset: 3px }
+.eye-btn { width: 44px; margin-inline-end: 4px }
+.eye-btn:hover { background: var(--soft); color: var(--green) }
+.submit {
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 30px;
+  color: white;
+  background: var(--green);
+  box-shadow: 0 7px 16px #18554022;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 13px;
+  transition: background-color .15s;
 }
-
-.actions button[type="submit"] {
-  width: auto;           // לא לוקח את כל הרוחב
-  padding: 8px 20px;     // קצת יותר קטן
-  background-color: #7a8b55;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.actions button[type="submit"]:hover {
-  background-color: #5e6f3c;
-}
-
-
-.error-message {
-  color: darkred;
-  margin-top: 15px;
-  text-align: center;
-}
-
-.login-card {
-  direction: rtl;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  align-items: center;
-  margin-top: 10px;
-}
-
-.link-button {
-  background: none;
-  border: none;
-  padding: 0;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  color: #5e6f3c;
-
-  &:hover {
-    background-color: transparent;
-  }
-}
-
-.error-message {
-  color: #b00020;
-  margin-top: 10px;
-}
-
-.success-message {
-  color: #1b5e20;
-  margin-top: 10px;
-}
-
-.password-wrapper {
-  position: relative;
-
-  input {
-    width: 92%;
-    border: 1px solid #a2b37c;
-    border-radius: 8px;
-    background-color: #f9faf6;
-    font-family: inherit;
-  }
-
-  .eye-btn {
-    position: absolute;
-    left: 8px; // בצד שמאל כי RTL
-    top: 55%;
-    width: min-content;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    padding: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: end;
-
-    svg {
-      transition: opacity 0.2s ease;
-    }
-
-    &:hover svg {
-      opacity: 0.7;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #7a8b55;
-      border-radius: 6px;
-    }
-  }
-}
-
-.login-loading-overlay {
-  position: fixed;
-  inset: 0; // top:0; right:0; bottom:0; left:0;
-  background: rgba(0, 0, 0, 0.25); // שכבה שקופה
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000; // מעל כל המסך
-}
-
-.login-loading-box {
-  background: #f8f9f0;
-  border-radius: 16px;
-  padding: 24px 32px;
-  min-width: 260px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  text-align: center;
-  color: #3b4725;
-  font-family: inherit;
-}
-
-.login-loading-box p {
-  margin: 12px 0 0;
+.submit:hover:not(:disabled) { background: #114f3b }
+.submit:disabled { background: #39725e }
+[role="alert"], .success {
+  margin-top: 14px;
+  border-radius: 12px;
+  padding: 10px 14px;
   font-size: 15px;
-  line-height: 1.5;
 }
-
-/* ספינר בסיסי ב־CSS (אם אין mat-progress-spinner) */
+[role="alert"] { background: #fff0ef; color: #943e36 }
+.success { background: var(--soft); color: var(--green) }
 .spinner {
-  width: 40px;
-  height: 40px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 3px solid #dbe3c0;
-  border-top-color: #7c9150; // ירוק בסגנון הכפתורים
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto;
+  border: 2px solid #ffffff60;
+  border-top-color: white;
+  animation: spin .75s linear infinite;
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none } }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  h1 { text-align: center; font-size: clamp(28px, 8vw, 35px) }
+  .subtitle { margin: 5px 0 16px; font-size: 16px; text-align: center }
+  .submit { margin-top: 20px }
 }
-
+@media (max-width: 760px) and (max-height: 800px) {
+  h1 { font-size: 26px }
+  .subtitle { margin: 2px 0 10px; font-size: 15px }
+  label[for=email] + .field { margin-top: 5px }
+  .password-label, .forgot { margin-top: 0 }
+  .field, .submit { min-height: 48px }
+  input { height: 44px }
+  .submit { margin-top: 16px }
+}

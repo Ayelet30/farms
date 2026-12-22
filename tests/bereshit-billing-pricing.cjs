@@ -3,7 +3,7 @@ const db=new PGlite()
 const path=require('node:path'),root=path.resolve(__dirname,'..')
 const read=f=>fs.readFileSync(path.join(root,f),'utf8')
 const schema=read('tests/bereshit-monthly-billing.test.cjs').split('const schema = `')[1].split('`;')[0]
-const sql=read('sql/bereshit-monthly-billing.rollback.sql')
+const sql=read('sql/bereshit-december/01-monthly-billing.sql')
 // Only in PGlite. Fix the local month independently of the host clock.
   .replace("(statement_timestamp() AT TIME ZONE 'Asia/Jerusalem')::date", "date '2026-12-10'")
 const exec=q=>db.exec(q)
@@ -44,7 +44,7 @@ await exec('begin;delete from lesson_billing_items;')
 await rows("select create_lesson_billing_items_for_parent(parent_uid,id,'2026-12-10') from charges")
 const old=await get()
 await exec('rollback;')
-await exec(sql.replace(/ROLLBACK;\s*$/,''))
+await exec(sql.replace(/COMMIT;\s*$/,''))
 await exec(grant+auth)
 const issues={}
 for(const [uid] of samples){

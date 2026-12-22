@@ -24,23 +24,23 @@ function Invoke-BillingClone([string[]]$Params) {
   & psql @clone @Params
   if ($LASTEXITCODE -ne 0) { throw 'Clone SQL failed' }
 }
-$source = "$release\sql\bereshit-monthly-billing.rollback.sql"
+$source = "$release\sql\bereshit-december/01-monthly-billing.sql"
 $preflight = "$release\sql\bereshit-monthly-billing.preflight.select.sql"
 $snapshot = "$release\sql\bereshit-monthly-billing.snapshot.select.sql"
 Invoke-BillingClone @('-c',"select current_database(),inet_server_addr(),now() at time zone 'Asia/Jerusalem'")
 Invoke-BillingClone @('-f',$preflight)
-Invoke-BillingClone @('-f',$source)
+$body = Get-Content -Raw -Encoding UTF8 $source
+if ($body -cnotmatch 'COMMIT;\s*\z') { throw 'Unexpected script ending' }
+$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$dryRun = Join-Path $work.FullName 'clone-only.sql'
+[IO.File]::WriteAllText($dryRun,($body -creplace 'COMMIT;\s*\z','ROLLBACK;'),[Text.UTF8Encoding]::new($false))
+Invoke-BillingClone @('-f',$dryRun)
 ```
 
 ודאי שהפקודה האחרונה הסתיימה ב־ROLLBACK. זו בדיקת התקנה בלבד. רק בעותק המבודד שומרים את ההגדרות לצורך הבדיקות הבאות.
 
 ```powershell
-$body = Get-Content -Raw -Encoding UTF8 $source
-if ($body -cnotmatch 'ROLLBACK;\s*\z') { throw 'Unexpected script ending' }
-$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
-$install = Join-Path $work.FullName 'clone-only.sql'
-[IO.File]::WriteAllText($install,($body -creplace 'ROLLBACK;\s*\z','COMMIT;'),[Text.UTF8Encoding]::new($false))
-Invoke-BillingClone @('-f',$install)
+Invoke-BillingClone @('-f',$source)
 Invoke-BillingClone @('-f',$preflight)
 Invoke-BillingClone @('-c','SELECT count(*) FROM bereshit_billing_private.payment_in_progress')
 Invoke-BillingClone @('-At','-f',$snapshot,'-o',"$work\before.txt")
@@ -77,7 +77,7 @@ Compare-Object (Get-Content "$work\before.txt") (Get-Content "$work\after.txt")
 ## רק אחרי אישור נפרד לייצור
 
 1. השווי את גרסאות Hosting ו־Functions לבסיסים בדוח. אם יש הבדל, עצרי ובני חבילה על הבסיס המאושר. שמרי גיבוי של המסד, ההרשאות, הפונקציות וגרסאות האתר והשרת. השהי גבייה וכתיבות לחווה בזמן המעבר, מחוץ לשעת המשימה היומית. ודאי שאין בקשות פעילות גם בספק. אל תעלי קובצי בדיקה, דוחות או קובצי סביבה לחבילת Hosting.
-2. התקיני את אותה גרסת SQL שנבדקה. בעותק נפרד המיועד להתקנה בלבד החליפי את פקודת ROLLBACK האחרונה ב־COMMIT אחרי אישור מסד מפורש. אין בקובץ הפעלה חודשית. הריצי את שאילתת הבקרה מחדש ובדקי את טעינת PostgREST. ROLLBACK בסוף הקובץ המקורי אינו מסיר התקנה שכבר נשמרה.
+2. הקובץ כעת מסתיים ב־COMMIT. הוא מיועד להתקנת הבסיס בגרסה המתאימה בלבד ורק באישור. אין להריץ אותו מחדש על גרסה מתקדמת.
 3. בחרי תיקיית שרת חדשה ונקייה עם בסיס מאושר ותצורת Firebase של הפרויקט. הפקודות הבאות מיועדות לשלב הפריסה המאושר בלבד. לא להריץ מהעץ המקומי שכבר מכיל את השינויים.
 
 ```powershell

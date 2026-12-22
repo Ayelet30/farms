@@ -7,6 +7,10 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { matchLessonCovers, type Cover } from './child-lesson-covers';
+import { getAuth } from 'firebase/auth';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
 import { RequestMatchingDialogHostComponent } from '../../shared/components/request-matching-dialog/request-matching-dialog-host.component';
 import type { RequestMatchingDialogData } from '../../shared/components/request-matching-dialog/request-matching-dialog.component';
@@ -17,6 +21,7 @@ import {
   dbTenant,
   getSupabaseClient,
   getCurrentFarmMetaSync,
+  requireTenant,
 } from '../../services/legacy-compat';
 import { loadCancellationOverrides, saveOccurrenceFlag, type ExceptionFlags } from '../../services/occurrence-flags';
 import type { ChildRow } from '../../Types/detailes.model';
@@ -88,6 +93,7 @@ type SeriesDocRow = {
 type IntakeType = 'REGULAR' | 'INTAKE_ZERO' | 'INTAKE';
 
 type ChildLessonHistoryRow = {
+  substituteName?: string;
   lessonId: string;
   occurDate: string;
   dayOfWeek: string | null;
@@ -214,6 +220,7 @@ type HelmetFilter =
     FormsModule,
     ReactiveFormsModule,
     MatIconModule,
+    MatTooltipModule,
     MatDialogModule,
     AddChildWizardComponent,
     WaitingListDialog,
@@ -383,6 +390,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
 
   lessonsHistoryLoading = false;
   lessonsHistoryError: string | null = null;
+  coversUnavailable = false;
 
   lessonsHistory: ChildLessonHistoryRow[] = [];
   lessonsHistoryFrom = '';
@@ -642,6 +650,13 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     };
   }
 
+  private async childRecords<T>(childId: string, action: 'invoices' | 'invoicePdf' | 'covers', invoiceId?: string): Promise<T> {
+    const tenant = requireTenant();
+    const call = httpsCallable<object, T>(getFunctions(getAuth().app, 'us-central1'), 'secretaryChildRecords');
+    return (await call({ action, childId, tenantId: tenant.id, schema: tenant.schema,
+      ...(invoiceId ? { invoiceId } : {}) })).data;
+  }
+
   async loadLedger(): Promise<void> {
     const id = this.drawerChild?.child_uuid;
     if (!id || this.ledgerLoading) return;
@@ -651,7 +666,9 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     this.expandedInvoice = null;
     this.previewError = '';
     try {
-      const ledger = await readChildLedger(await this.dbc(), id);
+      const db = await this.dbc();
+      if (version !== this.cardVersion) return;
+      const ledger = await readChildLedger(db, id, () => this.childRecords<ChildInvoice[]>(id, 'invoices'));
       if (version === this.cardVersion) this.ledger = ledger;
     } catch {
       if (version === this.cardVersion) this.ledger = new ChildLedger(id, [], [], [], true, true, true);
@@ -674,12 +691,13 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     const term = this.invoiceSearch.trim();
     return (this.ledger?.invoices ?? []).filter(i =>
       (!this.invoiceMonth || this.invoiceDate(i).startsWith(this.invoiceMonth)) &&
-      (!term || i.document_number?.includes(term) || this.ledger?.byCharge.get(i.charge_id)?.some(line =>
+      (!term || String(i.document_number ?? '').includes(term) || this.ledger?.byCharge.get(i.charge_id)?.some(line =>
         line.occur_date.split('-').reverse().join('/').includes(term))));
   }
 
   invoiceDate(invoice: ChildInvoice): string {
-    return this.localDate.format(new Date(invoice.created_at));
+    const date = new Date(invoice.created_at);
+    return invoice.created_at && Number.isFinite(date.valueOf()) ? this.localDate.format(date) : '';
   }
 
   showInvoice(invoice: ChildInvoice): void {
@@ -690,7 +708,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   }
 
   invoiceLink(invoice: ChildInvoice): string | null {
-    return [invoice.invoice_url, invoice.tranzila_pdf_url].find(url => url?.startsWith('https://')) || null;
+    return [invoice.tranzila_pdf_url, invoice.invoice_url].find(url => url?.startsWith('https://')) || null;
   }
 
   async previewInvoice(invoice: ChildInvoice): Promise<void> {
@@ -699,26 +717,31 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     this.previewLoading = true;
     const version = this.cardVersion;
     try {
-      const path = invoice.invoice_storage_path ?? '';
-      const parts = path.split('/');
-      if (invoice.invoice_storage_bucket !== 'payments-invoices' || parts.length !== 5 ||
-          parts[0] !== getCurrentFarmMetaSync()?.schema_name || parts[1] !== 'invoices' ||
-          !/^[\d_-]+$/.test(parts[2]) || parts[3] !== invoice.payment_id || parts[4] !== invoice.child_id + '.pdf') throw Error();
-      const { data, error } = await getSupabaseClient().storage.from('payments-invoices').download(path);
-      if (error || !data || await data.slice(0, 5).text() !== '%PDF-') throw Error();
-      if (version !== this.cardVersion) return;
-      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      const { url } = await this.childRecords<{url: string}>(invoice.child_id, 'invoicePdf', invoice.id);
+      if (version !== this.cardVersion || !this.ledger?.invoices.includes(invoice)) return;
+      const signed = new URL(url);
+      const expected = getSupabaseClient().storage.from('payments-invoices')
+        .getPublicUrl(invoice.invoice_storage_path ?? '').data.publicUrl;
+      const file = new URL(expected);
+      if (signed.protocol !== 'https:' || signed.origin !== file.origin || !signed.searchParams.has('token') ||
+          signed.pathname !== file.pathname.replace('/object/public/', '/object/sign/')) throw Error();
+      // Verify the PDF signature before embedding. The hosted frame policy allows Supabase URLs.
+      const response = await fetch(url, { headers: { Range: 'bytes=0-4' }, redirect: 'error', credentials: 'omit' });
+      if (!response.ok || await (await response.blob()).slice(0, 5).text() !== '%PDF-') throw Error();
+      if (version !== this.cardVersion || !this.ledger?.invoices.includes(invoice)) return;
       const dialog = this.dialog.open(TermsPdfDialogComponent, {
         width: '960px', maxWidth: '96vw', height: '90vh',
-        data: { title: 'חשבונית ' + (invoice.document_number || ''), url: this.sanitizer.bypassSecurityTrustResourceUrl(url) },
+        data: { title: 'חשבונית ' + (invoice.document_number || ''), openUrl: url,
+          url: this.sanitizer.bypassSecurityTrustResourceUrl(url) },
       });
       this.closePreview = () => dialog.close();
       dialog.afterClosed().subscribe(() => {
-        URL.revokeObjectURL(url);
         if (version === this.cardVersion) this.closePreview = undefined;
       });
     } catch {
-      if (version === this.cardVersion) this.previewError = 'התצוגה המקדימה אינה זמינה. אפשר לנסות לפתוח את הקובץ בקישור.';
+      if (version === this.cardVersion) this.previewError = this.invoiceLink(invoice)
+        ? 'התצוגה המקדימה אינה זמינה. אפשר לפתוח את החשבונית בכרטיסייה חדשה.'
+        : 'לא ניתן לפתוח את הקובץ כרגע. נסו שוב.';
     } finally {
       if (version === this.cardVersion) this.previewLoading = false;
     }
@@ -756,6 +779,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     this.historyEditError = '';
     this.lessonsHistoryLoading = true;
     this.lessonsHistoryError = null;
+    this.coversUnavailable = false;
 
     try {
       const db = await this.dbc();
@@ -764,15 +788,17 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
         .select('*', { count: 'exact' }).eq('child_id', childId)
         .order('occur_date', { ascending: false }).order('lesson_id').order('start_time'));
       if (version !== this.cardVersion) return;
-      const [overrides, attendanceRows, noteRows] = await Promise.all([
+      const [overrides, attendanceRows, noteRows, covers] = await Promise.all([
         loadCancellationOverrides(db, rawRows),
         readAllPages<any>(() => db.from('lesson_attendance')
           .select('lesson_id,occur_date,attendance_status', { count: 'exact' })
           .eq('child_id', childId).order('lesson_id').order('occur_date')),
         readAllPages<any>(() => db.from('lesson_notes_simple')
           .select('*', { count: 'exact' }).eq('child_id', childId).order('id')),
+        this.childRecords<Cover[]>(childId, 'covers').then(data => matchLessonCovers(data, rawRows)).catch(() => null),
       ]);
       if (version !== this.cardVersion) return;
+      this.coversUnavailable = covers === null;
       this.historyNoteRows = noteRows;
       const attendanceMap = new Map<string, string>(attendanceRows.map((r: any) =>
         [`${r.lesson_id}_${String(r.occur_date).slice(0, 10)}`, r.attendance_status]
@@ -900,6 +926,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
             startTime: row.start_time ?? null,
             endTime: row.end_time ?? null,
             instructorId,
+            substituteName: covers?.get(lessonId + '_' + occurDate),
             instructorName:
               row.instructor_name ??
               (instructorId ? instructorNameById[instructorId] : null) ??
@@ -948,6 +975,21 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   }
 
   intakeSaving: Record<string, boolean> = {};
+
+  substituteBadge(row: ChildLessonHistoryRow): { label: string; icon: string } | null {
+    const name = row.substituteName;
+    if (!name || row.isCancellation || row.status === 'בוטל' || row.status === 'הועבר') return null;
+    // A payroll cover alone is not proof of attendance. The office can explicitly confirm delivery.
+    const officeConfirmed = row.officeNotes?.split('\n').some(note => {
+      const match = /^לחייב[ ,–-]+(.+?)\s+(?:העבירה?|עשה|עשתה) את השיעור[.!]?$/.exec(note.trim());
+      return match?.[1] === name;
+    });
+    const held = ['התקיים', 'הושלם', 'בוצע'].includes(row.status) || row.rawStatus === 'בוצע' ||
+      this.attendanceCode(row.attendanceStatus) === 'present' || officeConfirmed;
+    return held
+      ? { label: `התקיים ע"י מחליף חיצוני – ${name}`, icon: 'switch_account' }
+      : { label: `שיבוץ מחליף חיצוני – ${name}`, icon: 'pending_actions' };
+  }
 
   intakeRowKey(row: ChildLessonHistoryRow): string {
     return `${row.lessonId}_${String(row.occurDate).slice(0, 10)}`;
@@ -4215,6 +4257,7 @@ scheduled_deletion_at,deletion_note
   template: `
     <div class="pdf-head">
       <div class="pdf-title">{{ data.title || 'קובץ' }}</div>
+      <a *ngIf="data.openUrl" [href]="data.openUrl" target="_blank" rel="noopener noreferrer">פתיחה בכרטיסייה חדשה</a>
       <button class="pdf-close" (click)="close()">✕</button>
     </div>
 
@@ -4293,7 +4336,7 @@ scheduled_deletion_at,deletion_note
   `],
 })
 export class TermsPdfDialogComponent {
-  readonly data = inject(MAT_DIALOG_DATA) as { title: string; url: SafeResourceUrl };
+  readonly data = inject(MAT_DIALOG_DATA) as { title: string; url: SafeResourceUrl; openUrl?: string };
   private dialog = inject(MatDialog);
 
   isImage(): boolean {

@@ -316,12 +316,56 @@ describe('Secretary billing list', () => {
     expect(page.canRemoveDraftItem({item_code:'prior_month_lesson_credit'})).toBeFalse();
   });
 
+  it('distinguishes an unpaid zero draft from settlement without collection and real payment', async () => {
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    const zero: ParentChargeRow = {...charge(1), raw_status:'draft',status:'paid',
+      charge_amount_agorot:0,items_amount_agorot:0,remaining_agorot:0};
+    expect(page.formatStatus(zero)).toBe('טיוטה בסכום אפס');
+    expect(page.filterStatus(zero)).toBe('draft');
+    expect(page.formatStatus({...zero,raw_status:'paid'})).toBe('נסגר ללא גבייה');
+    expect(page.filterStatus({...zero,charge_amount_agorot:4500,credits_agorot:4500})).toBe('closed');
+    expect(page.formatStatus({...zero,charge_amount_agorot:4500,paid_agorot:4500})).toBe('שולם');
+  });
+
+  it('saves a reviewed family only after approval and refreshes open details', async () => {
+    (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
+    await page['changeFarm']('bereshit_farm');
+    const now = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
+    const draft: ParentChargeRow = { ...charge(1), raw_status: 'draft', charge_kind: 'monthly',
+      billing_month: now.slice(0,7)+'-01', charge_amount_agorot: 22500, remaining_agorot: 22500 };
+    data[0] = draft;
+    page.detailsOpenFor.set(draft.id);
+    const rpc = jasmine.createSpy('rpc').and.callFake(async (_: string, args: any) => {
+      if (args.p_mode === 'single_preview') return {data: {chargeId: draft.id, parentUid: draft.parent_uid,
+        token: 'review', date: now, requiresApproval: true, history: [{month:'2026-11-01',before:0,after:9000}]}};
+      data[0] = {...draft, charge_amount_agorot: 18000, remaining_agorot: 18000};
+      return { data: draft.id, error: null };
+    });
+    setDbTenantForTests(() => ({...db, rpc}));
+    const details = spyOn(page, 'openChargeDetails').and.resolveTo();
+    await page.recalculateParentCharge(draft);
+    expect(rpc.calls.count()).toBe(1);
+    expect(rpc.calls.first().args[1].p_mode).toBe('single_preview');
+    open.and.returnValue({ afterClosed: () => of(true) });
+    await page.recalculateParentCharge(draft);
+    expect(rpc.calls.count()).toBe(3);
+    expect(rpc).toHaveBeenCalledWith('reconcile_parent_month', {p_parent_uid:draft.parent_uid,
+      p_billing_date:now,p_mode:'single_apply',p_expected:'review',p_approve_history:true});
+    expect(page.charges().find(c => c.id === draft.id)?.remaining_agorot).toBe(18000);
+    expect(details).toHaveBeenCalledOnceWith(draft.id);
+    expect(page.error()).toBeNull();
+  });
+
   it('previews Bereshit without saving, then requires a matching review for the same billing day', async () => {
     (page['currentSchema'] as jasmine.Spy).and.returnValue('bereshit_farm');
     await page['changeFarm']('bereshit_farm');
     const date = '2026-12-10';
     const rpc = jasmine.createSpy('rpc').and.callFake(async () => ({
       data: { date, parentUid: 'p1', parentName: 'משפחה', token: 'v1', expiresAt: new Date(Date.now()+1800000).toISOString(), requiresApproval: true, before: 4500, after: 0, remaining: 0,
+        history: [{month:'2026-11-01',chargeId:'draft1',before:0,after:9000,
+          lines:[{day:'2026-11-10',childName:'ילדה',reason:'שינוי מסלול',oldPrice:0,newPrice:4500},
+            {day:'2026-11-17',childName:'ילדה',reason:'שינוי מסלול',oldPrice:0,newPrice:4500}]}],
         changes: [{ day: '2026-11-22', amount: -4500, kind: 'offset' }], issues: [] },
     }));
     setDbTenantForTests(() => ({
@@ -341,6 +385,9 @@ describe('Secretary billing list', () => {
       p_parent_uid: 'p1', p_mode: 'preview', p_expected: null,
     }));
     expect(fixture.nativeElement.querySelector('.monthly-preview').textContent).toContain('קיזוז שיעור ששולם');
+    expect(fixture.nativeElement.querySelector('.monthly-preview details').open).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.monthly-preview').textContent).toContain('שינוי מסלול');
+    expect(page.historyDelta()).toBe(9000);
     page.billingRunDate.set('2026-12-11');
     await page.calculateMonthly(true);
     expect(rpc.calls.count()).toBe(1);
