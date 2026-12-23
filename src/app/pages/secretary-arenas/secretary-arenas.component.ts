@@ -1,11 +1,13 @@
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { Component, OnInit } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { dbTenant } from '../../services/supabaseClient.service';
 import { inject } from '@angular/core';
 import { UiDialogService } from '../../services/ui-dialog.service';
-import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
+import { InlineFormComponent } from '../../shared/components/inline-form/inline-form.component';
+import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 
 interface Arena {
   id?: string;
@@ -18,7 +20,8 @@ interface Arena {
 @Component({
   selector: 'app-secretary-arenas',
   standalone: true,
-  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule],
+  imports: [PageHeaderComponent, CommonModule, FormsModule, InlineFormComponent, SegmentedComponent,
+    LoadingPanelComponent],
   templateUrl: './secretary-arenas.component.html',
   styleUrls: ['./secretary-arenas.component.scss'],
 })
@@ -27,9 +30,33 @@ export class SecretaryArenasComponent implements OnInit {
   editing: Arena | null = null;
 
   private ui = inject(UiDialogService);
+  private injector = inject(Injector);
+  private form = viewChild(InlineFormComponent);
 
   loading = false;
   error: string | null = null;
+  /** שמירה בתהליך — מונעת שמירה כפולה (סבב 6ג) */
+  saving = false;
+  /** לאן מחזירים את הפוקוס כשהטופס נסגר: מזהה המגרש (כפתור העריכה שלו) או כפתור ההוספה */
+  private returnFocusTo: string | null = null;
+
+  /** הסטטוס בטופס — אותו שדה is_active, דרך בורר משותף במקום כפתור מתחלף */
+  readonly statusOptions: SegmentOption<boolean>[] = [
+    { value: true, label: 'פעיל' },
+    { value: false, label: 'לא פעיל' },
+  ];
+
+  readonly trackArena = (index: number, arena: Arena) => arena.id ?? index;
+
+  /** אפשר לשמור: יש שם (לא רק רווחים) ואין שמירה בתהליך. אותו כלל שנבדק גם ב־saveArena */
+  get canSave(): boolean {
+    return !!this.editing && !!this.editing.name?.trim() && !this.saving;
+  }
+
+  /** המגרש שבעריכה כרגע (לפי המזהה, לא לפי מיקום או שם) */
+  isEditing(arena: Arena): boolean {
+    return !!this.editing?.id && this.editing.id === arena.id;
+  }
 
   async ngOnInit(): Promise<void> {
     await this.loadArenas();
@@ -57,27 +84,55 @@ export class SecretaryArenasComponent implements OnInit {
 
   // התחלת יצירת מגרש חדש
   newArena(): void {
+    this.error = null;
     this.editing = {
       name: '',
       max_riders: 1,
       is_active: true,
       notes: null,
     };
+    this.openForm(null);
   }
 
   // עריכת מגרש קיים
   editArena(arena: Arena): void {
+    // לחיצה נוספת על המגרש שכבר בעריכה לא מאפסת את מה שהוקלד — רק מחזירה את הפוקוס לטופס
+    if (this.isEditing(arena)) {
+      this.form()?.focus();
+      return;
+    }
+    this.error = null;
     this.editing = { ...arena };
+    this.openForm(arena.id ?? null);
   }
 
   // ביטול עריכה
   cancelEdit(): void {
+    if (this.saving) return;
     this.editing = null;
+    this.error = null;
+    this.restoreFocus();
+  }
+
+  /** אחרי פתיחת הטופס: פוקוס לשדה הראשון והבאת הטופס לתצוגה */
+  private openForm(arenaId: string | null): void {
+    this.returnFocusTo = arenaId;
+    afterNextRender(() => this.form()?.focus(), { injector: this.injector });
+  }
+
+  /** אחרי סגירת הטופס: הפוקוס חוזר לכפתור שפתח אותו (עריכה בכרטיס / הוספת מגרש) */
+  private restoreFocus(): void {
+    const id = this.returnFocusTo;
+    this.returnFocusTo = null;
+    afterNextRender(() => {
+      const selector = id ? `[data-edit-arena="${CSS.escape(id)}"]` : '[data-add-arena]';
+      document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: false });
+    }, { injector: this.injector });
   }
 
   // שמירת מגרש (חדש או קיים)
   async saveArena(): Promise<void> {
-    if (!this.editing) return;
+    if (!this.editing || this.saving) return;
 
     this.error = null;
 
@@ -97,40 +152,46 @@ export class SecretaryArenasComponent implements OnInit {
 
     if (payload.notes === undefined) payload.notes = null;
 
-    if (payload.id) {
-      const { error } = await dbTenant()
-        .from('arenas')
-        .update({
-          name: payload.name,
-          max_riders: payload.max_riders,
-          is_active: payload.is_active,
-          notes: payload.notes,
-        })
-        .eq('id', payload.id);
+    this.saving = true;
+    try {
+      if (payload.id) {
+        const { error } = await dbTenant()
+          .from('arenas')
+          .update({
+            name: payload.name,
+            max_riders: payload.max_riders,
+            is_active: payload.is_active,
+            notes: payload.notes,
+          })
+          .eq('id', payload.id);
 
-      if (error) {
-        console.error('Failed to update arena', error);
-        this.error = 'אירעה שגיאה בעדכון המגרש.';
-        return;
-      }
-    } else {
-      const { error } = await dbTenant()
-        .from('arenas')
-        .insert({
-          name: payload.name,
-          max_riders: payload.max_riders,
-          is_active: payload.is_active,
-          notes: payload.notes,
-        });
+        if (error) {
+          console.error('Failed to update arena', error);
+          this.error = 'אירעה שגיאה בעדכון המגרש.';
+          return;
+        }
+      } else {
+        const { error } = await dbTenant()
+          .from('arenas')
+          .insert({
+            name: payload.name,
+            max_riders: payload.max_riders,
+            is_active: payload.is_active,
+            notes: payload.notes,
+          });
 
-      if (error) {
-        console.error('Failed to insert arena', error);
-        this.error = 'אירעה שגיאה ביצירת המגרש.';
-        return;
+        if (error) {
+          console.error('Failed to insert arena', error);
+          this.error = 'אירעה שגיאה ביצירת המגרש.';
+          return;
+        }
       }
+    } finally {
+      this.saving = false;
     }
 
     this.editing = null;
+    this.restoreFocus();
     await this.loadArenas();
   }
 

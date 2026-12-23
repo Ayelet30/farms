@@ -13,11 +13,15 @@ import { Component, Input } from '@angular/core';
  *   </app-tabs-frame>
  *
  * [flush]  — בלי ריווח פנימי לתוכן (כשהתוכן מגיע עם ריווח משלו, למשל טבלה).
+ * [fill]   — (סבב 6ג, אופציונלי) המעטפת ממלאת את הגובה הזמין במסך, עד הריווח התחתון של אזור התוכן.
+ *            לרשימה ראשית בלבד. התוכן קובע מינימום: תוכן ארוך (פרטי רשומה) מאריך את המעטפת כרגיל.
+ *            כדי שהטבלה תתכווץ לשטח שנשאר: class="ui-fill" על העוטפים שבין המעטפת לטבלה,
+ *            ו־[fill] על app-data-table. פירוט: docs/UI_DESIGN_GUIDE.md, 4.3.
  */
 @Component({
   selector: 'app-tabs-frame',
   standalone: true,
-  host: { class: 'ui-tabs-frame-host' },
+  host: { class: 'ui-tabs-frame-host', '[class.ui-tabs-frame-host--fill]': 'fill' },
   template: `
     <section class="ui-tabs-frame" [class.ui-tabs-frame--flush]="flush" dir="rtl">
       <div class="ui-tabs-bar">
@@ -36,4 +40,5 @@ import { Component, Input } from '@angular/core';
 export class TabsFrameComponent {
   @Input() label = '';
   @Input() flush = false;
+  @Input() fill = false;
 }

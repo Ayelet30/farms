@@ -33,14 +33,25 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
  *  - המסך אחראי למספרים; הרכיב רק מציג. total=null → לא מוצג מספר (עדיין לא ידוע — לא 0).
  *  - totalPartial: יש רשומות נוספות שעוד לא נטענו (עימוד) — הנוסח הופך ל"נטענו N …" ולא מוצג כסך הכול.
  *  - filteredCount מוצג רק כש-filtered=true.
+ *  - שורת הכותרת מסתיימת בקו מפריד עדין (--color-divider) — מחוץ לאזור הגלילה (סבב 6ג).
+ *
+ * כיווץ (סבב 6ג, אופציונלי — ברירת המחדל: לא ניתן לכווץ): [collapsible]="true" [(collapsed)]="…"
+ *  - דורש title. כפתור אייקון בשורת הכותרת (aria-expanded, uiTip); הכותרת והספירה נשארות גלויות.
+ *  - רק מסתיר את אזור הטבלה: השורות, הגדרת העמודות ומיקום הגלילה נשמרים, ואין טעינה מחדש.
+ *
+ * מילוי (סבב 6ג, אופציונלי): [fill]="true" — הטבלה מתכווצת לשטח שנשאר במעטפת לשוניות שממלאת את המסך
+ *  (<app-tabs-frame [fill]>), עם גלילה פנימית. בלי שורות ריקות: מעט שורות — הגובה הטבעי שלהן.
  */
+/** מונה למזהים ייחודיים של אזור הטבלה (aria-controls) */
+let tableSeq = 0;
+
 @Component({
   selector: 'app-data-table',
   standalone: true,
   imports: [NgTemplateOutlet, CdkConnectedOverlay, ColumnSettingsPanelComponent, UiTipDirective],
   templateUrl: './data-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'ui-table-host' },
+  host: { class: 'ui-table-host', '[class.ui-table-host--fill]': 'fill' },
 })
 export class DataTableComponent<T = any> implements OnChanges {
   @Input({ required: true }) columns: readonly TableColumn[] = [];
@@ -76,6 +87,13 @@ export class DataTableComponent<T = any> implements OnChanges {
   @Input() filteredCount: number | null = null;
   /** מיקום גלילה פנימי להחזרה כשהטבלה נבנית מחדש (למשל בחזרה מפרטי רשומה). המסך שומר אותו דרך scrollPosition() */
   @Input() initialScroll: { top: number; left: number } | null = null;
+  /** אפשר לכווץ את הטבלה מכפתור בשורת הכותרת (דורש title) */
+  @Input() collapsible = false;
+  /** מצב הכיווץ — המסך יכול לשלוט בו ([(collapsed)]) */
+  @Input() set collapsed(value: boolean) { this.isCollapsed.set(!!value); }
+  @Output() collapsedChange = new EventEmitter<boolean>();
+  /** הטבלה ממלאת את השטח שנשאר במעטפת שממלאת את המסך, עם גלילה פנימית */
+  @Input() fill = false;
 
   /** פתיחת פרטי שורה — לחיצה על השורה או על העין (פעם אחת בלבד) */
   @Output() rowOpen = new EventEmitter<T>();
@@ -99,6 +117,11 @@ export class DataTableComponent<T = any> implements OnChanges {
   private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   /** יש תוכן מוסתר מתחת לעמודה הקבועה (גלילה אופקית) — לצל העדין בגבולה */
   readonly hiddenEnd = signal(false);
+  readonly isCollapsed = signal(false);
+  /** מזהה אזור הטבלה — ל־aria-controls של כפתור הכיווץ */
+  readonly scrollId = `ui-table-${++tableSeq}`;
+  /** מיקום הגלילה בזמן הכיווץ — מוחזר בפתיחה */
+  private collapsedScroll: { top: number; left: number } | null = null;
 
   constructor() {
     // מדידה אחרי כל עדכון תצוגה (שורות, עמודות, רוחב) — בלי מאזין גלובלי
@@ -179,6 +202,25 @@ export class DataTableComponent<T = any> implements OnChanges {
 
   text(row: T, col: TableColumn): unknown {
     return (row as any)?.[col.field ?? col.id] ?? '';
+  }
+
+  // ---------- כיווץ ----------
+  toggleCollapsed(): void {
+    const collapse = !this.isCollapsed();
+    if (collapse) {
+      this.collapsedScroll = this.scrollPosition();
+      this.closePanel(false);
+    }
+    this.isCollapsed.set(collapse);
+    this.collapsedChange.emit(collapse);
+    if (!collapse) {
+      afterNextRender(() => {
+        const el = this.scroller()?.nativeElement;
+        const pos = this.collapsedScroll;
+        if (el && pos) { el.scrollTop = pos.top; el.scrollLeft = pos.left; }
+        this.collapsedScroll = null;
+      }, { injector: this.injector });
+    }
   }
 
   // ---------- חלון העמודות ----------

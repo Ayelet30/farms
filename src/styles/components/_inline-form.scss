@@ -1,0 +1,161 @@
+// =====================================================================
+//  טופס הוספה / עריכה פנימי — <app-inline-form> (סבב 6ג; פיילוט: מגרשים בחווה)
+// =====================================================================
+//  נפתח בתוך אזור התוכן, מתחת לכותרת המסך ומעל הרשימה. מבנה:
+//    כותרת (מימין) + סגירה × (משמאל)
+//    הודעת שגיאה (אם יש)
+//    שדות — .ui-form-row עם .ui-form-field (שדה רגיל), --narrow (מספר קצר), --wide (הערות)
+//    שורת פעולות — מימין [formMeta] (סטטוס / מידע), משמאל [formActions] (ביטול, שמירה)
+//  צבעים: טוקנים של ערכת החווה בלבד. כפתורים: המחלקות המשותפות (גובה --btn-height).
+// =====================================================================
+
+@use '../abstracts/mixins' as *;
+@use '../abstracts/placeholders' as *;
+
+.ui-inline-form-host {
+  display: block;
+  min-width: 0;
+}
+
+.ui-inline-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--ui-inline-form-bg, color-mix(in srgb, var(--color-surface-alt) 60%, var(--color-surface)));
+  box-shadow: var(--shadow-xs);
+  // בגלילה אל הטופס (focus()) — מרווח קטן מעל, כדי שהמסגרת לא תיצמד לקצה
+  scroll-margin-block: var(--space-4);
+}
+
+.ui-inline-form__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ui-inline-form__title {
+  margin: 0;
+  color: var(--color-primary-900);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+
+  &:focus { outline: 0; }
+  &:focus-visible { @include focus-ring; }
+}
+
+.ui-inline-form__close { flex-shrink: 0; }
+
+.ui-inline-form__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
+  font-size: var(--font-size-md);
+}
+
+.ui-inline-form__body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+// שורת הפעולות: מימין מידע / סטטוס, משמאל הכפתורים. במסך צר — זה מעל זה, הכפתורים בצד שמאל
+.ui-inline-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ui-inline-form__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+
+  &:empty { display: none; }
+}
+
+.ui-inline-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+// ---------- שדות ----------
+//  שורה גמישה: השדות נשברים לשורה הבאה כשאין מקום (שלוש → שתיים → אחת), בלי גלישה אופקית.
+.ui-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.ui-form-field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.ui-form-field--narrow { flex: 0 1 10rem; }
+.ui-form-field--wide { flex: 2 1 18rem; }
+
+.ui-form-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-form-required {
+  margin-inline-start: 2px;
+  color: var(--color-danger-600);
+}
+
+// שדה טקסט / מספר / בחירה / תיבת טקסט — אותו מראה כמו שאר השדות במערכת (input-skin)
+.ui-form-control {
+  @extend %input;
+  @include input-layout;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+// תיבת טקסט: מתחילה בגובה שורה אחת (כמו השדות שלידה) וגדלה עם התוכן; שורות מרובות נשמרות
+textarea.ui-form-control {
+  min-height: var(--control-height-md);
+  max-height: 12rem;
+  padding-block: 8px;
+  line-height: 1.45;
+  resize: vertical;
+  field-sizing: content;
+}
+
+input[type='number'].ui-form-control { font-variant-numeric: tabular-nums; }
+
+// תווית צמודה לרכיב (למשל "סטטוס" ליד בורר)
+.ui-form-inline-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 600px) {
+  .ui-inline-form { padding: var(--space-3); }
+  .ui-form-field--narrow { flex-basis: 100%; }
+}

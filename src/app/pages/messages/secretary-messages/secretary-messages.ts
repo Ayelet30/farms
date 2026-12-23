@@ -47,6 +47,8 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 export class SecretaryMessagesComponent {
   tab = signal<'compose' | 'sent'>('compose');
   preview = signal<Preview | null>(null);
+  /** טבלת הנמענים מכווצת (סבב 6ג). תוצאה חדשה נפתחת תמיד; הכיווץ לא נוגע בתצוגה, באישור או בעמודות */
+  readonly previewCollapsed = signal(false);
 
   // ---------- רשימות הטופס ----------
   readonly optionsState = signal<LoadState>('idle');
@@ -192,6 +194,26 @@ export class SecretaryMessagesComponent {
       (rule.kind !== 'missingReferral' || !!rule.fundId));
   }
 
+  /**
+   * למה אי אפשר עדיין להציג נמענים — לחיווי ליד הכפתור (aria-describedby). '' = אפשר.
+   * השרת שומר את התצוגה המקדימה יחד עם הנושא והתוכן שיישלחו (השליחה היא לפי previewId),
+   * ולכן גם הם נדרשים — זו לא דרישה חדשה, רק הסבר לתנאי הקיים של readyToPreview.
+   */
+  get previewBlockReason(): string {
+    if (this.readyToPreview) return '';
+    const missing: string[] = [];
+    if (this.rules.some(rule => rule.kind === 'lesson' && (!rule.date || !rule.instructorIds.length))) {
+      missing.push('תאריך ומדריכים בתנאי השיעור');
+    }
+    if (this.rules.some(rule => rule.kind === 'missingReferral' && !rule.fundId)) missing.push('קופת חולים בתנאי ההפניה');
+    const content: string[] = [];
+    if (!this.subject.trim()) content.push('נושא');
+    if (!this.body.trim()) content.push('תוכן ההודעה');
+    missing.push(...content);
+    const text = `כדי להציג את הנמענים יש להשלים: ${missing.join(', ')}.`;
+    return content.length ? `${text} התצוגה המקדימה נשמרת יחד עם הנושא והתוכן שיישלחו.` : text;
+  }
+
   async loadPreview() {
     if (this.previewLoading() || this.sending()) return;
     this.invalidate();
@@ -204,7 +226,10 @@ export class SecretaryMessagesComponent {
         subject: this.subject.trim(), body: this.body.trim(),
         rules: this.rules.map((rule, index) => ({ ...rule, join: index ? rule.join : 'and' })),
       });
-      if (this.alive && sent === this.draftSignature()) this.preview.set(result);
+      if (this.alive && sent === this.draftSignature()) {
+        this.previewCollapsed.set(false);
+        this.preview.set(result);
+      }
     } catch (error) {
       if (this.alive) this.composeError.set(this.message(error));
     } finally {

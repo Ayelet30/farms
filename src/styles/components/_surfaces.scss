@@ -226,6 +226,71 @@
 
 .ui-tabs-frame--flush .ui-tabs-body { padding: 0; }
 
+// ---------- מעטפת לשוניות שממלאת את המסך (סבב 6ג, <app-tabs-frame [fill]>) ----------
+//  המסך ושורת העוטף הישיר של המעטפת הופכים לעמודת flex; המעטפת מקבלת את כל הגובה שנשאר
+//  עד הריווח התחתון של .content-area (כפתור הנגישות לא מסתיר אותה). בלי חישובי גובה קשיחים ובלי JS.
+//  - גובה המעטפת = המקסימום בין השטח הזמין, תרומת התוכן ו־--ui-fill-min (מסכים נמוכים / זום).
+//  - תוכן רגיל (טופס, פרטי רשומה) תורם את גובהו המלא — המעטפת גדלה והגלילה של המסך פועלת כרגיל.
+//  - עוטף עם .ui-fill (וטבלה עם [fill]) תורם 0: הטבלה מתכווצת לשטח שנשאר, עם גלילה פנימית,
+//    ולכן הסינון לא משנה את גובה המעטפת, ומצב טעינה שמחליף את הרשימה מקבל אותו גובה.
+.content-area > router-outlet + *:has(.ui-tabs-frame-host--fill) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+// העוטף הישיר של המעטפת (כשהיא לא ישירות בתוך רכיב המסך)
+.content-area > router-outlet + * :has(> .ui-tabs-frame-host--fill) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.ui-tabs-frame-host--fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: var(--ui-fill-min, 26rem);
+
+  > .ui-tabs-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+
+  > .ui-tabs-frame > .ui-tabs-bar { flex: none; }
+  > .ui-tabs-frame > .ui-tabs-body { flex: 1 1 auto; }
+
+  // מסך צר: שדות הסינון נערמים זה מעל זה ותופסים יותר גובה — רצפה גבוהה יותר, כדי שבטבלה
+  // יישארו כמה שורות גלויות (מתחת לרצפה אזור התוכן נגלל כרגיל, והמעטפת עדיין לא "קופצת" בסינון)
+  @media (max-width: 600px) {
+    min-height: var(--ui-fill-min-narrow, 42rem);
+  }
+}
+
+// עוטף בין המעטפת לטבלה שממלאת: תורם 0 לגובה ומקבל את השטח שנשאר; הילדים שלו לא מתכווצים,
+// חוץ מעוטף ui-fill נוסף או טבלה עם [fill]
+.ui-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+
+  > :not(.ui-fill):not(.ui-table-host--fill) { flex-shrink: 0; }
+}
+
+// חלון נמוך (למשל זום 200%): אחרי הסינון והכותרות כמעט לא נשאר גובה, והטבלה הייתה מתכווצת
+// לשורה או פחות. לכן המילוי מתבטל: התוכן חוזר לגובה הטבעי שלו, והטבלה חוזרת לתקרה הרגילה
+// של .ui-table-scroll (60% מהחלון, לפחות 3 שורות). אזור התוכן נגלל כרגיל.
+@media (max-height: 540px) {
+  .ui-tabs-frame-host--fill { min-height: 0; }
+  .ui-fill { flex: none; min-height: auto; }
+  .ui-table-host--fill,
+  .ui-table-host--fill > .ui-table-scroll { flex: none; }
+}
+
 @media (max-width: 720px) {
   .ui-tabs-bar { flex-wrap: wrap; }
   .ui-tabs-side { width: 100%; justify-content: flex-start; padding-bottom: 8px; }
@@ -305,6 +370,47 @@ a.ui-stat-card,
 
 // ---------- כרטיס קופץ ----------
 .ui-card-lift { @extend %card-lift; }
+
+// ---------- כרטיס פריט ברשימה (סבב 6ג; פיילוט: מגרשים בחווה) ----------
+//  כרטיס של רשומה שעורכים מכפתור בתוכו (לא לחיץ כולו — בלי cursor של לחיצה).
+//  ריחוף / פוקוס בתוך הכרטיס: התרוממות קלה, מסגרת וצל מעט חזקים יותר — בלי שינוי רקע.
+//  .is-current — הרשומה שבעריכה כרגע (טופס פנימי פתוח): מסגרת בצבע המותג ורקע עדין מאוד.
+//  ההדגשה במצב הנוכחי היא צל פנימי (inset) — המסגרת נשארת 1px, ולכן גודל הכרטיס לא משתנה.
+.ui-item-card {
+  @extend %card;
+  box-sizing: border-box;
+  min-width: 0;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  &.is-current {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-surface-alt) 60%, var(--color-surface));
+    box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-sm);
+  }
+
+  // ריחוף על הכרטיס שבעריכה: ההדגשה נשארת, רק ההתרוממות מתווספת
+  &.is-current:hover,
+  &.is-current:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-md);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & { transition: none; }
+    &:hover,
+    &:focus-within { transform: none; }
+  }
+}
 
 // ---------- תפריט ----------
 .menu      { @extend %menu; padding: var(--space-1); }
