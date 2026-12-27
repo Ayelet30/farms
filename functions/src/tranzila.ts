@@ -1,4 +1,5 @@
 import { collectApproved, approvedAmount, ApprovalError, cardEvent, type CardEvent } from './approved-collection';
+import { readDebitReport } from './tranzila-debit-report';
 import * as collectionLogger from 'firebase-functions/logger';
 import { monthlyBillingSchema } from './parent-billing-run';
 import { authorizeTenant } from './tenant-access';
@@ -1259,6 +1260,8 @@ export const chargeSelectedChargesForParent = onRequest(
         const {paymentId, providerId} = await collectApproved(sb, actor, req.body, 'credit_card', {
           profile: profile.id,
           log: entry => { event = entry; logCollection(entry); },
+          report: evidence => readDebitReport(terminal.tok_terminal_name!,profile.token_ref,evidence,
+            buildTranzilaAuthV2({appKey:tenantAppKey,apiSecret:tenantApiSecret})),
           send: amountAgorot => chargeByToken({
             timeoutMs: 30000,
             terminalName: terminal.tok_terminal_name!, appKey: tenantAppKey, apiSecret: tenantApiSecret,

@@ -76,10 +76,24 @@ module.exports=async ({query,review,apply,preview,call,reject},seriesSetup)=>{
   await reject(decline,{code:'P2502'});
   assert.equal(sends,1);
   await query('rollback to before_refusal');
+  const {verifyDebitReport}=require('../functions/lib/tranzila-debit-report.js');
+  let reportChecks=0;
   const payment=row=>collectApproved(service,{uid:'user',tenantId:'farm'},
     {...row,chargeIds:[row.chargeId],approvalId:batch.approvalId},'credit_card',{
-      profile:randomUUID(),async send(amount){
+      profile:randomUUID(),
+      report:row.parentUid==='two'?async e=>{
+        reportChecks++;
+        assert.equal(e.amount,13500);
+        const timestamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'medium'}).format(e.started);
+        const [transaction_date,transaction_time]=timestamp.split(' ');
+        return verifyDebitReport({rows:1,total:1,transactions:[{index:'80912',amount:'13500',currency:'1',
+          transaction_date,transaction_time,credit_card_token:'dummy',processor_response_code:'000',
+          authorization_number:'1234567',txn_type:'DEBIT',tranmode:'A',transtatus:'0'}]},'dummy',e);
+      }:undefined,
+      async send(amount){
         sent.push([row.parentUid,amount]);
+        if(row.parentUid==='two')return {ok:true,provider_id:'80912',raw:{error_code:0,transaction_result:{
+          processor_response_code:'000',transaction_id:80912,auth_number:'1234567',amount:'13500',currency_code:'1',txn_type:'debit'}}};
         const id=randomUUID();
         return {ok:true,provider_id:id,raw:{transaction_result:{processor_response_code:'000',transaction_id:id}}};
       }});
@@ -90,6 +104,8 @@ module.exports=async ({query,review,apply,preview,call,reject},seriesSetup)=>{
     where c.id=any($1) and v.remaining_agorot=0 and v.paid_agorot=c.amount_agorot
       and (select count(*) from payments p where p.charge_id=c.id)=1`,[rows.map(r=>r.chargeId)]);
   assert.equal(paid.length,6);
+  assert.equal(reportChecks,1);
+  assert.equal((await query("select count(*)::int n from bereshit_billing_private.payment_in_progress where parent_uid='two'"))[0].n,0);
   assert.equal((await query(`select count(*)::int n from payments p join charges c on c.id=p.charge_id
     where c.billing_month='2026-12-01' and c.parent_uid in ('carry','bank','split','credited','note14','stale14')`))[0].n,0);
   console.log('Unified 10-15: 2 moves, 2 replacement slots, 3 offset families, 1 approved exception, 6 mock settlements');

@@ -4,6 +4,7 @@ functions/src/approved-collection.ts
 functions/src/bereshit-invoices.ts
 functions/src/parent-billing-run.spec.ts
 functions/src/parent-billing-run.ts
+functions/src/tranzila-debit-report.ts
 functions/src/tranzila.ts
 functions/src/tranzilaInvoices.ts
 sql/bereshit-december/10-collection-preview.sql

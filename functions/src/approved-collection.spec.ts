@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {readDebitReport,verifyDebitReport,type Evidence,type ReportStatus} from './tranzila-debit-report';
 import {approvedAmount, collectApproved} from './approved-collection';
 
 const chargeId = randomUUID();
@@ -28,7 +29,7 @@ function mock(reject=false, failRecord=false) {
     return {data:'payment',error:failRecord};
   }};
   let count=0;
-  const run=(result: any)=>collectApproved(db,actor,request,'credit_card',{profile:'profile',log:e=>events.push(e),
+  const run=(result: any,report?:(e:Evidence)=>Promise<ReportStatus>)=>collectApproved(db,actor,request,'credit_card',{report,profile:'profile',log:e=>events.push(e),
     send:async amount=>{count++;assert.equal(amount,4555);if (result instanceof Error) throw result;return result;}});
   return {run,calls,events,count:()=>count,last:()=>finishParams};
 }
@@ -138,6 +139,97 @@ test('an approved debit with contradictory amount, currency or type stays on hol
     await assert.rejects(m.run({...sent,raw:{transaction_result:{...sent.raw.transaction_result,...extra}}}),/ודאית/);
     assert.equal(m.last().p_code,'000');
     assert.equal(m.events[1].stage,'response');
+    assert.equal(m.count(),1);
+  }
+});
+
+// Report examples use only synthetic data. The inbound debit is never repeated.
+const evidence:Evidence={index:'53612',code:'000',amount:4555,authorization:'1234567',
+  started:Date.parse('2026-12-12T16:07:53.541Z'),received:Date.parse('2026-12-12T16:07:55.031Z')};
+const sample={index:evidence.index,transaction_date:'2026-12-12',transaction_time:'18:07:54',
+  authorization_number:evidence.authorization,credit_card_token:'dummy-secret',amount:'4555',currency:'1',
+  processor_response_code:'000',txn_type:'DEBIT',tranmode:'A',transtatus:'0'};
+const reportRows=(...transactions:any[])=>({transactions,total:transactions.length,rows:transactions.length});
+const alternate=(fields:object={})=>({ok:true,provider_id:evidence.index,raw:{error_code:0,
+  transaction_result:{processor_response_code:'000',transaction_id:53612,txn_type:'debit',
+    amount:'4555',currency_code:'1',auth_number:evidence.authorization,...fields}}});
+
+test('an indexed read confirms an alternate format before one atomic payment write',async()=>{
+  for(const fields of [{},{amount:'45.5500',currency_code:'ILS'},{amount:45.55,currency_code:'1'}]){
+    const m=mock();
+    let lookups=0;
+    const result=await m.run(alternate(fields),async e=>{
+      lookups++;
+      assert.equal(e.amount,4555);assert.equal(e.index,evidence.index);
+      assert.equal(e.authorization,evidence.authorization);
+      return readDebitReport('test-terminal','dummy-secret',{...e,started:evidence.started,received:evidence.received},
+        {appKey:'private',accessToken:'private',nonce:'private',timestamp:'1'},
+        (async(url:string,init:any)=>{
+          assert.equal(url,'https://api.tranzila.com/v1/transactions');
+          assert.deepEqual(JSON.parse(init.body),{terminal_name:'test-terminal',transaction_index:53612});
+          assert.equal(init.redirect,'error');
+          return {ok:true,json:async()=>reportRows(sample)};
+        }) as any);
+    });
+    assert.equal(lookups,1);
+    assert.equal(m.count(),1);
+    assert.equal(result.paymentId,'payment');
+    assert.deepEqual(m.calls,['claim_collection','paid']);
+    assert.equal(m.last().p_provider,evidence.index);
+    assert.equal(m.events[1].reportStatus,'verified');
+    assert.doesNotMatch(JSON.stringify(m.events),/private|dummy-secret|1234567/);
+  }
+});
+
+test('report must match the exact approved debit, card, reference, currency and request window',()=>{
+  const check=(...rows:any[])=>verifyDebitReport(reportRows(...rows),'dummy-secret',evidence);
+  assert.equal(check(sample),'verified');
+  assert.equal(check(),'not_unique');
+  assert.equal(check(sample,sample),'not_unique');
+  for(const fields of [{amount:'45.55'},{amount:'4556'},{credit_card_token:'different'},{currency:'2'},
+    {transaction_date:'2026-12-13'},{transaction_time:'18:09:54'},{txn_type:'CREDIT'},{tranmode:'J'},
+    {transtatus:'1'},{authorization_number:'0000000'},{authorization_number:'7654321'},
+    {index:'53613'},{processor_response_code:'004'}]){
+    assert.notEqual(check({...sample,...fields}),'verified');
+  }
+});
+
+test('ambiguous report, error and lost payment acknowledgement hold the family without retry',async()=>{
+  for(const status of ['unavailable','not_unique','different_card','different_amount','verified'] as const){
+    const m=mock(false,status==='verified');
+    await assert.rejects(m.run(alternate(),async()=>status),/000.*53612/);
+    assert.deepEqual(m.calls,status==='verified'?['claim_collection','paid','uncertain']:['claim_collection','uncertain']);
+    assert.equal(m.last().p_stage,status==='verified'?'save_paid':'response');
+    assert.equal(m.last().p_code,'000');assert.equal(m.last().p_provider,evidence.index);
+    assert.equal(m.count(),1);
+  }
+  const m=mock();
+  await assert.rejects(m.run(alternate(),async()=>{throw new Error('private')}),/000/);
+  assert.equal(m.last().p_stage,'response');
+  assert.doesNotMatch(JSON.stringify(m.events),/private/);
+});
+
+test('an indexed report cannot override a contradictory inline response',async()=>{
+  for(const fields of [{amount:50},{amount:45.551},{currency_code:'USD'},{txn_type:'credit'},
+    {processor_response_code:'010'},{auth_number:'0000000'},{error_code:2}]){
+    let lookups=0;
+    const m=mock();
+    await assert.rejects(m.run(alternate(fields),async()=>{lookups++;return 'verified'}),/ודאית/);
+    assert.equal(lookups,0);
+    assert.deepEqual(m.calls,['claim_collection','uncertain']);
+    assert.ok(m.events[1].responseIssue);
+  }
+});
+
+test('indexed refusals require zero authorization, same processor code and final-decline rules',async()=>{
+  for(const code of ['001','002','004']){
+    const m=mock();
+    const row={...sample,authorization_number:'0000000',processor_response_code:code};
+    const check=(r:object)=>verifyDebitReport(reportRows(r),'dummy-secret',{...evidence,code,authorization:undefined});
+    assert.equal(check(row),'verified');
+    assert.notEqual(check({...row,authorization_number:'1234567'}),'verified');
+    await assert.rejects(m.run(refusal(code,{currency_code:'1',amount:'4555'}),async()=>check(row)),new RegExp(code));
+    assert.deepEqual(m.calls,['claim_collection','declined']);
     assert.equal(m.count(),1);
   }
 });

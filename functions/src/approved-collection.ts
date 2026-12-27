@@ -1,3 +1,4 @@
+import type {Evidence, Reason, ReportStatus} from './tranzila-debit-report';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Tranzila processor codes for final refusals relevant to debit transactions.
@@ -62,6 +63,57 @@ function finalDecline(result: Result, code: string, providerId: string) {
   return { index, reason: `העסקה נדחתה (טרנזילה ${code}). ${declineReasons[code]}` };
 }
 
+// An explicit conflict always wins. A representation difference can only be
+// resolved by an independently authenticated lookup for this very transaction.
+function inspectResponse(result:Result, code:string, id:string, amount:number, conflictingId:boolean) {
+  const raw=result.raw, tx=raw?.transaction_result;
+  const reject=(reason:Reason)=>({reason,blocked:true,authorization:undefined});
+  if(conflictingId || (id && result.provider_id!==id))return reject('index_conflict');
+  if(!/^\d{3}$/.test(code)||!tx)return reject('unknown_response');
+  if(code==='000' ? !result.ok||!id||absentOrZero(id)||result.declined :
+      !result.declined||result.ok||!declineReasons[code])return reject('unknown_response');
+  let reason:Reason|undefined, authorization:string|undefined;
+  for(const part of [tx,raw]){
+    if(part.error_code!=null && !absentOrZero(part.error_code))return reject('api_error');
+    if(part.error && !absentOrZero(part.error))return reject('api_error');
+    if(part.error_message && !/^(success|ok|0+)$/i.test(String(part.error_message).trim()))return reject('api_error');
+    if(part.error_message||part.error||(part.error_code!=null && ![0,'0'].includes(part.error_code)))reason='envelope_format';
+    if(part.processor_response_code!=null && (typeof part.processor_response_code!=='string'||
+        part.processor_response_code.trim()!==code))return reject('processor_conflict');
+    if(part.processor_response_code!=null && part.processor_response_code!==code)reason='envelope_format';
+    if(part.txn_type!=null){
+      if(typeof part.txn_type!=='string'||part.txn_type.trim().toLowerCase()!=='debit')return reject('type_conflict');
+      if(part.txn_type!==part.txn_type.trim())reason='type_format';
+    }
+    for(const cur of [part.currency_code,part.txn_currency_code]){
+      if(cur==null||cur==='ILS')continue;
+      if(cur!==1 && !(typeof cur==='string' && ['ILS','NIS','1'].includes(cur.trim().toUpperCase())))return reject('currency_conflict');
+      reason='currency_format';
+    }
+    if(part.amount!=null){
+      if(!['number','string'].includes(typeof part.amount))return reject('amount_conflict');
+      const value=String(part.amount).trim();
+      if(!/^\d+(\.\d{1,2}0*)?$/.test(value))return reject('amount_conflict');
+      const [whole,fraction='']=value.split('.');
+      const agorot=Number(whole)*100+Number(fraction.padEnd(2,'0').slice(0,2));
+      if(agorot!==amount){
+        if(value!==String(amount))return reject('amount_conflict');
+        reason='amount_format';
+      }else if(fraction.length>2||value!==String(part.amount))reason='amount_format';
+    }
+    if(code==='000'){
+      if(part.approved===false||part.paid===false)return reject('authorization_conflict');
+      for(const auth of [part.auth_number,part.authorization_number,part.ConfirmationCode,part.confirmation_code]){
+        if(auth==null || auth==='')continue;
+        if(!['number','string'].includes(typeof auth)||!/^\d{1,12}$/.test(String(auth))||absentOrZero(auth)||
+          (authorization!=null && Number(auth)!==Number(authorization)))return reject('authorization_conflict');
+        authorization=String(auth);
+      }
+    }
+  }
+  return {reason,blocked:false,authorization};
+}
+
 type Actor = { uid: string; tenantId: string };
 type Result = { ok: boolean; provider_id: string | null; raw: any; error?: string; declined?: boolean };
 const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -83,6 +135,7 @@ export function approvedAmount(body: any, method: string): number {
 
 export type CardEvent = {
   chargeId: string; attemptId: string; amountAgorot: number;
+  responseIssue?:Reason; reportStatus?:ReportStatus;
   processorCode: string | null; transactionId: string | null;
   stage: 'claim' | 'send' | 'timeout' | 'response' | 'save_paid' | 'save_decline' | 'save_hold' | 'invoice' | 'setup';
   outcome: 'started' | 'rejected' | 'paid' | 'declined' | 'uncertain' | 'error';
@@ -96,7 +149,8 @@ export function cardEvent(body: any, stage: CardEvent['stage'], outcome: CardEve
 // SQL binds this exact tuple to the authenticated approval and reserves the family.
 export async function collectApproved(
   db: Pick<SupabaseClient, 'rpc'>, actor: Actor, body: any, method: string,
-  action: { profile: string; send: (amount: number) => Promise<Result>; log?: (entry: CardEvent) => void }
+  action: { profile: string; send: (amount: number) => Promise<Result>;
+    report?: (evidence:Evidence) => Promise<ReportStatus>; log?: (entry: CardEvent) => void }
     | { note: string | null }
 ) {
   const amount = approvedAmount(body, method);
@@ -105,9 +159,11 @@ export async function collectApproved(
   const { attemptId } = body;
   let processorCode: string | null = null;
   let transactionId: string | null = null;
+  let issue:Reason|undefined,reportStatus:ReportStatus|undefined;
   const log = (stage: CardEvent['stage'], outcome: CardEvent['outcome']) => {
     if (!card) return;
-    try { action.log?.({...cardEvent(body,stage,outcome), processorCode, transactionId}); }
+    try { action.log?.({...cardEvent(body,stage,outcome), processorCode, transactionId,
+      ...(issue?{responseIssue:issue}:{}),...(reportStatus?{reportStatus}:{})}); }
     catch { /* Logging must never affect settlement. */ }
   };
   try {
@@ -138,7 +194,9 @@ export async function collectApproved(
         providerId: null };
     }
     log('send','started');
+    const started=Date.now();
     const result = await action.send(amount);
+    const received=Date.now();
     stage = 'response';
     const raw = result.raw;
     const tx = raw?.transaction_result;
@@ -150,22 +208,25 @@ export async function collectApproved(
       String(tx.transaction_id) !== String(raw.transaction_id);
     // Never substitute a card token, authorization number or a raw error for the transaction index.
     transactionId = !conflictingId && /^[1-9]\d{0,10}$/.test(providerId) ? providerId : null;
-    const consistent = (raw?.error_code == null || raw.error_code === 0 || raw.error_code === '0') &&
-      !conflictingId && !raw?.error && !raw?.error_message && [tx,raw].every(part =>
-        (part?.processor_response_code == null || part.processor_response_code === code) &&
-        (part?.txn_type == null || String(part.txn_type).toLowerCase() === 'debit') &&
-        (part?.currency_code == null || part.currency_code === 'ILS') &&
-        (part?.amount == null || (['string','number'].includes(typeof part.amount) &&
-          /^\d+(\.\d{1,2})?$/.test(String(part.amount)) && Number(part.amount) === amount / 100)));
-    if (consistent && result.ok && code === '000' && providerId && !absentOrZero(providerId) &&
-        providerId === result.provider_id) {
+    const check=inspectResponse(result,code,providerId,amount,conflictingId);
+    const refusal=code!=='000' && !check.blocked ? finalDecline(result,code,providerId) : undefined;
+    const incomplete=tx?.amount==null || tx?.currency_code==null || tx?.txn_type==null;
+    issue=check.reason ?? (check.blocked || (code!=='000'&&!refusal) ? 'authorization_conflict' :
+      (action.report && incomplete && transactionId ? 'missing_fields' : undefined));
+    if(check.blocked || (code!=='000' && !refusal))throw new Error('Unconfirmed provider response');
+    if(issue){
+      if(!transactionId || !action.report)throw new Error('Unverified response format');
+      reportStatus='unavailable';
+      reportStatus=await action.report({index:transactionId,code,amount,started,received,authorization:check.authorization});
+      if(reportStatus!=='verified')throw new Error('Report did not confirm transaction');
+    }
+    if (code==='000') {
       stage = 'save_paid';
-      const paymentId = await finish('paid', {p_provider: providerId, p_profile: action.profile});
+      const paymentId=await finish('paid', {p_provider:providerId,p_profile:action.profile});
       log(stage,'paid');
       return {paymentId, providerId};
     }
-    const refusal = consistent && finalDecline(result, code, providerId);
-    if (!refusal) throw new Error('Unconfirmed provider response');
+    if(!refusal)throw new Error('Unconfirmed refusal');
     stage = 'save_decline';
     await finish('declined', {p_provider: refusal.index, p_note: refusal.reason});
     declined = refusal.reason;
@@ -186,6 +247,8 @@ export async function collectApproved(
       // A lost acknowledgement may already have committed. Never send another debit.
       try { if (card) await finish('uncertain'); } catch { /* processing also keeps the reservation */ }
     }
+    if(processorCode==='000' && transactionId)throw new ApprovalError(
+      `התקבל קוד אישור 000 בעסקה ${transactionId}. תוצאת הרישום אינה ודאית. אין לגבות שוב. יש לבדוק במסך עסקאות בבירור.`);
     throw new ApprovalError('תוצאת התשלום אינה ודאית. אין לנסות שוב לפני בירור מול הספק ובמסד');
   }
   throw new ApprovalError(declined);
