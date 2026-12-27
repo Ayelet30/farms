@@ -75,6 +75,8 @@ node_modules/
 *serviceAccount*.json
 *firebase-adminsdk*.json
 /sql/local/
+/sql/bereshit-december/sivan-collection-blocks.select.sql
+/sql/bereshit-december/collection-attempts.select.sql
 /sql/bereshit-december/*.rollback.sql
 /sql/bereshit-december/bereshit-lihi-*
 /sql/bereshit-december/bereshit-retro-plans.*.sql

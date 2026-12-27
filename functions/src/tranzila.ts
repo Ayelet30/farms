@@ -1,4 +1,5 @@
-import { collectApproved, approvedAmount, ApprovalError } from './approved-collection';
+import { collectApproved, approvedAmount, ApprovalError, cardEvent, type CardEvent } from './approved-collection';
+import * as collectionLogger from 'firebase-functions/logger';
 import { monthlyBillingSchema } from './parent-billing-run';
 import { authorizeTenant } from './tenant-access';
 // functions/src/index.ts
@@ -388,6 +389,7 @@ function maskSecret(value: unknown): string {
 }
 
 async function chargeByToken(args: {
+  timeoutMs?: number;
   terminalName: string;
   appKey: string;
   apiSecret: string;
@@ -499,9 +501,8 @@ async function chargeByToken(args: {
   const resp = await fetch(url, {
     method: 'POST',
     redirect: 'error',
-
+    ...(args.timeoutMs ? {signal: AbortSignal.timeout(args.timeoutMs)} : {}),
     headers,
-
     body: JSON.stringify(body),
   });
 
@@ -1120,6 +1121,12 @@ const GMAIL_REFRESH_TOKEN_S = defineSecret('GMAIL_REFRESH_TOKEN');
 const GMAIL_CLIENT_ID_S = defineSecret('GMAIL_CLIENT_ID');
 const GMAIL_CLIENT_SECRET_S = defineSecret('GMAIL_CLIENT_SECRET');
 const INTERNAL_CALL_SECRET_S = defineSecret('INTERNAL_CALL_SECRET');
+function logCollection(entry: CardEvent) {
+  const write = entry.outcome === 'error' || entry.outcome === 'uncertain'
+    ? collectionLogger.error : collectionLogger.info;
+  write('bereshit.card_collection', entry);
+}
+
 export const chargeSelectedChargesForParent = onRequest(
   {
     invoker: 'public',
@@ -1139,6 +1146,7 @@ export const chargeSelectedChargesForParent = onRequest(
     ],
   },
   async (req, res) => {
+    let event: CardEvent | undefined;
     try {
       if (handleCors(req, res)) return;
       if (req.method !== 'POST') {
@@ -1167,7 +1175,10 @@ export const chargeSelectedChargesForParent = onRequest(
       const protectedFarm = tenantSchema === monthlyBillingSchema;
       const actor = await authorizeTenant(req, res, tenantSchema, protectedFarm ? {} : { permission: 'parent', owner: parentUid });
       if (!actor) return;
-      if (protectedFarm) approvedAmount(req.body, 'credit_card');
+      if (protectedFarm) {
+        approvedAmount(req.body, 'credit_card');
+        event = cardEvent(req.body,'setup','error');
+      }
       const sb = getSupabaseForTenant(tenantSchema);
 
 
@@ -1175,6 +1186,7 @@ export const chargeSelectedChargesForParent = onRequest(
       const terminal = await loadDefaultBillingTerminal({ sbTenant: sb, provider: 'tranzila', mode: 'prod' });
 
       if (!terminal.tok_terminal_name) {
+        if (event) throw new ApprovalError('מסוף הגבייה אינו מוגדר');
         res.status(500).json({
           ok: false,
           error: 'tok_terminal_name not configured in billing_terminals',
@@ -1187,6 +1199,7 @@ export const chargeSelectedChargesForParent = onRequest(
         !terminal.secret_key_app_key ||
         !terminal.secret_key_api_secret
       ) {
+        if (event) throw new ApprovalError('פרטי הגישה למסוף אינם מוגדרים');
         res.status(500).json({
           ok: false,
           error:
@@ -1203,6 +1216,7 @@ export const chargeSelectedChargesForParent = onRequest(
 
 
       if (!terminal.terminal_name) {
+        if (event) throw new ApprovalError('מסוף הגבייה אינו מוגדר');
         res.status(500).json({ ok: false, error: 'terminal_name not configured in billing_terminals' });
         return;
       }
@@ -1225,6 +1239,7 @@ export const chargeSelectedChargesForParent = onRequest(
 
       if (pErr) throw pErr;
       if (!profiles?.length) {
+        if (event) throw new ApprovalError('אין כרטיס פעיל להורה');
         res.status(400).json({ ok: false, error: 'no active payment profiles for parent' });
         return;
       }
@@ -1243,17 +1258,19 @@ export const chargeSelectedChargesForParent = onRequest(
         if (!profile) throw new ApprovalError('אין כרטיס פעיל בתוקף');
         const {paymentId, providerId} = await collectApproved(sb, actor, req.body, 'credit_card', {
           profile: profile.id,
+          log: entry => { event = entry; logCollection(entry); },
           send: amountAgorot => chargeByToken({
+            timeoutMs: 30000,
             terminalName: terminal.tok_terminal_name!, appKey: tenantAppKey, apiSecret: tenantApiSecret,
             token: profile.token_ref, amountAgorot, description: charge.description ?? 'Monthly charge',
             expiryMonth: profile.expiry_month, expiryYear: profile.expiry_year,
           }),
         });
         try {
-          await ensureTranzilaInvoiceForPaymentInternal({tenantSchema, paymentId, extraLinesByChild: invoiceExtraLinesByChild});
+          await ensureTranzilaInvoiceForPaymentInternal({tenantSchema, paymentId, actor:actor.uid, extraLinesByChild: invoiceExtraLinesByChild});
         } catch {
-          await sb.from('payments').update({invoice_status: 'failed', invoice_updated_at: new Date().toISOString()})
-            .eq('id', paymentId);
+          if (event) logCollection({...event, stage:'invoice', outcome:'error'});
+          // Payment has committed. Only the document journal determines whether recovery is safe.
         }
         res.json({ok: true, successfulCount: 1, failedCount: 0, skippedCount: 0,
           results: [{ok: true, chargeId: req.body.chargeId, attemptId: req.body.attemptId,
@@ -1491,7 +1508,12 @@ export const chargeSelectedChargesForParent = onRequest(
         skippedCount: skippedResults.length,
       });
     } catch (e: any) {
+      if (event?.stage === 'setup') logCollection(event);
       if (e instanceof ApprovalError) { res.status(409).json({ok: false, error: e.message}); return; }
+      if (req.body?.tenantSchema === monthlyBillingSchema) {
+        res.status(500).json({ok:false,error:'שגיאה בעיבוד התשלום. יש לבדוק את מצבו לפני ניסיון נוסף'});
+        return;
+      }
       console.error('[chargeSelectedChargesForParent] error:', e);
       res.status(500).json({ ok: false, error: e?.message ?? 'internal error' });
     }
@@ -1693,6 +1715,7 @@ export const
                 tenantSchema,
                 paymentId,
                 extraLinesByChild: invoiceExtraLinesByChild,
+                actor:actor.uid,
                 paymentMethod,
                 paymentMeta: {
                   reference: reference || null,
@@ -1704,11 +1727,11 @@ export const
               (invoice as any)?.tranzilaInvoiceUrl ??
               null;
           } catch (err: any) {
-            invoiceError = err?.message ?? 'invoice failed';
+            invoiceError = protectedFarm ? 'התשלום נשמר. יש לבדוק את המסמכים במסך התשלומים.' : err?.message ?? 'invoice failed';
 
             console.error('[manual payment invoice] failed', invoiceError);
 
-            await sb
+            if(!protectedFarm) await sb
               .from('payments')
               .update({
                 invoice_status: 'failed',

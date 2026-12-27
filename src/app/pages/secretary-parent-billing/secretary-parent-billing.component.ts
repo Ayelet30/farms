@@ -7,6 +7,9 @@ import { FilterPanelComponent } from '../../shared/components/filter-panel/filte
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { CollectionReviewButton } from './collection-review.component';
+import { ClosingLessonsComponent, ClosingTransferDialog, toggleSource } from './closing-lessons.component';
+import { verifiedClosing, type ClosingLesson } from '../../../../functions/src/parent-billing-run';
 import { MatIconModule } from '@angular/material/icon';
 import { createParentCredit, getCurrentFarmMetaSync } from '../../services/supabaseClient.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,7 +25,8 @@ import { TranzilaService } from '../../services/tranzila.service';
 import { AdditionalChargeDialogComponent } from './additional-charge-dialog.component';
 import { MailService } from '../../services/mail.service';
 import { dbTenant, dbPublic, onTenantChange, requireTenant } from '../../services/supabaseClient.service';
-import { CollectPaymentsDialogComponent } from './collect-payments-dialog.component';
+import { CollectPaymentsDialogComponent, CollectionOverrideDialog } from './collect-payments-dialog.component';
+import { blockText, checkPreview, describeBlock, previewRow, type CollectionBlock, type OverrideTicket } from './collection-preview';
 import {
   billingPeriod, israelBillingDate, runParentBilling, monthlyBillingSchema,
   reconcileMonthlyBilling, type MonthlyRun, type MonthlyPlan,
@@ -36,15 +40,17 @@ type ParentChildEmailInfo = {
   gov_id: string | null;
 };
 type PaymentRunReportRow = {
+  chargeId?: string;
+  exception?: boolean;
   parentName: string;
   amountAgorot: number;
-  status: 'success' | 'failed';
+  status: 'success' | 'failed' | 'blocked';
   reason: string;
 };
 @Component({
   selector: 'app-secretary-parent-billing',
   standalone: true,
-  imports: [UiTipDirective, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [CollectionReviewButton, ClosingLessonsComponent, UiTipDirective, TabsFrameComponent, PageHeaderComponent, LoadingPanelComponent, FilterPanelComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './secretary-parent-billing.component.html',
   styleUrls: ['./secretary-parent-billing.component.scss'],
 })
@@ -68,6 +74,15 @@ export class SecretaryParentBillingComponent implements OnInit {
   hasLoadedOnce = signal(false);
   // בחירת חיובים לסליקה
   selectedChargeIds = signal<Set<string>>(new Set());
+  private readonly blockedReasons = signal(new Map<string,CollectionBlock>());
+  readonly blockedSelection = computed(() => this.selectedRows()
+    .filter(c => this.blockedReasons().has(c.id))
+    .map(c => this.blockedReasons().get(c.id)!));
+  readonly blockText = blockText;
+  private reviewedSelection?: {selected: ChargeWithPaymentStatus[]; ready: ChargeWithPaymentStatus[]; tickets:Map<string,OverrideTicket>};
+  readonly checkAgain = signal(false);
+  private readonly blockPanel = viewChild<ElementRef<HTMLElement>>('blockPanel');
+  private readonly removedFromImport = new Set<string>();
   recalculatingChargeIds = signal<Set<string>>(new Set());
   failedChargeIds = signal<Set<string>>(new Set());
   activeTab = signal<'open' | 'all' | 'selected'>('open');
@@ -102,7 +117,51 @@ export class SecretaryParentBillingComponent implements OnInit {
   private loadedSchema = '';
   private unsubscribeTenant?: () => void;
   private reviewRef?: MatDialogRef<CollectPaymentsDialogComponent>;
+  private overrideRef?: MatDialogRef<CollectionOverrideDialog>;
+  private reportRef?: MatDialogRef<PaymentRunReportDialogComponent>;
   private billingReviewRef?: MatDialogRef<BillingReviewDialog>;
+  private transferRef?: MatDialogRef<ClosingTransferDialog>;
+  readonly receipts = signal<ClosingLesson[]>([]);
+  readonly receiptMessage = signal('');
+  readonly approvedSources = signal(new Set<string>());
+  readonly sourcesReady = computed(() => this.monthlyRun()?.plans.every(p=>verifiedClosing(p,this.approvedSources())) ?? true);
+  toggleOffset(id:string) {
+    this.historyApproved.set(false);
+    this.approvedSources.update(s=>toggleSource(s,id));
+  }
+
+  async documentTransfer(uid:string, parent:string, row:ClosingLesson) {
+    const generation = this.generation;
+    const active = () => this.usesMonthlyPreview() && this.currentSchema() === monthlyBillingSchema && this.generation === generation;
+    if (!active() || this.transferRef || row.reason || row.bankRef || row.original<=row.prior) return;
+    this.transferRef = this.dialog.open(ClosingTransferDialog, { data:{parent,row}, direction:'rtl',width:'430px' });
+    try {
+      const receipt = await firstValueFrom(this.transferRef.afterClosed());
+      if (!active() || !receipt?.day || !receipt.reference) return;
+      this.monthlyRun.set(null);
+      this.approvedSources.set(new Set());
+      this.historyApproved.set(false);
+      this.error.set(null);
+      this.successMessage.set(null);
+      const {error} = await dbTenant().rpc('record_closing_transfer',{
+        p_parent_uid:uid, p_charge_id:row.sourceCharge, p_item:row.source,
+        p_amount:row.original-row.prior, p_reference:receipt.reference, p_date:receipt.day
+      });
+      if (!active()) return;
+      if (error) throw error;
+      this.checkAgain.set(this.anySelected());
+      this.successMessage.set('ההחזר תועד בלבד. היתרה לא השתנתה. יש לחשב מחדש לפני אישור קיזוזים.');
+      if (this.detailsOpenFor() === row.sourceCharge) await this.openChargeDetails(row.sourceCharge);
+    } catch (e:any) {
+      if (active()) {
+        const message=e?.message || 'לא ניתן לאמת את שמירת התיעוד. יש לרענן את הפירוט לפני ניסיון נוסף.';
+        this.error.set(message);
+        this.receiptMessage.set(message);
+      }
+    } finally {
+      this.transferRef=undefined;
+    }
+  }
   private readonly destroyRef = inject(DestroyRef);
   private readonly listTop = viewChild<ElementRef>('listTop');
 
@@ -268,7 +327,7 @@ private async changeDraftItem(
   readonly needsHistoryApproval = computed(() => this.monthlyRun()?.plans.some(p => p.requiresApproval) ?? false);
   readonly changeLabels = {
     offset: 'קיזוז שיעור ששולם', remove: 'הסרה מטיוטה', missing: 'חיוב השלמה נפרד',
-    reprice: 'עדכון מחיר שיעור', lesson: 'שיעור חודשי', special: 'חיוב מיוחד',
+    reprice: 'עדכון מחיר שיעור', lesson: 'הוספת שיעור', special: 'חיוב מיוחד',
   };
   usesMonthlyPreview() { return this.loadedSchema === monthlyBillingSchema; }
 
@@ -279,7 +338,9 @@ private async changeDraftItem(
     if (save && (!preview || preview.mode !== 'preview' || preview.date !== date ||
         preview.failed.length || !preview.plans.length)) return;
     const approveHistory = save && this.needsHistoryApproval() && this.historyApproved();
-    if (save && this.needsHistoryApproval() && !approveHistory) return;
+    if (save && (!this.sourcesReady() || (this.needsHistoryApproval() && !approveHistory))) return;
+    const approvedSources = this.approvedSources();
+    this.approvedSources.set(new Set());
     this.historyApproved.set(false);
     const generation = this.generation;
     const active = () => generation === this.generation && this.currentSchema() === monthlyBillingSchema;
@@ -290,7 +351,7 @@ private async changeDraftItem(
     this.successMessage.set(null);
     try {
       const result = await reconcileMonthlyBilling(dbTenant(), date,
-        save && preview ? { mode: 'apply', preview, approveHistory } : { mode: 'preview' }, active, dbTenant);
+        save && preview ? { mode: 'apply', preview, approveHistory, approvedSources } : { mode: 'preview' }, active, dbTenant);
       if (!active()) return;
       this.monthlyRun.set(result);
       if (save) {
@@ -421,9 +482,9 @@ private async changeDraftItem(
 
   anySelected() { return this.selectedRows().length > 0; }
 
-  async searchInstructors(value: string) {
+  async searchInstructors(value: string, keepPage = false) {
     this.instructorFilter.set(value);
-    this.pageIndex.set(0);
+    if (!keepPage) this.pageIndex.set(0);
     if (!value.trim() || this.instructorsByCharge() || this.loadingInstructors()) return;
     const generation = this.generation;
     this.loadingInstructors.set(true);
@@ -473,6 +534,10 @@ private async changeDraftItem(
   }
 
   clearSelection() {
+    this.checkAgain.set(false);
+    this.reviewedSelection = undefined;
+    this.blockedReasons.set(new Map());
+    this.removedFromImport.clear();
     this.imported.set(null);
     this.importErrors.set([]);
     this.acceptSubset.set(false);
@@ -480,9 +545,9 @@ private async changeDraftItem(
     if (this.activeTab() === 'selected') this.returnToList();
   }
 
-  async searchChildren(value: string) {
+  async searchChildren(value: string, keepPage = false) {
     this.childFilter.set(value);
-    this.pageIndex.set(0);
+    if (!keepPage) this.pageIndex.set(0);
     if (!value.trim() || this.childrenByCharge() || this.loadingChildren()) return;
     const generation = this.generation;
     this.loadingChildren.set(true);
@@ -554,7 +619,12 @@ private async changeDraftItem(
     this.generation++;
     this.loadedSchema = '';
     this.reviewRef?.close();
+    this.overrideRef?.close();
+    this.reportRef?.close();
     this.billingReviewRef?.close();
+    this.transferRef?.close();
+    this.receipts.set([]);
+    this.approvedSources.set(new Set());
     this.clearSelection();
     this.closeChargeDetails();
     this.charges.set([]);
@@ -573,12 +643,15 @@ private async changeDraftItem(
       this.generation++;
       this.unsubscribeTenant?.();
       this.reviewRef?.close();
+      this.overrideRef?.close();
+      this.reportRef?.close();
     });
     await this.loadCharges();
   }
 
   async loadCharges(preserveUntilReport = false) {
     const generation = ++this.generation;
+    if (!preserveUntilReport) this.blockedReasons.set(new Map());
     this.loading.set(true);
     this.loadingInstructors.set(false);
     this.instructorsByCharge.set(null);
@@ -596,14 +669,18 @@ private async changeDraftItem(
       if (generation !== this.generation) return;
       this.charges.set(rows);
       if (!preserveUntilReport && batch) {
-        const {selected, errors} = matchVerified(batch,rows);
+        const {selected, errors} = this.matchImport(batch,rows);
         this.importErrors.set(errors);
         this.acceptSubset.set(false);
         this.updateSelection(selected);
       } else if (!preserveUntilReport) this.reconcileSelection();
-      if (this.instructorFilter()) void this.searchInstructors(this.instructorFilter());
-      this.clampPage();
-      if (this.childFilter()) void this.searchChildren(this.childFilter());
+      // Wait for the active filters before deciding whether the current page still exists.
+      const keepPage = this.usesMonthlyPreview();
+      const filters = [];
+      if (this.instructorFilter()) filters.push(this.searchInstructors(this.instructorFilter(),keepPage));
+      if (this.childFilter()) filters.push(this.searchChildren(this.childFilter(),keepPage));
+      if (keepPage) await Promise.all(filters);
+      if (generation === this.generation) this.clampPage();
     } catch (e: any) {
       if (generation !== this.generation) return;
       this.charges.set([]);
@@ -635,6 +712,38 @@ private async changeDraftItem(
   }
 
   // === בחירת חיובים ===
+
+  private matchImport(batch: VerifiedCharge[], rows: ChargeWithPaymentStatus[]) {
+    const matched = matchVerified(batch,rows);
+    for (const id of this.removedFromImport) {
+      if (matched.selected.delete(id)) matched.errors.push(id + ' · הוסר מהבחירה לאחר דחיית האישור');
+    }
+    return matched;
+  }
+
+  removeBlockedCharge(id: string) {
+    if (this.busy() || !this.usesMonthlyPreview() || this.currentSchema() !== monthlyBillingSchema ||
+        !this.blockedReasons().has(id) || !this.isSelected(id)) return;
+    const batch = this.imported();
+    if (batch) {
+      this.removedFromImport.add(id);
+      this.acceptSubset.set(false);
+      this.importErrors.set(this.matchImport(batch,this.charges()).errors);
+    }
+    const next = new Set(this.selectedChargeIds());
+    next.delete(id);
+    this.updateSelection(next);
+  }
+
+  async resolveBlock(id: string) {
+    if (this.busy() || !this.usesMonthlyPreview() || this.currentSchema() !== monthlyBillingSchema) return;
+    const charge = this.selectedRows().find(c => c.id === id);
+    const block = this.blockedReasons().get(id);
+    if (!charge || !block) return;
+    if (block.action === 'recalculate') await this.recalculateParentCharge(charge);
+    else if (block.action === 'details') await this.openChargeDetails(id);
+    else await this.loadCharges();
+  }
 
   toggleChargeSelection(chargeId: string, checked: boolean) {
     if (this.imported()) return;
@@ -690,6 +799,7 @@ private async changeDraftItem(
 
     const parentName = this.chargeParentName(charge);
     const reviewed = this.usesMonthlyPreview();
+    let savedPlan: MonthlyPlan | undefined;
     const generation = this.generation;
     if (this.loadedSchema !== this.currentSchema() || this.busy()) return;
     if (!reviewed && !window.confirm(`לחשב מחדש את החיוב של ${parentName}?\n\nשורות השיעורים ייבנו מחדש לפי הנתונים וההגדרות העדכניים.`)) return;
@@ -708,24 +818,45 @@ private async changeDraftItem(
         if (!active()) return;
         if (preview.error) throw preview.error;
         const plan = preview.data as MonthlyPlan;
-        if (plan?.blockedCancellation) throw new Error(plan.blockedCancellation);
+        if (plan?.blockedCancellation) {
+          const issues = (plan.issues ?? []).map(i => ({
+            reason:i.reason, childName:i.source?.childName, day:i.source?.day
+          }));
+          if (!issues.length) issues.push({reason:plan.blockedCancellation,childName:undefined,day:undefined});
+          const block: CollectionBlock = {
+            chargeId:charge.id, parentName, amountAgorot:this.remainingAgorot(charge), issues,
+            action:'details', instruction:'יש להשוות את השורות בפירוט החיוב ללוח ולבדוק שוב לאחר הטיפול.'
+          };
+          this.blockedReasons.update(all=>new Map(all).set(charge.id,block));
+          this.error.set(`החיוב של ${parentName} לא השתנה. ${blockText(block)}`);
+          requestAnimationFrame(()=>this.blockPanel()?.nativeElement.focus());
+          return;
+        }
         if (!plan?.token || plan.parentUid !== charge.parent_uid || plan.chargeId !== charge.id ||
             plan.date !== args.p_billing_date || plan.protected || !Array.isArray(plan.history) ||
-            plan.requiresApproval !== (plan.history.length > 0)) {
+            plan.requiresApproval !== (plan.history.length > 0 || !!plan.closingTotal)) {
           throw new Error('טיוטה לא תואמת. יש לרענן את רשימת החיובים.');
         }
         this.billingReviewRef = this.dialog.open(BillingReviewDialog, { data: plan, width: '650px', direction: 'rtl' });
         const confirmed = await firstValueFrom(this.billingReviewRef.afterClosed());
         this.billingReviewRef = undefined;
-        if (confirmed !== true || !active()) return;
+        if (!active()) return;
+        if (confirmed?.documentBank) {
+          await this.documentTransfer(charge.parent_uid,parentName,confirmed.documentBank);
+          return;
+        }
+        if (plan.closingTotal ? !(confirmed instanceof Set && verifiedClosing(plan,confirmed)) :
+            confirmed !== true || !verifiedClosing(plan,new Set())) return;
         const saved = await dbTenant().rpc('reconcile_parent_month', {
-          ...args, p_mode: 'single_apply', p_expected: plan.token, p_approve_history: plan.requiresApproval,
+          ...args, p_mode: plan.closingTotal ? 'single_apply_closing' : 'single_apply',
+          p_expected: plan.token, p_approve_history: plan.requiresApproval,
         });
         if (!active()) return;
         if (saved.error) throw saved.error;
+        savedPlan = saved.data as MonthlyPlan;
         this.monthlyRun.set(null);
         this.historyApproved.set(false);
-        this.clearSelection();
+        this.checkAgain.set(this.anySelected());
       } else {
         const { error } = await dbTenant().rpc('recalculate_draft_charge', { p_charge_id: charge.id });
         if (error) throw error;
@@ -733,10 +864,39 @@ private async changeDraftItem(
 
       await this.loadCharges();
 
+      if (reviewed && (generation+1 !== this.generation || this.currentSchema() !== monthlyBillingSchema || this.error())) return;
       if (this.detailsOpenFor() === charge.id) {
         await this.openChargeDetails(charge.id);
       }
 
+      if (reviewed) {
+        if (generation+1 !== this.generation || this.currentSchema() !== monthlyBillingSchema) return;
+        const current = this.charges().find(c=>c.id===charge.id && c.parent_uid===charge.parent_uid);
+        const review = savedPlan?.collectionReview;
+        const manual = savedPlan?.closing?.reduce((n,line)=>n+line.manual,0) ?? 0;
+        const message = `החיוב של ${parentName} נשמר ללא סליקה.` +
+          (manual ? ` נותרו ${this.formatShekelsFromAgorot(manual)} להחזר ידני בלבד.` : '');
+        if (!review || !current || savedPlan?.chargeId!==charge.id || savedPlan.parentUid!==charge.parent_uid ||
+            savedPlan.remaining!==this.remainingAgorot(current)) {
+          this.error.set(message+' לא ניתן לאמת את היתרה המעודכנת. יש לרענן ולבדוק שוב לפני הגבייה.');
+          return;
+        }
+        if (review.noBalance && savedPlan.remaining===0) {
+          this.successMessage.set(message+' לא נותרה יתרה לגבייה.');
+          return;
+        }
+        const hold = checkPreview([current],[review],new Map()).get(charge.id);
+        if (hold) {
+          const block = describeBlock(current,parentName,hold,false);
+          this.blockedReasons.update(all=>new Map(all).set(charge.id,block));
+          this.error.set(message+' הגבייה עדיין חסומה. '+blockText(block));
+        } else if (this.canSelectForPayment(current)) {
+          this.successMessage.set(message+' בדיקת הגבייה עברה. יתרה לאישור '+this.formatShekelsFromAgorot(savedPlan.remaining));
+        } else {
+          this.error.set(message+' יש לבדוק את מצב החיוב והיתרה לפני גבייה.');
+        }
+        return;
+      }
       this.successMessage.set(`החיוב של ${parentName} חושב מחדש בהצלחה.`);
     } catch (e: any) {
       console.error('[recalculateParentCharge] failed', e);
@@ -866,6 +1026,8 @@ private async changeDraftItem(
   async openChargeDetails(chargeId: string) {
     try {
       this.detailsOpenFor.set(chargeId);
+      this.receipts.set([]);
+      this.receiptMessage.set('');
       this.detailsLoading.set(true);
       this.detailsError.set(null);
       this.detailsItems.set([]);
@@ -1034,6 +1196,14 @@ const allDetailItems = [
       this.detailsCredits.set(credits ?? []);
       
       this.detailsItems.set(sortedItems);
+      const bill = this.activeDetailsCharge();
+      if (bill && this.usesMonthlyPreview() && this.currentSchema() === monthlyBillingSchema &&
+          bill.billing_month && bill.billing_month < '2026-12-01' && this.paidAgorot(bill)>0) {
+        const {data,error} = await dbTenant().rpc('closing_receipts',{p_parent_uid:bill.parent_uid,p_charge_id:chargeId});
+        if (this.detailsOpenFor()!==chargeId || this.currentSchema()!==monthlyBillingSchema) return;
+        if (error || !Array.isArray(data)) this.receiptMessage.set('לא ניתן לטעון את תיעוד ההחזרים הבנקאיים.');
+        else this.receipts.set(data);
+      }
       this.detailsCredits.set(credits ?? []);
     } catch (e: any) {
       this.detailsError.set(e?.message ?? 'שגיאה בטעינת פירוט חיוב');
@@ -1248,18 +1418,86 @@ const allDetailItems = [
       c.status !== 'cancelled' && c.status !== 'paid'
     );
   }
+  private async previewCollection(selected: ChargeWithPaymentStatus[], changes: Map<string,string>,
+      tickets=new Map<string,OverrideTicket>()) {
+    const generation = this.generation;
+    const {data,error} = await dbTenant().rpc('preview_collection',{p_rows:selected.map(previewRow)});
+    if (generation !== this.generation || this.currentSchema() !== monthlyBillingSchema ||
+        this.selectedRows() !== selected) return null;
+    if (error) throw new Error('בדיקת החיובים בשרת לא הושלמה. לא נשלחה בקשת תשלום. יש לנסות שוב או לפנות לתמיכה.');
+    const holds = checkPreview(selected,data,changes,tickets);
+    const blocks = new Map<string,CollectionBlock>();
+    for (const c of selected) {
+      const hold = holds.get(c.id);
+      if (hold) {
+        if (hold.problem!=='family') tickets.delete(c.id);
+        blocks.set(c.id,describeBlock(c,this.chargeParentName(c),hold,this.canRecalculateParentCharge(c)));
+      }
+    }
+    this.blockedReasons.set(blocks);
+    this.checkAgain.set(blocks.size > 0);
+    return selected.filter(c => !blocks.has(c.id));
+  }
+
   async openChargeSelectedDialog() {
+    await this.reviewCollection(new Map());
+  }
+
+  async requestOverride(id:string, tickets=new Map<string,OverrideTicket>(), returnToReview=false) {
+    const selected=this.selectedRows();
+    const row=selected.find(c=>c.id===id);
+    const block=this.blockedReasons().get(id);
+    if (this.busy() || !row || !block?.overrideFingerprint || !this.usesMonthlyPreview() ||
+        (this.importErrors().length && !this.acceptSubset()) ||
+        this.currentSchema()!==monthlyBillingSchema || block.amountAgorot!==row.remaining_agorot) return;
+    const generation=this.generation;
+    const active=()=>generation===this.generation && this.currentSchema()===monthlyBillingSchema &&
+      selected===this.selectedRows();
+    this.reviewing.set(true);
+    this.error.set(null);
+    try {
+      this.overrideRef=this.dialog.open(CollectionOverrideDialog,{
+        data:block,width:'530px',maxWidth:'96vw',maxHeight:'90vh',direction:'rtl',autoFocus:false
+      });
+      const result=await firstValueFrom(this.overrideRef.afterClosed());
+      if (!active()) return;
+      if (result?.confirmed===true && typeof result.reason==='string' && result.reason.trim()) {
+        const {data,error}=await dbTenant().rpc('authorize_collection_override',{
+          p_row:previewRow(row),p_fingerprint:block.overrideFingerprint,p_reason:result.reason.trim(),p_confirmed:true
+        });
+        if (!active()) return;
+        if (error || data?.chargeId!==row.id || data.expectedRemainingAgorot!==row.remaining_agorot ||
+            typeof data.overrideId!=='string' || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(data.overrideId) ||
+            !(Date.parse(data.expiresAt)>Date.now())) throw new Error();
+        tickets.set(id,{overrideId:data.overrideId,expiresAt:data.expiresAt,fingerprint:block.overrideFingerprint});
+        returnToReview=true;
+      }
+    } catch {
+      if (active()) this.error.set('לא ניתן לאמת את אישור החריגה של '+block.parentName+'. לא נשלח תשלום. יש לבדוק מחדש את היתרה, השיעורים וההרשאות.');
+      return;
+    } finally {
+      this.overrideRef=undefined;
+      this.reviewing.set(false);
+    }
+    if (returnToReview && active()) await this.reviewCollection(tickets);
+  }
+
+  private async reviewCollection(tickets:Map<string,OverrideTicket>):Promise<void> {
     const selected = this.selectedRows();
     if (this.busy() || !selected.length || (this.importErrors().length && !this.acceptSubset())) return;
     const batch = this.imported();
     if (batch) {
-      const {selected: valid} = matchVerified(batch,this.charges());
+      const {selected: valid} = this.matchImport(batch,this.charges());
       if (selected.length !== valid.size || selected.some(c => !valid.has(c.id))) {
         this.error.set('הבחירה אינה תואמת לקובץ. יש לרענן ולבדוק שוב');
         return;
       }
     }
     const generation = this.generation;
+    const preview = this.usesMonthlyPreview();
+    let resolveId: string | undefined;
+    let overrideChargeId: string | undefined;
+    let recheck = false;
     this.reviewing.set(true);
     this.error.set(null);
     try {
@@ -1268,18 +1506,28 @@ const allDetailItems = [
         { chargeIds: selected.map(c => c.id) }, profile => this.isCardExpired(profile), this.usesMonthlyPreview());
       if (generation !== this.generation || this.loadedSchema !== this.currentSchema()) return;
       const latest = new Map(rows.map(c => [c.id, c]));
-      const changed = latest.size !== selected.length || selected.some(c => {
+      if (selected !== this.selectedRows()) return;
+      const changes = new Map<string,string>();
+      for (const c of selected) {
         const now = latest.get(c.id);
-        return !now || !this.canSelectForPayment(now) || now.parent_uid !== c.parent_uid ||
-          now.raw_status !== c.raw_status || now.status !== c.status || this.remainingAgorot(now) !== this.remainingAgorot(c) ||
-          now.paymentBlockReason !== c.paymentBlockReason || now.office_note !== c.office_note;
-      });
-      if (changed) {
+        if (!now || now.parent_uid !== c.parent_uid) changes.set(c.id,'פרטי החיוב או השיוך להורה השתנו');
+        else if (now.status === 'paid' || !this.remainingAgorot(now)) changes.set(c.id,'לא נותרה יתרה לתשלום');
+        else if (!this.canSelectForPayment(now) || now.raw_status !== c.raw_status || now.status !== c.status)
+          changes.set(c.id,'מצב החיוב השתנה או שהיתרה אינה תואמת לפירוט');
+        else if (this.remainingAgorot(now) !== this.remainingAgorot(c))
+          changes.set(c.id,'היתרה השתנתה מאז הבחירה וכעת היא ' + this.formatShekelsFromAgorot(this.remainingAgorot(now)));
+        else if (now.paymentBlockReason !== c.paymentBlockReason || now.office_note !== c.office_note)
+          changes.set(c.id,'פרטי אמצעי התשלום או הערת המשרד השתנו מאז הבחירה');
+      }
+      if (!preview && (latest.size !== selected.length || changes.size)) {
         await this.loadCharges();
         this.error.set('פרטי חיוב השתנו מאז הבחירה. יש לבדוק את הרשימה המעודכנת לפני הגבייה.');
         return;
       }
-      const charges = selected.map(c => ({
+      const ready = preview ? await this.previewCollection(selected,changes,tickets) : selected;
+      if (!ready || generation !== this.generation || this.loadedSchema !== this.currentSchema()) return;
+      const charges = ready.map(c => ({
+        overrideUntil: tickets.get(c.id)?.expiresAt,
         chargeId: c.id, parentUid: c.parent_uid, parentName: this.chargeParentName(c),
         period: this.formatChargeMainTitle(c), officeNote: this.hasOfficeNote(c),
         amountAgorot: this.remainingAgorot(c), hasPaymentMethod: c.hasPaymentMethod,
@@ -1287,20 +1535,34 @@ const allDetailItems = [
       }));
       const ref = this.dialog.open(CollectPaymentsDialogComponent, {
         width: '820px', maxWidth: '96vw', maxHeight: '90vh', autoFocus: false,
-        panelClass: 'collect-payments-dialog-panel', data: { charges, imported: !!batch },
+        panelClass: 'collect-payments-dialog-panel', data: { charges, imported: !!batch, preview, blocked: preview ? this.blockedSelection() : [] },
       });
       this.reviewRef = ref;
       const result = await firstValueFrom(ref.afterClosed());
       if (generation !== this.generation || this.loadedSchema !== this.currentSchema() ||
-          !result?.confirmed || !Array.isArray(result.rows)) return;
-      checkChoices(selected.map(c => ({...c,remaining_agorot:this.remainingAgorot(c)})), result.rows);
-      await this.collectSelectedPayments(result.rows);
+          this.selectedRows() !== selected) return;
+      if (preview && result?.resolveId) resolveId = result.resolveId;
+      else if (preview && result?.overrideChargeId) overrideChargeId=result.overrideChargeId;
+      else if (preview && result?.undoId && tickets.delete(result.undoId)) recheck=true;
+      else if (preview && result?.recheck === true) recheck = true;
+      else if (result?.confirmed === true && Array.isArray(result.rows)) {
+        checkChoices(ready.map(c => ({...c,remaining_agorot:this.remainingAgorot(c)})),result.rows);
+        if (preview) this.reviewedSelection = {selected,ready,tickets};
+        await this.collectSelectedPayments(result.rows);
+      } else if (tickets.size) {
+        // Closing the review abandons every permit and restores all ordinary holds.
+        await this.previewCollection(selected,changes);
+      }
     } catch (e: any) {
       this.error.set(e?.message ?? 'לא ניתן לאמת את החיובים שנבחרו. נסו לרענן.');
     } finally {
       this.reviewing.set(false);
       this.reviewRef = undefined;
+      this.reviewedSelection = undefined;
     }
+    if (resolveId) await this.resolveBlock(resolveId);
+    else if (overrideChargeId) await this.requestOverride(overrideChargeId,tickets,true);
+    else if (recheck) await this.reviewCollection(tickets);
   }
   async collectSelectedPayments(rows: any[]): Promise<void> {
     // The guard is set synchronously, before the first await.
@@ -1318,18 +1580,45 @@ const allDetailItems = [
       const generation = this.generation;
       const protectedFarm = schema === monthlyBillingSchema;
       const approved = rows.map(row => ({...row}));
+      const exceptions = new Set<string>();
       let attempts: ReturnType<typeof bindAttempts> = [];
       if (protectedFarm) {
-        const selected = this.selectedRows();
+        const review = this.reviewedSelection;
+        this.reviewedSelection = undefined;
+        if (!review || review.selected !== this.selectedRows()) throw new Error('יש לבדוק ולאשר מחדש את הבחירה');
+        const selected = review.ready;
         checkChoices(selected,approved);
+        for (const c of selected) {
+          const ticket=review.tickets.get(c.id);
+          if (!ticket) continue;
+          if (!(Date.parse(ticket.expiresAt)>Date.now())) {
+            this.error.set('אישור חריגה פג. יש לבדוק ולאשר מחדש את הבחירה.');
+            await this.previewCollection(review.selected,new Map());
+            return;
+          }
+          exceptions.add(c.id);
+        }
         const byId = new Map(selected.map(c => [c.id,c]));
         const requested = approved.map(row => ({
+          ...(review.tickets.has(row.chargeId) ? {overrideId:review.tickets.get(row.chargeId)!.overrideId} : {}),
           chargeId: row.chargeId, parentUid: row.parentUid, expectedRemainingAgorot: row.amountAgorot,
           sourceStatus: byId.get(row.chargeId)!.raw_status!, viewStatus: byId.get(row.chargeId)!.status,
           paymentMethod: row.paymentMethod,
         }));
         const {data,error} = await dbTenant().rpc('approve_collection', {p_rows: requested});
-        if (error) throw new Error('אישור הרשימה נדחה. יש לרענן ולבדוק שוב את ההרשאות והיתרות');
+        if (generation !== this.generation || this.currentSchema() !== schema) return;
+        if (error) {
+          // A race invalidates the whole approval. Refresh explanations only, never retry payment.
+          this.error.set('האישור נדחה. לא נשלחה בקשת תשלום. יש לבדוק ולאשר מחדש את הבחירה.');
+          if (error.code==='P2502' || error.code==='23505') {
+            this.error.set('אישור החריגה פג, נוצל או אינו תואם לנתונים. לא נשלח תשלום. יש לאשר מחדש.');
+          }
+          if (['P2501','P2502','23505'].includes(error.code) || error.message === 'Payment pending reconciliation') {
+            await this.previewCollection(review.selected,new Map());
+            requestAnimationFrame(() => this.blockPanel()?.nativeElement.focus());
+          }
+          return;
+        }
         attempts = bindAttempts(requested,data);
       }
       for (const [i,row] of approved.entries()) {
@@ -1369,6 +1658,8 @@ const allDetailItems = [
               throw new Error('אין אישור תשלום תואם. יש לברר לפני ניסיון נוסף');
           }
           reportRows.push({
+            chargeId: row.chargeId,
+            exception: exceptions.has(row.chargeId),
             parentName: row.parentName || row.parentUid || 'הורה לא ידוע',
             amountAgorot: Number(row.amountAgorot ?? 0),
             status: 'success',
@@ -1378,10 +1669,12 @@ const allDetailItems = [
           if (generation !== this.generation) throw new Error('החווה השתנתה. יש לבדוק תשלומים שכבר נשלחו');
           this.failedChargeIds.update(ids => new Set([...ids, row.chargeId]));
           reportRows.push({
+            chargeId: row.chargeId,
+            exception: exceptions.has(row.chargeId),
             parentName: row.parentName || row.parentUid || 'הורה לא ידוע',
             amountAgorot: Number(row.amountAgorot ?? 0),
             status: 'failed',
-            reason: protectedFarm ? (rowError?.status === 409 ? rowError.error?.error :
+            reason: protectedFarm ? (rowError?.status === 409 && rowError.error?.error ? rowError.error.error :
               'אין אישור תואם. יש לבדוק את התשלום לפני ניסיון נוסף') : paymentFailureReason(rowError),
           });
         } finally {
@@ -1390,9 +1683,27 @@ const allDetailItems = [
       }
 
       if (generation !== this.generation || this.currentSchema() !== schema) throw new Error('החווה השתנתה');
-      // Refresh the amounts without clearing the selection ahead of report approval.
+      const blocked = protectedFarm ? this.blockedSelection() : [];
+      const succeededCount = reportRows.filter(row => row.status === 'success').length;
+      const failedCount = reportRows.length - succeededCount;
+      for (const block of blocked) {
+        reportRows.push({chargeId:block.chargeId,parentName:block.parentName,amountAgorot:block.amountAgorot,
+          status:'blocked',reason:blockText(block)});
+      }
+      // Already submitted rows must not become retry candidates, even on a failed refresh.
+      if (protectedFarm) {
+        const pending = new Set(blocked.map(b => b.chargeId));
+        this.updateSelection(pending);
+        if (this.imported() && pending.size) {
+          this.imported.update(batch => batch!.filter(r => pending.has(r.chargeId)));
+          this.removedFromImport.clear();
+          this.importErrors.set([]);
+          this.acceptSubset.set(false);
+        }
+      }
       await this.loadCharges(true);
-      const failedCount = reportRows.filter(row => row.status === 'failed').length;
+      if (generation+1 !== this.generation || this.currentSchema() !== schema) return;
+      if (protectedFarm && !this.error()) this.reconcileSelection();
       this.paymentReportOpen.set(true);
       const reportRef = this.dialog.open(PaymentRunReportDialogComponent, {
         width: '880px',
@@ -1401,22 +1712,27 @@ const allDetailItems = [
         disableClose: true,
         data: {
           totalCount: reportRows.length,
-          succeededCount: reportRows.length - failedCount,
+          succeededCount,
           failedCount,
+          blockedCount: blocked.length,
+          protectedFarm,
           rows: reportRows,
         },
       });
+      if (protectedFarm) this.reportRef = reportRef;
       const acknowledged = await firstValueFrom(reportRef.afterClosed());
-      if (acknowledged === true) {
-        await this.exitImport();
+      if (acknowledged === true && generation+1 === this.generation && this.currentSchema() === schema) {
+        if (!protectedFarm || (!blocked.length && this.imported())) await this.exitImport();
         this.successMessage.set(
-          `הגבייה הסתיימה: ${reportRows.length - failedCount} הצליחו, ${failedCount} נכשלו.`
+          `הגבייה הסתיימה. ${succeededCount} הצליחו, ${failedCount} נכשלו` +
+          (blocked.length ? `, ${blocked.length} נשארו חסומים.` : '.')
         );
       }
     } catch (e: any) {
       console.error('[collectSelectedPayments] error:', e);
       this.error.set(e?.message ?? 'שגיאה בביצוע הגבייה או בהצגת הדוח');
     } finally {
+      this.reportRef = undefined;
       this.paymentReportOpen.set(false);
       this.paymentProcessing.set(false);
     }
@@ -2047,14 +2363,17 @@ function paymentFailureReason(error: any): string {
       <header>
         <div>
           <h2>דוח הרצת גבייה</h2>
-          <p>ההרצה הסתיימה. ניתן לעבור על התוצאות לפני איפוס הבחירות.</p>
+          <p>{{ data.protectedFarm ? 'ההרצה הסתיימה. יש לבדוק את התוצאות לפני ניסיון נוסף.' : 'ההרצה הסתיימה. ניתן לעבור על התוצאות לפני איפוס הבחירות.' }}</p>
         </div>
       </header>
 
-      <div class="summary">
+      <div class="summary" [class.with-blocks]="data.protectedFarm">
         <div class="summary-card total"><strong>{{ data.totalCount }}</strong><span>סה״כ</span></div>
         <div class="summary-card success"><strong>{{ data.succeededCount }}</strong><span>עברו</span></div>
         <div class="summary-card failed"><strong>{{ data.failedCount }}</strong><span>נכשלו</span></div>
+        @if (data.protectedFarm) {
+          <div class="summary-card held"><strong>{{ data.blockedCount }}</strong><span>חסומים · לא נשלחו</span></div>
+        }
       </div>
 
       <div class="table-wrap">
@@ -2069,11 +2388,16 @@ function paymentFailureReason(error: any): string {
           </thead>
           <tbody>
             <tr *ngFor="let row of data.rows">
-              <td class="parent-name">{{ row.parentName }}</td>
+              <td class="parent-name">{{ row.parentName }}
+                @if (row.exception) { <div class="status held">אישור חריגה ידני</div> }
+                @if (data.protectedFarm) {
+                  <details><summary>מזהה חיוב</summary><bdi>{{ row.chargeId }}</bdi></details>
+                }
+              </td>
               <td>{{ formatNis(row.amountAgorot) }}</td>
               <td>
-                <span class="status" [class.success]="row.status === 'success'" [class.failed]="row.status === 'failed'">
-                  {{ row.status === 'success' ? 'עבר' : 'נכשל' }}
+                <span class="status" [class.success]="row.status === 'success'" [class.failed]="row.status === 'failed'" [class.held]="row.status === 'blocked'">
+                  {{ row.status === 'blocked' ? 'חסום' : row.status === 'success' ? 'עבר' : 'נכשל' }}
                 </span>
               </td>
               <td class="reason">{{ row.reason }}</td>
@@ -2083,7 +2407,8 @@ function paymentFailureReason(error: any): string {
       </div>
 
       <footer>
-        <span>בלחיצה על אישור כל הבחירות יבוטלו.</span>
+        <span>{{ !data.protectedFarm ? 'בלחיצה על אישור כל הבחירות יבוטלו.' :
+          data.blockedCount ? 'חיובים חסומים שעדיין פתוחים יישארו מסומנים לטיפול.' : 'אפשר לסגור את הדוח ולחזור לרשימה.' }}</span>
         <button type="button" (click)="approve()">אישור וסגירת הדוח</button>
       </footer>
     </section>
@@ -2093,6 +2418,10 @@ function paymentFailureReason(error: any): string {
     h2 { margin: 0 0 4px; font-size: 25px; font-weight: 900; }
     header p { margin: 0; color: #66746d; }
     .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0; }
+    .summary.with-blocks { grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); }
+    details { font-size:12px; font-weight:400; max-width:180px; overflow-wrap:anywhere; }
+    summary { cursor:pointer; color:#425d50; }
+    .summary-card.held,.status.held { background:#fff3d9; color:#784810; }
     .summary-card { padding: 14px; border: 1px solid #dfe5e1; border-radius: 14px; background: #f7f9f7; text-align: center; }
     .summary-card strong { display: block; font-size: 25px; }
     .summary-card span { font-size: 14px; font-weight: 700; }
@@ -2103,7 +2432,7 @@ function paymentFailureReason(error: any): string {
     th, td { padding: 11px 12px; border-bottom: 1px solid #e8ece9; text-align: right; vertical-align: top; }
     th { position: sticky; top: 0; z-index: 1; background: #f3f6f4; font-size: 13px; }
     .parent-name { font-weight: 800; }
-    .reason { max-width: 310px; overflow-wrap: anywhere; }
+    .reason { max-width: 310px; overflow-wrap: anywhere; white-space:pre-line; }
     .status { display: inline-block; min-width: 55px; padding: 3px 9px; border-radius: 999px; text-align: center; font-weight: 800; }
     .status.success { color: #18733a; background: #dff3e5; }
     .status.failed { color: #b42318; background: #ffe2df; }
@@ -2125,6 +2454,8 @@ export class PaymentRunReportDialogComponent {
       totalCount: number;
       succeededCount: number;
       failedCount: number;
+      blockedCount: number;
+      protectedFarm: boolean;
       rows: PaymentRunReportRow[];
     }
   ) {}
@@ -2143,15 +2474,26 @@ export class PaymentRunReportDialogComponent {
 
 @Component({
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ClosingLessonsComponent],
   template: `
     <section dir="rtl">
       <h2>בדיקת החיוב של {{ plan.parentName }}</h2>
       <div class="lines">
         <strong>{{ plan.date | date:'MM/yyyy' }} · מ־{{ money(plan.before) }} ל־{{ money(plan.after) }}</strong>
         @for (item of plan.changes; track $index) {
-          <p>{{ item.day | date:'dd.MM' }} {{ item.childName }} {{ item.description }} · הפרש {{ money(item.amount) }}</p>
+          <p><strong>{{ item.childName }}</strong>
+            @if (item.fromDay) { הזזת שיעור מ־{{ item.fromDay | date:'dd.MM' }} ל־{{ item.day | date:'dd.MM' }} }
+            @else if (item.status === 'סיום סדרה') { {{ item.day | date:'dd.MM' }} · סיום סדרה · איפוס השיעור }
+            @else if (item.kind === 'lesson') { {{ item.day | date:'dd.MM' }} · הוספת שיעור }
+            @else if (item.scheduleChanged) { {{ item.day | date:'dd.MM' }} · עדכון פרטי השיעור }
+            @else { {{ item.day | date:'dd.MM' }} {{ item.description }} }
+            @if (item.kind === 'reprice') { · מ־{{ money(item.oldPrice!) }} ל־{{ money(item.newPrice!) }} }
+            @else { · {{ money(item.amount) }} }
+            @if (item.slot) { <small>{{ item.slot }}</small> }
+          </p>
         }
+        <app-closing-lessons [rows]="plan.closing ?? []" [checked]="checked" (toggle)="toggle($event)"
+          (documentBank)="ref.close({documentBank:$event})" />
         @for (h of plan.history; track h.month) {
           <h3>{{ h.month | date:'MM/yyyy' }} · {{ h.chargeId ? 'עדכון טיוטה' : 'יצירת טיוטה' }}
             מ־{{ money(h.before) }} ל־{{ money(h.after) }}</h3>
@@ -2165,25 +2507,30 @@ export class PaymentRunReportDialogComponent {
         }
       </div>
       @if (plan.requiresApproval) {
-        <label><input type="checkbox" (change)="approved = $any($event.target).checked">
+        <label><input type="checkbox" [checked]="approved" [disabled]="!ready" (change)="approved = $any($event.target).checked">
           בדקתי ואני מאשרת את תיקוני העבר המפורטים כאן</label>
       }
       <footer>
         <button (click)="ref.close(false)">ביטול</button>
-        <button [disabled]="plan.requiresApproval && !approved" (click)="ref.close(true)">שמירה ללא סליקה</button>
+        <button [disabled]="!ready || (plan.requiresApproval && !approved)" (click)="ref.close(plan.closingTotal ? checked : true)">שמירה ללא סליקה</button>
       </footer>
     </section>`,
   styles: [`
     section { padding: 1.4rem; color: #203c31 }
     h2 { margin-top: 0 }
     .lines { max-height: 48vh; overflow: auto; margin-bottom: 1rem }
+    .lines p { margin: 0; padding: .45rem 0; border-bottom: 1px solid #e2e9e3 }
+    .lines small { display: block; color: #425f52; margin-top: .15rem }
     footer { display: flex; justify-content: end; gap: .75rem; margin-top: 1rem }
     button { background: white; border: 1px solid #bdcfc1; border-radius: .6rem; padding: .7rem; font: inherit }
     button:last-child { background: #286047; color: white }
     button:disabled { opacity: .45 }
   `],
 })
-class BillingReviewDialog {
+export class BillingReviewDialog {
+  checked = new Set<string>();
+  get ready() { return verifiedClosing(this.plan,this.checked); }
+  toggle(id:string) { this.checked=toggleSource(this.checked,id); this.approved=false; }
   readonly plan = inject<MonthlyPlan>(MAT_DIALOG_DATA);
   readonly ref = inject(MatDialogRef);
   approved = false;

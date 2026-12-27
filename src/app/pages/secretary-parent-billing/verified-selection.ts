@@ -90,7 +90,7 @@ export function checkChoices(original: BillingRow[], rows: PaymentChoice[]) {
   })) throw new Error('רשימת האישור שונה מהרשימה שנבחרה. יש לבדוק שוב');
 }
 
-export type ApprovalRow = VerifiedCharge & {parentUid:string; paymentMethod:string; sourceStatus:string; viewStatus:string};
+export type ApprovalRow = VerifiedCharge & {parentUid:string; paymentMethod:string; sourceStatus:string; viewStatus:string; overrideId?:string};
 export type Attempt = ApprovalRow & {attemptId:string};
 export function bindAttempts(rows: ApprovalRow[], response: {approvalId:string;rows:Attempt[]}) {
   const invalidBatch = new Error('רשימת האישור מהשרת אינה תואמת לבחירה');
@@ -100,7 +100,7 @@ export function bindAttempts(rows: ApprovalRow[], response: {approvalId:string;r
   if (new Set(response.rows.map(r => r.attemptId)).size !== rows.length ||
       attempts.size !== rows.length || rows.some(row => {
         const a = attempts.get(row.chargeId);
-        return !a || !uuid.test(a.attemptId) ||
+        return !a || !uuid.test(a.attemptId) || a.overrideId !== row.overrideId ||
           (Object.keys(row) as (keyof ApprovalRow)[]).some(k => row[k] !== a[k]);
       })) throw invalidBatch;
   return rows.map(r => ({chargeId:r.chargeId, expectedRemainingAgorot:r.expectedRemainingAgorot,

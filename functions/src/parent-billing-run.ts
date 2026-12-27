@@ -60,6 +60,11 @@ async function unbilledParents(db: BillingDb, month: string, parents: Set<string
 export const monthlyBillingSchema = 'bereshit_farm';
 
 interface BillingChange {
+  slot?: string;
+  scheduleChanged?: boolean;
+  paymentPlanId?: string | null;
+  fromDay?: string;
+  status?: string;
   kind: 'missing' | 'lesson' | 'offset' | 'remove' | 'special' | 'reprice';
   oldPrice?: number;
   newPrice?: number;
@@ -72,8 +77,42 @@ interface BillingChange {
   description?: string;
 }
 
+export interface ClosingLesson {
+  source: string;
+  sourceCharge: string;
+  day: string;
+  childName: string;
+  original: number;
+  prior: number;
+  pending: boolean;
+  reason: string | null;
+  bankRef: string | null;
+  bankDate: string | null;
+  bankAmount: number;
+  note: string | null;
+}
+
+export type ClosingOffset = ClosingLesson & { amount: number; manual: number };
+
+export function verifiedClosing(plan: MonthlyPlan, checked: ReadonlySet<string>): boolean {
+  const rows = plan.closing ?? [];
+  return Array.isArray(rows) && rows.every(row =>
+    Number.isSafeInteger(row.amount) && row.amount >= 0 && (!row.amount ||
+      (checked.has(row.source) && !row.reason && !row.bankRef && !row.pending && !row.prior &&
+        row.original === row.amount + row.manual && row.manual >= 0))) &&
+    rows.reduce((sum,row) => sum + row.amount,0) === (plan.closingTotal ?? 0) &&
+    (!plan.closingTotal || plan.requiresApproval);
+}
+
 export interface MonthlyPlan {
+  closing?: ClosingOffset[];
+  closingTotal?: number;
   chargeId?: string | null;
+  collectionReview?: {
+    noBalance?: boolean;
+    eligible?: boolean;
+    issues?: { childName?: string; day?: string; reason: string }[];
+  };
   blockedCancellation?: string;
   history?: {
     month: string;
@@ -112,7 +151,7 @@ export interface MonthlyRun {
 // Each RPC is atomic for one family. Never retry a failed save as a legacy run.
 export async function reconcileMonthlyBilling(
   db: BillingDb, date: string,
-  request: { mode: 'preview' | 'scheduled' } | { mode: 'apply'; preview: MonthlyRun; approveHistory?: boolean },
+  request: { mode: 'preview' | 'scheduled' } | { mode: 'apply'; preview: MonthlyRun; approveHistory?: boolean; approvedSources?: ReadonlySet<string> },
   active = () => true,
   currentDb: () => BillingDb = () => db,
 ): Promise<MonthlyRun> {
@@ -127,6 +166,9 @@ export async function reconcileMonthlyBilling(
   let queue = [...ids];
   if (request.mode === 'apply') {
     const preview = request.preview;
+    if (preview.plans.some(p => !verifiedClosing(p,request.approvedSources ?? new Set()))) {
+      throw new Error('יש לבדוק ולאשר כל קיזוז בנפרד');
+    }
     if (preview.plans.some(p => p.requiresApproval) && request.approveHistory !== true) {
       throw new Error('נדרש אישור מפורש לתיקוני עבר');
     }
@@ -148,8 +190,9 @@ export async function reconcileMonthlyBilling(
   async function processFamily(uid: string) {
     if (!active()) throw new Error('החווה השתנתה. הריצה הופסקה');
     try {
+      const closing = request.mode === 'apply' && request.preview.plans.some(p => p.parentUid === uid && p.closingTotal);
       const call = () => currentDb().rpc('reconcile_parent_month', {
-        p_parent_uid: uid, p_billing_date: date, p_mode: request.mode, p_expected: tokens.get(uid) ?? null,
+        p_parent_uid: uid, p_billing_date: date, p_mode: closing ? 'apply_closing' : request.mode, p_expected: tokens.get(uid) ?? null,
         p_approve_history: request.mode === 'apply' && request.approveHistory === true,
       });
       let response = await call();
@@ -171,7 +214,8 @@ export async function reconcileMonthlyBilling(
       }
       result.plans.push(plan);
       result.remaining += plan.remaining;
-      result.issues += plan.issues.length;
+      result.offsets += plan.closingTotal ?? 0;
+      result.issues += plan.issues.length + (plan.closing ?? []).filter(row => row.manual || row.reason || row.pending).length;
       for (const c of plan.changes) {
         if (c.kind === 'offset') result.offsets -= c.amount;
         if (c.kind === 'missing') result.missing += c.amount;

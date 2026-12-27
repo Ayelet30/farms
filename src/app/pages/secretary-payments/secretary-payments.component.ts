@@ -1,3 +1,4 @@
+import type {Review,Instruction} from '../../../../functions/src/bereshit-invoices';
 import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
@@ -151,7 +152,77 @@ private loadRequestId = 0;
     await this.loadPage();
   }
 
+  private pageRequest=0;
+  documentStates=signal<Record<string,Review>>({});
+  selectedPayment=signal<SecretaryChargeRow|null>(null);
+  currentReview=signal<Review|null>(null);
+  documentBusy=signal(false);
+  documentError=signal('');
+  savedDocuments=signal<{child_id:string;child_name:string;invoice_url:string;document_number:string}[]>([]);
+  evidence=''; documentId=''; documentNumber=''; documentDate=''; confirmed=false;
+  readonly labels:Record<Review['state'],string>={
+    complete:'מסמכים הופקו במלואם',missing:'חסר מסמך',partial:'הפקה חלקית',uncertain:'תוצאת הפקה אינה ודאית',
+    file:'מסמך הופק אך הקובץ חסר',mismatch:'אי התאמה בסכומים',allocation:'חלוקה לאימות'
+  };
+  readonly hints:Record<Review['state'],string>={
+    complete:'אפשר לפתוח את המסמכים. אם קובץ אינו נפתח, ניתן לשחזר אותו לפי מזהה המסמך.',
+    missing:'אפשר להפיק את המסמכים החסרים עבור התשלום שנשמר. לא ייגבה כסף.',
+    partial:'המסמכים הקיימים נשמרו. יופקו רק המסמכים החסרים.',
+    uncertain:'יש לבדוק בטרנזילה לפי המשפחה, הילד, התאריך והסכום. היעדר קובץ אינו הוכחה שלא הופק מסמך.',
+    file:'מזהה המסמך כבר שמור. השחזור יוריד את המסמך הקיים ללא הפקה חדשה.',
+    mismatch:'ההפקה חסומה. יש להשוות את התשלום, שורות החיוב והמסמכים מול הנהלת החשבונות.',
+    allocation:'זו חלוקה מוצעת לתשלום חלקי. יש לאמת כל סכום מול התיעוד. אם החלוקה שונה, יש לפנות להנהלת החשבונות.'
+  };
+  private async documentsRequest(payload:object){
+    if(await this.getTenantSchemaOrThrow()!=='bereshit_farm')throw new Error();
+    const token=await getAuth().currentUser?.getIdToken();
+    if(!token)throw new Error();
+    const r=await fetch('/api/ensureTranzilaInvoiceForPayment',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({...payload,tenantSchema:'bereshit_farm'})});
+    if(!r.ok)throw new Error();
+    return r.json();
+  }
+  async openDocuments(r:SecretaryChargeRow,dialog:HTMLDialogElement){
+    if(this.documentBusy())return;
+    this.selectedPayment.set(r);
+    dialog.showModal();
+    await this.documentsAction('open');
+  }
+  async documentsAction(op:Instruction['op'],child?:string){
+    const row=this.selectedPayment(), old=this.currentReview();
+    if(!row||this.documentBusy()||(op!=='open'&&old?.id!==row.id))return;
+    const cmd:Instruction={op,child:child??old?.child,version:old?.version,
+      confirmed:this.confirmed||op==='restore',evidence:this.evidence.trim(),document:this.documentId.trim(),
+      number:this.documentNumber.trim(),date:this.documentDate};
+    if(op!=='open'&&!cmd.confirmed)return;
+    if(['link','allocate','clear'].includes(op) && (!old?.reviewer ||
+        !/^[A-Za-z0-9][A-Za-z0-9./_-]{2,47}$/.test(cmd.evidence??'') || /[0-9]{12}/.test(cmd.evidence??''))){
+      this.documentError.set('יש להזין אסמכתה תקינה באורך 3 עד 48 תווים, ללא פרטי כרטיס.');
+      return;
+    }
+    if(op==='clear'&&!window.confirm('טרנזילה אישרה סופית שלא הופק מסמך לילד המסומן? האישור יאפשר הפקה נפרדת בהמשך.'))return;
+    this.documentBusy.set(true);
+    this.documentError.set('');
+    this.currentReview.set(null);
+    this.savedDocuments.set([]);
+    this.confirmed=false;
+    this.evidence=this.documentId=this.documentNumber=this.documentDate='';
+    const load=async(command:Instruction)=>{
+      const result=await this.documentsRequest({paymentId:row.id,command});
+      if(result.review?.id!==row.id)throw new Error();
+      this.currentReview.set(result.review);
+      this.documentStates.update(states=>({...states,[row.id]:result.review}));
+      this.savedDocuments.set(result.invoices??[]);
+    };
+    try{await load(cmd);}
+    catch{
+      this.documentError.set('הפעולה לא אושרה או שהתשובה לא התקבלה. בדקו את המצב המעודכן לפני המשך הטיפול.');
+      if(op!=='open')try{await load({op:'open'});}catch{/* refresh only on explicit request */}
+    }finally{this.documentBusy.set(false);}
+  }
   private async loadPage() {
+    const request=++this.pageRequest;
     try {
       this.loading.set(true);
       this.error.set(null);
@@ -163,7 +234,16 @@ private loadRequestId = 0;
           search: this.searchTerm().trim() || null,
         });
 
+        const schema=await this.getTenantSchemaOrThrow();
+        if(request!==this.pageRequest)return;
+        this.tenantSchema=schema;
+        this.documentStates.set({});
         this.rows.set(rows);
+        if(schema==='bereshit_farm'&&rows.length){
+          void this.documentsRequest({inspectIds:rows.map(r=>r.id)}).then(({reviews})=>{
+            if(request===this.pageRequest)this.documentStates.set({...Object.fromEntries(reviews.map((v:Review)=>[v.id,v])),...this.documentStates()});
+          }).catch(()=>{/* Individual status is still available via the dialog. */});
+        }
         this.totalCount.set(count ?? null);
       } else {
         const { rows, count } = await listAllRiderPaymentsForSecretary({
@@ -179,7 +259,7 @@ private loadRequestId = 0;
       console.error('[SecretaryPayments] load error', e);
       this.error.set(e?.message ?? 'שגיאה בטעינת התשלומים');
     } finally {
-      this.loading.set(false);
+      if(request===this.pageRequest)this.loading.set(false);
     }
   }
   onSearchChange(term: string): void {

@@ -166,6 +166,30 @@ test('692 families use refreshed clients, bounded preview concurrency and serial
   assert.equal(f.writes.length,0);
 });
 
+test('closing offsets need every checked source and use the reviewed family ticket', async () => {
+  const {db}=fixture();
+  const calls:string[]=[];
+  const client={...db,async rpc(name:string,a:any){
+    assert.equal(name,'reconcile_parent_month');
+    const first=a.p_parent_uid==='a';
+    calls.push(a.p_mode+'/'+a.p_parent_uid);
+    if(a.p_mode!=='preview') assert.equal(a.p_expected,'token-'+a.p_parent_uid);
+    return {data:{parentUid:a.p_parent_uid,date:runDate,token:'token-'+a.p_parent_uid,
+      expiresAt:new Date(Date.now()+900000).toISOString(),before:22500,after:first?13500:22500,
+      remaining:first?13500:22500,issues:[],changes:[],requiresApproval:first,
+      closingTotal:first?9000:0,closing:first?['one','two'].map(source=>({
+        source,amount:4500,original:4500,manual:0,prior:0})):[]}};
+  }} as any;
+  const preview=await reconcileMonthlyBilling(client,runDate,{mode:'preview'});
+  assert.equal(preview.offsets,9000);
+  const save=(ids:string[])=>reconcileMonthlyBilling(client,runDate,
+    {mode:'apply',preview,approveHistory:true,approvedSources:new Set(ids)});
+  await assert.rejects(save(['one']),/כל קיזוז/);
+  assert.equal(calls.length,2);
+  assert.deepEqual((await save(['one','two'])).failed,[]);
+  assert.deepEqual(calls.slice(2),['apply_closing/a','apply/b']);
+});
+
 test('review uses the entire billing day, separates supplements, and only saves reviewed families', async () => {
   const f = fixture();
   const calls: string[] = [];

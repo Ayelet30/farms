@@ -225,6 +225,9 @@ for(const ended of [false,true]) test('December migration chain '+(ended?'with':
     assert.equal(+protectedTotals.n,26);
     assert.equal(+protectedTotals.total,121500);
     await query('rollback');
+    await require('./bereshit-collection-errors.cjs')({query,migration,auth,ended});
+    await query(upgradedRpc);
+    await require('./bereshit-draft-repair.cjs')({query,auth,migration,rpcDdl,ended});
   } finally {
     if (connected) await db.end();
     if (created) await admin.query('drop database '+database);

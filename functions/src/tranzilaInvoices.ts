@@ -1,4 +1,5 @@
 import { authorizeTenant } from './tenant-access';
+import { Instruction, Receipt, processInvoice, invoiceInputs, reviewInvoice } from './bereshit-invoices';
 import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
@@ -798,6 +799,103 @@ export async function ensureTranzilaInvoiceForRiderPaymentInternal(args: {
     retrievalKey: String(retrievalKey),
   };
 }
+async function bereshitDocuments(actor:string,id:string,cmd:Instruction,extras?:Record<string,string>){
+  const tenantSchema='bereshit_farm';
+  const sb=getSupabaseForTenant(tenantSchema);
+  let parentFullName='הורה';
+  const {review,input,created}=await processInvoice(sb,actor,id,cmd,async s=>{
+    const terminal=await loadDefaultBillingTerminal(sb);
+    const terminal_name=terminal.terminal_name;
+    const [appKey,apiSecret]=await Promise.all([
+      accessSecret(terminal.secret_key_app_key!),accessSecret(terminal.secret_key_api_secret!)]);
+    const post=async(endpoint:'create_document'|'get_document'|'get_documents',body:object)=>{
+      const auth=buildTranzilaAuth({appKey,apiSecret});
+      const response=await fetch('https://billing5.tranzila.com/api/documents_db/'+endpoint,{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+        headers:{'Content-Type':'application/json','X-tranzila-api-app-key':auth.appKey,
+          'X-tranzila-api-request-time':auth.requestTime,'X-tranzila-api-nonce':auth.nonce,
+          'X-tranzila-api-access-token':auth.accessToken},body:JSON.stringify(body)});
+      if(!response.ok)throw new Error('Document response unavailable');
+      return response;
+    };
+    const parse=(d:any):Receipt=>{
+      const amount=String(d?.total_charge_amount??'');
+      const agorot=Math.round(Number(amount)*100);
+      const valid=/^\d+(?:\.\d{1,2}0*)?$/.test(amount)&&d?.currency==='ILS'&&Number.isSafeInteger(agorot);
+      return {amount:valid?agorot:-1,number:String(d?.number??''),document:String(d?.id??''),
+        key:typeof d?.retrieval_key==='string'?d.retrieval_key:undefined};
+    };
+    const {data:parent,error}=await sb.from('parents').select('first_name,last_name,id_number,email').eq('uid',s.parent).single();
+    if(error||!parent)throw new Error('Parent missing');
+    parentFullName=safeFullName(parent.first_name,parent.last_name);
+    let last4:string|undefined;
+    if(cmd.op==='ensure' && s.method==='credit_card' && s.profile){
+      const profile=await sb.from('payment_profiles').select('last4').eq('parent_uid',s.parent).eq('id',s.profile).single();
+      if(profile.error)throw new Error('Profile mismatch');
+      last4=String(profile.data?.last4??'').slice(-4)||undefined;
+    }
+    return {
+      terminal:terminal_name,
+      async create(part,slot){
+        const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
+        const lines=s.lines.filter(l=>l.child===part.child);
+        const item=(name:string,amount:number)=>({name,unit_price:amount/100,units_number:1,unit_type:1,
+          price_type:'G',currency_code:'ILS'});
+        const items=lines.reduce((n,l)=>n+l.amount,0)===part.amount?
+          lines.map(l=>item(part.name+' · '+(l.label||'שירות'),l.amount)):
+          [item('תשלום עבור '+part.name+' לאחר התאמת יתרה וקיזוזים',part.amount)];
+        const extra=extras?.[part.child];
+        if(typeof extra==='string' && extra.trim())items.push(item(extra.trim(),0));
+        const method=s.method==='cash'?5:s.method==='credit_card'?1:10;
+        const payment={payment_method:method,payment_date:s.day,amount:part.amount/100,currency_code:'ILS',
+          ...(method===1?{cc_credit_term:1,cc_last_4_digits:last4}:{}),
+          ...(method===10?{other_payment_type:s.note||(s.method==='check'?'שיק':'העברה בנקאית')}:{})};
+        const r:any=await (await post('create_document',{terminal_name,created_by_system:slot,document_date:date,
+          document_type:'IR',document_language:'heb',document_currency_code:'ILS',action:1,vat_percent:vatPercentByDate(date),
+          client_company:buildClientCompanyBlock(parentFullName,parent.id_number),client_email:parent.email?.trim()||undefined,
+          items,payments:[payment],response_language:'eng'})).json();
+        if(String(r.status_code)!=='0')throw new Error('Unconfirmed issuance');
+        return parse(r.document);
+      },
+      async verify(part,command){
+        if(!/^\d{4}-\d\d-\d\d$/.test(command.date??'')||!command.document||!command.number)throw new Error('Missing reference');
+        const r:any=await (await post('get_documents',{terminal_names:[terminal_name],
+          start_date:command.date,end_date:command.date})).json();
+        const matches=r.documents?.filter((d:any)=>String(d.id)===command.document);
+        if(String(r.status_code)!=='0'||matches?.length!==1)throw new Error('No unique receipt');
+        const [d]=matches;
+        if(d.type!=='IR'||String(d.action)!=='1'||String(d.number)!==command.number||
+            String(d.created_at).slice(0,10)!==command.date||parse(d).amount!==part.amount)
+          throw new Error('Document does not match');
+        return parse(d);
+      },
+      async archive(part,receipt){
+        const response=await post('get_document',{terminal_name,document_id:receipt.document});
+        const pdf=Buffer.from(await response.arrayBuffer());
+        if(pdf.subarray(0,5).toString()!=='%PDF-'||!pdf.includes('%%EOF'))throw new Error('Invalid PDF');
+        const bucket='payments-invoices';
+        const path=tenantSchema+'/invoices/'+monthYearFolder(s.day)+'/'+s.id+'/'+part.child+'-'+receipt.document+'.pdf';
+        const upload=await sb.storage.from(bucket).upload(path,pdf,{contentType:'application/pdf',upsert:true});
+        if(upload.error)throw new Error('PDF storage failed');
+        const url=sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+        return {bucket,path,url};
+      }
+    };
+  });
+  const {data,error}=await sb.from('payment_invoices').select('id,child_id,document_number,invoice_url,invoice_storage_bucket,invoice_storage_path,amount_agorot')
+    .eq('payment_id',id).eq('parent_uid',input.parent).eq('status','ready');
+  if(error)throw new Error('Invoice list unavailable');
+  const rows=await enrichParentInvoices(sb,data??[]);
+  if(created && review.state==='complete'){
+    try{
+      await sendSplitInvoicesViaNotifyUser({sb,tenantSchema,parentUid:input.parent,parentFullName,
+        farmName:await getFarmNameBySchema(tenantSchema),invoices:rows});
+    }catch{console.warn('Bereshit invoice email pending');}
+  }
+  return {ok:true,from_cache:!created,review,invoices:rows.map(r=>({child_id:r.child_id,child_name:r.child_name,
+    document_number:r.document_number,amount_agorot:r.amount_agorot,invoice_url:r.invoice_url}))};
+}
+
 export const ensureTranzilaInvoiceForPayment = onRequest(
   {
     invoker: "public",
@@ -820,7 +918,21 @@ export const ensureTranzilaInvoiceForPayment = onRequest(
         paymentId?: string;
         invoiceExtraLinesByChild?: Record<string, string>;
       };
-      if (!await authorizeTenant(req, res, tenantSchema)) return;
+      const actor=await authorizeTenant(req,res,tenantSchema);
+      if(!actor)return;
+      if(actor.schema==='bereshit_farm'){
+        if(req.body.inspectIds){
+          const inputs=await invoiceInputs(getSupabaseForTenant(actor.schema),actor.uid,req.body.inspectIds);
+          res.json({ok:true,reviews:inputs.map(reviewInvoice)});
+          return;
+        }
+        const cmd:Instruction=req.body.command??{op:'open'};
+        if(!paymentId || (cmd.op!=='open' && (!cmd.version || cmd.confirmed!==true))){
+          res.status(400).json({ok:false});return;
+        }
+        res.json(await bereshitDocuments(actor.uid,paymentId,cmd));
+        return;
+      }
       if (!tenantSchema || !paymentId) {
         res.status(400).json({ ok: false, error: "missing tenantSchema/paymentId" });
         return;
@@ -833,6 +945,9 @@ export const ensureTranzilaInvoiceForPayment = onRequest(
       });
       res.json(out);
     } catch (e: any) {
+      if(req.body?.tenantSchema==='bereshit_farm'){
+        res.status(409).json({ok:false,error:'יש לרענן את מצב המסמכים לפני פעולה נוספת'});return;
+      }
       console.error("[ensureTranzilaInvoiceForPayment] error full:", {
         message: e?.message,
         stack: e?.stack,
@@ -849,6 +964,7 @@ export const ensureTranzilaInvoiceForPayment = onRequest(
 
 
 export async function ensureTranzilaInvoiceForPaymentInternal(args: {
+  actor?:string;
   tenantSchema: string;
   paymentId: string;
   extraLinesByChild?: Record<string, string>;
@@ -869,6 +985,12 @@ export async function ensureTranzilaInvoiceForPaymentInternal(args: {
   }> {
 
   const { tenantSchema, paymentId } = args;
+  if(tenantSchema==='bereshit_farm'){
+    if(!args.actor)throw new Error('Missing invoice actor');
+    const out=await bereshitDocuments(args.actor,paymentId,{op:'ensure'},args.extraLinesByChild);
+    if(out.review.state!=='complete')throw new Error('נדרש טיפול במסמכים במסך התשלומים');
+    return out;
+  }
   const paymentMethod = args.paymentMethod ?? 'credit_card';
   const paymentMeta = args.paymentMeta ?? {};
   const extraLinesByChild = args.extraLinesByChild ?? {};
