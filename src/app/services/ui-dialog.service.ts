@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 
@@ -33,6 +33,10 @@ export type UiConfirmOptions = {
 @Injectable({ providedIn: 'root' })
 export class UiDialogService {
   private dialog = inject(MatDialog);
+  private readonly destroy = inject(DestroyRef);
+  private disposed = false;
+
+  ngOnDestroy() { this.disposed = true; }
 
   async alert(message: string, title = 'הודעה'): Promise<void> {
     await this.confirm({
@@ -72,6 +76,7 @@ export class UiDialogService {
 }
 
   async confirm(opts: UiConfirmOptions): Promise<boolean> {
+    if (this.disposed) return false;
     const requestedWidth = opts.queuePrecedence ? 520 : 420;
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: `${requestedWidth}px`,
@@ -100,8 +105,13 @@ export class UiDialogService {
 
 
 
-    const result = await firstValueFrom(ref.afterClosed());
-    return !!result;
+    const detach = this.destroy.onDestroy(() => ref.close(false));
+    try {
+      const result = await firstValueFrom(ref.afterClosed());
+      return !this.disposed && !!result;
+    } finally {
+      if (!this.disposed) detach();
+    }
   }
 
 }

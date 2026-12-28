@@ -20,6 +20,13 @@ module.exports=async (context,seriesSetup)=>{
     assert.equal((await query(migration('verify-collection.select')))[0].pending_sql,'NONE');
     const [release]=await query(migration('verify-closing.select'));
     assert.ok(release.ready_for_hosting,JSON.stringify(release));
+    assert.equal(release.offsets_17,false);
+    const patch=migration('17-verified-offsets').replace(/^BEGIN;$/m,'').replace(/COMMIT;\s*$/,'');
+    await query(patch.replaceAll('\n','\r\n'));
+    await query(patch);
+    const [installed]=await query(migration('verify-closing.select'));
+    assert.ok(installed.ready_for_hosting && installed.offsets_17,JSON.stringify(installed));
+    await query('set local search_path=bereshit_farm,pg_catalog');
   }
   await query('savepoint closing');
   await freeze(await rpcDdl());
@@ -62,6 +69,11 @@ module.exports=async (context,seriesSetup)=>{
     insert into parent_credits(parent_uid,child_id,reason,amount_agorot,related_charge_id)
       select p,kid,'זיכוי על חשבון שיעור שהתבטל ב'||case when p='credited' then '24.11' else '08.09' end,4500,gen_random_uuid()
       from closing_cases;
+    insert into charges(id,parent_uid,billing_month,status,currency,amount_agorot,charge_kind)
+      select related_charge_id,p,'2026-09-01','paid','ILS',9000,'monthly'
+      from closing_cases join parent_credits on parent_uid=p;
+    insert into payments(charge_id,parent_uid,amount,method,invoice_status)
+      select related_charge_id,p,45,'charge','ready' from closing_cases join parent_credits on parent_uid=p;
     insert into lesson_notes_simple select lid,kid,'2026-12-06','לא לחייב זיכוי על ה24/11','office'
       from closing_cases where p='note14';
     -- A memo promising a credit does not prove it was applied. The target still costs 45.
@@ -78,6 +90,7 @@ module.exports=async (context,seriesSetup)=>{
         from closing_cases where p='bank';
     insert into bereshit_billing_private.reported_transfer select encode(sha256(convert_to(item::text,'UTF8')),'hex'),
       encode(sha256(convert_to(item::text||':3377','UTF8')),'hex') from previous where d='2026-11-29';`);
+  if(seriesSetup) await require('./bereshit-verified-offsets.cjs')({...context,finish});
   const before=await counts();
   for(const [parent,start,end,n] of [['carry',4500,0,1],['six',27000,22500,1],['four',18000,13500,1],
       ['two',22500,13500,2],['split',2000,0,1]]){

@@ -1,0 +1,64 @@
+<div class="view-buttons" [class.btn-group]="isInstructorView">
+  @if (isInstructorView) {
+    <button type="button" [disabled]="rangeLoading" class="agenda-toggle"
+      [class.active]="showAgenda" [attr.aria-pressed]="showAgenda"
+      (click)="dayMode.emit(true)">רשימה</button>
+    <button type="button" [disabled]="rangeLoading" class="hours-toggle"
+      [class.active]="currentView === 'timeGridDay' && !agenda"
+      [attr.aria-pressed]="currentView === 'timeGridDay' && !agenda"
+      (click)="dayMode.emit(false)">לפי שעות</button>
+    <button type="button" [disabled]="rangeLoading" (click)="view.emit('timeGridWeek')" [class.active]="currentView === 'timeGridWeek'" [attr.aria-pressed]="currentView === 'timeGridWeek'" title="שבועי">
+      <span class="btn-icon">▤</span>
+      <span class="btn-text">שבועי</span>
+    </button>
+
+    <button type="button" [disabled]="rangeLoading" (click)="view.emit('dayGridMonth')" [class.active]="currentView === 'dayGridMonth'" [attr.aria-pressed]="currentView === 'dayGridMonth'" title="חודשי">
+      <span class="btn-icon">▦</span>
+      <span class="btn-text">חודשי</span>
+    </button>
+  } @else {
+    <app-segmented label="תצוגת הלוח" size="sm" [options]="viewOptions" [value]="currentView" [disabled]="rangeLoading" (valueChange)="view.emit($event)"></app-segmented>
+  }
+</div>
+
+<div class="date-nav">
+  <button type="button" [disabled]="rangeLoading" class="nav-btn" (click)="move.emit(1)" aria-label="הבא">
+    <span class="chevron left"></span>
+  </button>
+
+  <label class="current-date" title="בחירת תאריך">
+    <span aria-live="polite">{{ currentDate }}</span>
+    <span class="ui-icon" aria-hidden="true">calendar_month</span>
+    <input type="date" min="1000-01-01" max="9999-12-31" aria-label="בחירת תאריך" [value]="anchor" [disabled]="rangeLoading"
+      (click)="showPicker($event)" (change)="pick.emit($any($event.target).value)">
+  </label>
+
+  <button type="button" [disabled]="rangeLoading" class="nav-btn" (click)="move.emit(-1)" aria-label="קודם">
+    <span class="chevron right"></span>
+  </button>
+</div>
+
+<div class="actions btn-group">
+  <button type="button" [disabled]="rangeLoading" (click)="move.emit(0)" title="היום">
+    <span class="tb-icon ui-icon" aria-hidden="true">today</span>
+    <span class="btn-text">היום</span>
+  </button>
+
+  <button type="button" class="reload-btn" [class.is-busy]="reloadLoading" [attr.aria-busy]="reloadLoading" [disabled]="reloadLoading || rangeLoading" (click)="reload.emit()"
+    title="טען מחדש את הלוח">
+    <span class="tb-icon ui-icon" aria-hidden="true">refresh</span>
+    <span class="btn-text">רענן</span>
+  </button>
+
+  <button type="button" class="fullscreen-btn" (click)="fullscreen.emit()" [title]="isFullscreen ? 'צמצם' : 'מסך מלא'">
+    <span class="tb-icon ui-icon" aria-hidden="true">{{ isFullscreen ? 'close_fullscreen' : 'open_in_full' }}</span>
+    <span class="btn-text">{{ isFullscreen ? 'צמצם' : 'מסך מלא' }}</span>
+  </button>
+
+  <button *ngIf="enableAutoAssign && currentView === 'timeGridDay'" class="assign-btn" [disabled]="rangeLoading" type="button"
+    (click)="assign.emit()" title="שבץ סוסים ומגרשים">
+    <span class="tb-icon ui-icon" aria-hidden="true">auto_fix_high</span>
+    <span class="btn-text">שבץ סוסים ומגרשים</span>
+  </button>
+</div>
+<ng-content />

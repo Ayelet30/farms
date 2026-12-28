@@ -1,64 +1,120 @@
-@if (model.rows.length) {
-  <section aria-label="סיכום לפי מדריכים">
-    <header>
-      <h3>סיכום לפי מדריכים</h3>
-      <strong>{{ model.total }} שיעורים פעילים</strong>
-      <span>לחיצה על תא פותחת את לוח המדריך לאותו יום</span>
-    </header>
-    <div class="totals">
-      @for (r of model.rows; track r.person.id) {
-        <article [style.border-inline-start-color]="colors.get(r.person.id)">
-          <b>{{ r.person.title }}</b>
-          <div><strong>{{ r.total }}</strong> שיעורים · {{ r.off }} ימי היעדרות מלאים</div>
-          @if (r.cancelled) { <span class="cancel">{{ r.cancelled }} בוטלו</span> }
-          @if (r.pending) { <span class="pending">{{ r.pending }} בהמתנה</span> }
-        </article>
+@if (model.review) {
+  <p role="status" class="review">{{ model.review }} שיבוצים לבירור לא נכללו בסיכום</p>
+}
+@if (month) {
+  <section class="month" aria-label="לוח שיעורים חודשי">
+    <div class="month-info">
+      <span class="month-total">{{ model.total === 1 ? 'שיעור אחד בחודש' : model.total ? model.total + ' שיעורים בחודש' : 'אין שיעורים בחודש' }}</span>
+      <div class="legend">
+        <span class="cancel">ביטולים</span>
+        <span class="holiday">בחופש</span>
+        <span class="sick">במחלה</span>
+        <span class="closed">חופשת חווה</span>
+      </div>
+      <button type="button" class="show-details" aria-haspopup="dialog" (click)="dailyDetails.showModal()">
+        <span class="ui-icon" aria-hidden="true">format_list_bulleted</span>פירוט לפי יום
+      </button>
+    </div>
+    <div class="dates" [style.--weeks]="model.weeks.length">
+      @for (name of weekdays; track name) {
+        <strong><span>{{ name }}</span><abbr [attr.aria-label]="name">{{ shortDays[$index] }}</abbr></strong>
+      }
+      @for (d of monthCells; track $index) {
+        @if (d) {
+          <button type="button" [class.today]="d.today" [class.weekend]="d.dow >= 5"
+            [attr.aria-current]="d.today ? 'date' : null" [attr.data-date]="d.date"
+            [attr.aria-label]="weekdays[d.dow] + ' ' + d.label + ', ' + details.get(d.date)"
+            uiTip (click)="openDay.emit({date: d.date})">
+            <time [attr.datetime]="d.date">{{ d.number }}</time>
+            @if (d.total) { <span class="count">{{ d.total }}</span> }
+            @if (d.cancelled || d.holiday || d.sick || d.closed.length) {
+              <span class="metrics" aria-hidden="true">
+                @if (d.cancelled) { <span class="cancel"><bdi>{{ d.cancelled }}</bdi></span> }
+                @if (d.holiday) { <span class="holiday"><bdi>{{ d.holiday }}</bdi></span> }
+                @if (d.sick) { <span class="sick"><bdi>{{ d.sick }}</bdi></span> }
+                @if (d.closed.length) { <span class="closed"><bdi>חווה</bdi></span> }
+              </span>
+            }
+          </button>
+        } @else {
+          <span class="outside" aria-hidden="true"></span>
+        }
       }
     </div>
-    @for (week of model.weeks; track week.days[0].date) {
-      <div class="grid-wrap" tabindex="0" role="region" [attr.aria-label]="'שבוע מ־' + week.days[0].label">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">מדריך</th>
-              @for (d of week.days; track d.date) {
-                <th scope="col" [class.today]="d.today">
-                  <button type="button" (click)="openDay.emit({date: d.date})">
-                    {{ weekdays[d.dow] }} <bdi>{{ d.label }}</bdi>
-                    <small>{{ d.total }} שיעורים</small>
-                    @for (c of d.closed; track $index) { <small class="closed">{{ c }}</small> }
-                  </button>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of week.rows; track row.person.id) {
-              <tr>
-                <th scope="row"><i [style.background]="colors.get(row.person.id)"></i>{{ row.person.title }}</th>
-                @for (c of row.cells; track c.day.date) {
-                  <td [class.today]="c.day.today">
-                    <button type="button" [class.has-lessons]="c.active" [class.off]="c.off"
-                      [attr.title]="row.person.title + ' · ' + c.day.label + ' · פתיחת לוח יומי'"
-                      (click)="openDay.emit({date: c.day.date, id: row.person.id})"
-                      (contextmenu)="menu.emit({jsEvent: $event, dateStr: c.day.date, resourceId: row.person.id, resourceTitle: row.person.title})">
-                      @if (c.active || (!c.approved.length && !c.requested.length && !c.cancelled && !c.pending)) {
-                        <strong>{{ c.active || '–' }}</strong>
-                      }
-                      @if (c.cancelled) { <small class="cancel">{{ c.cancelled }} בוטלו</small> }
-                      @if (c.pending) { <small class="pending">{{ c.pending }} בהמתנה</small> }
-                      @for (a of c.approved; track $index) { <small class="approved">{{ a }}</small> }
-                      @for (a of c.requested; track $index) { <small class="pending">בקשה ל{{ a }} · בהמתנה</small> }
-                    </button>
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
+    <dialog #dailyDetails dir="rtl" aria-label="פירוט לפי יום">
+      <header>
+        <strong>פירוט לפי יום</strong>
+        <button type="button" autofocus (click)="dailyDetails.close()">סגירה</button>
+      </header>
+      @for (d of model.days; track d.date) {
+        <button type="button" class="detail-row" (click)="dailyDetails.close(); openDay.emit({date: d.date})">
+          <b>{{ weekdays[d.dow] }} <bdi>{{ d.label }}</bdi></b>
+          <span>{{ details.get(d.date) }}</span>
+          <span class="ui-icon" aria-hidden="true">chevron_left</span>
+        </button>
+      }
+    </dialog>
   </section>
+} @else if (!model.rows.length) {
+  <p role="status">אין מדריכים להצגה.</p>
+} @else if (filtered) {
+  <app-weekly-detail [model]="model" [hours]="hours" [names]="names" [colors]="colors"
+    (openDay)="openDay.emit($event)" (menu)="menu.emit($event)" />
 } @else {
-  <p role="status">בחרו מדריכים בסרגל העליון כדי להציג את הלוח.</p>
+  <table aria-label="שיעורים לפי מדריך ויום">
+    <thead>
+      <tr>
+        <th scope="col">מדריך</th>
+        @for (d of model.days; track d.date) {
+          <th scope="col" [class.today]="d.today">
+            <button type="button" (click)="openDay.emit({date: d.date})">
+              {{ weekdays[d.dow] }} <bdi>{{ d.label }}</bdi>
+              @if (d.closed.length) { <small class="closed" [title]="d.closed.join(' · ')">חופשת חווה</small> }
+            </button>
+          </th>
+        }
+        <th scope="col">סה״כ שבועי</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of model.rows; track row.person.id) {
+        <tr>
+          <th scope="row">
+            <button class="staff-name" type="button" (click)="selectStaff.emit(row.person.id)"
+              [attr.aria-label]="'פירוט שבועי של ' + row.person.title">
+              <i [style.background]="colors.get(row.person.id)"></i>{{ row.person.title }}
+            </button>
+          </th>
+          @for (c of row.cells; track c.day.date) {
+            <td [class.today]="c.day.today">
+              <button type="button" [class.has-lessons]="c.active" [class.off]="c.off"
+                [attr.title]="row.person.title + ' · ' + c.day.label + ' · פתיחת לוח יומי'"
+                (click)="openDay.emit({date: c.day.date, id: row.person.id})"
+                (contextmenu)="menu.emit({jsEvent: $event, dateStr: c.day.date, resourceId: row.person.id, resourceTitle: row.person.title})">
+                @if (c.active || (!c.approved.length && !c.requested.length && !c.cancelled && !c.pending)) {
+                  <strong>{{ c.active || '–' }}</strong>
+                }
+                @if (c.cancelled) { <small class="cancel">{{ c.cancelled }} בוטלו</small> }
+                @if (c.pending) { <small class="pending">{{ c.pending }} בהמתנה</small> }
+                @for (a of c.approved; track a) { <small [class]="a.startsWith('מחלה') ? 'sick' : 'holiday'">{{ a }}</small> }
+                @for (a of c.requested; track a) { <small class="pending">בקשה ל{{ a }} · בהמתנה</small> }
+              </button>
+            </td>
+          }
+          <td><strong>{{ row.total }}</strong>
+            @if (row.cancelled) { <small class="cancel">{{ row.cancelled }} בוטלו</small> }
+          </td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">סה״כ יומי</th>
+        @for (d of model.days; track d.date) {
+          <td>{{ d.total }} @if (d.cancelled) { <small class="cancel">{{ d.cancelled }} בוטלו</small> }</td>
+        }
+        <td>{{ model.total }} @if (model.cancelled) { <small class="cancel">{{ model.cancelled }} בוטלו</small> }</td>
+      </tr>
+    </tfoot>
+  </table>
 }

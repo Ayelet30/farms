@@ -1,18 +1,21 @@
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
 import { absenceDays, staffPeriod } from '../../../custom-widget/schedule/schedule-dates';
 import { ScheduleItem } from '../../../models/schedule-item.model';
+import { buildWeek } from './weekly-detail';
 import { StaffOverviewComponent, buildOverview } from './staff-overview';
 
 describe('Staff schedule', () => {
   const staff = [{ id: 'a', title: 'דנה' }, { id: 'b', title: 'רון' }];
   const period = staffPeriod(new Date(2026, 11, 15), true);
-  const occurrence = { instructor_id: 'a', occur_date: '2026-12-01', status: 'אושר' };
+  const occurrence = { lesson_id: 'one', child_id: 'c', instructor_id: 'a', occur_date: '2026-12-01', status: 'אושר' };
 
   it('counts only active lessons within the selected staff and month', () => {
     const model = buildOverview(period, staff, [
-      occurrence, { ...occurrence, status: 'מבוטל' }, { ...occurrence, status: 'PENDING' },
-      { ...occurrence, is_cancellation: true }, { ...occurrence, instructor_id: 'c' },
+      occurrence, { ...occurrence, lesson_id: 'two', status: 'מבוטל' }, { ...occurrence, lesson_id: 'three', status: 'PENDING' },
+      { ...occurrence, lesson_id: 'four', is_cancellation: true }, { ...occurrence, lesson_id: 'five', instructor_id: 'c' },
       { ...occurrence, occur_date: '2026-11-30' }, { ...occurrence, occur_date: '2026-12-31' },
     ], [], []);
     expect(model.total).toBe(2);
@@ -46,11 +49,154 @@ describe('Staff schedule', () => {
     const emit = spyOn(c.openDay, 'emit');
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    root.querySelectorAll<HTMLButtonElement>('tbody tr')[1].querySelector('button')!.click();
+    root.querySelectorAll<HTMLButtonElement>('tbody tr')[1].querySelector<HTMLButtonElement>('td button')!.click();
     expect(emit).toHaveBeenCalledWith({ date: '2026-12-01', id: 'b' });
     fixture.componentRef.setInput('staff', []);
     fixture.detectChanges();
     expect(root.querySelector('table')).toBeNull();
+  });
+
+  const week = staffPeriod(new Date(2026, 11, 1), false);
+
+  it('uses source identity, effective placement, and the same totals across weeks and months', () => {
+    const moved = { ...occurrence, instructor_id: 'b', original_occur_date: '2026-11-26',
+      start_time: '10:05', end_time: '10:50' };
+    const lessons = [moved, { ...moved }, { ...moved, child_id: 'second', status: 'הושלם' },
+      { ...moved, lesson_id: 'other', status: 'בוטל', is_cancellation: true },
+      { ...moved, lesson_id: 'wait', status: 'ממתין לאישור' },
+      { ...moved, lesson_id: 'unknown', status: 'לא מוכר' }];
+    for (const range of [week, period]) {
+      const model = buildOverview(range, staff, lessons, [], []);
+      expect(model.total).toBe(2);
+      expect(model.cancelled).toBe(1);
+      expect(model.review).toBe(1);
+      expect(model.rows[0].total).toBe(0);
+      expect(model.rows[1].pending).toBe(1);
+      expect(model.days.find(d => d.date === moved.occur_date)?.total).toBe(2);
+    }
+    const conflict = buildOverview(week, staff, [moved, { ...moved, instructor_id: 'a' }], [], []);
+    expect(conflict.review).toBe(1);
+    expect(conflict.total).toBe(0);
+    const filtered = buildOverview(week, [staff[0]], [moved, { ...moved, instructor_id: 'a' }], [], [], true);
+    expect(filtered.total).toBe(0);
+    expect(filtered.review).toBe(1);
+  });
+
+  it('separates simultaneous children and partial overlaps without rounding actual lesson times', () => {
+    const lessons = [['10:05','10:50'],['10:05','10:35'],['10:20','11:00'],['11:00','11:45']]
+      .map(([start_time, end_time], i) => ({ ...occurrence, child_id: String(i), start_time, end_time }));
+    const model = buildOverview(week, staff, lessons, [], []);
+    const grid = buildWeek(model, [{ is_open: true, farm_start: '11:00', farm_end: '18:00' }], new Map());
+    const column = grid.columns.find(c => c.events.length)!;
+    expect(grid.first).toBe(600);
+    expect(column.events[0].time).toBe('10:05–10:50');
+    expect(column.events.map(e => e.lane)).toEqual([0,1,2,0]);
+    expect(column.events.map(e => e.lanes)).toEqual([3,3,3,1]);
+    expect(column.width).toBe(3);
+  });
+
+  it('shows a summary without cards, drills down by name and keeps RTL headers fixed at scale', () => {
+    const f = TestBed.createComponent(StaffOverviewComponent);
+    const c = f.componentInstance;
+    const root: HTMLElement = f.nativeElement;
+    root.style.cssText = 'width: 910px; height: 390px; overflow: auto;';
+    const people = Array.from({length:40}, (_, i) => ({ id: String(i), title: 'מדריך ' + i }));
+    f.componentRef.setInput('range', week);
+    f.componentRef.setInput('staff', people);
+    f.componentRef.setInput('lessons', [{ ...occurrence, instructor_id: '0', start_time: '10:05', end_time: '10:50' }]);
+    const select = spyOn(c.selectStaff, 'emit');
+    const open = spyOn(c.openDay, 'emit');
+    const menu = spyOn(c.menu, 'emit');
+    f.detectChanges();
+    expect(root.querySelector('article')).toBeNull();
+    expect(root.querySelectorAll('tbody tr').length).toBe(40);
+    expect(root.querySelector('tfoot td:last-child')!.textContent!.trim()).toBe('1');
+    root.querySelector<HTMLButtonElement>('.staff-name')!.click();
+    expect(select).toHaveBeenCalledWith('0');
+    f.componentRef.setInput('filtered', true);
+    for (const count of [1, 3, 40]) {
+      f.componentRef.setInput('staff', people.slice(0, count));
+      f.detectChanges();
+      expect(root.querySelectorAll('.day').length).toBe(7);
+      expect(root.querySelectorAll('.person').length).toBe(7 * count);
+      expect(root.querySelectorAll('.lesson').length).toBe(1);
+    }
+    const rect = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
+    const right = rect('.axis').right;
+    const top = rect('.day').top;
+    const person = rect('.person').top;
+    root.scrollTop = 290;
+    root.scrollLeft = -670;
+    expect(root.scrollLeft).toBeLessThan(0);
+    expect(root.scrollTop).toBeGreaterThan(0);
+    expect(rect('.axis').right).toBe(right);
+    expect(rect('.day').top).toBe(top);
+    expect(rect('.person').top).toBe(person);
+    root.querySelector<HTMLButtonElement>('.lesson')!.click();
+    expect(open).toHaveBeenCalledWith({ date: occurrence.occur_date, id: '0' });
+    root.querySelector('.slots')!.dispatchEvent(new MouseEvent('contextmenu'));
+    expect(menu).toHaveBeenCalled();
+  });
+
+  it('fits four, five and six week months, counts distinct approved absences and opens the effective day', () => {
+    const f = TestBed.createComponent(StaffOverviewComponent);
+    const c = f.componentInstance;
+    const root: HTMLElement = f.nativeElement;
+    root.style.cssText = 'width: 1000px; height: 405px; overflow: auto;';
+    f.componentRef.setInput('month', true);
+    f.componentRef.setInput('staff', staff);
+    const open = spyOn(c.openDay, 'emit');
+    for (const [year, month, length, weeks] of [[2026,1,28,4],[2026,11,31,5],[2026,7,31,6],[2028,1,29,5]]) {
+      const range = staffPeriod(new Date(year, month, 10), true);
+      const absence = { instructor_id:'a', request_date:range.start, request_type:'holiday', status:'approved' };
+      f.componentRef.setInput('range', range);
+      f.componentRef.setInput('lessons', [{ ...occurrence, occur_date: range.start },
+        { ...occurrence, occur_date: range.start, lesson_id:'other', status:'בוטל' }]);
+      f.componentRef.setInput('absences', [absence, absence, { ...absence, instructor_id:'b', request_type:'sick' },
+        { ...absence, instructor_id:'b', status:'pending' }]);
+      f.componentRef.setInput('closures', [{ start_date: range.start, end_date: range.start, day_type:'FULL_DAY' }]);
+      f.detectChanges();
+      const buttons = root.querySelectorAll<HTMLButtonElement>('.dates button');
+      expect(buttons.length).toBe(length);
+      expect(c.model.weeks.length).toBe(weeks);
+      expect(buttons[0].ariaLabel).toContain('שיעור אחד, ביטול אחד, מדריך אחד בחופש, מדריך אחד במחלה, חופשת חווה');
+      expect(root.textContent).not.toContain('דנה');
+      expect(root.scrollHeight).toBeLessThanOrEqual(root.clientHeight + 1);
+      expect(buttons[length - 1].getBoundingClientRect().bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom);
+      buttons[length - 1].click();
+      expect(open).toHaveBeenCalledWith({ date: range.end });
+    }
+  });
+
+  it('shows only activity in cells and exposes the complete day details without navigating', () => {
+    const f = TestBed.createComponent(StaffOverviewComponent);
+    f.componentRef.setInput('range', period);
+    f.componentRef.setInput('month', true);
+    f.componentRef.setInput('staff', staff);
+    f.componentRef.setInput('lessons', [occurrence, {...occurrence, lesson_id:'waiting', status:'ממתין'}]);
+    f.componentRef.setInput('closures', [{start_date:period.start, end_date:period.start,
+      day_type:'PARTIAL', start_time:'12:00', end_time:'13:00', reason:'תחזוקה'}]);
+    const open = spyOn(f.componentInstance.openDay, 'emit');
+    f.detectChanges();
+    const root: HTMLElement = f.nativeElement;
+    const days = root.querySelectorAll<HTMLButtonElement>('.dates button');
+    expect(days[0].querySelector('.count')!.textContent).toBe('1');
+    expect(days[0].querySelectorAll('.metrics > span').length).toBe(1);
+    expect(days[0].ariaLabel).toContain('תחזוקה 12:00–13:00');
+    expect(days[0].ariaLabel).toContain('שיעור אחד בהמתנה');
+    const tooltip = f.debugElement.query(By.css('.dates button')).injector.get(MatTooltip);
+    expect(tooltip.message).toBe(days[0].ariaLabel!);
+    expect(days[1].querySelector('.count, .metrics, .ui-icon')).toBeNull();
+    expect(days[1].ariaLabel).toContain('אין פעילות');
+    root.querySelector<HTMLButtonElement>('.show-details')!.click();
+    const dialog = root.querySelector('dialog')!;
+    expect(dialog.open).toBeTrue();
+    expect(open).not.toHaveBeenCalled();
+    const first = dialog.querySelector<HTMLButtonElement>('.detail-row')!;
+    expect(first.textContent).toContain('תחזוקה 12:00–13:00');
+    first.click();
+    expect(dialog.open).toBeFalse();
+    expect(open).toHaveBeenCalledOnceWith({date:period.start});
   });
 
   it('navigates through a year boundary, reloads the same period and returns to the day', () => {

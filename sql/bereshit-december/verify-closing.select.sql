@@ -1,5 +1,8 @@
 -- Postflight for the unified Bereshit release only. SELECT, no billing RPC.
-WITH expected(signature,digest,access_role) AS (VALUES
+WITH offsets AS (
+ SELECT md5(translate(prosrc,chr(13),''))='9dc690bf8d4f69f202160e8671da9432' AS offsets_17
+ FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('bereshit_billing_private.closing_lines(text)')
+), expected(signature,digest,access_role) AS (VALUES
  ('bereshit_farm.hold_card_collection(uuid,uuid,text,text,text)','5a20720b33a360bf98328884fd3b2be7','service_role'),
  ('bereshit_billing_private.invoice_staff(text)','069c7fe7eb5071860cd13ae9d5882859','private'),
  ('bereshit_billing_private.invoice_snapshot(uuid)','6419efee24972cb03ca4b215b70274b3','private'),
@@ -15,7 +18,8 @@ WITH expected(signature,digest,access_role) AS (VALUES
  ('bereshit_billing_private.protect_collection()','67e7ea83c0ff371708a68b875470b40f','private'),
  ('bereshit_billing_private.override_snapshot(uuid,text)','07362db6119897e16777d83a5c998b72','private'),
  ('bereshit_billing_private.other_credit_day(text,date)','6f64538a16cac75a4bc8e98e03ccb646','private'),
- ('bereshit_billing_private.closing_lines(text)','534087888069d937b38931c6495bdb59','private'),
+ ('bereshit_billing_private.closing_lines(text)',CASE WHEN (SELECT offsets_17 FROM offsets)
+   THEN '9dc690bf8d4f69f202160e8671da9432' ELSE '534087888069d937b38931c6495bdb59' END,'private'),
  ('bereshit_billing_private.closing_preview(text,jsonb)','a96ff23b7056378d9a83c4b74b7a3b85','private'),
  ('bereshit_farm.reconcile_parent_month(text,date,text,text,boolean)','c59b805387bf625bae6ec02a6ef5446f','interactive_and_scheduled'),
  ('bereshit_farm.preview_collection(jsonb)','191c5c0210510ef2270d29bea4786ebe','authenticated'),
@@ -46,4 +50,4 @@ WITH expected(signature,digest,access_role) AS (VALUES
      AND NOT EXISTS(SELECT FROM bereshit_billing_private.collection_attempt WHERE state IN ('processing','uncertain')) AS idle
 )
 SELECT cardinality(unexpected_functions)=0 AND bank_holds AND private_tables AND idle AS ready_for_hosting,
-       checks.* FROM checks;
+       coalesce((SELECT offsets_17 FROM offsets),false) AS offsets_17, checks.* FROM checks;

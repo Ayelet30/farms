@@ -102,7 +102,8 @@
 
 // Keep instructor dialogs above the fixed header, drawer toggle and floating button.
 .main-content:has(app-instructor-schedule [aria-modal="true"]),
-.main-content:has(app-instructor-schedule .fullscreen) {
+.main-content:has(app-instructor-schedule .fullscreen),
+:host ::ng-deep .main-content:has(app-secretary-schedule :is(.fullscreen, .modal-backdrop, .context-menu, [aria-modal="true"])) {
   z-index: 7100;
 }
 
@@ -112,6 +113,28 @@
   /* ריווח תחתון בגובה כפתור הנגישות הצף (18 + 58 + 16) — סוף התוכן נגלל אל מעליו ולא מוסתר מתחתיו */
   padding: 40px 30px 92px;
   box-sizing: border-box;
+}
+
+// בלוח המזכירות הכפתור יושב לצד הכותרת, כך שכל הגובה נשאר זמין ללוח.
+:host ::ng-deep .content-area:has(> app-secretary-schedule, > app-schedule-host > app-secretary-schedule) {
+  padding-block: 0;
+  overflow: clip;
+  scrollbar-gutter: auto;
+
+  // The router inserts a host between the viewport and the secretary page.
+  > app-schedule-host {
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+  }
+}
+
+:host ::ng-deep .main-content:has(app-secretary-schedule) + .accessibility-fab {
+  top: calc(var(--header-h) + var(--page-shell-pad));
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
 }
 
 /* Scrim (בדסקטופ לא) */

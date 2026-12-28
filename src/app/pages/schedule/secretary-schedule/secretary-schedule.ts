@@ -1,7 +1,8 @@
+import { MonthStaffFilterComponent } from './month-staff-filter';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
 import { loadParentDecision } from '../../../../../functions/src/parent-cancellation';
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, ViewChild, signal, computed, HostListener } from '@angular/core'; import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, Injector, ViewChild, signal, computed, HostListener } from '@angular/core'; import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   Overlay,
@@ -18,11 +19,12 @@ import {
 } from 'rxjs';
 import {
   dbTenant,
-  ensureTenantContextReady,
-  onTenantChange
+  ensureTenantContextReady
 } from '../../../services/legacy-compat';
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
-import { absenceDays, staffPeriod } from '../../../custom-widget/schedule/schedule-dates';
+import { absenceDays } from '../../../custom-widget/schedule/schedule-dates';
+import { ScheduleRange, ScheduleSession } from '../../../custom-widget/schedule/schedule-state';
+import { checked } from '../../../custom-widget/schedule/schedule-load';
 import { StaffOverviewComponent, OverviewLesson } from './staff-overview';
 import { ScheduleItem } from '../../../models/schedule-item.model';
 import { Lesson } from '../../../models/lesson-schedule.model';
@@ -34,7 +36,6 @@ import { UiDialogService } from '../../../services/ui-dialog.service';
 import { WaitlistMatchingNavigationService } from '../../../services/waitlist-matching-navigation.service';
 import { requireTenant, supabase } from '../../../services/supabaseClient.service';
 import { QuickAppointmentComponent } from './quick-appointment/quick-appointment.component';
-import { NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -127,7 +128,7 @@ type InstructorBreakOccurrence = {
 @Component({
   selector: 'app-secretary-schedule',
   standalone: true,
-  imports: [UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
+  imports: [MonthStaffFilterComponent, UiTipDirective, PageHeaderComponent, LoadingPanelComponent, CommonModule, FormsModule, ScheduleComponent, StaffOverviewComponent, NoteComponent, OverlayModule, MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
     ExternalCoverComponent,
@@ -157,6 +158,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     isMakeupAllowed: false,
     isBillable: false,
   };
+  private readonly injector = inject(Injector);
   private overlay = inject(Overlay);
 
   private quickBookingOverlayRef: OverlayRef | null = null;
@@ -334,9 +336,28 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   };
 
   instructorsAll: InstructorRow[] = [];    // כל המדריכים (פעילים)
-  instructorsToday: InstructorRow[] = [];  // רק העובדים היום (פעילים + זמינות)
+  instructorsToday: InstructorRow[] = [];
+  private dailyStaff?: InstructorRow[];
+  get dayRoster() { return this.dailyStaff ?? this.instructors; }
+  dayScope: 'working' | 'all' | 'manual' = 'working';
 
-  scheduleReloading = false;
+  get dayChips() {
+    return this.dayScope === 'working' ? this.instructorsToday : this.dayRoster;
+  }
+
+  get filtersBusy() {
+    return this.scheduleReloading || this.isRestoringScheduleState || this.session.load.failed;
+  }
+
+  setDayScope(scope: 'working' | 'all') {
+    if (this.filtersBusy || this.overviewVisible) return;
+    this.dayScope = scope;
+    this.selectedInstructorIds = this.dayChips.map(i => String(i.id_number));
+    this.applyInstructorSelection();
+  }
+
+  readonly session = inject(ScheduleSession, { optional: true }) ?? new ScheduleSession();
+  get scheduleReloading() { return this.session.load.busy; }
   dayRequests: DayRequestRow[] = [];
   affectedChildren: AffectedChild[] = [];
   impactReviewMode = false;
@@ -409,8 +430,16 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   isRestoringScheduleState = true;
   periodLessons: OverviewLesson[] = [];
+  weekChildNames = new Map<string, string>();
+
+  get periodHint() {
+    if (!this.isWeeklyView) return 'לחצי על שעה פנויה לזימון רגיל או לבחירה מתוך ההשלמות הפתוחות';
+    return this.session.weekMode === 'detail'
+      ? 'לחיצה על שיעור פותחת את לוח המדריך באותו יום'
+      : 'בחרי מדריכים לפירוט לפי שעות, או לחצי על תא לפתיחת הלוח היומי';
+  }
   rangeError = '';
-  private periodSelection: string[] | null = null;
+  private initialized = false;
   private drillInto: string | undefined;
 
   get overviewVisible() {
@@ -418,8 +447,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   openStaffDay(selection: { date: string; id?: string }) {
-    this.periodSelection = [...this.selectedInstructorIds];
     this.drillInto = selection.id;
+    this.closeContextMenu();
     this.scheduleCmp.goToDay(selection.date);
   }
 
@@ -456,11 +485,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  private router = inject(Router);
-  private readonly dashboardDay = this.router.getCurrentNavigation()?.extras.state?.['dashboardDay'];
-  private static didClearStateOnThisPageLoad = false;
-
-  private currentCalendarDate: string | null = null;
+  private get dashboardDay() { return this.session.dashboard; }
 
   timeOptions: string[] = Array.from({ length: 24 * 4 }, (_, i) => {
     const hours = Math.floor(i / 4).toString().padStart(2, '0');
@@ -472,7 +497,6 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   public instructorColorById = new Map<string, string>();
 
 
-  private unsubTenantChange: (() => void) | null = null;
   private ui = inject(UiDialogService);
   private readonly matchingNavigation = inject(WaitlistMatchingNavigationService);
 
@@ -480,50 +504,23 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
 
   async ngOnInit(): Promise<void> {
-    try {
-      await ensureTenantContextReady();
+    if (!this.session.context) return;
+    await this.onViewRange(this.session.range, true);
+  }
 
-      this.clearScheduleStateOnFreshEntry();
-
-      const { data: ridingTypes } = await dbTenant()
-        .from('riding_types')
-        .select('id, name, code');
-
-      this.ridingTypes = ridingTypes || [];
-
-      // שעות פעילות החווה
-      await this.loadFarmWorkingHours();
-
-      // המשתמש הנוכחי
-      const user = await this.cu.loadUserDetails();
-      this.instructorId = (user?.id_number ?? '').toString();
-
-      // טוען את כל נתוני הלוז:
-      // מדריכים, זמינויות, שיעורים וכו'
-      await this.reloadAll(this.dashboardDay?.date);
-      if (this.dashboardDay?.lessonId) {
-        const item = this.items.find(i => i.meta?.['lesson_id'] === this.dashboardDay.lessonId &&
-          i.meta?.child_id === this.dashboardDay.childId && i.meta?.['occur_date'] === this.dashboardDay.date);
-        if (item) this.scheduleCmp?.onCustomItemClick(item);
-        else this.rangeError = 'השיעור שנבחר אינו מופיע בלוח היום. ייתכן שהשיבוץ השתנה.';
-      }
-
-      // במקרה של מעבר בין חוות
-      this.unsubTenantChange = onTenantChange(async () => {
-        this.cancelLessonModal.open = false;
-        this.cancelLessonModal.ready = false;
-        this.closeQuickBooking();
-        await this.loadFarmWorkingHours();
-        await this.reloadAll();
-      });
-
-    } catch (e) {
-      console.error('init error', e);
-      this.rangeError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
-    } finally {
-      this.isRestoringScheduleState = false;
-      this.cdr.detectChanges();
-    }
+  private async initialize(signal: AbortSignal) {
+    await checked(ensureTenantContextReady(), signal);
+    const { data, error } = await checked(dbTenant().from('riding_types').select('id, name, code'), signal);
+    if (error) throw error;
+    this.ridingTypes = data ?? [];
+    await checked(this.loadFarmWorkingHours(), signal);
+    const user = await checked(this.cu.loadUserDetails(), signal);
+    if (!this.session.matches(user)) throw { status: 403 };
+    this.instructorId = (user?.id_number ?? '').toString();
+    await checked(this.loadChildren(), signal);
+    await checked(this.loadInstructors(), signal);
+    this.session.selectInstructors(this.session.instructors, this.instructors.map(i => String(i.id_number)));
+    this.initialized = true;
   }
 
   externalCoverOpen = false;
@@ -585,24 +582,10 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     this.externalCoverRefreshing = true;
     this.externalCoverRefreshError = '';
 
-    const range = {
-      start: this.currentRange.start,
-      end: this.currentRange.end,
-    };
-
     try {
-      await this.loadLessons(range);
-
-      await this.loadRequestsForRange(
-        range.start.slice(0, 10),
-        range.end.slice(0, 10),
-      );
-
-      this.filterLessons();
-      this.setScheduleItems();
-
-      this.buildBlockedDayCells(this.currentRange);
-      this.buildAvailableDayCells(this.currentRange);
+      await this.refreshAfterAction();
+      if (this.session.closed) return;
+      if (this.session.load.failed) throw new Error('Schedule refresh failed');
     } catch (error) {
       console.error('External cover refresh failed', error);
 
@@ -792,26 +775,24 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     await this.chooseMoveWholeSeries();
   }
 
-  private clearScheduleStateOnFreshEntry(): void {
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-
-    const isFreshEntry =
-      nav?.type === 'reload' ||
-      nav?.type === 'navigate';
-
-    const alreadyOpenedInThisTab = sessionStorage.getItem(this.APP_SESSION_KEY) === '1';
-
-    if (isFreshEntry && !alreadyOpenedInThisTab) {
-      sessionStorage.removeItem(this.STATE_KEY);
-    }
-
-    sessionStorage.setItem(this.APP_SESSION_KEY, '1');
-  }
-
-
   ngOnDestroy(): void {
+    this.session.close();
     this.closeQuickBooking();
-    try { this.unsubTenantChange?.(); } catch { }
+    this.cancelLessonModal.open = false;
+    this.cancelLessonModal.ready = false;
+    this.externalCoverOpen = false;
+    this.selectedChild = null;
+    this.selectedOccurrence = null;
+    this.selectedSickFile = null;
+    this.pendingSickFile = null;
+    this.affectedChildren = [];
+    this.rangeModal.text = '';
+    this.periodLessons = [];
+    this.filteredLessons = [];
+    this.items = [];
+    this.lessons = [];
+    this.children = [];
+    this.weekChildNames.clear();
   }
 
   private getTodayDow(): number {
@@ -878,17 +859,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         saving: false,
       };
 
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        this.filterLessons();
-        this.setScheduleItems();
-        this.buildBlockedDayCells(this.currentRange);
-        this.buildAvailableDayCells(this.currentRange);
-      }
+      await this.refreshAfterAction();
 
       this.cdr.detectChanges();
     } catch (e) {
@@ -1187,8 +1158,8 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   private rebuildInstructorResources(): void {
     const ids = new Set(this.selectedInstructorIds.map(String));
 
-    this.instructorResources = this.instructors
-      .filter(i => ids.has(String(i.id_number)))
+    this.instructorResources = (this.overviewVisible ? this.instructors : this.dayRoster)
+      .filter(i => (this.overviewVisible && !ids.size) || ids.has(String(i.id_number)))
       .map(i => ({
         id: String(i.id_number),
         title: `${i.first_name ?? ''} ${i.last_name ?? ''}`.trim(),
@@ -1196,149 +1167,18 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
   }
 
-  private async reloadAll(dashboardDate?: string) {
-    this.isRestoringScheduleState = true;
-    this.periodSelection = null;
-    this.rangeError = '';
-    try {
-      await this.loadChildren();
-
-      if (dashboardDate && /^\d{4}-\d{2}-\d{2}$/.test(dashboardDate)) {
-        this.currentViewType = 'timeGridDay';
-        this.currentCalendarDate = dashboardDate;
-        this.currentRange = { start: dashboardDate, end: dashboardDate, viewType: this.currentViewType };
-      } else {
-        this.restorePageState();
-      }
-
-      await this.loadInstructors();
-      await this.loadInstructorWeeklyAvailability();
-
-      const range = this.currentRange ?? this.ensureInitialDayRange();
-      const date = this.currentCalendarDate || range.start;
-      if (this.overviewVisible) {
-        const period = staffPeriod(new Date(date + 'T00:00:00'), this.currentViewType === 'dayGridMonth');
-        range.start = period.start;
-        range.end = period.end;
-      }
-
-      const isDayView =
-        range.viewType === 'timeGridDay' ||
-        range.viewType === 'resourceTimeGridDay';
-
-      if (isDayView && range.start) {
-        this.selectWorkingInstructorsForDay(
-          String(range.start).slice(0, 10)
-        );
-      }
-
-      this.rebuildInstructorResources();
-
-      await this.loadLessons(range);
-      // A one-off lesson may be assigned outside the instructor's weekly availability.
-      if (dashboardDate && this.dashboardDay?.lessonId) {
-        const lesson = this.lessons.find(l => l.id === this.dashboardDay.lessonId &&
-          l.child_id === this.dashboardDay.childId && l.occur_date === dashboardDate);
-        const id = String(lesson?.instructor_id ?? '');
-        if (id && !this.selectedInstructorIds.includes(id) && this.instructors.some(i => String(i.id_number) === id)) {
-          this.selectedInstructorIds.push(id);
-          this.rebuildInstructorResources();
-        }
-      }
-      if (isDayView) await this.loadBreakOccurrences(range.start, range.end);
-
-      await this.loadFarmDaysOffForRange(range.start.slice(0, 10), range.end.slice(0, 10));
-      await this.loadRequestsForRange(range.start.slice(0, 10), range.end.slice(0, 10));
-
-      this.filterLessons();
-
-      this.setScheduleItems();
-
-      if (isDayView) {
-        this.buildBlockedDayCells(range);
-        this.buildAvailableDayCells(range);
-      }
-      const view = this.currentViewType === 'resourceTimeGridDay' ? 'timeGridDay'
-        : this.currentViewType === 'resourceTimeGridWeek' ? 'timeGridWeek' : this.currentViewType;
-      this.scheduleCmp?.restoreStaffView(view, date);
-      this.savePageState();
-    } finally {
-      this.isRestoringScheduleState = false;
-      this.cdr.detectChanges();
-    }
-  }
-
-  private readonly APP_SESSION_KEY = 'bereshit-app-opened-v1';
-  private readonly STATE_KEY = 'secretary-schedule-state-v1';
-
-  private savePageState(): void {
-    const state = {
-      selectedInstructorIds: this.selectedInstructorIds,
-      selectedChildId: this.selectedChild?.child_uuid ?? null,
-      currentRange: this.currentRange,
-      currentViewType: this.currentViewType,
-      currentCalendarDate: this.currentCalendarDate,
-    };
-
-    sessionStorage.setItem(this.STATE_KEY, JSON.stringify(state));
-  }
-
-  private restorePageState(): void {
-    const raw = sessionStorage.getItem(this.STATE_KEY);
-
-    if (!raw) {
-      console.warn('🟠 RESTORE skipped - no saved state');
-      return;
-    }
-
-    try {
-      const state = JSON.parse(raw);
-
-      this.selectedInstructorIds = Array.isArray(state.selectedInstructorIds)
-        ? state.selectedInstructorIds
-        : [];
-
-      this.currentRange = state.currentRange ?? null;
-      this.currentViewType = state.currentViewType ?? 'timeGridDay';
-      this.currentCalendarDate = state.currentCalendarDate ?? state.currentRange?.start ?? null;
-
-      if (state.selectedChildId) {
-        this.selectedChild =
-          this.children.find(c => c.child_uuid === state.selectedChildId) ?? null;
-      }
-    } catch (err) {
-      sessionStorage.removeItem(this.STATE_KEY);
-    }
-  }
-
-  private ensureInitialDayRange(): { start: string; end: string; viewType: string } {
-    if (this.currentRange) return this.currentRange;
-
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
-    const d = String(today.getDate()).padStart(2, '0');
-    const ymd = `${y}-${m}-${d}`;
-
-    this.currentRange = {
-      start: ymd,
-      end: ymd,
-      viewType: 'timeGridDay',
-    };
-
-    this.currentViewType = 'timeGridDay';
-    return this.currentRange;
-  }
 
   toggleFullscreen() {
     this.isFullscreen = !this.isFullscreen;
     document.body.style.overflow = this.isFullscreen ? 'hidden' : '';
   }
   private async loadRequestsForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = dbTenant();
 
     // 1) בקשות ממתינות בלבד
-    const { data: pendingRequests, error: pendingError } = await dbc
+    const { data: pendingRequests, error: pendingError } = await checked(dbc
       .from('secretarial_requests')
       .select(`
       id,
@@ -1353,7 +1193,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       .eq('request_type', 'INSTRUCTOR_DAY_OFF')
       .eq('status', 'PENDING')
       .lte('from_date', endYmd)
-      .gte('to_date', startYmd);
+      .gte('to_date', startYmd), signal);
 
     if (pendingError) throw pendingError;
 
@@ -1361,7 +1201,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       .flatMap((row: any) => this.expandRequestRow(row));
 
     // 2) היעדרויות שאושרו בפועל
-    const { data: unavailabilityRows, error: unavailabilityError } = await dbc
+    const { data: unavailabilityRows, error: unavailabilityError } = await checked(dbc
       .from('instructor_unavailability')
       .select(`
       id,
@@ -1374,7 +1214,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       sick_note_file_path
     `)
       .lte('from_ts', `${endYmd}T23:59:59`)
-      .gte('to_ts', `${startYmd}T00:00:00`);
+      .gte('to_ts', `${startYmd}T00:00:00`), signal);
 
     if (unavailabilityError) throw unavailabilityError;
 
@@ -1430,9 +1270,11 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   private async loadInstructorWeeklyAvailability(): Promise<void> {
-    await ensureTenantContextReady();
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    await checked(ensureTenantContextReady(), signal);
 
-    const { data, error } = await dbTenant()
+    const { data, error } = await checked(dbTenant()
       .from('instructor_weekly_availability')
       .select(`
         id,
@@ -1446,13 +1288,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         valid_until,
         replaced_by_id
       `)
-      .order('valid_from', { ascending: true });
+      .order('valid_from', { ascending: true }), signal);
 
-    if (error) {
-      console.error('availability load error', error);
-      this.instructorWeeklyAvailability = [];
-      return;
-    }
+    if (error) throw error;
 
     this.instructorWeeklyAvailability =
       (data ?? []) as InstructorWeeklyAvailabilityRow[];
@@ -1462,7 +1300,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     start: string,
     end: string
   ): Promise<void> {
-    const { data, error } = await dbTenant()
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const { data, error } = await checked(dbTenant()
       .from('instructor_break_occurrences')
       .select(`
         occurrence_key,
@@ -1480,7 +1320,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       .gte('break_date', String(start).slice(0, 10))
       .lte('break_date', String(end).slice(0, 10))
       .order('break_date')
-      .order('start_time');
+      .order('start_time'), signal);
 
     if (error) throw error;
 
@@ -1820,25 +1660,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   async onQuickBookingSaved(): Promise<void> {
     this.quickBooking.open = false;
 
-    if (this.currentRange) {
-      await this.loadLessons({
-        start: this.currentRange.start,
-        end: this.currentRange.end,
-      });
-
-      await this.loadRequestsForRange(
-        this.currentRange.start.slice(0, 10),
-        this.currentRange.end.slice(0, 10)
-      );
-
-      await this.loadInstructorWeeklyAvailability();
-
-      this.filterLessons();
-      this.setScheduleItems();
-      this.buildBlockedDayCells(this.currentRange);
-      this.buildAvailableDayCells(this.currentRange);
-      this.cdr.detectChanges();
-    }
+    await this.refreshAfterAction();
   }
 
   closeContextMenu(): void {
@@ -1959,6 +1781,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     try {
       const user = await this.cu.loadUserDetails();
+      if (this.session.closed) return;
       const userId = String((user as any)?.uid || '') || null;
       const occurrence = this.breakModal.occurrence;
 
@@ -2002,14 +1825,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       this.breakModal.open = false;
 
-      if (this.currentRange) {
-        await this.loadBreakOccurrences(
-          this.currentRange.start,
-          this.currentRange.end
-        );
-
-        this.buildAvailableDayCells(this.currentRange);
-      }
+      await this.refreshAfterAction();
     } catch (error: any) {
       this.breakModal.error =
         error?.message || 'לא ניתן היה לעדכן את ההפסקה.';
@@ -2100,6 +1916,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       if (!token) throw new Error('לא נמצא טוקן משתמש');
 
       await ensureTenantContextReady();
+      this.session.lifetime.signal.throwIfAborted();
       const tenant = requireTenant();
 
       if (modal !== this.cancelLessonModal || !modal.open || tenant.schema !== modal.schema) return;
@@ -2148,22 +1965,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
       this.closeCancelLessonDialog();
 
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        await this.loadRequestsForRange(
-          this.currentRange.start.slice(0, 10),
-          this.currentRange.end.slice(0, 10)
-        );
-
-        this.filterLessons();
-        this.setScheduleItems();
-        this.buildBlockedDayCells(this.currentRange);
-        this.buildAvailableDayCells(this.currentRange);
-      }
+      await this.refreshAfterAction();
 
       this.cdr.detectChanges();
     } catch (e: any) {
@@ -2301,6 +2103,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       // נותן ל-UI רינדור לפני ה-call
       await new Promise(res => setTimeout(res, 50));
+      if (this.session.closed) return;
 
       await this.executeInstructorDayOffBySecretary(
         instructorId,
@@ -2316,20 +2119,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       this.closeRangeModal();
 
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        await this.loadRequestsForRange(
-          this.currentRange.start.slice(0, 10),
-          this.currentRange.end.slice(0, 10)
-        );
-
-        this.filterLessons();
-        this.setScheduleItems();
-      }
+      await this.refreshAfterAction();
 
       this.cdr.detectChanges();
     } catch (err: any) {
@@ -2570,6 +2360,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     }
 
     await ensureTenantContextReady();
+    this.session.lifetime.signal.throwIfAborted();
     const tenant = requireTenant();
 
     const tenantSchema = tenant.schema;
@@ -2583,6 +2374,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     const url =
       'https://us-central1-bereshit-ac5d8.cloudfunctions.net/secretaryCreateInstructorDayOffAndNotify';
 
+    this.session.lifetime.signal.throwIfAborted();
     const resp = await fetch(url, {
       method: 'POST',
       headers: {
@@ -2718,22 +2510,22 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
   /** ילדים פעילים */
   private async loadChildren(): Promise<void> {
-    await ensureTenantContextReady();
-    try {
-      const dbc = dbTenant();
-      const { data, error } = await dbc
-        .from('children')
-        .select('child_uuid, first_name, last_name, birth_date, status')
-        .in('status', ['Active']);
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    await checked(ensureTenantContextReady(), signal);
+    const dbc = dbTenant();
+    const { data, error } = await checked(dbc
+      .from('children')
+      .select('child_uuid, first_name, last_name, birth_date, status')
+      .in('status', ['Active']), signal);
 
 
-      if (error) throw error;
+    if (error) throw error;
 
-      this.children = (data ?? []) as ChildRow[];
-    } catch (err) {
-      console.error('loadChildren failed', err);
-      this.children = [];
-    }
+    this.children = (data ?? []) as ChildRow[];
+    this.weekChildNames = new Map(this.children.map(child => [
+      String(child.child_uuid), [child.first_name, child.last_name].filter(Boolean).join(' '),
+    ]));
     this.childAgeById = new Map(
       this.children.map(c => [c.child_uuid, this.calcChildAge(c.birth_date ?? null)])
     );
@@ -2754,62 +2546,36 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   ridingTypes: { id: string; name: string; code?: string | null }[] = [];
 
   private async loadInstructors(): Promise<void> {
-    await ensureTenantContextReady();
-    try {
-      const dbc = dbTenant();
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    await checked(ensureTenantContextReady(), signal);
+    const dbc = dbTenant();
 
-      // 1) כל המדריכים
-      const { data: all, error: e1 } = await dbc
-        .from('instructors')
-        .select('id_number, first_name, last_name, status, color_hex');
+    // 1) כל המדריכים
+    const { data: all, error: e1 } = await checked(dbc
+      .from('instructors')
+      .select('id_number, first_name, last_name, status, color_hex'), signal);
 
-      if (e1) throw e1;
+    if (e1) throw e1;
 
-      const allRows = [...(all ?? []) as InstructorRow[]].sort((a, b) => {
-        const nameA = `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim();
-        const nameB = `${b.first_name ?? ''} ${b.last_name ?? ''}`.trim();
+    const allRows = [...(all ?? []) as InstructorRow[]].sort((a, b) => {
+      const nameA = `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim();
+      const nameB = `${b.first_name ?? ''} ${b.last_name ?? ''}`.trim();
 
-        return nameA.localeCompare(nameB, 'he');
-      });
+      return nameA.localeCompare(nameB, 'he');
+    });
 
-      // UI למעלה: כל הפעילים
-      this.instructorsAll = allRows;
-      this.instructors = allRows.filter(i => i.status === 'Active');
+    // UI למעלה: כל הפעילים
+    this.instructorsAll = allRows;
+    this.instructors = allRows.filter(i => i.status === 'Active');
 
-      // צבעים מכל המדריכים
-      this.instructorColorById = new Map(
-        this.instructorsAll
-          .filter(i => i.color_hex && i.color_hex.trim() !== '')
-          .map(i => [String(i.id_number), i.color_hex!.trim()])
-      );
+    // צבעים מכל המדריכים
+    this.instructorColorById = new Map(
+      this.instructorsAll
+        .filter(i => i.color_hex && i.color_hex.trim() !== '')
+        .map(i => [String(i.id_number), i.color_hex!.trim()])
+    );
 
-      // 2) עובדים היום לפי זמינות
-      const dow = this.jsDowToDbDow(new Date().getDay());
-      const today = this.dateToYmd(new Date());
-
-      const { data: avail, error: e2 } = await dbc
-        .from('instructor_weekly_availability')
-        .select('instructor_id_number, valid_from, valid_until')
-        .eq('day_of_week', dow)
-        .or(`valid_from.is.null,valid_from.lte.${today}`)
-        .or(`valid_until.is.null,valid_until.gte.${today}`);
-
-      if (e2) throw e2;
-
-      const todayIds = new Set((avail ?? []).map((r: any) => String(r.instructor_id_number)));
-
-      this.instructorsToday = this.instructors.filter(i => todayIds.has(String(i.id_number)));
-
-
-      // 4) resources ללוח נקבעים לפי הבחירה הנוכחית
-      this.rebuildInstructorResources();
-
-    } catch (err) {
-      console.error('loadInstructors failed', err);
-      this.instructorsAll = [];
-      this.instructorsToday = [];
-      this.instructors = [];
-    }
   }
 
 
@@ -2818,6 +2584,36 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       this.instructors.length > 0 &&
       this.selectedInstructorIds.length === this.instructors.map(i => i.id_number).length
     );
+  }
+
+  revealInstructor(chip: HTMLButtonElement): void {
+    if (chip.matches(':focus-visible')) {
+      chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  scrollInstructors(event: WheelEvent): void {
+    if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+
+    const strip = event.currentTarget as HTMLElement;
+    const before = strip.scrollLeft;
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+      : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? strip.clientWidth : 1;
+    // In RTL the strip starts at zero and scrolls toward negative offsets.
+    strip.scrollLeft -= event.deltaY * unit;
+    if (strip.scrollLeft !== before) event.preventDefault();
+  }
+
+  applyMonthFilter(ids: string[]) {
+    if (this.currentViewType !== 'dayGridMonth' || this.filtersBusy) return;
+    this.selectedInstructorIds = ids;
+    this.applyInstructorSelection();
+  }
+
+  clearInstructors() {
+    if (!this.overviewVisible) this.dayScope = 'manual';
+    this.selectedInstructorIds = [];
+    this.applyInstructorSelection();
   }
 
   toggleAllInstructors() {
@@ -2834,6 +2630,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
 
   toggleInstructor(id: string) {
+    if (!this.overviewVisible) this.dayScope = 'manual';
     if (this.selectedInstructorIds.includes(id)) {
       this.selectedInstructorIds =
         this.selectedInstructorIds.filter(x => x !== id);
@@ -2848,344 +2645,403 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   }
 
   private applyInstructorSelection(): void {
+    const wasDetailed = this.session.weekMode === 'detail';
+    const automatic = !this.overviewVisible && this.dayScope !== 'manual';
+    const ids = automatic || !this.selectedInstructorIds.length ? null : this.selectedInstructorIds;
+    this.session.selectInstructors(ids, this.instructors.map(i => String(i.id_number)));
+    if (this.isWeeklyView && wasDetailed !== (this.session.weekMode === 'detail')) {
+      this.scheduleCmp?.periodHost?.nativeElement.scrollTo(0, 0);
+      this.session.scroll.delete('timeGridWeek');
+    }
     this.rebuildInstructorResources();
     if (!this.overviewVisible) {
-      this.periodSelection = [...this.selectedInstructorIds];
       this.filterLessons();
+      this.session.load.filtered(this.filteredLessons.length);
       this.setScheduleItems();
       this.buildBlockedDayCells(this.currentRange ?? undefined);
       this.buildAvailableDayCells(this.currentRange ?? undefined);
     }
-    this.savePageState();
   }
 
-  async onViewRange(range: {
-    start: string;
-    end: string;
-    viewType: string;
-  }, refresh = false): Promise<void> {
-    if (this.isRestoringScheduleState || this.scheduleReloading) return;
-    const wasOverview = this.overviewVisible;
-    this.scheduleReloading = true;
-    this.rangeError = '';
-    this.currentRange = range;
-    this.currentViewType = range.viewType as typeof this.currentViewType;
-    this.currentCalendarDate = range.start;
-    this.items = [];
-    try {
+  private async refreshAfterAction() {
+    if (!this.currentRange || this.session.closed) return;
+    // A pending read may predate the committed action even when its range is identical.
+    this.session.load.invalidate();
+    await this.onViewRange(this.currentRange, true);
+  }
+
+  async onViewRange(range: ScheduleRange, refresh = false): Promise<void> {
+    if (this.session.closed || !this.session.context || (this.isRestoringScheduleState && !refresh)) return;
+    const key = JSON.stringify([range.viewType, range.start, range.end]);
+    await this.session.load.run(key, async signal => {
+      const first = !this.initialized;
+      this.rangeError = '';
+      this.currentRange = range;
+      this.currentViewType = range.viewType as typeof this.currentViewType;
+      this.closeContextMenu();
+      this.items = [];
+      this.instructorResources = [];
+      this.instructorsToday = [];
+      this.dailyStaff = undefined;
+      if (first) await checked(this.initialize(signal), signal);
+      await checked(Promise.all([
+        this.loadLessons(range),
+        this.loadFarmDaysOffForRange(range.start, range.end),
+        this.loadRequestsForRange(range.start, range.end),
+        ...(this.overviewVisible ? [] : [
+          this.loadInstructorWeeklyAvailability(),
+          this.loadBreakOccurrences(range.start, range.end),
+        ]),
+      ]), signal);
       if (this.overviewVisible) {
-        if (!wasOverview) {
-          this.selectedInstructorIds = this.periodSelection ?? this.instructors.map(i => String(i.id_number));
-          this.periodSelection = null;
-          this.rebuildInstructorResources();
-        }
+        this.dayScope = 'working';
+        this.selectedInstructorIds = this.session.instructors?.slice() ?? [];
+        if (!this.selectedInstructorIds.length) this.session.selectInstructors(null, []);
       } else {
-        await this.loadInstructorWeeklyAvailability();
-        if (this.drillInto) {
-          this.selectedInstructorIds = [this.drillInto];
-          this.drillInto = undefined;
-          this.rebuildInstructorResources();
-        } else if (!refresh) {
-          this.selectWorkingInstructorsForDay(range.start);
-        }
-        await this.loadBreakOccurrences(range.start, range.end);
+        this.selectWorkingInstructorsForDay(range.start, refresh && !first);
       }
-      await this.loadLessons(range);
-      await this.loadFarmDaysOffForRange(range.start, range.end);
-      await this.loadRequestsForRange(range.start, range.end);
+      this.rebuildInstructorResources();
+      const dashboardDate = first ? this.dashboardDay?.date : undefined;
+      // A one-off lesson may be assigned outside the instructor's weekly availability.
+      if (dashboardDate && this.dashboardDay?.lessonId) {
+        const lesson = this.lessons.find(l => l.id === this.dashboardDay?.lessonId &&
+          l.child_id === this.dashboardDay?.childId && l.occur_date === dashboardDate);
+        const id = String(lesson?.instructor_id ?? '');
+        if (id && !this.selectedInstructorIds.includes(id) && this.instructors.some(i => String(i.id_number) === id)) {
+          this.selectedInstructorIds.push(id);
+          this.rebuildInstructorResources();
+        }
+      }
       this.filterLessons();
       this.setScheduleItems();
       if (!this.overviewVisible) {
         this.buildBlockedDayCells(range);
         this.buildAvailableDayCells(range);
       }
-      this.savePageState();
-    } catch (error) {
-      console.error('Schedule load failed', error);
-      this.rangeError = 'טעינת הלוח נכשלה. לחצו על רענון כדי לנסות שוב.';
-    } finally {
-      this.scheduleReloading = false;
-      this.cdr.detectChanges();
+      if (dashboardDate && this.dashboardDay?.lessonId) {
+        const item = this.items.find(i => i.meta?.['lesson_id'] === this.dashboardDay?.lessonId &&
+          i.meta?.child_id === this.dashboardDay?.childId && i.meta?.['occur_date'] === this.dashboardDay?.date);
+        if (item) this.scheduleCmp?.onCustomItemClick(item);
+        else this.rangeError = 'השיעור שנבחר אינו מופיע בלוח היום. ייתכן שהשיבוץ השתנה.';
+      }
+      return this.overviewVisible ? this.periodLessons.length : this.filteredLessons.length;
+    });
+    if (this.session.closed || this.scheduleReloading) return;
+    this.isRestoringScheduleState = false;
+    this.cdr.markForCheck();
+  }
+
+
+  // Use the actual placement, even for a substitute, an exceptional hour or a cancelled lesson.
+  private selectWorkingInstructorsForDay(day: string, refresh: boolean): void {
+    const dow = this.dbDowFromYmd(day);
+    const assigned = new Set(this.lessons
+      .filter(l => l.occur_date === day && l.instructor_id)
+      .map(l => String(l.instructor_id)));
+    const working = new Set(assigned);
+    type Interval = [string, string];
+    const interval = (full: boolean, start?: string | null, end?: string | null): Interval =>
+      full ? ['00:00', '24:00'] : [start?.slice(0, 5) || '00:00', end?.slice(0, 5) || '24:00'];
+    const closures = this.farmDaysOff
+      .filter(f => f.is_active !== false && f.start_date <= day && day <= f.end_date)
+      .map(f => interval(f.day_type === 'FULL_DAY', f.start_time, f.end_time));
+    const absences = new Map<string, Interval[]>();
+    for (const request of this.dayRequests) {
+      if (request.status !== 'approved' || request.request_date !== day) continue;
+      const id = String(request.instructor_id);
+      const periods = absences.get(id) ?? [...closures];
+      periods.push(interval(!!request.all_day, request.start_time, request.end_time));
+      absences.set(id, periods);
+    }
+    for (const periods of [closures, ...absences.values()]) {
+      periods.sort(([a], [b]) => a.localeCompare(b));
+    }
+    for (const row of this.instructorWeeklyAvailability) {
+      const id = String(row.instructor_id_number);
+      if (working.has(id) || Number(row.day_of_week) !== dow ||
+          !this.isWeeklyAvailabilityEffectiveOn(row, day) || !row.start_time || !row.end_time) continue;
+      let start = row.start_time.slice(0, 5);
+      const end = row.end_time.slice(0, 5);
+      // Adjacent partial absences can jointly cover a complete shift.
+      for (const [from, to] of absences.get(id) ?? closures) {
+        if (from > start) break;
+        if (to > start) start = to;
+      }
+      if (start < end) working.add(id);
+    }
+
+    // Historical placements may reference an instructor who is no longer active.
+    // Keep the active roster used by booking dialogs unchanged.
+    this.dailyStaff = this.instructorsAll.length
+      ? this.instructorsAll.filter(i => i.status === 'Active' || assigned.has(String(i.id_number)))
+      : this.instructors;
+    this.instructorsToday = this.dayRoster.filter(i => working.has(String(i.id_number)));
+    if (this.drillInto) {
+      this.dayScope = 'manual';
+      this.selectedInstructorIds = [this.drillInto];
+      this.drillInto = undefined;
+    } else if (this.dayScope === 'manual' && (refresh || this.selectedInstructorIds.length)) {
+      // A day opened from one weekly column has its own selection. Preserve the
+      // weekly group when returning to the overview.
+      const visible = new Set(this.dayRoster.map(i => String(i.id_number)));
+      const retained = this.selectedInstructorIds.filter(id => visible.has(id));
+      if (retained.length !== this.selectedInstructorIds.length) {
+        this.rangeError = 'מדריכים שאינם פעילים מוצגים רק בתאריכים שבהם יש להם שיעור.';
+      }
+      this.selectedInstructorIds = retained;
+    } else if (this.session.instructors?.length) {
+      this.dayScope = 'manual';
+      this.selectedInstructorIds = [...this.session.instructors];
+    } else {
+      if (!refresh || this.dayScope !== 'all') this.dayScope = 'working';
+      this.selectedInstructorIds = this.dayChips.map(i => String(i.id_number));
     }
   }
 
 
-  private selectWorkingInstructorsForDay(dateYmd: string): void {
-    if (!dateYmd) return;
+  private async loadLessons(range: ScheduleRange): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const dbc = dbTenant();
+    const { start: from, end: to } = range;
 
-    const dow = this.dbDowFromYmd(dateYmd);
-
-    const workingInstructorIds = new Set(
-      this.instructorWeeklyAvailability
-        .filter(row =>
-          Number(row.day_of_week) === dow &&
-          this.isWeeklyAvailabilityEffectiveOn(row, dateYmd)
-        )
-        .map(row => String(row.instructor_id_number))
-    );
-
-    this.instructorsToday = this.instructors.filter(inst =>
-      workingInstructorIds.has(String(inst.id_number))
-    );
-
-    this.selectedInstructorIds = this.instructorsToday.map(
-      inst => String(inst.id_number)
-    );
-
-    this.rebuildInstructorResources();
-  }
-
-
-  private async loadLessons(
-    range?: { start: string; end: string }
-  ): Promise<void> {
-    try {
-      const dbc = dbTenant();
-
-      const today = new Date().toISOString().slice(0, 10);
-      const in8Weeks = new Date(Date.now() + 8 * 7 * 24 * 3600 * 1000)
-        .toISOString()
-        .slice(0, 10);
-
-      const from = range?.start ?? today;
-      const to = range?.end ?? in8Weeks;
-
-      if (this.overviewVisible) {
-        // Don't fetch child details or attendance for aggregate views. Page through busy months.
-        const rows: OverviewLesson[] = [];
-        const pageSize = 500;
-        for (;;) {
-          const { data, error } = await dbc.from('lessons_occurrences')
-            .select('lesson_id, child_id, instructor_id, occur_date, status, is_cancellation')
-            .gte('occur_date', from).lte('occur_date', to)
-            .order('occur_date').order('lesson_id').order('child_id')
-            .range(rows.length, rows.length + pageSize - 1);
-          if (error) throw error;
-          rows.push(...(data ?? []));
-          if (!data || data.length < pageSize) break;
-        }
-        this.periodLessons = rows;
-        this.lessons = [];
-        return;
+    if (this.overviewVisible) {
+      // Don't fetch child details or attendance for aggregate views. Page through busy months.
+      const rows: OverviewLesson[] = [];
+      const pageSize = 500;
+      const columns = 'lesson_id,child_id,instructor_id,original_occur_date,occur_date,status,is_cancellation' +
+        (this.isWeeklyView ? ',start_time,end_time' : '');
+      let expected: number | null = null;
+      for (;;) {
+        const { data, error, count } = await checked(dbc.from('lessons_occurrences')
+          .select(columns, rows.length ? {} : { count: 'exact' })
+          .gte('occur_date', from).lte('occur_date', to)
+          .order('occur_date').order('lesson_id').order('child_id').order('original_occur_date').order('instructor_id')
+          .range(rows.length, rows.length + pageSize - 1), signal);
+        if (error) throw error;
+        expected ??= count;
+        if (!data?.length && expected != null && rows.length < expected) throw new Error('Incomplete schedule range');
+        rows.push(...(data ?? []));
+        if (!data?.length || (expected == null ? data.length < pageSize : rows.length >= expected)) break;
       }
-      this.periodLessons = [];
-      const { data: occData, error: err1 } = await dbc
-        .from('lessons_occurrences')
+      this.periodLessons = rows;
+      this.lessons = [];
+      return;
+    }
+    this.periodLessons = [];
+    const { data: occData, error: err1 } = await checked(dbc
+      .from('lessons_occurrences')
+      .select(`
+  lesson_id,
+  child_id,
+
+  day_of_week,
+  start_time,
+  end_time,
+
+  lesson_type,
+  status,
+  instructor_id,
+
+  start_datetime,
+  end_datetime,
+  occur_date,
+
+  series_id,
+  appointment_kind,
+  repeat_weeks,
+  is_open_ended,
+  series_end_date,
+
+  approval_id,
+  is_cancellation,
+  is_makeup_target,
+  payment_plan_id,
+  lesson_price_agorot,
+  canceller_role,
+  is_billable,
+  is_makeup_allowed,
+
+  occurrence_change_id,
+  occurrence_change_type,
+  is_single_occurrence_move,
+
+  original_occur_date,
+
+  original_instructor_id,
+  original_instructor_name,
+
+  new_instructor_id,
+  new_instructor_name,
+
+  original_start_time,
+  original_end_time,
+
+  new_start_time,
+  new_end_time,
+
+  original_day_of_week,
+  new_day_of_week,
+
+  original_start_datetime,
+  new_start_datetime,
+  new_end_datetime,
+
+  occurrence_change_note,
+  occurrence_change_created_at,
+  occurrence_change_created_by_role,
+  occurrence_change_created_by_uid
+`)
+
+      .gte('occur_date', from)
+      .lte('occur_date', to)
+      .order('start_datetime', { ascending: true }), signal);
+
+    if (err1) throw err1;
+    await checked(loadCancellationOverrides(dbc, occData ?? []), signal);
+
+    const occurrenceChildIds = [
+      ...new Set(
+        (occData ?? [])
+          .map((row: any) => String(row.child_id ?? ''))
+          .filter(Boolean)
+      ),
+    ];
+
+    let scheduleChildren: ChildRow[] = [];
+
+    if (occurrenceChildIds.length) {
+      const { data: childrenData, error: childrenError } = await checked(dbc
+        .from('children')
         .select(`
-    lesson_id,
-    child_id,
-
-    day_of_week,
-    start_time,
-    end_time,
-
-    lesson_type,
-    status,
-    instructor_id,
-
-    start_datetime,
-    end_datetime,
-    occur_date,
-
-    series_id,
-    appointment_kind,
-    repeat_weeks,
-    is_open_ended,
-    series_end_date,
-
-    approval_id,
-    is_cancellation,
-    is_makeup_target,
-    payment_plan_id,
-    lesson_price_agorot,
-    canceller_role,
-    is_billable,
-    is_makeup_allowed,
-
-    occurrence_change_id,
-    occurrence_change_type,
-    is_single_occurrence_move,
-
-    original_occur_date,
-
-    original_instructor_id,
-    original_instructor_name,
-
-    new_instructor_id,
-    new_instructor_name,
-
-    original_start_time,
-    original_end_time,
-
-    new_start_time,
-    new_end_time,
-
-    original_day_of_week,
-    new_day_of_week,
-
-    original_start_datetime,
-    new_start_datetime,
-    new_end_datetime,
-
-    occurrence_change_note,
-    occurrence_change_created_at,
-    occurrence_change_created_by_role,
-    occurrence_change_created_by_uid
+    child_uuid,
+    first_name,
+    last_name,
+    birth_date,
+    status
   `)
+        .in('child_uuid', occurrenceChildIds), signal);
 
-        .gte('occur_date', from)
-        .lte('occur_date', to)
-        .order('start_datetime', { ascending: true });
+      if (childrenError) throw childrenError;
 
-      if (err1) throw err1;
-      await loadCancellationOverrides(dbc, occData ?? []);
-
-      const occurrenceChildIds = [
-        ...new Set(
-          (occData ?? [])
-            .map((row: any) => String(row.child_id ?? ''))
-            .filter(Boolean)
-        ),
-      ];
-
-      let scheduleChildren: ChildRow[] = [];
-
-      if (occurrenceChildIds.length) {
-        const { data: childrenData, error: childrenError } = await dbc
-          .from('children')
-          .select(`
-      child_uuid,
-      first_name,
-      last_name,
-      birth_date,
-      status
-    `)
-          .in('child_uuid', occurrenceChildIds);
-
-        if (childrenError) throw childrenError;
-
-        scheduleChildren = (childrenData ?? []) as ChildRow[];
-        this.scheduleChildrenById = new Map(
-          scheduleChildren.map(child => [
-            String(child.child_uuid),
-            child,
-          ])
-        );
-      }
-
-
-      const lessonIds = [...new Set((occData ?? []).map((r: any) => r.lesson_id).filter(Boolean))];
-
-      const { data: attendanceData, error: attendanceError } = await dbc
-        .from('lesson_attendance')
-        .select('lesson_id, child_id, occur_date, attendance_status')
-        .in('lesson_id', lessonIds);
-
-      if (attendanceError) throw attendanceError;
-
-      const attendanceByKey = new Map<string, string>();
-
-      for (const a of attendanceData ?? []) {
-        const attendanceDate = String(a.occur_date ?? '').slice(0, 10);
-        const key = `${String(a.lesson_id)}::${attendanceDate}`;
-
-        attendanceByKey.set(
-          key,
-          String(a.attendance_status ?? '')
-        );
-      }
-
-      // 2) משאבי סוס+מגרש לפי אותו טווח
-      let resData: any[] = [];
-
-      if (occurrenceChildIds.length) {
-        const { data, error: err2 } = await dbc
-          .from('lessons_with_children')
-          .select('lesson_id, child_id, occur_date, horse_name, arena_name')
-          .in('child_id', occurrenceChildIds)
-          .gte('occur_date', from)
-          .lte('occur_date', to);
-
-        if (err2) throw err2;
-
-        resData = data ?? [];
-      }
-
-
-      // 3) בניית Map לפי (lesson_id + occur_date)
-      const resourceByKey = new Map<
-        string,
-        { horse_name: string | null; arena_name: string | null }
-      >();
-
-      for (const row of resData ?? []) {
-        const key = `${row.lesson_id}::${row.occur_date}`;
-        resourceByKey.set(key, {
-          horse_name: row.horse_name ?? null,
-          arena_name: row.arena_name ?? null,
-        });
-      }
-
-      // 4) מיפוי לשיעורים + הוספת horse/arena מה-Map
-      const nameByChild = new Map(
-        scheduleChildren.map(c => [
-          c.child_uuid,
-          `${c.first_name ?? ''} ${c.last_name ?? ''}`.trim(),
+      scheduleChildren = (childrenData ?? []) as ChildRow[];
+      this.scheduleChildrenById = new Map(
+        scheduleChildren.map(child => [
+          String(child.child_uuid),
+          child,
         ])
       );
-
-      const instructorNameById = new Map(
-        this.instructorsAll.map(i => [
-          i.id_number,
-          `${i.first_name ?? ''} ${i.last_name ?? ''}`.trim(),]));
-
-      this.lessons = (occData ?? []).map((r: any) => {
-        const finalStatus = r.status;
-
-        const key = `${r.lesson_id}::${r.occur_date}`;
-        const res = resourceByKey.get(key);
-        const attendanceKey = `${String(r.lesson_id)}::${String(r.occur_date ?? '').slice(0, 10)}`;
-        const attendanceStatus = attendanceByKey.get(attendanceKey) || '';
-
-        return {
-          ...r,
-          lesson_id: String(r.lesson_id ?? ''),
-          id: String(r.lesson_id ?? ''),
-          child_id: r.child_id,
-          day_of_week: r.day_of_week,
-          start_time: r.start_time,
-          end_time: r.end_time,
-          lesson_type: r.lesson_type,
-          instructor_id: r.instructor_id ?? '',
-          instructor_name: instructorNameById.get(r.instructor_id) || '',
-          child_color: this.getColorForChild(r.child_id),
-          child_name: nameByChild.get(r.child_id) || '',
-          start_datetime: r.start_datetime ?? null,
-          status: finalStatus,
-          end_datetime: r.end_datetime ?? null,
-          occur_date: r.occur_date ?? null,
-          horse_name: res?.horse_name ?? null,
-          arena_name: res?.arena_name ?? null,
-          series_id: r.series_id,
-          appointment_kind: r.appointment_kind,
-          repeat_weeks: r.repeat_weeks,
-          is_open_ended: r.is_open_ended,
-          series_end_date: r.series_end_date,
-          attendance_status: attendanceStatus,
-
-        } as Lesson;
-      });
-    } catch (err) {
-      console.error('loadLessons failed', err);
-      this.lessons = [];
-      this.periodLessons = [];
-      this.rangeError = 'לא ניתן לטעון את השיעורים. נסו לרענן את הלוח.';
     }
+
+
+    const lessonIds = [...new Set((occData ?? []).map((r: any) => r.lesson_id).filter(Boolean))];
+
+    const { data: attendanceData, error: attendanceError } = await checked(dbc
+      .from('lesson_attendance')
+      .select('lesson_id, child_id, occur_date, attendance_status')
+      .in('lesson_id', lessonIds), signal);
+
+    if (attendanceError) throw attendanceError;
+
+    const attendanceByKey = new Map<string, string>();
+
+    for (const a of attendanceData ?? []) {
+      const attendanceDate = String(a.occur_date ?? '').slice(0, 10);
+      const key = `${String(a.lesson_id)}::${attendanceDate}`;
+
+      attendanceByKey.set(
+        key,
+        String(a.attendance_status ?? '')
+      );
+    }
+
+    // 2) משאבי סוס+מגרש לפי אותו טווח
+    let resData: any[] = [];
+
+    if (occurrenceChildIds.length) {
+      const { data, error: err2 } = await checked(dbc
+        .from('lessons_with_children')
+        .select('lesson_id, child_id, occur_date, horse_name, arena_name')
+        .in('child_id', occurrenceChildIds)
+        .gte('occur_date', from)
+        .lte('occur_date', to), signal);
+
+      if (err2) throw err2;
+
+      resData = data ?? [];
+    }
+
+
+    // 3) בניית Map לפי (lesson_id + occur_date)
+    const resourceByKey = new Map<
+      string,
+      { horse_name: string | null; arena_name: string | null }
+    >();
+
+    for (const row of resData ?? []) {
+      const key = `${row.lesson_id}::${row.occur_date}`;
+      resourceByKey.set(key, {
+        horse_name: row.horse_name ?? null,
+        arena_name: row.arena_name ?? null,
+      });
+    }
+
+    // 4) מיפוי לשיעורים + הוספת horse/arena מה-Map
+    const nameByChild = new Map(
+      scheduleChildren.map(c => [
+        c.child_uuid,
+        `${c.first_name ?? ''} ${c.last_name ?? ''}`.trim(),
+      ])
+    );
+
+    const instructorNameById = new Map(
+      this.instructorsAll.map(i => [
+        i.id_number,
+        `${i.first_name ?? ''} ${i.last_name ?? ''}`.trim(),]));
+
+    this.lessons = (occData ?? []).map((r: any) => {
+      const finalStatus = r.status;
+
+      const key = `${r.lesson_id}::${r.occur_date}`;
+      const res = resourceByKey.get(key);
+      const attendanceKey = `${String(r.lesson_id)}::${String(r.occur_date ?? '').slice(0, 10)}`;
+      const attendanceStatus = attendanceByKey.get(attendanceKey) || '';
+
+      return {
+        ...r,
+        lesson_id: String(r.lesson_id ?? ''),
+        id: String(r.lesson_id ?? ''),
+        child_id: r.child_id,
+        day_of_week: r.day_of_week,
+        start_time: r.start_time,
+        end_time: r.end_time,
+        lesson_type: r.lesson_type,
+        instructor_id: r.instructor_id ?? '',
+        instructor_name: instructorNameById.get(r.instructor_id) || '',
+        child_color: this.getColorForChild(r.child_id),
+        child_name: nameByChild.get(r.child_id) || '',
+        start_datetime: r.start_datetime ?? null,
+        status: finalStatus,
+        end_datetime: r.end_datetime ?? null,
+        occur_date: r.occur_date ?? null,
+        horse_name: res?.horse_name ?? null,
+        arena_name: res?.arena_name ?? null,
+        series_id: r.series_id,
+        appointment_kind: r.appointment_kind,
+        repeat_weeks: r.repeat_weeks,
+        is_open_ended: r.is_open_ended,
+        series_end_date: r.series_end_date,
+        attendance_status: attendanceStatus,
+
+      } as Lesson;
+    });
   }
   private async loadFarmDaysOffForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = dbTenant();
 
-    const { data, error } = await dbc
+    const { data, error } = await checked(dbc
       .from('farm_days_off')
       .select(`
       id,
@@ -3199,7 +3055,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     `)
       .eq('is_active', true)
       .lte('start_date', endYmd)
-      .gte('end_date', startYmd);
+      .gte('end_date', startYmd), signal);
 
     if (error) throw error;
 
@@ -3210,17 +3066,14 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
   private filterLessons(): void {
     let src = [...this.lessons];
 
-    const selected = this.selectedInstructorIds
-      .filter(Boolean)
-      .map(String);
-
-    if (!selected.length) {
+    const selected = new Set(this.selectedInstructorIds.map(String));
+    if (!selected.size) {
       this.filteredLessons = [];
       return;
     }
 
     src = src.filter((lesson: any) =>
-      selected.includes(
+      selected.has(
         String(lesson.instructor_id ?? '')
       )
     );
@@ -3608,6 +3461,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
     try {
       await ensureTenantContextReady();
+      this.session.lifetime.signal.throwIfAborted();
 
       const { data, error } = await dbTenant()
         .from('lesson_occurrence_exceptions')
@@ -3627,29 +3481,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
         );
       }
 
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        await this.loadRequestsForRange(
-          this.currentRange.start.slice(0, 10),
-          this.currentRange.end.slice(0, 10)
-        );
-
-        this.filterLessons();
-        this.setScheduleItems();
-
-        this.buildBlockedDayCells(
-          this.currentRange
-        );
-
-        this.buildAvailableDayCells(
-          this.currentRange
-        );
-
-      }
+      await this.refreshAfterAction();
 
       this.cdr.detectChanges();
 
@@ -4682,9 +4514,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       if (error) throw error;
 
       // אחרי השיבוץ – לטעון מחדש את השיעורים של היום
-      await this.loadLessons({ start: day, end: day });
-      this.filterLessons();
-      this.setScheduleItems();
+      await this.refreshAfterAction();
       this.cdr.detectChanges();
 
       await this.ui.alert(
@@ -5286,22 +5116,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       /*
        * טעינה מחדש של הטווח הנוכחי.
        */
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        await this.loadRequestsForRange(
-          this.currentRange.start.slice(0, 10),
-          this.currentRange.end.slice(0, 10)
-        );
-
-        this.filterLessons();
-        this.setScheduleItems();
-        this.buildBlockedDayCells(this.currentRange);
-        this.buildAvailableDayCells(this.currentRange);
-      }
+      await this.refreshAfterAction();
 
       await this.ui.alert(
         this.moveSlotsModal.mode === 'series'
@@ -5649,17 +5464,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
 
       this.deleteLessonModal.open = false;
 
-      if (this.currentRange) {
-        await this.loadLessons({
-          start: this.currentRange.start,
-          end: this.currentRange.end,
-        });
-
-        this.filterLessons();
-        this.setScheduleItems();
-        this.buildBlockedDayCells(this.currentRange);
-        this.buildAvailableDayCells(this.currentRange);
-      }
+      await this.refreshAfterAction();
     } catch (e: any) {
       console.error('delete lesson failed', e);
       this.deleteLessonModal.error = e?.message || 'שגיאה במחיקה';
@@ -5760,7 +5565,7 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     });
 
     const portal =
-      new ComponentPortal(QuickAppointmentComponent);
+      new ComponentPortal(QuickAppointmentComponent, null, this.injector);
 
     const componentRef =
       this.quickBookingOverlayRef.attach(portal);
@@ -5804,7 +5609,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
     );
   }
   private async loadFarmWorkingHours(): Promise<void> {
-    const { data, error } = await dbTenant()
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const { data, error } = await checked(dbTenant()
       .from('farm_working_hours')
       .select(`
       day_of_week,
@@ -5812,13 +5619,9 @@ export class SecretaryScheduleComponent implements OnInit, OnDestroy {
       farm_start,
       farm_end
     `)
-      .order('day_of_week', { ascending: true });
+      .order('day_of_week', { ascending: true }), signal);
 
-    if (error) {
-      console.error('[loadFarmWorkingHours]', error);
-      this.farmWorkingHours = [];
-      return;
-    }
+    if (error) throw error;
 
     this.farmWorkingHours = data ?? [];
   }

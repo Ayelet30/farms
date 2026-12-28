@@ -3,6 +3,18 @@ export function dateKey(d: Date): string {
     .map(n => String(n).padStart(2, '0')).join('-');
 }
 
+export function localDay(value: unknown): Date | undefined {
+  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return;
+  const day = new Date(value + 'T00:00:00');
+  return dateKey(day) === value ? day : undefined;
+}
+
+export function shiftMonth(day: Date, by: number): Date {
+  const last = new Date(day.getFullYear(), day.getMonth() + by + 1, 0);
+  last.setDate(Math.min(day.getDate(), last.getDate()));
+  return last;
+}
+
 export function offsetDate(day: Date, days: number): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days);
 }

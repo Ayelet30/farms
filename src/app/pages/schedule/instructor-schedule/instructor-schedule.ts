@@ -9,7 +9,7 @@ import {
   HostListener,
 } from '@angular/core';
 
-import { ActivatedRoute } from '@angular/router';
+
 import { instructorNoteRequired } from '../../../services/farm-settings.service';
 import { AttendanceChoice, canMarkLesson } from '../../../custom-widget/schedule/instructor-agenda';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -21,6 +21,8 @@ import { dbTenant as lessonDb, supabase } from '../../../services/supabaseClient
 
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
 import { absenceDays, dateKey } from '../../../custom-widget/schedule/schedule-dates';
+import { ScheduleRange, ScheduleSession, AttendanceRead } from '../../../custom-widget/schedule/schedule-state';
+import { checked } from '../../../custom-widget/schedule/schedule-load';
 import type { EventClickArg } from '@fullcalendar/core';
 
 import { ScheduleItem } from '../../../models/schedule-item.model';
@@ -139,11 +141,11 @@ export class InstructorScheduleComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   instructorId = '';
   private scheduleFarmId = '';
-  loading = false;
+  readonly session = inject(ScheduleSession, { optional: true }) ?? new ScheduleSession();
+  get loading() { return this.session.load.busy; }
   error: string | null = null;
 
   currentView: CalendarView = 'timeGridDay';
-  loadError = '';
   private initialized = false;
   currentDate = '';
 
@@ -170,7 +172,6 @@ export class InstructorScheduleComponent implements OnInit {
     color: string;
   }> = [];
 
-  private readonly route = inject(ActivatedRoute, { optional: true });
   slotRows: SlotAttendanceRow[] = [];
   officeError = false;
   requireInstructorNote = true;
@@ -413,6 +414,7 @@ async saveSlotRow(row: SlotAttendanceRow): Promise<void> {
     // Keep both writes on the same farm even if the active membership changes mid-save.
     const dbc = lessonDb();
     const user = await this.cu.loadUserDetails();
+    if (this.session.closed) return;
     const active = this.cu.current;
     const role = user?.role_in_tenant ?? active?.role;
     if (
@@ -612,44 +614,41 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
   assignedIntakes: string[] = [];
 
   async ngOnInit(): Promise<void> {
-    try {
-      this.loading = true;
-      await ensureTenantContextReady();
-      void dbTenant().rpc('my_pending_intake_names').then(({ data, error }: {data: string[]; error: unknown}) => {
-        if (!error) this.assignedIntakes = data ?? [];
-      });
+    if (!this.session.context) return;
+    if (this.session.view === 'timeGridDay') await this.onViewRangeChange(this.session.range);
+  }
 
-      const user = await this.cu.loadUserDetails();
-      this.instructorId = String(user?.id_number || '').trim();
-      this.scheduleFarmId = String(user?.farm_id ?? '');
-      if (!this.instructorId) throw new Error('לא נמצא מזהה מדריך');
-      const { data: instructor } = await dbTenant()
-        .from('instructors')
-        .select('color_hex')
-        .eq('id_number', this.instructorId)
-        .single();
+  ngOnDestroy() {
+    this.session.close();
+    ++this.slotLoadVersion;
+    this.selectedSickFile = null;
+    this.pendingSickFile = null;
+    this.affectedChildren = [];
+    this.rangeModal.text = '';
+    this.choice = null;
+    this.slotRows = [];
+    this.slotStart = null;
+    this.items = [];
+    this.children = [];
+    this.lessons = [];
+  }
 
-      this.instructorColor = instructor?.color_hex ?? null;
-
-      await Promise.all([this.loadFarmWorkingHours(), this.loadInstructorWorkingHours()]);
-      const params = this.route?.snapshot.queryParamMap;
-      const requested = params?.get('day') ?? '';
-      const day = /^\d{4}-\d{2}-\d{2}$/.test(requested) && dateKey(new Date(requested+'T12:00:00')) === requested
-        ? requested : dateKey(new Date());
-      if (requested === day) this.scheduleComp?.goToDay(day);
-      this.initialized = true;
-      await this.onViewRangeChange({ start: day, end: day, viewType: 'timeGridDay' });
-      const item = this.items.find(i => i.meta?.['lesson_id'] === params?.get('lesson')
-        && i.meta?.child_id === params?.get('child') && i.meta?.['occur_date'] === day);
-      if (item && params?.has('lesson')) this.quickAttendance({ item, status: null });
-    } catch (err: any) {
-      console.error('[INIT ERROR]', err);
-      this.loadError = 'טעינת הלוח נכשלה. נסו לרענן את העמוד.';
-    } finally {
-      this.loading = false;
-      this.cdr.detectChanges();
-    }
-
+  private async initialize(signal: AbortSignal) {
+    await checked(ensureTenantContextReady(), signal);
+    const user = await checked(this.cu.loadUserDetails(), signal);
+    if (!this.session.matches(user)) throw { status: 403 };
+    this.instructorId = String(user?.id_number || '').trim();
+    this.scheduleFarmId = String(user?.farm_id ?? '');
+    if (!this.instructorId) throw new Error('לא נמצא מזהה מדריך');
+    const { data: instructor, error } = await checked(dbTenant().from('instructors')
+      .select('color_hex').eq('id_number', this.instructorId).single(), signal);
+    if (error) throw error;
+    this.instructorColor = instructor?.color_hex ?? null;
+    await checked(Promise.all([this.loadFarmWorkingHours(), this.loadInstructorWorkingHours()]), signal);
+    this.initialized = true;
+    void checked(dbTenant().rpc('my_pending_intake_names'), this.session.lifetime.signal)
+      .then(({ data, error }) => { if (!error && !this.session.closed) this.assignedIntakes = data ?? []; })
+      .catch(() => { /* Optional labels. The calendar remains usable without them. */ });
   }
 
 
@@ -659,7 +658,9 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
     start: string,
     end: string
   ): Promise<void> {
-    const { data, error } = await dbTenant()
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const { data, error } = await checked(dbTenant()
       .from('instructor_break_occurrences')
       .select(`
         occurrence_key,
@@ -678,7 +679,7 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
       .gte('break_date', String(start).slice(0, 10))
       .lte('break_date', String(end).slice(0, 10))
       .order('break_date')
-      .order('start_time');
+      .order('start_time'), signal);
 
     if (error) throw error;
 
@@ -742,10 +743,12 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
   }
 
   private async loadLessonsForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
 
     const dbc = lessonDb();
 
-    const { data, error } = await dbc
+    const { data, error } = await checked(dbc
       .from('lessons_occurrences')
       .select(`
   lesson_id,
@@ -789,50 +792,45 @@ openSlotChildDetails(row: SlotAttendanceRow): void {
 `)
       .eq('instructor_id', this.instructorId)
       .gte('occur_date', startYmd)
-      .lte('occur_date', endYmd);
+      .lte('occur_date', endYmd), signal);
     if (error) throw error;
 
     const lessons = data ?? [];
-this.lessons = lessons;
+    if (!lessons.length) {
+      this.lessons = [];
+      return;
+    }
 
-if (!lessons.length) return;
+    const { data: attendance, error: attendanceError } = await checked(dbc
+      .from('lesson_attendance')
+      .select('lesson_id, child_id, occur_date, attendance_status')
+      .in('lesson_id', [...new Set(lessons.map((lesson: { lesson_id: any; }) => lesson.lesson_id))])
+      .gte('occur_date', startYmd)
+      .lte('occur_date', endYmd), signal);
 
-const { data: attendance, error: attendanceError } = await dbc
-  .from('lesson_attendance')
-  .select('lesson_id, child_id, occur_date, attendance_status')
-  .in('lesson_id', [...new Set(lessons.map((lesson: { lesson_id: any; }) => lesson.lesson_id))])
-  .gte('occur_date', startYmd)
-  .lte('occur_date', endYmd);
+    if (attendanceError) throw attendanceError;
 
-if (attendanceError) {
-  console.error('[SCHEDULE] attendance load failed', attendanceError);
-  return;
-}
+    const attendanceByLesson = new Map(
+      (attendance ?? []).map((row: AttendanceRead & { attendance_status: unknown }) => {
+        const raw = String(row.attendance_status ?? '').trim().toLowerCase();
+        const status =
+          raw === 'present' || raw === 'הגיע' ? 'present' :
+          raw === 'absent' || raw === 'לא הגיע' ? 'absent' :
+          null;
 
-// אם כבר נטען טווח אחר, אין לעדכן אותו בתוצאות של הטווח הקודם.
-if (this.lessons !== lessons) return;
+        return [
+          `${row.lesson_id}|${row.child_id}|${String(row.occur_date).slice(0, 10)}`,
+          status,
+        ] as const;
+      }),
+    );
 
-const attendanceByLesson = new Map(
-  (attendance ?? []).map((row: { attendance_status: any; lesson_id: any; child_id: any; occur_date: any; }) => {
-    const raw = String(row.attendance_status ?? '').trim().toLowerCase();
-    const status =
-      raw === 'present' || raw === 'הגיע' ? 'present' :
-      raw === 'absent' || raw === 'לא הגיע' ? 'absent' :
-      null;
-
-    return [
-      `${row.lesson_id}|${row.child_id}|${String(row.occur_date).slice(0, 10)}`,
-      status,
-    ] as const;
-  }),
-);
-
-this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date: any; }) => ({
-  ...lesson,
-  attendance_status: attendanceByLesson.get(
-    `${lesson.lesson_id}|${lesson.child_id}|${String(lesson.occur_date).slice(0, 10)}`,
-  ) ?? null,
-}));
+    this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date: any; }) => ({
+      ...lesson,
+      attendance_status: attendanceByLesson.get(
+        `${lesson.lesson_id}|${lesson.child_id}|${String(lesson.occur_date).slice(0, 10)}`,
+      ) ?? null,
+    }));
   }
 
   /**
@@ -844,6 +842,8 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
    * - ממפים לפי (lesson_id + occur_date)
    */
   private async loadLessonResourcesForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
 
     if (!this.lessons.length) return;
 
@@ -853,17 +853,14 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     if (!lessonIds.length) return;
 
 
-    const { data, error } = await dbc
+    const { data, error } = await checked(dbc
       .from('lessons_with_children')
       .select('lesson_id, occur_date, horse_name, arena_name')
       .in('lesson_id', lessonIds)
       .gte('occur_date', startYmd)
-      .lte('occur_date', endYmd);
+      .lte('occur_date', endYmd), signal);
 
-    if (error) {
-      console.error('[LOAD RESOURCES ERROR]', error);
-      return;
-    }
+    if (error) throw error;
 
     const map = new Map<string, any>();
     for (const r of data ?? []) {
@@ -885,9 +882,11 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
 
   private async loadChildrenAndRefs(ids: string[]): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = lessonDb();
 
-    const { data: kids, error } = await dbc
+    const { data: kids, error } = await checked(dbc
       .from('children')
       .select(
         `
@@ -900,7 +899,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
         medical_notes
       `,
       )
-      .in('child_uuid', ids);
+      .in('child_uuid', ids), signal);
 
     if (error) throw error;
 
@@ -913,11 +912,11 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     let map = new Map<string, Parent>();
 
     if (parentIds.length) {
-      const { data: parentsData } = await dbc
+      const { data: parentsData, error: parentsError } = await checked(dbc
         .from('parents')
         .select('uid, first_name, last_name, email, phone')
-        .in('uid', parentIds);
-
+        .in('uid', parentIds), signal);
+      if (parentsError) throw parentsError;
       const parents = (parentsData ?? []) as Parent[];
       map = new Map<string, Parent>(parents.map((p) => [p.uid, p]));
     }
@@ -931,9 +930,11 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
 
 
   private async loadFarmDaysOffForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = dbTenant();
 
-    const { data, error } = await dbc
+    const { data, error } = await checked(dbc
       .from('farm_days_off')
       .select(`
       id,
@@ -948,7 +949,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
       .eq('is_active', true)
       // טווח חופף
       .lte('start_date', endYmd)
-      .gte('end_date', startYmd);
+      .gte('end_date', startYmd), signal);
 
     if (error) throw error;
 
@@ -1044,10 +1045,12 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     this.cdr.detectChanges();
   }
   private async loadRequestsForRange(startYmd: string, endYmd: string): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = dbTenant();
 
     // בקשות קיימות
-    const { data: requests, error: requestsError } = await dbc
+    const { data: requests, error: requestsError } = await checked(dbc
       .from('secretarial_requests')
       .select(`
       id,
@@ -1062,7 +1065,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
       .eq('instructor_id', this.instructorId)
       .eq('request_type', 'INSTRUCTOR_DAY_OFF')
       .lte('from_date', endYmd)
-      .gte('to_date', startYmd);
+      .gte('to_date', startYmd), signal);
 
     if (requestsError) throw requestsError;
 
@@ -1071,7 +1074,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     );
 
     // היעדרויות שאושרו בפועל (גם כאלה שנוצרו ע"י מזכירה)
-    const { data: unavailabilityRows, error: unavailabilityError } = await dbc
+    const { data: unavailabilityRows, error: unavailabilityError } = await checked(dbc
       .from('instructor_unavailability')
       .select(`
       id,
@@ -1085,7 +1088,7 @@ this.lessons = lessons.map((lesson: { lesson_id: any; child_id: any; occur_date:
     `)
       .eq('instructor_id_number', this.instructorId)
       .lte('from_ts', `${endYmd}T23:59:59`)
-      .gte('to_ts', `${startYmd}T00:00:00`);
+      .gte('to_ts', `${startYmd}T00:00:00`), signal);
 
     if (unavailabilityError) throw unavailabilityError;
 
@@ -1972,6 +1975,7 @@ if (slotRows.length > 1) {
 
     try {
       const user = await this.cu.loadUserDetails();
+      if (this.session.closed) return;
       const userId = String(user?.uid || '') || null;
       const occurrence = this.breakModal.occurrence;
       let response: any;
@@ -2014,19 +2018,11 @@ if (slotRows.length > 1) {
 
       this.breakModal.open = false;
 
-      if (this.lastRange) {
-        await this.loadBreakOccurrences(
-          this.lastRange.start,
-          this.lastRange.end
-        );
-      } else {
-        await this.loadBreakOccurrences(
-          this.breakModal.date,
-          this.breakModal.date
-        );
-      }
-
-      this.setScheduleItems();
+      if (this.session.closed) return;
+      this.session.load.invalidate();
+      await this.onViewRangeChange(this.lastRange
+        ? { ...this.lastRange, viewType: this.currentView }
+        : this.session.range, true);
     } catch (error: any) {
       this.breakModal.error =
         error?.message || 'לא ניתן היה לעדכן את ההפסקה.';
@@ -2037,42 +2033,22 @@ if (slotRows.length > 1) {
   }
 
   /* ------------ שינוי טווח תצוגה ------------ */
-  async onViewRangeChange(range: { start: string; end: string; viewType: string }, force = false): Promise<void> {
-    if (!this.initialized) return;
-    try {
-      const vt = range.viewType || '';
-
-      if (vt === 'dayGridMonth') this.currentView = 'dayGridMonth';
-      else if (vt === 'timeGridWeek') this.currentView = 'timeGridWeek';
-      else this.currentView = 'timeGridDay';
-
-      if (!range?.start || !range?.end) {
-        console.warn('[viewRange] missing start/end', range);
-        return;
-      }
-
-      const startYmd = String(range.start).slice(0, 10);
-
-      // Both the custom day and FullCalendar emit inclusive end dates.
-      const endYmd = vt === 'timeGridDay' ? startYmd : range.end.slice(0, 10);
-
-      if (
-        !force && this.lastRange &&
-        this.lastRange.start === startYmd &&
-        this.lastRange.end === endYmd
-      ) {
-        this.updateCurrentDateFromCalendar();
-        return;
-      }
-
+  async onViewRangeChange(range: ScheduleRange, force = false): Promise<void> {
+    if (!this.session.context || this.session.closed || !range.start || !range.end) return;
+    const { start: startYmd, end: endYmd, viewType } = range;
+    const key = JSON.stringify([viewType, startYmd, endYmd]);
+    if (!force && !this.loading && !this.session.load.failed && this.currentView === viewType &&
+        this.lastRange?.start === startYmd && this.lastRange.end === endYmd) return;
+    await this.session.load.run(key, async signal => {
+      const first = !this.initialized;
       this.items = [];
-      this.loadError = '';
-      this.loading = true;
-
-      const [, requireNote] = await Promise.all([
+      this.lastRange = null;
+      this.currentView = viewType === 'dayGridMonth' || viewType === 'timeGridWeek' ? viewType : 'timeGridDay';
+      if (first) await checked(this.initialize(signal), signal);
+      const [, requireNote] = await checked(Promise.all([
         this.loadLessonsForRange(startYmd, endYmd),
         instructorNoteRequired(lessonDb()),
-      ]);
+      ]), signal);
       this.requireInstructorNote = requireNote;
 
       const ids = Array.from(
@@ -2080,35 +2056,27 @@ if (slotRows.length > 1) {
       ) as string[];
 
       if (!ids.length) this.children = [];
-      await Promise.all([
+      await checked(Promise.all([
         this.loadBreakOccurrences(startYmd, endYmd),
         this.loadLessonResourcesForRange(startYmd, endYmd),
         ids.length ? this.loadChildrenAndRefs(ids) : undefined,
         this.loadRequestsForRange(startYmd, endYmd),
         this.loadFarmDaysOffForRange(startYmd, endYmd),
-      ]);
-
-      if (!this.instructorWorkingHours.length) {
-        await this.loadInstructorWorkingHours();
-      }
-
-      this.buildInstructorAvailableDayCells(
-        startYmd,
-        endYmd
-      );
-
+      ]), signal);
+      if (!first && !this.instructorWorkingHours.length) await checked(this.loadInstructorWorkingHours(), signal);
+      this.buildInstructorAvailableDayCells(startYmd, endYmd);
       this.lastRange = { start: startYmd, end: endYmd };
       this.setScheduleItems();
       this.updateCurrentDateFromCalendar();
-
-    } catch (err: any) {
-      console.error('[viewRange error]', err);
-      this.lastRange = null;
-      this.loadError = 'לא ניתן לטעון את השיעורים. נסו לרענן את הלוח.';
-    } finally {
-      this.loading = false;
-      this.cdr.markForCheck();
-    }
+      const link = first && this.session.dashboard;
+      if (link && link.lessonId) {
+        const item = this.items.find(i => i.meta?.['lesson_id'] === link.lessonId &&
+          i.meta?.child_id === link.childId && i.meta?.['occur_date'] === link.date);
+        if (item) this.quickAttendance({ item, status: null });
+      }
+      return this.lessons.length;
+    });
+    if (!this.session.closed) this.cdr.markForCheck();
   }
 
   /* ------------ ניווט טולבר ------------ */
@@ -2223,6 +2191,7 @@ if (slotRows.length > 1) {
           allDay ? null : toTime
         );
 
+      if (this.session.closed) return;
       if (hasOverlap) {
         this.error =
           'כבר קיימת בקשת היעדרות או יום חופש בטווח שבחרת. יש לבחור תאריך או שעות אחרות.';
@@ -2247,6 +2216,7 @@ if (slotRows.length > 1) {
       this.affectedChildren = [];
       this.selectedSickFile = null;
       this.pendingSickFile = null;
+      if (this.session.closed) return;
       this.snackBar.open(
         'הבקשה נשלחה בהצלחה וממתינה לאישור המזכירות',
         'סגירה',
@@ -2702,6 +2672,7 @@ if (slotRows.length > 1) {
 
     const dbc = dbTenant();
     const user = await this.cu.loadUserDetails();
+    if (this.session.closed) return;
 
     if (!user?.uid) {
       throw new Error('missing user uid');
@@ -2802,6 +2773,7 @@ if (slotRows.length > 1) {
     try {
       const dbc = dbTenant();
       const user = await this.cu.loadUserDetails();
+      if (this.session.closed) return;
 
       const dbStatus =
         status === 'approved'
@@ -3189,9 +3161,11 @@ if (slotRows.length > 1) {
     this.attendanceStatus = null;
   }
   private async loadFarmWorkingHours(): Promise<void> {
-    const { data, error } = await dbTenant()
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const { data, error } = await checked(dbTenant()
       .from('farm_working_hours')
-      .select('day_of_week, is_open, farm_start, farm_end');
+      .select('day_of_week, is_open, farm_start, farm_end'), signal);
 
     if (error) throw error;
 
@@ -3343,17 +3317,19 @@ if (slotRows.length > 1) {
     return null;
   }
   private async loadInstructorWorkingHours(): Promise<void> {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     if (!this.instructorId) {
       this.instructorWorkingHours = [];
       return;
     }
 
-    const { data, error } = await dbTenant()
+    const { data, error } = await checked(dbTenant()
       .from('instructor_weekly_availability')
       .select('day_of_week, start_time, end_time')
       .eq('instructor_id_number', this.instructorId)
       .order('day_of_week')
-      .order('start_time');
+      .order('start_time'), signal);
 
     if (error) {
       console.error('[loadInstructorWorkingHours]', error);

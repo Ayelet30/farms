@@ -14,6 +14,8 @@ sql/bereshit-december/13-month-occurrences.sql
 sql/bereshit-december/14-closing-offsets.sql
 sql/bereshit-december/15-collection-review.sql
 sql/bereshit-december/16-invoice-safety.sql
+sql/bereshit-december/17-verified-offsets.sql
+sql/bereshit-december/audit-offsets.select.sql
 sql/bereshit-december/README.md
 sql/bereshit-december/release-files.txt
 sql/bereshit-december/verify-closing.select.sql
@@ -33,6 +35,7 @@ src/app/pages/secretary-payments/secretary-payments.component.scss
 src/app/pages/secretary-payments/secretary-payments.component.spec.ts
 src/app/pages/secretary-payments/secretary-payments.component.ts
 tests/bereshit-closing-offsets.cjs
+tests/bereshit-verified-offsets.cjs
 tests/bereshit-collection-errors.cjs
 tests/bereshit-collection-override.cjs
 tests/bereshit-collection-review.cjs

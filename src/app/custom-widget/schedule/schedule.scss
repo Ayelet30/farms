@@ -1753,15 +1753,21 @@
 .schedule-wrap.staff-overview {
   box-sizing: border-box;
   height: 100%;
-  grid-template-rows: auto minmax(150px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 
   .calendar-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     box-sizing: border-box;
     flex-direction: row-reverse;
     background: var(--color-white);
   }
 
   .custom-day-host, .staff-period {
+    isolation: isolate;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--color-primary-400) var(--color-neutral-100);
     box-sizing: border-box;
     min-height: 0;
     max-height: none;
@@ -1769,13 +1775,28 @@
     background: var(--color-white);
   }
 
+  .custom-day-grid {
+    height: 100%;
+    min-height: min-content;
+    grid-template-rows: 52px repeat(var(--slot-count), minmax(var(--slot-row-height), 1fr));
+  }
+
   .day-resource-header, .day-corner-time {
+    box-shadow: 0 1px var(--color-neutral-300);
     background: var(--color-neutral-100);
   }
 }
 
 .staff-calendar {
   direction: rtl;
+  &.staff-overview {
+    @container (max-width: 565px) {
+      .calendar-toolbar .actions button:not(:first-child) {
+        .btn-text { display: none !important; }
+        .tb-icon { display: inline !important; }
+      }
+    }
+  }
   grid-template-columns: minmax(0,1fr);
   min-width: 0;
   gap: 12px;

@@ -14,10 +14,9 @@
       <path d="M0 61Q52 51 100 59Q168 41 239 68H0" fill="#538864"/>
     </svg>
   </app-page-header>
-  @if (loadError) { <p role="alert">{{ loadError }}</p> }
 
   <div class="schedule-main-card">
-    <app-schedule [items]="items" [resources]="[]" [availableDayCells]="instructorAvailableDayCells"
+    <app-schedule [session]="session" [items]="items" [resources]="[]" [availableDayCells]="instructorAvailableDayCells"
       [breakOccurrences]="breakOccurrences" [viewerInstructorId]="instructorId" [farmWorkingHours]="farmWorkingHours"
       viewerMode="instructor" initialView="timeGridDay" (eventClick)="onEventClick($event)" (attendance)="quickAttendance($event)"
       [rangeLoading]="loading" [reloadLoading]="loading" (reloadRequested)="onViewRangeChange($event, true)"

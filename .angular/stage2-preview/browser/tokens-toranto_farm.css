@@ -1,0 +1,8 @@
+@charset "UTF-8";
+
+/* src/styles/tokens/farms/tokens-toranto_farm.scss */
+:root {
+  --color-bg-gradient-start: red;
+}
+
+/* angular:styles/global:tokens-toranto_farm */

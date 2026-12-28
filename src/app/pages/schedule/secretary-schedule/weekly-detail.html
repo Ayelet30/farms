@@ -1,0 +1,45 @@
+<section aria-label="לוח שבועי לפי שעות" [style.grid-template-columns]="week.tracks">
+  <div class="corner">
+    שעה
+    @if (model.rows.length > 1) {
+      <div class="pan">
+        <button type="button" aria-label="גלילה ימינה" (click)="scrollColumns(1)"><i class="ui-icon">arrow_forward</i></button>
+        <button type="button" aria-label="גלילה שמאלה" (click)="scrollColumns(-1)"><i class="ui-icon">arrow_back</i></button>
+      </div>
+    }
+  </div>
+  @for (d of model.days; track d.date) {
+    <button class="day" type="button" [class.today]="d.today" [style.grid-column]="'span ' + model.rows.length"
+      (click)="openDay.emit({date: d.date})">
+      <span>{{ weekdays[d.dow] }} <bdi>{{ d.label }}</bdi> · {{ d.total }}
+      @if (d.closed.length) { <small [title]="d.closed.join(' · ')">חופשת חווה</small> }
+      </span>
+    </button>
+  }
+  @for (col of week.columns; track $index) {
+    <button class="person" type="button" [class.boundary]="col.first"
+      [style.--staff]="colors.get(col.person.id)" [title]="col.person.title + ' ' + col.notes"
+      (click)="openDay.emit({date: col.day.date, id: col.person.id})">
+      <span>{{ col.person.title }}</span>
+      @if (col.notes) { <small>{{ col.notes }}</small> }
+    </button>
+  }
+  <div class="axis">
+    @for (hour of week.ticks; track hour) { <bdi>{{ hour }}</bdi> }
+  </div>
+  @for (col of week.columns; track $index) {
+    <div class="slots" [class.boundary]="col.first" [class.off]="col.cell.off || col.day.closed.length"
+      [style.--staff]="colors.get(col.person.id)"
+      (contextmenu)="menu.emit({jsEvent: $event, dateStr: col.day.date, resourceId: col.person.id, resourceTitle: col.person.title})">
+      @for (event of col.events; track $index) {
+        <button class="lesson" type="button" [attr.data-state]="event.state" [class.short]="event.end - event.start <= 20" [title]="event.title"
+          [attr.aria-label]="event.title" [style.--start]="event.start - week.first"
+          [style.--duration]="event.end - event.start" [style.--lane]="event.lane" [style.--lanes]="event.lanes"
+          (click)="openDay.emit({date: col.day.date, id: col.person.id})">
+          <bdi>{{ event.time }}</bdi>
+          <span>{{ event.label }} {{ event.name }}</span>
+        </button>
+      }
+    </div>
+  }
+</section>

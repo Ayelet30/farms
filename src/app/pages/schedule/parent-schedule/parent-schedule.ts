@@ -1,7 +1,10 @@
 // src/app/pages/schedule/parent-schedule/parent-schedule.ts
 
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { ScheduleSession, ScheduleRange } from '../../../custom-widget/schedule/schedule-state';
+import { checked } from '../../../custom-widget/schedule/schedule-load';
+import { dateKey, offsetDate } from '../../../custom-widget/schedule/schedule-dates';
 import { CommonModule } from '@angular/common';
 
 import { ScheduleComponent } from '../../../custom-widget/schedule/schedule';
@@ -9,7 +12,7 @@ import type { ScheduleItem } from '../../../models/schedule-item.model';
 import type { Lesson } from '../../../models/lesson-schedule.model';
 import type { EventClickArg } from '@fullcalendar/core';
 
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { UiDialogService } from '../../../services/ui-dialog.service';
@@ -50,8 +53,11 @@ export class ParentScheduleComponent implements OnInit {
   filteredLessons: Lesson[] = [];
 
   weekView = true;
-  startDate: string = '';
-  endDate: string = '';
+  readonly session = inject(ScheduleSession, { optional: true }) ?? new ScheduleSession();
+  private cancelDialog?: MatDialogRef<CancelLessonDialogComponent>;
+  private visible = this.session.range;
+  private initialized = false;
+  private notesEnd = '';
 
   items: ScheduleItem[] = [];
   selectedChildId: string = 'all';
@@ -70,21 +76,42 @@ export class ParentScheduleComponent implements OnInit {
   }
 
   async ngOnInit() {
-    await ensureTenantContextReady();
+    if (this.session.view === 'timeGridDay') await this.onViewRange(this.visible);
+  }
 
-    this.startDate = this.getStartOfWeek();
-    this.endDate = this.getEndOfWeek();
+  ngOnDestroy() {
+    this.session.close();
+    this.cancelDialog?.close();
+    this.items = [];
+    this.children = [];
+    this.lessons = [];
+    this.filteredLessons = [];
+    this.nextCanceledLessonNotes = [];
+  }
 
-    await this.loadFarmWorkingHours();
-    await this.loadChildren();
-    await this.loadLessons();
-
-    this.filterLessons();
-    this.setScheduleItems();
-    this.calcNextCanceledLesson();
+  async onViewRange(range: ScheduleRange) {
+    if (!this.session.context || this.session.closed) return;
+    this.visible = range;
+    await this.session.load.run(JSON.stringify([range.viewType, range.start, range.end]), async signal => {
+      this.items = [];
+      this.nextCanceledLessonNotes = [];
+      if (!this.initialized) {
+        await checked(ensureTenantContextReady(), signal);
+        await checked(this.loadFarmWorkingHours(), signal);
+        await checked(this.loadChildren(), signal);
+        this.session.selectChildren(this.session.children, this.children.map(c => c.child_uuid));
+        this.selectedChildId = this.session.children[0] ?? 'all';
+        this.initialized = true;
+      }
+      await checked(this.loadLessons(), signal);
+      this.applyFilters();
+      return this.visibleCount();
+    });
   }
   private async loadFarmWorkingHours(): Promise<void> {
-    const { data, error } = await dbTenant()
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const { data, error } = await checked(dbTenant()
       .from('farm_working_hours')
       .select(`
       day_of_week,
@@ -92,39 +119,18 @@ export class ParentScheduleComponent implements OnInit {
       farm_start,
       farm_end
     `)
-      .order('day_of_week', { ascending: true });
+      .order('day_of_week', { ascending: true }), signal);
 
-    if (error) {
-      console.error('[loadFarmWorkingHours]', error);
-      this.farmWorkingHours = [];
-      return;
-    }
+    if (error) throw error;
 
     this.farmWorkingHours = data ?? [];
   }
-  /* ===================== Dates ===================== */
-
-  private getStartOfWeek(): string {
-    const today = new Date();
-    // ראשון (בהנחה שראשון=1, שבת=6 לפי getDay() של JS: 0=Sunday)
-    const diff = today.getDate() - today.getDay() + 1;
-    const start = new Date(today);
-    start.setDate(diff);
-    return start.toISOString().slice(0, 10);
-  }
-
-  private getEndOfWeek(): string {
-    const start = new Date(this.getStartOfWeek());
-    start.setDate(start.getDate() + 6);
-    return start.toISOString().slice(0, 10);
-  }
-
   private calcNextCanceledLesson(): void {
     const now = new Date();
 
     const cancelledLessons = this.filteredLessons
       .filter((lesson: Lesson) => {
-        if (!lesson.start_datetime) {
+        if (!lesson.start_datetime || (lesson.occur_date && lesson.occur_date > this.notesEnd)) {
           return false;
         }
 
@@ -175,53 +181,41 @@ export class ParentScheduleComponent implements OnInit {
   /* ===================== Load Children ===================== */
 
   private async loadChildren() {
-    try {
-      const user = await getCurrentUserData();
-      if (!user?.uid) {
-        this.children = [];
-        return;
-      }
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
+    const user = this.session.context;
+    if (!user) throw new Error('Missing schedule context');
+    const dbc = dbTenant();
 
-      const dbc = dbTenant();
+    const { data: parent, error: e1 } = await checked(dbc
+      .from('parents')
+      .select('uid')
+      .eq('uid', user.uid)
+      .maybeSingle(), signal);
+    if (e1) throw e1;
+    if (!parent) throw { status: 403 };
 
-      const { data: parent, error: e1 } = await dbc
-        .from('parents')
-        .select('uid')
-        .eq('uid', user.uid)
-        .maybeSingle();
-      if (e1 || !parent) {
-        console.error('Parent not found', e1);
-        this.children = [];
-        return;
-      }
+    const { data: kids, error: e2 } = await checked(dbc
+      .from('children')
+      .select('child_uuid, first_name, last_name, status')
+      .eq('parent_uid', parent.uid)
+      .in('status', ['Active']), signal);
 
-      const { data: kids, error: e2 } = await dbc
-        .from('children')
-        .select('child_uuid, first_name, last_name, status')
-        .eq('parent_uid', parent.uid)
-        .in('status', ['Active']);
+    if (e2) throw e2;
 
-      if (e2) {
-        console.error('Error loading children:', e2);
-        this.children = [];
-        return;
-      }
-
-      this.children = (kids ?? []).map((k: any) => ({
-        child_uuid: String(k.child_uuid ?? ''),
-        first_name: String(k.first_name ?? ''),
-        last_name: String(k.last_name ?? ''),
-        status: k.status ?? null,
-      }));
-    } catch (err) {
-      console.error('Unexpected error loading children:', err);
-      this.children = [];
-    }
+    this.children = (kids ?? []).map((k: any) => ({
+      child_uuid: String(k.child_uuid ?? ''),
+      first_name: String(k.first_name ?? ''),
+      last_name: String(k.last_name ?? ''),
+      status: k.status ?? null,
+    }));
   }
 
   /* ===================== Load Lessons ===================== */
 
   private async loadLessons() {
+    const signal = this.session.readSignal;
+    signal.throwIfAborted();
     const dbc = dbTenant();
     const childIds = this.children.map(c => c.child_uuid).filter(Boolean);
 
@@ -230,15 +224,13 @@ export class ParentScheduleComponent implements OnInit {
       return;
     }
 
-    const fromDate = new Date(Date.now() - 8 * 7 * 24 * 3600 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const today = new Date();
+    const fromDate = dateKey(offsetDate(today, -56));
+    const toDate = this.notesEnd = dateKey(offsetDate(today, 56));
+    const { start, end } = this.visible;
+    // Keep the existing cancellation notice horizon and fetch a distant view without the intervening months.
 
-    const toDate = new Date(Date.now() + 8 * 7 * 24 * 3600 * 1000)
-      .toISOString()
-      .slice(0, 10);
-
-    const { data, error } = await dbc
+    const query = dbc
       .from('lessons_occurrences')
       .select(`
         lesson_id,
@@ -256,16 +248,13 @@ export class ParentScheduleComponent implements OnInit {
           is_makeup_allowed
         )
       `)
-      .in('child_id', childIds)
-      .gte('occur_date', fromDate)
-      .lte('occur_date', toDate)
-      .order('start_datetime', { ascending: true });
-
-    if (error) {
-      console.error('Error loading lesson occurrences:', error);
-      this.lessons = [];
-      return;
-    }
+      .in('child_id', childIds);
+    const bounded = start >= fromDate && end <= toDate
+      ? query.gte('occur_date', fromDate).lte('occur_date', toDate)
+      : query.or(['and(occur_date.gte.' + fromDate + ',occur_date.lte.' + toDate + ')',
+          'and(occur_date.gte.' + start + ',occur_date.lte.' + end + ')'].join(','));
+    const { data, error } = await checked(bounded.order('start_datetime', { ascending: true }), signal);
+    if (error) throw error;
 
     const rows = (data ?? []) as Lesson[];
 
@@ -276,11 +265,11 @@ export class ParentScheduleComponent implements OnInit {
 
     let instructorNameById: Record<string, string> = {};
     if (instructorIds.length) {
-      const { data: inst } = await dbc
+      const { data: inst, error: instructorError } = await checked(dbc
         .from('instructors')
         .select('id_number, first_name, last_name')
-        .in('id_number', instructorIds);
-
+        .in('id_number', instructorIds), signal);
+      if (instructorError) throw instructorError;
       for (const row of (inst ?? []) as any[]) {
         const first = String(row.first_name ?? '').trim();
         const last = String(row.last_name ?? '').trim();
@@ -289,12 +278,12 @@ export class ParentScheduleComponent implements OnInit {
     }
 
     // pending cancel requests map
-    const { data: pending } = await dbc
+    const { data: pending, error: pendingError } = await checked(dbc
       .from('secretarial_requests')
       .select('lesson_occ_id, from_date')
       .eq('request_type', 'CANCEL_OCCURRENCE')
-      .eq('status', 'PENDING');
-
+      .eq('status', 'PENDING'), signal);
+    if (pendingError) throw pendingError;
     const pendingMap = new Set(
       (pending ?? []).map((r: any) => `${r.lesson_occ_id}__${r.from_date}`),
     );
@@ -371,9 +360,10 @@ export class ParentScheduleComponent implements OnInit {
   /* ===================== UI ===================== */
 
   selectChild(childId: string) {
-    this.selectedChildId = childId;
+    this.session.selectChildren(childId === 'all' ? [] : [childId], this.children.map(c => c.child_uuid));
+    this.selectedChildId = this.session.children[0] ?? 'all';
     this.dropdownOpen = false;
-    this.refresh();
+    if (!this.session.load.busy && !this.session.load.failed) this.applyFilters();
   }
 
   getChildName(childId: string | null): string | null {
@@ -391,12 +381,21 @@ export class ParentScheduleComponent implements OnInit {
   }
 
   refresh() {
-    this.loadLessons().then(() => {
-      this.filterLessons();
-      this.setScheduleItems();
-      this.calcNextCanceledLesson();
-      this.items = [...this.items];
-    });
+    if (this.session.closed) return;
+    this.session.load.invalidate();
+    return this.onViewRange(this.visible);
+  }
+
+  private visibleCount() {
+    const { start, end } = this.visible;
+    return this.filteredLessons.filter(l => l.occur_date && l.occur_date >= start && l.occur_date <= end).length;
+  }
+
+  private applyFilters() {
+    this.filterLessons();
+    this.session.load.filtered(this.visibleCount());
+    this.setScheduleItems();
+    this.calcNextCanceledLesson();
   }
 
   private filterLessons() {
@@ -566,14 +565,15 @@ export class ParentScheduleComponent implements OnInit {
       isMakeupAllowed: !!ext?.is_makeup_allowed,
     };
 
-    const dialogRef = this.dialog.open(CancelLessonDialogComponent, {
+    const dialogRef = this.cancelDialog = this.dialog.open(CancelLessonDialogComponent, {
       width: '420px',
       data,
       direction: 'rtl',
     });
 
     dialogRef.afterClosed().subscribe((result) => {
-      if (!result?.cancelRequested) return;
+      this.cancelDialog = undefined;
+      if (this.session.closed || !result?.cancelRequested) return;
 
       const occurDate = ext?.occur_date;
       if (!occurDate) {
@@ -618,9 +618,10 @@ export class ParentScheduleComponent implements OnInit {
   }
   private async handleCancelRequest(lessonId: string, reason: string, occurDate: string) {
     try {
-      await ensureTenantContextReady();
-
-      const user = await getCurrentUserData();
+      const signal = this.session.lifetime.signal;
+      await checked(ensureTenantContextReady(), signal);
+      const user = await checked(getCurrentUserData(), signal);
+      if (user?.uid !== this.session.context?.uid) return;
       if (!user?.uid) throw new Error('Missing user uid');
       if (!occurDate) throw new Error('Missing occur date');
 
@@ -633,6 +634,7 @@ export class ParentScheduleComponent implements OnInit {
         p_reason: String(reason ?? ''),
       });
 
+      if (this.session.closed) return;
       if (error) throw error;
 
       this.markLessonAsPendingCancel(lessonId);
@@ -640,6 +642,7 @@ export class ParentScheduleComponent implements OnInit {
       this.showToast('בקשת הביטול נשלחה למזכירה');
       setTimeout(() => this.refresh(), 300);
     } catch (err: any) {
+      if (this.session.closed) return;
       console.error('cancel request error', err);
 
       const message = this.getCancelRequestErrorMessage(err);

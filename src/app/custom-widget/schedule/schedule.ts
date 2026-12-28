@@ -34,11 +34,10 @@ import heLocale from '@fullcalendar/core/locales/he';
 import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid';
 
 import { ScheduleItem } from '../../models/schedule-item.model';
-import { staffPeriod } from './schedule-dates';
+import { dateKey, localDay, offsetDate, shiftMonth, staffPeriod } from './schedule-dates';
 import { AttendanceChoice, InstructorLessonCardComponent, InstructorAgendaComponent } from './instructor-agenda';
-import { SegmentedComponent, SegmentOption } from '../../shared/components/segmented/segmented.component';
-
-type ViewName = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay';
+import { ScheduleToolbarComponent } from './schedule-toolbar';
+import { ScheduleSession, ScheduleView as ViewName } from './schedule-state';
 
 type ScheduleResource = {
   id: string;
@@ -99,7 +98,7 @@ type ViewerMode = 'manager' | 'secretary' | 'instructor' | 'parent';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [LoadingPanelComponent, SegmentedComponent, CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent, InstructorLessonCardComponent],
+  imports: [LoadingPanelComponent, ScheduleToolbarComponent, CommonModule, FormsModule, FullCalendarModule, InstructorAgendaComponent, InstructorLessonCardComponent],
   templateUrl: './schedule.html',
   styleUrls: ['./schedule.scss'],
   encapsulation: ViewEncapsulation.None,
@@ -113,6 +112,26 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   private lessonsLoadRequestId = 0;
 
   @Input() items: ScheduleItem[] = [];
+  @Input() session?: ScheduleSession;
+  @ViewChild('periodHost') periodHost?: ElementRef<HTMLElement>;
+  private destroyed = false;
+  get anchor() { return dateKey(this.customDayDate); }
+
+  rememberScroll(event: Event) {
+    if (!this.session || this.session.closed || this.rangeLoading) return;
+    const host = event.target as HTMLElement;
+    this.session.scroll.set(this.currentView, { top: host.scrollTop, left: host.scrollLeft });
+  }
+
+  private restoreScroll() {
+    const pos = this.session?.scroll.get(this.currentView);
+    if (!pos) return;
+    requestAnimationFrame(() => {
+      if (this.destroyed || this.rangeLoading) return;
+      (this.periodHost ?? this.calendarHost)?.nativeElement.scrollTo(pos);
+    });
+  }
+
   @Input() initialView: ViewName = 'timeGridDay';
   @Input() rtl = true;
   @Input() locale: any = heLocale;
@@ -802,9 +821,19 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
     const ymd = this.toYmd(this.customDayDate);
     const dayRange = this.getDayScheduleRange(this.customDayDate);
 
-    const minMinutes = this.parseTimeToMinutes(dayRange.min);
-    const maxMinutes = this.parseTimeToMinutes(dayRange.max);
+    let minMinutes = this.parseTimeToMinutes(dayRange.min);
+    let maxMinutes = this.parseTimeToMinutes(dayRange.max);
     const slotStep = this.getSlotStepMinutes();
+    // Extend only the displayed axis for actual lessons outside the usual farm hours.
+    if (this.staffOverview) {
+      for (const item of this.items) {
+        if (!item.meta?.['lesson_id'] || this.toYmd(new Date(item.start)) !== ymd) continue;
+        const start = this.isoToMinutes(item.start);
+        const end = item.end ? this.isoToMinutes(item.end) : start + slotStep;
+        if (start < minMinutes) minMinutes -= Math.ceil((minMinutes - start) / slotStep) * slotStep;
+        if (end > maxMinutes) maxMinutes = end;
+      }
+    }
 
     this.customDaySlots = [];
     for (let m = minMinutes; m < maxMinutes; m += slotStep) {
@@ -1131,13 +1160,10 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
 
   private movePeriod(direction = 0, reload = false): void {
     const month = this.currentView === 'dayGridMonth';
-    const anchor = this.cloneDate(this.customDayDate);
-    if (direction && month) {
-      anchor.setMonth(anchor.getMonth() + direction, 1);
-    } else if (direction) {
-      anchor.setDate(anchor.getDate() + 7 * direction);
-    }
+    const anchor = month ? shiftMonth(this.customDayDate, direction)
+      : offsetDate(this.customDayDate, direction * 7);
     this.customDayDate = anchor;
+    this.saveAnchor();
     const { start, end, title } = staffPeriod(anchor, month);
     this.currentDate = title;
     const output = reload ? this.reloadRequested : this.viewRange;
@@ -1147,98 +1173,59 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   restoreStaffView(view: ViewName, date: string): void {
     this.customDayDate = this.parseYmdAsLocalDate(date);
     this.currentView = view;
+    this.saveAnchor();
     if (this.showOverview) this.movePeriod();
     else this.openCustomDay(this.customDayDate);
   }
 
-  /** אפשרויות קבוצת הבחירה של תצוגת הלוח (תצוגה בלבד; ההחלפה ב-changeView) */
-  readonly viewOptions: SegmentOption<ViewName>[] = [
-    { value: 'timeGridDay', label: 'יומי', icon: 'calendar_view_day' },
-    { value: 'timeGridWeek', label: 'שבועי', icon: 'calendar_view_week' },
-    { value: 'dayGridMonth', label: 'חודשי', icon: 'calendar_view_month' },
-  ];
+  setDayMode(agenda: boolean) {
+    this.agenda = agenda;
+    this.changeView('timeGridDay');
+    this.saveAnchor();
+  }
+
+  private saveAnchor() {
+    this.session?.navigate(this.anchor, this.currentView, this.isInstructorView ? this.agenda : undefined);
+  }
 
   changeView(view: ViewName): void {
-    if (view === this.currentView) {
-      return;
-    }
-
-    if (view === 'timeGridDay') {
-      const api = this.calendarApi;
-
-      /*
-       * getDate() מייצג את התאריך שהלוח ממוקד בו,
-       * ולא בהכרח את היום הראשון בטווח.
-       */
-      const baseDate =
-        api?.getDate()
-          ? this.cloneDate(api.getDate())
-          : this.cloneDate(this.customDayDate || new Date());
-
-      this.openCustomDay(baseDate);
-      return;
-    }
-
+    if (view === this.currentView) return;
+    if (view === 'timeGridDay') return this.openCustomDay(this.customDayDate);
     this.currentView = view;
-    if (this.showOverview) {
-      this.movePeriod();
-      return;
-    }
-
+    this.currentDate = staffPeriod(this.customDayDate, view === 'dayGridMonth').title;
+    this.saveAnchor();
+    if (this.showOverview) return this.movePeriod();
+    this.calendarOptions = { ...this.calendarOptions, initialDate: this.anchor, initialView: this.mapView(view) };
     setTimeout(() => {
+      if (this.destroyed || this.currentView !== view) return;
       this.applyCurrentView();
       this.cdr.detectChanges();
-    }, 0);
+    });
   }
 
-  prev() {
-    if (this.showOverview) return this.movePeriod(-1);
-    if (this.currentView === 'timeGridDay') {
-      const d = this.cloneDate(this.customDayDate);
-      d.setDate(d.getDate() - 1);
-      this.customDayDate = d;
-      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
-      this.emitCustomDayRange();
-      this.rebuildCustomDayView();
-      this.cdr.detectChanges();
-      return;
+  pickDate(value: string) {
+    const day = localDay(value);
+    if (!day) return;
+    if (this.currentView === 'timeGridDay') return this.openCustomDay(day);
+    this.customDayDate = day;
+    this.saveAnchor();
+    if (this.showOverview) this.movePeriod();
+    else {
+      this.currentDate = staffPeriod(day, this.currentView === 'dayGridMonth').title;
+      this.calendarApi?.gotoDate(day);
     }
-
-    this.calendarApi?.prev();
   }
 
-  next() {
-    if (this.showOverview) return this.movePeriod(1);
-    if (this.currentView === 'timeGridDay') {
-      const d = this.cloneDate(this.customDayDate);
-      d.setDate(d.getDate() + 1);
-      this.customDayDate = d;
-      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
-      this.emitCustomDayRange();
-      this.rebuildCustomDayView();
-      this.cdr.detectChanges();
-      return;
-    }
-
-    this.calendarApi?.next();
+  move(direction: number) {
+    const next = !direction ? new Date() : this.currentView === 'dayGridMonth'
+      ? shiftMonth(this.customDayDate, direction)
+      : offsetDate(this.customDayDate, direction * (this.currentView === 'timeGridWeek' ? 7 : 1));
+    this.pickDate(dateKey(next));
   }
 
-  today() {
-    if (this.showOverview) {
-      this.customDayDate = new Date();
-      return this.movePeriod();
-    }
-    if (this.currentView === 'timeGridDay') {
-      this.customDayDate = this.cloneDate(new Date());
-      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
-      this.emitCustomDayRange();
-      this.rebuildCustomDayView();
-      this.cdr.detectChanges();
-      return;
-    }
-
-    this.calendarApi?.today();
-  }
+  prev() { this.move(-1); }
+  next() { this.move(1); }
+  today() { this.move(0); }
 
   private openCustomDay(date: Date | string): void {
     const parsed =
@@ -1258,6 +1245,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
      */
     this.currentView = 'timeGridDay';
     this.customDayDate = this.cloneDate(parsed);
+    this.saveAnchor();
     this.currentDate =
       this.formatHebrewDayTitle(this.customDayDate);
 
@@ -1287,47 +1275,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   }
 
   goToDay(date: string | Date): void {
-    if (this.showOverview || this.isInstructorView) return this.openCustomDay(date);
-    const nextDate = date instanceof Date ? this.cloneDate(date) : new Date(date);
-
-    if (Number.isNaN(nextDate.getTime())) {
-      console.warn('goToDay received invalid date:', date);
-      return;
-    }
-
-    if (this.currentView === 'timeGridDay') {
-      this.customDayDate = this.cloneDate(nextDate);
-      this.currentDate = this.formatHebrewDayTitle(this.customDayDate);
-      this.emitCustomDayRange();
-      this.rebuildCustomDayView();
-      this.cdr.detectChanges();
-      return;
-    }
-
-    const api = this.calendarApi;
-    if (!api) return;
-
-    api.gotoDate(nextDate);
-
-    const mapped = this.mapView(this.currentView);
-    api.changeView(mapped, nextDate);
-
-    // this.currentDate =
-    //   this.currentView === 'timeGridDay'
-    //     ? this.formatHebrewDayTitle(nextDate)
-    //     : api.view.title;
-
-    if (
-      mapped === 'timeGridDay' ||
-      mapped === 'resourceTimeGridDay' ||
-      mapped === 'timeGridWeek'
-    ) {
-      if (this.isToday(nextDate)) {
-        api.scrollToTime(this.nowScroll());
-      }
-    }
-
-    this.cdr.detectChanges();
+    this.openCustomDay(date);
   }
 
   private applyCurrentView() {
@@ -1338,8 +1286,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
     const mapped = this.mapView(this.currentView);
 
 
-    if (this.isInstructorView) api.changeView(mapped, this.customDayDate);
-    else api.changeView(mapped);
+    api.changeView(mapped, this.customDayDate);
 
     if (this.currentView === 'timeGridWeek') {
       const weekRange = this.getWeekScheduleRange();
@@ -2258,27 +2205,12 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
     datesSet: (info: DatesSetArg) => {
 
       setTimeout(() => {
-        if (this.isInstructorView) {
-          if (this.currentView !== info.view.type || !this.calendarApi) return;
-          this.customDayDate = this.cloneDate(this.calendarApi.getDate());
-        }
-        const toLocalYMD = (d: Date) =>
-          `${d.getFullYear()}-${this.pad(d.getMonth() + 1)}-${this.pad(d.getDate())}`;
-
-        const start = info.start;
-        const endExclusive = info.end;
-        const endInclusive = new Date(endExclusive);
-
-        const isSingleDay =
-          info.view.type === 'timeGridDay' ||
-          info.view.type === 'resourceTimeGridDay';
-
-        if (!isSingleDay) {
-          endInclusive.setDate(endInclusive.getDate() - 1);
-        }
-
-        const startYmd = toLocalYMD(start);
-        const endYmd = toLocalYMD(endInclusive);
+        const api = this.calendarApi;
+        if (this.destroyed || !api || this.currentView !== info.view.type ||
+            api.view.activeStart.getTime() !== info.start.getTime() ||
+            api.view.activeEnd.getTime() !== info.end.getTime()) return;
+        const startYmd = dateKey(info.start);
+        const endYmd = dateKey(offsetDate(info.end, -1));
         const nextKey = `${info.view.type}|${startYmd}|${endYmd}`;
 
         if (this.lastRangeKey !== nextKey) {
@@ -2291,12 +2223,20 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
         }
 
         this.currentDate = info.view.title;
+        this.cdr.markForCheck();
       }, 0);
     },
 
   };
 
   ngOnInit(): void {
+    if (this.session) {
+      this.customDayDate = localDay(this.session.anchor)!;
+      this.currentView = this.session.view;
+      this.agenda = this.session.agenda ?? this.agenda;
+      this.calendarOptions = { ...this.calendarOptions, initialDate: this.anchor, initialView: this.mapView(this.currentView) };
+      if (this.showOverview) this.currentDate = staffPeriod(this.customDayDate, this.currentView === 'dayGridMonth').title;
+    }
     if (this.isInstructorView) {
       this.clockTimer = setInterval(() => this.updateHourTarget(), 60000);
     }
@@ -2316,6 +2256,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     clearInterval(this.clockTimer);
     if (this.isFullscreen) document.body.style.overflow = '';
     if (this.boundContextMenuHandler && this.calendarHost?.nativeElement) {
@@ -2328,6 +2269,7 @@ export class ScheduleComponent implements OnInit, OnChanges, AfterViewInit, OnDe
 
   ngOnChanges(changes: SimpleChanges) {
     this.debugViewState('ngOnChanges');
+    if (changes['rangeLoading'] && !this.rangeLoading) this.restoreScroll();
     if (this.showOverview) return;
     if (changes['items'] && this.currentView !== 'timeGridDay') {
       setTimeout(() => this.applyItems(), 0);

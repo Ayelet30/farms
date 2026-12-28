@@ -42,7 +42,8 @@
       {{ note }}
     </div>
   </div>
-  <app-schedule [items]="items" viewerMode="parent" [resources]="[]" [initialView]="'timeGridDay'" [rtl]="true"
+  <app-schedule [session]="session" [rangeLoading]="session.load.busy" [reloadLoading]="session.load.busy"
+    (viewRange)="onViewRange($event)" (reloadRequested)="onViewRange($event)" [items]="items" viewerMode="parent" [resources]="[]" [initialView]="'timeGridDay'" [rtl]="true"
     [farmWorkingHours]="farmWorkingHours" [allDaySlot]="false" (eventClick)="onEventClick($event)"
     (dateClick)="onDateClick($event.dateStr)"></app-schedule>
 </div>

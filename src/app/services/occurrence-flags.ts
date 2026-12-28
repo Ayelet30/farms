@@ -1,5 +1,8 @@
 export const flagColumns = 'id,lesson_id,occur_date,status,is_makeup_allowed,is_billable';
 export type Flag = 'is_billable' | 'is_makeup_allowed';
+export type CancellationSource = 'parent' | 'farm' | 'unknown';
+type CancellationEvidence = { canceller_role?: string | null; note?: string | null };
+type CancellationOverride = ExceptionFlags & { source?: CancellationSource };
 export interface ExceptionFlags {
   id: string;
   lesson_id: string;
@@ -15,6 +18,7 @@ interface Occurrence {
   original_occur_date?: string | null;
   status: string;
   is_cancellation?: boolean;
+  canceller_role?: string | null;
   is_billable?: boolean | null;
   is_makeup_allowed?: boolean | null;
 }
@@ -25,34 +29,86 @@ function datesOf(row: Occurrence) {
   return original && original !== date ? [original, date] : [date];
 }
 
+function cancellationSource(row: Occurrence, saved: CancellationEvidence): CancellationSource {
+  const role = saved.canceller_role;
+  if (!role || (row.canceller_role && row.canceller_role !== role)) return 'unknown';
+
+  // Exact markers from register-instructor-absence, availability and the
+  // farm-day SQL contract. A staff role or coincident absence alone is ambiguous.
+  const note = saved.note?.trim() ?? '';
+  const farmMarker = [
+    'בוטל עקב היעדרות מדריך', 'בוטל עקב חופש מדריך',
+    'בוטל עקב הפיכת מדריך ללא פעיל', 'בוטל בעקבות שינוי זמינות מדריך',
+  ].includes(note) || /^בוטל עקב יום (השבתה|מיוחד) בחווה: /.test(note);
+
+  // Both parent approval and secretary-cancel-occurrence-and-notify write
+  // 'parent' as the business origin, even when the operator is a secretary.
+  if (role === 'parent') return farmMarker ? 'unknown' : 'parent';
+  if (role === 'farm' || (farmMarker && (role === 'secretary' || role === 'instructor'))) return 'farm';
+  return 'unknown';
+}
+
 // Some versions of lessons_occurrences project farm closure defaults even
 // after a secretary has saved an exception. Read the persisted flags as well.
-export async function loadCancellationOverrides(db: any, rows: Occurrence[]) {
+export async function loadCancellationOverrides(
+  db: any, rows: Occurrence[], { includeSource = false } = {},
+): Promise<Map<Occurrence, CancellationOverride>> {
   const cancellations = rows.filter(r => r.is_cancellation || ['בוטל', 'מבוטל'].includes(r.status));
   const ids = [...new Set(cancellations.map(r => r.lesson_id))];
-  const records = new Map<string, ExceptionFlags>();
+  const records = new Map<string, ExceptionFlags & CancellationEvidence>();
+  const columns = includeSource ? flagColumns + ',canceller_role,note' : flagColumns;
+  const ambiguous = new Set<string>();
+  if (includeSource && ids.length) {
+    // A moved date can also be a different occurrence's source in the same series.
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (!row.lesson_id || !row.occur_date) continue;
+      for (const date of datesOf(row)) {
+        const key = row.lesson_id + ':' + date;
+        if (seen.has(key)) ambiguous.add(key);
+        seen.add(key);
+      }
+    }
+  }
   const dates = cancellations.flatMap(datesOf).sort();
   for (let i = 0; i < ids.length; i += 80) {
     let offset = 0;
     for (;;) {
       const { data, error, count } = await db.from('lesson_occurrence_exceptions')
-        .select(flagColumns, { count: 'exact' }).in('lesson_id', ids.slice(i, i + 80))
+        .select(columns, { count: 'exact' }).in('lesson_id', ids.slice(i, i + 80))
         .gte('occur_date', dates[0]).lte('occur_date', dates[dates.length - 1])
         .order('id').range(offset, offset + 499);
-      if (error) throw error;
-      for (const item of data ?? []) records.set(item.lesson_id + ':' + item.occur_date, item);
+      if (error) {
+        // Retain the original projection on farms without access to the optional fields.
+        if (includeSource && ['42501', '42703', 'PGRST204'].includes(error.code)) {
+          return loadCancellationOverrides(db, rows);
+        }
+        throw error;
+      }
+      for (const item of data ?? []) {
+        const key = item.lesson_id + ':' + item.occur_date;
+        if (includeSource && records.has(key)) ambiguous.add(key);
+        records.set(key, item);
+      }
       offset += data?.length ?? 0;
       if (!data?.length || (count == null ? data.length < 500 : offset >= count)) break;
     }
   }
-  const overrides = new Map<Occurrence, ExceptionFlags>();
+  const overrides = new Map<Occurrence, CancellationOverride>();
   for (const row of cancellations) {
     const matches = datesOf(row).map(date => records.get(row.lesson_id + ':' + date)).filter(Boolean);
     const item = matches[0];
     if (matches.length !== 1 || item?.status !== 'בוטל') continue;
     row.is_billable = item.is_billable ?? row.is_billable;
     row.is_makeup_allowed = item.is_makeup_allowed ?? row.is_makeup_allowed;
-    overrides.set(row, item);
+    if (includeSource) {
+      const { note, canceller_role, ...flags } = item;
+      const source = ambiguous.has(item.lesson_id + ':' + item.occur_date)
+        ? 'unknown' : cancellationSource(row, { note, canceller_role });
+      overrides.set(row, { ...flags, source });
+    } else {
+      overrides.set(row, item);
+    }
   }
   return overrides;
 }

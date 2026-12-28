@@ -1,0 +1,40 @@
+<button type="button" class="staff-trigger" cdkOverlayOrigin #origin="cdkOverlayOrigin"
+  [disabled]="disabled || !staff.length" aria-haspopup="dialog" [attr.aria-expanded]="open"
+  [attr.aria-label]="'בחירת מדריכים, נבחרו ' + (selection.length || staff.length) + ' מתוך ' + staff.length"
+  (click)="show()">
+  <span class="ui-icon" aria-hidden="true">group</span>
+  מדריכים <bdi>{{ selection.length || staff.length }}/{{ staff.length }}</bdi>
+  <span class="ui-icon" aria-hidden="true">expand_more</span>
+</button>
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open && !disabled"
+  [cdkConnectedOverlayHasBackdrop]="true" cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="10" [cdkConnectedOverlayOffsetY]="6"
+  (backdropClick)="open = false" (detach)="open = false">
+  <section dir="rtl" class="staff-picker" role="dialog" aria-label="בחירת מדריכים" aria-modal="true"
+    cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="open = false">
+    <label class="ui-search">
+      <span class="ui-icon" aria-hidden="true">search</span>
+      <input type="search" #query cdkFocusInitial aria-label="חיפוש מדריכים" placeholder="חיפוש לפי שם"
+        (input)="search(query.value)" autocomplete="off">
+    </label>
+    <div class="selection">
+      <button type="button" (click)="selectAll()">בחירת כולם</button>
+      <button type="button" (click)="draft.clear()">ניקוי</button>
+      <span aria-live="polite">{{ draft.size }} מתוך {{ staff.length }}</span>
+    </div>
+    <div class="people">
+      @for (person of results; track person.id_number) {
+        <label>
+          <input type="checkbox" [checked]="draft.has(person.id_number)" (change)="toggle(person.id_number)">
+          {{ person.first_name }} {{ person.last_name }}
+        </label>
+      } @empty {
+        <p role="status">לא נמצאו מדריכים בשם זה</p>
+      }
+    </div>
+    <footer>
+      <button type="button" class="apply" [disabled]="!draft.size" (click)="submit()">הצגה בלוח</button>
+      <button type="button" (click)="open = false">ביטול</button>
+    </footer>
+  </section>
+</ng-template>

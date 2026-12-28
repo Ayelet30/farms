@@ -67,7 +67,8 @@ export const routes: Routes = [
       { path: '', component: ParentHomeComponent },
       { path: 'children', loadComponent: () => import('./pages/parent-children/parent-children').then(m => m.ParentChildrenComponent) },
       { path: 'intakes', loadComponent: () => import('./pages/parent-intakes/parent-intakes').then(m => m.ParentIntakesComponent) },
-      { path: 'schedule', loadComponent: () => import('./pages/schedule/parent-schedule/parent-schedule').then(m => m.ParentScheduleComponent) },
+      { path: 'schedule', data: { scheduleRole: 'parent' },
+        loadComponent: () => import('./pages/schedule/schedule-host').then(m => m.ScheduleHostComponent) },
       { path: 'appointment', loadComponent: () => import('./appointment-scheduler/appointment-scheduler.component').then(m => m.AppointmentSchedulerComponent) },
       { path: 'activity-summary', loadComponent: () => import('./pages/parent-activity-summary/parent-activity-summary').then(m => m.ParentActivitySummaryComponent) },
       { path: 'payments', loadComponent: () => import('./pages/parent-payments/parent-payments.component').then(m => m.ParentPaymentsComponent) },
@@ -94,9 +95,8 @@ export const routes: Routes = [
     children: [
       {
         path: 'schedule',
-        loadComponent: () =>
-          import('./pages/schedule/instructor-schedule/instructor-schedule')
-            .then(m => m.InstructorScheduleComponent)
+        data: { scheduleRole: 'instructor' },
+        loadComponent: () => import('./pages/schedule/schedule-host').then(m => m.ScheduleHostComponent)
       },
       {
         path: 'monthly-summary',
@@ -218,9 +218,8 @@ export const routes: Routes = [
       },
       {
         path: 'schedule',
-        loadComponent: () =>
-          import('./pages/schedule/secretary-schedule/secretary-schedule')
-            .then(m => m.SecretaryScheduleComponent)
+        data: { scheduleRole: 'secretary' },
+        loadComponent: () => import('./pages/schedule/schedule-host').then(m => m.ScheduleHostComponent)
       },
       { path: 'appointment', loadComponent: () => import('./appointment-scheduler/appointment-scheduler.component').then(m => m.AppointmentSchedulerComponent) },
       {
