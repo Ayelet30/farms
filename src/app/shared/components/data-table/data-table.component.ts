@@ -51,7 +51,11 @@ let tableSeq = 0;
   imports: [NgTemplateOutlet, CdkConnectedOverlay, ColumnSettingsPanelComponent, UiTipDirective],
   templateUrl: './data-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'ui-table-host', '[class.ui-table-host--fill]': 'fill' },
+  host: {
+    class: 'ui-table-host',
+    '[class.ui-table-host--fill]': 'fill',
+    '[attr.title]': 'null',
+  },
 })
 export class DataTableComponent<T = any> implements OnChanges {
   @Input({ required: true }) columns: readonly TableColumn[] = [];

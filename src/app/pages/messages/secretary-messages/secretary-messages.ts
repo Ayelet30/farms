@@ -216,7 +216,8 @@ export class SecretaryMessagesComponent {
 
   async loadPreview() {
     if (this.previewLoading() || this.sending()) return;
-    this.invalidate();
+
+    this.confirmSend = false;
     this.composeError.set('');
     this.previewLoading.set(true);
     // הבקשה נשלחת עם התוכן והתנאים של הרגע הזה; אם הם השתנו בזמן ההמתנה — התוצאה כבר לא תקפה
@@ -231,7 +232,10 @@ export class SecretaryMessagesComponent {
         this.preview.set(result);
       }
     } catch (error) {
-      if (this.alive) this.composeError.set(this.message(error));
+      if (this.alive && sent === this.draftSignature()) {
+        this.invalidate();
+        this.composeError.set(this.message(error));
+      }
     } finally {
       if (this.alive) this.previewLoading.set(false);
     }
@@ -243,7 +247,7 @@ export class SecretaryMessagesComponent {
 
   async send() {
     const preview = this.preview();
-    if (!preview?.recipients.length || !this.confirmSend || this.submitted || this.sending()) return;
+    if (!preview?.recipients.length || !this.confirmSend || this.submitted || this.sending() || this.previewLoading()) return;
     this.composeError.set('');
     this.sending.set(true);
     try {
@@ -533,7 +537,7 @@ export class SecretaryMessagesComponent {
   /** גוון התגית המשותפת לפי הסטטוס — תצוגה בלבד, המשמעות לא משתנה */
   statusTone(value?: string): string {
     switch (value) {
-      case 'sent': case 'published': return 'chip-success';
+      case 'sent': case 'published': return 'chip-primary';
       case 'failed': return 'chip-danger';
       case 'missing_email': case 'unknown': return 'chip-warning';
       case 'pending': return 'chip-info';

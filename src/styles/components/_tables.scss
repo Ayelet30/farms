@@ -108,9 +108,14 @@
 }
 
 // כפתור הכיווץ (אופציונלי) — בקצה השמאלי של השורה, ממורכז אנכית
-.ui-table-head__toggle {
+.ui-table-head__toggle,
+.ui-table-head > [uiTableHeadAction] {
   align-self: center;
   margin-inline-start: auto;
+}
+
+.ui-table-head > [uiTableHeadAction] + .ui-table-head__toggle {
+  margin-inline-start: 0;
 }
 
 .ui-table-head__title {
@@ -422,4 +427,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ui-colpanel__list.cdk-drop-list-dragging .ui-colpanel__item { transition: none; }
+}
+
+// רק טבלת התצוגה המקדימה בתוך אזור כתיבה רחב.
+@container compose (min-width: 54rem) {
+  .ui-table-side-preview.ui-table-host--fill {
+    > .ui-table-scroll:not([hidden]) {
+      flex: 1 1 0;
+      max-height: none;
+    }
+    .ui-table-head__toggle .ui-icon { transform: rotate(-90deg); }
+  }
 }

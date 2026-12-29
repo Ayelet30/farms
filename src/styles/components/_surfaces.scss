@@ -2,8 +2,8 @@
 //  🗂️ משטחים: כרטיס, תגית, מונה, טאבים, תפריט, פריט רשימה
 // =====================================================================
 
-@use '../abstracts/mixins' as *;
-@use '../abstracts/placeholders' as *;
+@use "../abstracts/mixins" as *;
+@use "../abstracts/placeholders" as *;
 
 // ---------- כרטיס ----------
 .card,
@@ -40,7 +40,9 @@
   @extend %card;
   padding: var(--space-4);
   position: relative;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
 
   &:hover {
     transform: translateY(-3px);
@@ -94,18 +96,40 @@
   @include chip-layout;
 }
 
-.chip         { @extend %chip; }
-.chip-primary { @extend %chip-primary; }
-.chip-success { @extend %chip-success; }
-.chip-warning { @extend %chip-warning; }
-.chip-danger  { @extend %chip-danger; }
-.chip-info    { @extend %chip-info; }
-.chip-neutral { @extend %chip-neutral; }
-.chip-accent  { @extend %chip-accent; }
-.chip-violet  { @extend %chip-violet; }
-.chip-brand   { @extend %chip-brand; }
+.chip {
+  @extend %chip;
+}
+.chip-primary {
+  @extend %chip-primary;
+}
+.chip-success {
+  @extend %chip-success;
+}
+.chip-warning {
+  @extend %chip-warning;
+}
+.chip-danger {
+  @extend %chip-danger;
+}
+.chip-info {
+  @extend %chip-info;
+}
+.chip-neutral {
+  @extend %chip-neutral;
+}
+.chip-accent {
+  @extend %chip-accent;
+}
+.chip-violet {
+  @extend %chip-violet;
+}
+.chip-brand {
+  @extend %chip-brand;
+}
 
-.count-badge { @extend %count-badge; }
+.count-badge {
+  @extend %count-badge;
+}
 
 // תגית "פג תוקף" בהתאמות
 .matching-expired {
@@ -121,12 +145,16 @@
 //  </nav>
 //  <section class="ui-tab-panel">…</section>
 .ui-tabs,
-.tabs { @extend %tabs; }
+.tabs {
+  @extend %tabs;
+}
 
 // בתוך .ui-tabs הספציפיות מוגברת (0,2,0), כדי שכללי button כלליים של מסך לא ידרסו
 .ui-tab,
 .tab,
-.ui-tabs > :is(.ui-tab, button, a) { @extend %tab; }
+.ui-tabs > :is(.ui-tab, button, a) {
+  @extend %tab;
+}
 
 // לשוניות עצמאיות (בתוך חלון, מגירה או מסנן) — לא בתוך מסגרת הלשוניות המשותפת:
 // הפס סגור מכל הצדדים כדי שלא ייראה כחלק עליון של מסגרת חסרה
@@ -141,27 +169,45 @@
   border-bottom: 1px solid transparent;
   border-radius: var(--radius-md);
 }
-.ui-tabs:not(.ui-tabs-bar > .ui-tabs) > :is(.ui-tab, button, a):is(.active, .selected, [aria-pressed='true'], [aria-selected='true']) {
+.ui-tabs:not(.ui-tabs-bar > .ui-tabs)
+  > :is(.ui-tab, button, a):is(
+    .active,
+    .selected,
+    [aria-pressed="true"],
+    [aria-selected="true"]
+  ) {
   border-bottom-color: var(--color-border);
 }
 
 // עטיפת לשונית (למשל כשהעטיפה קולטת לחיצה על לשונית נעולה): לא יוצרת קופסה,
 // כך שהלשונית עצמה מסודרת בפס כמו כל לשונית אחרת. הלחיצה ממשיכה לבעבע לעטיפה.
-.ui-tab-wrap { display: contents; }
-
-// לשונית נעולה שעדיין לחיצה (aria-disabled) — נראית מושבתת, בלי אפקט ריחוף
-.ui-tab[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  &:hover { background: transparent; color: var(--color-text-muted); }
+.ui-tab-wrap {
+  display: contents;
 }
 
-.ui-tab-count { @extend %tab-count; }
-.ui-tab-panel { @extend %tab-panel; }
+// לשונית נעולה שעדיין לחיצה (aria-disabled) — נראית מושבתת, בלי אפקט ריחוף
+.ui-tab[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  &:hover {
+    background: transparent;
+    color: var(--color-text-muted);
+  }
+}
+
+.ui-tab-count {
+  @extend %tab-count;
+}
+.ui-tab-panel {
+  @extend %tab-panel;
+}
 
 // ---------- מסגרת לשוניות — <app-tabs-frame> ----------
 //  מסגרת אחת מקיפה את פס הלשוניות, משפט ההסבר, הפעולות שבצד שמאל ואת התוכן.
-.ui-tabs-frame-host { display: block; min-width: 0; }
+.ui-tabs-frame-host {
+  display: block;
+  min-width: 0;
+}
 
 .ui-tabs-frame {
   min-width: 0;
@@ -214,7 +260,9 @@
 
 .ui-tabs-hint:empty,
 .ui-tabs-actions:empty,
-.ui-tabs-side:has(> .ui-tabs-hint:empty):has(> .ui-tabs-actions:empty) { display: none; }
+.ui-tabs-side:has(> .ui-tabs-hint:empty):has(> .ui-tabs-actions:empty) {
+  display: none;
+}
 
 .ui-tabs-body {
   display: flex;
@@ -224,7 +272,9 @@
   padding: var(--tabs-body-padding, 16px);
 }
 
-.ui-tabs-frame--flush .ui-tabs-body { padding: 0; }
+.ui-tabs-frame--flush .ui-tabs-body {
+  padding: 0;
+}
 
 // ---------- מעטפת לשוניות שממלאת את המסך (סבב 6ג, <app-tabs-frame [fill]>) ----------
 //  המסך ושורת העוטף הישיר של המעטפת הופכים לעמודת flex; המעטפת מקבלת את כל הגובה שנשאר
@@ -259,8 +309,12 @@
     flex: 1 0 auto;
   }
 
-  > .ui-tabs-frame > .ui-tabs-bar { flex: none; }
-  > .ui-tabs-frame > .ui-tabs-body { flex: 1 1 auto; }
+  > .ui-tabs-frame > .ui-tabs-bar {
+    flex: none;
+  }
+  > .ui-tabs-frame > .ui-tabs-body {
+    flex: 1 1 auto;
+  }
 
   // מסך צר: שדות הסינון נערמים זה מעל זה ותופסים יותר גובה — רצפה גבוהה יותר, כדי שבטבלה
   // יישארו כמה שורות גלויות (מתחת לרצפה אזור התוכן נגלל כרגיל, והמעטפת עדיין לא "קופצת" בסינון)
@@ -278,23 +332,40 @@
   min-width: 0;
   min-height: 0;
 
-  > :not(.ui-fill):not(.ui-table-host--fill) { flex-shrink: 0; }
+  > :not(.ui-fill):not(.ui-table-host--fill) {
+    flex-shrink: 0;
+  }
 }
 
 // חלון נמוך (למשל זום 200%): אחרי הסינון והכותרות כמעט לא נשאר גובה, והטבלה הייתה מתכווצת
 // לשורה או פחות. לכן המילוי מתבטל: התוכן חוזר לגובה הטבעי שלו, והטבלה חוזרת לתקרה הרגילה
 // של .ui-table-scroll (60% מהחלון, לפחות 3 שורות). אזור התוכן נגלל כרגיל.
 @media (max-height: 540px) {
-  .ui-tabs-frame-host--fill { min-height: 0; }
-  .ui-fill { flex: none; min-height: auto; }
+  .ui-tabs-frame-host--fill {
+    min-height: 0;
+  }
+  .ui-fill {
+    flex: none;
+    min-height: auto;
+  }
   .ui-table-host--fill,
-  .ui-table-host--fill > .ui-table-scroll { flex: none; }
+  .ui-table-host--fill > .ui-table-scroll {
+    flex: none;
+  }
 }
 
 @media (max-width: 720px) {
-  .ui-tabs-bar { flex-wrap: wrap; }
-  .ui-tabs-side { width: 100%; justify-content: flex-start; padding-bottom: 8px; }
-  .ui-tabs-body { padding: var(--tabs-body-padding-mobile, 10px); }
+  .ui-tabs-bar {
+    flex-wrap: wrap;
+  }
+  .ui-tabs-side {
+    width: 100%;
+    justify-content: flex-start;
+    padding-bottom: 8px;
+  }
+  .ui-tabs-body {
+    padding: var(--tabs-body-padding-mobile, 10px);
+  }
 }
 
 // ---------- כרטיס מידע / נתון ----------
@@ -320,11 +391,14 @@
   }
 }
 
-.ui-stat-card { @extend %stat-card; }
+.ui-stat-card {
+  @extend %stat-card;
+}
 
 // צבע וגודל הכיתוב — כמו בנקודת הייחוס (ילדים בחווה), בלי תלות במסך שבו הכרטיס מוצג
 .ui-stat-card,
-.ui-stat-grid > .ui-stat-card {   // ספציפיות (0,2,0) גוברת על איפוס מקומי של button { color: inherit }
+.ui-stat-grid > .ui-stat-card {
+  // ספציפיות (0,2,0) גוברת על איפוס מקומי של button { color: inherit }
   color: var(--color-text);
   font-size: 14px;
 }
@@ -348,7 +422,7 @@ a.ui-stat-card,
   &.chosen,
   &.active,
   &.selected,
-  &[aria-pressed='true'] {
+  &[aria-pressed="true"] {
     @extend %stat-card-active;
   }
 
@@ -357,19 +431,44 @@ a.ui-stat-card,
   }
 }
 
-.ui-stat-icon  { @extend %stat-icon; }
+.ui-stat-icon {
+  @extend %stat-icon;
+}
 
 // גוונים לכרטיס מידע (כמו "ממתינים" / "ללא הורה" במסך ילדים)
-.ui-stat-card.tone-info    .ui-stat-icon { color: var(--color-info-700);    background: var(--color-info-50); }
-.ui-stat-card.tone-warning .ui-stat-icon { color: var(--color-warning-700); background: var(--color-secondary-200); }
-.ui-stat-card.tone-danger  .ui-stat-icon { color: var(--color-danger-700);  background: var(--color-danger-50); }
-.ui-stat-card.tone-violet  .ui-stat-icon { color: var(--color-violet-600);  background: var(--color-violet-100); }
-.ui-stat-card.tone-neutral .ui-stat-icon { color: var(--color-neutral-700); background: var(--color-neutral-100); }
-.ui-stat-label { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
-.ui-stat-value { @extend %stat-value; }
+.ui-stat-card.tone-info .ui-stat-icon {
+  color: var(--color-info-700);
+  background: var(--color-info-50);
+}
+.ui-stat-card.tone-warning .ui-stat-icon {
+  color: var(--color-warning-700);
+  background: var(--color-secondary-200);
+}
+.ui-stat-card.tone-danger .ui-stat-icon {
+  color: var(--color-danger-700);
+  background: var(--color-danger-50);
+}
+.ui-stat-card.tone-violet .ui-stat-icon {
+  color: var(--color-violet-600);
+  background: var(--color-violet-100);
+}
+.ui-stat-card.tone-neutral .ui-stat-icon {
+  color: var(--color-neutral-700);
+  background: var(--color-neutral-100);
+}
+.ui-stat-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.ui-stat-value {
+  @extend %stat-value;
+}
 
 // ---------- כרטיס קופץ ----------
-.ui-card-lift { @extend %card-lift; }
+.ui-card-lift {
+  @extend %card-lift;
+}
 
 // ---------- כרטיס פריט ברשימה (סבב 6ג; פיילוט: מגרשים בחווה) ----------
 //  כרטיס של רשומה שעורכים מכפתור בתוכו (לא לחיץ כולו — בלי cursor של לחיצה).
@@ -385,39 +484,52 @@ a.ui-stat-card,
     box-shadow var(--transition-fast),
     transform var(--transition-fast);
 
-  &:hover,
-  &:focus-within {
+  &:hover {
     border-color: var(--color-border-strong);
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
 
   &.is-current {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-surface-alt) 60%, var(--color-surface));
-    box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-sm);
+    border-color: var(--color-border-strong);
+    box-shadow:
+      inset 0 0 0 1px var(--color-border-strong),
+      var(--shadow-sm);
   }
 
-  // ריחוף על הכרטיס שבעריכה: ההדגשה נשארת, רק ההתרוממות מתווספת
-  &.is-current:hover,
-  &.is-current:focus-within {
-    border-color: var(--color-primary);
-    box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-md);
+  &.is-current:hover {
+    border-color: var(--color-border-strong);
+    box-shadow:
+      inset 0 0 0 1px var(--color-border-strong),
+      var(--shadow-md);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & { transition: none; }
+    & {
+      transition: none;
+    }
     &:hover,
-    &:focus-within { transform: none; }
+    &:focus-within {
+      transform: none;
+    }
   }
 }
 
 // ---------- תפריט ----------
-.menu      { @extend %menu; padding: var(--space-1); }
-.menu-item { @extend %menu-item; @include menu-item-layout; }
+.menu {
+  @extend %menu;
+  padding: var(--space-1);
+}
+.menu-item {
+  @extend %menu-item;
+  @include menu-item-layout;
+}
 
 // ---------- פריט ברשימה ----------
-.list-item { @extend %list-item; @include list-item-layout; }
+.list-item {
+  @extend %list-item;
+  @include list-item-layout;
+}
 
 .head {
   display: flex;

@@ -4,6 +4,7 @@
     @if (countText; as count) {
       <span class="ui-table-head__count" role="status">{{ count }}@if (filteredText) {&ngsp;<span class="ui-table-head__filtered">{{ filteredText }}</span>}</span>
     }
+    <ng-content select="[uiTableHeadAction]"></ng-content>
     @if (collapsible) {
       <!-- כיווץ (סבב 6ג, אופציונלי): רק מסתיר את אזור הטבלה — השורות, העמודות והגלילה נשמרים -->
       <button type="button" class="btn-icon btn-sm ui-table-head__toggle" [attr.aria-controls]="scrollId"

@@ -1,3 +1,4 @@
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Component, Injector, OnInit, afterNextRender, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,7 +21,7 @@ interface Arena {
 @Component({
   selector: 'app-secretary-arenas',
   standalone: true,
-  imports: [PageHeaderComponent, CommonModule, FormsModule, InlineFormComponent, SegmentedComponent,
+  imports: [UiTipDirective, PageHeaderComponent, CommonModule, FormsModule, InlineFormComponent, SegmentedComponent,
     LoadingPanelComponent],
   templateUrl: './secretary-arenas.component.html',
   styleUrls: ['./secretary-arenas.component.scss'],

@@ -24,7 +24,7 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
  * שתי גרסאות (סבב 6א):
  *   variant="primary" (ברירת מחדל) — הסינון הראשי של מסך ראשי: תיבה בהירה עם מסגרת דקה.
  *   variant="compact" — סינון פנימי בתוך כרטיס, חלון, מגירה או לשונית פנימית:
- *     בלי מסגרת, רקע וצל, עם קו מפריד עדין מתחת. בוחרים לפי התפקיד ולא לפי המיקום בקוד.
+ *     בלי מסגרת, רקע, צל או קו מפריד. בוחרים לפי התפקיד ולא לפי המיקום בקוד.
  *
  * שורת סיכום מתחת לתיבה (בלי מסגרת): תגיות הסינון הפעיל מימין, מספר התוצאות משמאל.
  *   <div filterTags>…כפתורי .filter-chip…</div>   — אופציונלי; השורה נעלמת כשאין תגיות ואין מספר.
@@ -73,6 +73,7 @@ import { UiTipDirective } from '../../directives/ui-tip.directive';
   `,
   styles: [`
     :host { display: block; min-width: 0; margin-block-end: var(--filter-after); }
+    :host .ui-filter-panel--compact { border-block-end: 0; }
     .ui-filter-actions:empty { display: none; }
     .ui-filter-more__labels { display: inline-grid; }
     .ui-filter-more__labels > span { grid-area: 1 / 1; text-align: center; }
