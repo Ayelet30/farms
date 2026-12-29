@@ -12,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { UiDialogService } from './ui-dialog.service';
 import {
   OfferStartDateDialogComponent
-} from '../waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component';
+} from '../pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component';
 
 
 export interface MatchingWarning {

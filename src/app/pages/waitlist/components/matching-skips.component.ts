@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
-import type { WeeklyMatchingCandidate } from '../../services/matching.service';
+import type { WeeklyMatchingCandidate } from '../../../services/matching.service';
 
 type Candidate = Pick<WeeklyMatchingCandidate, 'warnings'>;
 

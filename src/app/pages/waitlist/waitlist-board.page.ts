@@ -1,6 +1,6 @@
 
-import { TabsFrameComponent } from '../shared/components/tabs-frame/tabs-frame.component';
-import { PageHeaderComponent } from '../shared/components/page-header/page-header.component';
+import { TabsFrameComponent } from '../../shared/components/tabs-frame/tabs-frame.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import {
   Component,
   OnInit,
@@ -15,10 +15,10 @@ import {
   ensureTenantContextReady,
   getSupabaseClient,
   requireTenant
-} from '../services/legacy-compat';
+} from '../../services/legacy-compat';
 import { WaitingListDialog } from './components/waiting-list-dialog/waiting-list-dialog';
 import { inject } from '@angular/core';
-import { UiDialogService } from '../services/ui-dialog.service';
+import { UiDialogService } from '../../services/ui-dialog.service';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -26,16 +26,16 @@ import {
   CdkDragDrop,
   DragDropModule
 } from '@angular/cdk/drag-drop';
-import { WaitlistEntry } from '../Types/waitlist.types';
-import { WaitlistService, ExternalWaitlistRequest } from '../services/waitlist.service';
+import { WaitlistEntry } from '../../Types/waitlist.types';
+import { WaitlistService, ExternalWaitlistRequest } from '../../services/waitlist.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { ExternalWaitlistEditComponent } from './components/external-waitlist-edit/external-waitlist-edit.component';
 import { MatchingResultsComponent } from './components/matching-results/matching-results.component';
 import { RequestMatchingDialogData } from './components/request-matching-dialog/request-matching-dialog.component';
 import { RequestMatchingDialogHostComponent } from './components/request-matching-dialog/request-matching-dialog-host.component';
-import { LoadingPanelComponent } from '../shared/components/loading-panel/loading-panel.component';
-import { FilterPanelComponent } from '../shared/components/filter-panel/filter-panel.component';
-import { UiTipDirective } from '../shared/directives/ui-tip.directive';
+import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
+import { UiTipDirective } from '../../shared/directives/ui-tip.directive';
 type Priority = 0 | 1 | 2;
 
 @Component({

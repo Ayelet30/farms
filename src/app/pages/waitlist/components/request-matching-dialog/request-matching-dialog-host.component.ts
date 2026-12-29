@@ -4,9 +4,9 @@ import {
   afterNextRender, inject, signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatchingBookingService } from '../../../services/matching-booking.service';
-import type { WeeklyMatchingCandidate } from '../../../services/matching.service';
-import { UiDialogService } from '../../../services/ui-dialog.service';
+import { MatchingBookingService } from '../../../../services/matching-booking.service';
+import type { WeeklyMatchingCandidate } from '../../../../services/matching.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
 import {
   RequestMatchingDialogComponent,
   RequestMatchingDialogData

@@ -5,12 +5,12 @@ import {
     SavedRequestMatchingRun,
     WeeklyMatchingCandidate,
     RequestParentOffer
-} from '../../../services/matching.service';
-import { UiDialogService } from '../../../services/ui-dialog.service';
-import { ensureTenantContextReady, getSupabaseClient } from '../../../services/legacy-compat';
-import { SupabaseTenantService } from '../../../services/supabase-tenant.service';
+} from '../../../../services/matching.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
+import { ensureTenantContextReady, getSupabaseClient } from '../../../../services/legacy-compat';
+import { SupabaseTenantService } from '../../../../services/supabase-tenant.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
+import { LoadingPanelComponent } from '../../../../shared/components/loading-panel/loading-panel.component';
 import { MatchingSkipsComponent } from '../matching-skips.component';
 // כפתורי פעולה (שיבוץ / שליחת הצעה) — לא כפתורי רענון
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';

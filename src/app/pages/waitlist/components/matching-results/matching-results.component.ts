@@ -12,9 +12,9 @@ import {
   effect,
   untracked,
 } from '@angular/core';
-import { ParentOffersManagementService } from '../../../services/parent-offers-management.service';
+import { ParentOffersManagementService } from '../../../../services/parent-offers-management.service';
 import { finalize, Subscription } from 'rxjs';
-import { MatchingBookingService } from '../../../services/matching-booking.service';
+import { MatchingBookingService } from '../../../../services/matching-booking.service';
 import { CommonModule } from '@angular/common';
 import {
   MatchingService,
@@ -24,12 +24,12 @@ import {
   BlockingParentOffer,
   MatchingRunFreshness,
   SavedMatchingRun,
-} from '../../../services/matching.service';
-import { ExternalWaitlistRequest } from '../../../services/waitlist.service';
-import { UiDialogService } from '../../../services/ui-dialog.service';
-import { WaitlistEntry } from '../../../Types/waitlist.types';
-import { LoadingPanelComponent } from '../../../shared/components/loading-panel/loading-panel.component';
-import { FilterPanelComponent } from '../../../shared/components/filter-panel/filter-panel.component';
+} from '../../../../services/matching.service';
+import { ExternalWaitlistRequest } from '../../../../services/waitlist.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
+import { WaitlistEntry } from '../../../../Types/waitlist.types';
+import { LoadingPanelComponent } from '../../../../shared/components/loading-panel/loading-panel.component';
+import { FilterPanelComponent } from '../../../../shared/components/filter-panel/filter-panel.component';
 import { ButtonLoadingContentComponent } from '../button-loading-content/button-loading-content.component';
 import { MatchingSkipsComponent } from '../matching-skips.component';
 

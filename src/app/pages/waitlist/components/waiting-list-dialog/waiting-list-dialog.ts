@@ -8,15 +8,15 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { UiDialogService } from '../../../services/ui-dialog.service';
-import { WaitlistService } from '../../../services/waitlist.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
+import { WaitlistService } from '../../../../services/waitlist.service';
 import { inject } from '@angular/core';
 
 import {
   ensureTenantContextReady,
   dbTenant
-} from '../../../services/legacy-compat';
-import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
+} from '../../../../services/legacy-compat';
+import { UiTipDirective } from '../../../../shared/directives/ui-tip.directive';
 
 
 type FarmWorkingHour = {

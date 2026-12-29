@@ -1152,7 +1152,7 @@ get resultCountLabel(): string { return `${this.filteredChildren.length} מתו�
 - מבנה: עוטף עם `class="ui-search"` (label או span), ובתוכו אייקון (`.ui-icon`, ‏`mat-icon` או `.search-icon`) ו־`input`.
 - `input.ui-search-input` הוא שדה חיפוש בודד בלי עוטף ובלי אייקון. כרגע הוא לא בשימוש.
 - גובה: 38px (`--control-height-md`) כשהשדה עומד לבד, ו־40px (`--filter-control-h`) בתוך `.ui-filter-field` או `.ui-filter-grid` (עד סבב 6א: 45px).
-- `ui-search--lg` (סבב 4): שדה עצמאי בגובה 45px (גובה שדות הסינון עד סבב 6א; לא שונה, כי הוא בתוך חלון), בלי תיבת סינון סביבו. משמש בחלון "הוספה לרשימת המתנה" ([waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), שדה חיפוש הילד):
+- `ui-search--lg` (סבב 4): שדה עצמאי בגובה 45px (גובה שדות הסינון עד סבב 6א; לא שונה, כי הוא בתוך חלון), בלי תיבת סינון סביבו. משמש בחלון "הוספה לרשימת המתנה" ([waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html), שדה חיפוש הילד):
 
 ```html
 <label class="ui-search ui-search--lg wl-picker-search">
@@ -1694,10 +1694,10 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 | מסך | קובץ | קוד |
 |---|---|---|
 | כרטיס ילד | [secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | `<button type="button" class="flat ui-back-link" (click)="returnToList()" [disabled]="cardBusy"><mat-icon>arrow_forward</mat-icon>חזרה לרשימה</button>` |
-| התאמות → משבצת | [matching-results.component.html](../src/app/waitlist/components/matching-results/matching-results.component.html) | `<button type="button" class="matching-back ui-back-link" (click)="closeSlot()">… חזרה לכל המשבצות</button>` |
-| התאמות לבקשה | [request-matching-dialog.component.html](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | `class="matching-back ui-back-link"`, ‏"חזרה לכל ההתאמות" |
+| התאמות → משבצת | [matching-results.component.html](../src/app/pages/waitlist/components/matching-results/matching-results.component.html) | `<button type="button" class="matching-back ui-back-link" (click)="closeSlot()">… חזרה לכל המשבצות</button>` |
+| התאמות לבקשה | [request-matching-dialog.component.html](../src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | `class="matching-back ui-back-link"`, ‏"חזרה לכל ההתאמות" |
 | היום בחווה: קישורי ניווט (סבב 4) | [secretary.component.html](../src/app/pages/secretary/secretary.component.html) | `<a class="ui-back-link" routerLink="/secretary/requests">לכל הבקשות<span class="ui-icon" aria-hidden="true">arrow_back</span></a>`, וכך גם "ללוח המלא" |
-| רשימת המתנה: "בחירה" בחלון הוספה (סבב 4) | [waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) | `<span class="wl-picker-child-action ui-back-link">בחירה<span class="ui-icon" aria-hidden="true">arrow_back</span></span>` בתוך כפתור השורה |
+| רשימת המתנה: "בחירה" בחלון הוספה (סבב 4) | [waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html) | `<span class="wl-picker-child-action ui-back-link">בחירה<span class="ui-icon" aria-hidden="true">arrow_back</span></span>` בתוך כפתור השורה |
 
 **כיוון החץ (RTL):**
 - חזרה אחורה: `arrow_forward` (חץ ימינה) **לפני** הטקסט.
@@ -1758,7 +1758,7 @@ button.primary:not(.ui-tab) { @extend %btn-primary; } // מחלקה מקומית
 <button type="button" class="btn-icon" uiTip="חישוב מחדש להורה זה"><span class="ui-icon" aria-hidden="true">calculate</span></button>
 ```
 
-**ה. דוגמאות אמיתיות.** ‏63 כפתורי אייקון ב־34 רכיבים עברו ל־`uiTip` בסבב 5, ביניהם כפתור הניקוי של [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts), פעולות השורה ב־[waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html), העין וכפתור הגדרת העמודות ב־`app-data-table`.
+**ה. דוגמאות אמיתיות.** ‏63 כפתורי אייקון ב־34 רכיבים עברו ל־`uiTip` בסבב 5, ביניהם כפתור הניקוי של [filter-panel.component.ts](../src/app/shared/components/filter-panel/filter-panel.component.ts), פעולות השורה ב־[waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html), העין וכפתור הגדרת העמודות ב־`app-data-table`.
 
 **ו. שימוש ישיר ב־`matTooltip`.** עדיין נתמך (למשל בלשוניות הזימון, ‏[appointment-scheduler.component.html](../src/app/appointment-scheduler/appointment-scheduler.component.html)) ומקבל את אותה ברירת מחדל מ־`app.config.ts`. **לא מוסיפים** `matTooltipPosition`, ‏`matTooltipClass` או `matTooltipShowDelay` מקומיים. ‏`.custom-tooltip` ו־`.wl-action-tooltip` הוסרו.
 
@@ -3032,9 +3032,9 @@ table {
 | שם המסך | רשימת המתנה / ניהול התאמות |
 | Route | `/secretary/waitlist` |
 | Component | `WaitlistBoardPage` (`app-waitlist-board`) |
-| TypeScript | [waitlist-board.page.ts](../src/app/waitlist/waitlist-board.page.ts) |
-| HTML | [waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) |
-| SCSS | [waitlist-board.page.scss](../src/app/waitlist/waitlist-board.page.scss) |
+| TypeScript | [waitlist-board.page.ts](../src/app/pages/waitlist/waitlist-board.page.ts) |
+| HTML | [waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html) |
+| SCSS | [waitlist-board.page.scss](../src/app/pages/waitlist/waitlist-board.page.scss) |
 | כותרת | `icon="pending_actions"` · `selectedTab() === 'matching' ? 'ניהול התאמות' : 'ניהול רשימת המתנה'` |
 | רכיבים משותפים | `app-page-header`, `app-tabs-frame`, `app-filter-panel`, `app-loading-panel`, `ui-search`, `btn-add` |
 | שינויים שבוצעו (מימוש סופי) | כותרת שמשתנה לפי לשונית ("ניהול רשימת המתנה" / "ניהול התאמות"). תיבת הסינון של מסך זה היא נקודת הייחוס של `app-filter-panel`. כפתורי חזרה בהתאמות: `.ui-back-link`. **סבב 4:** בחלון "הוספה לרשימת המתנה" שדה חיפוש הילד הוא `label.ui-search.ui-search--lg`, ו"בחירה" הוא `span.ui-back-link` בתוך כפתור השורה. החיפוש והבחירה לא השתנו. |
@@ -3886,7 +3886,7 @@ table {
 | משימת שירות: פעולה / ביטול | [service-task-action-dialog.component.ts](../src/app/pages/secretary-rider-service-tasks/service-task-action-dialog.component.ts), [cancel-service-task-dialog.component.ts](../src/app/pages/secretary-rider-service-tasks/cancel-service-task-dialog.component.ts) | פעולה: כן. ביטול: לא | – |
 | החלטה מרוכזת / דו"ח הרצה | [bulk-decision-dialog.component.ts](../src/app/secretarial-requests-page/bulk-decision-dialog/bulk-decision-dialog.component.ts), [bulk-run-report-dialog.component.ts](../src/app/secretarial-requests-page/bulk-run-report-dialog/bulk-run-report-dialog.component.ts) | כן | – |
 | הצעות להורה | [parent-offers-dialog.component.ts](../src/app/parent-offers/parent-offers-dialog/parent-offers-dialog.component.ts) | לא | – |
-| תאריך התחלה להצעה, התאמה, רשימת המתנה | `src/app/waitlist/components/*` | מיזוג waitlist | הגיעו מענף `feature/waitlist`. לכל רכיב קובץ SCSS משלו, לדוגמה [offer-start-date-dialog.component.scss](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss). הערות משותפות: [_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) |
+| תאריך התחלה להצעה, התאמה, רשימת המתנה | `src/app/pages/waitlist/components/*` | מיזוג waitlist | הגיעו מענף `feature/waitlist`. לכל רכיב קובץ SCSS משלו, לדוגמה [offer-start-date-dialog.component.scss](../src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss). הערות משותפות: [_waitlist-notes.scss](../src/styles/features/_waitlist-notes.scss) |
 | אימות איפוס סיסמה | [reset-password-confirm-dialog.component.ts](../src/app/pages/login/reset-password-confirm-dialog/reset-password-confirm-dialog.component.ts) | כן | – |
 | אישור התנתקות | [logout-confirmation.ts](../src/app/logout-confirmation/logout-confirmation.ts) | כן | – |
 
@@ -3973,7 +3973,7 @@ table {
 | כפתורים גבוהים מהגובה הסטנדרטי | אינטקים (43px), הגדרות מדריך (42 / 46px), ‏`topic-picker` בהגדרות החווה (41px), "ניסיון נוסף" באינטקים של ההורה (43px) | כללים מקומיים; מחוץ לתחום סבב 6ב ([4.12](#c-buttons)) |
 | חיפוש וספירה מלאים בהיסטוריית השליחות | ‏`parentMessaging` (`history`) מחזיר עמודים של 25 בלי חיפוש, בלי תאריכים ובלי ספירה כוללת | דורש שינוי בצד השרת ואישור ([4.22](#c-messages)) |
 | ‏`instructor-settings.html` | ‏`src/app/pages/instructor-settings/` | הקובץ בקידוד UTF-16, ולכן לא נסרק בהוספת `uiTip` בסבב 5 |
-| קבצי `waitlist-my.page.*` | ‏`src/app/waitlist/` | הקבצים קיימים, אבל אין להם נתיב (ראו [פרק 12](#ch12)) |
+| קבצי `waitlist-my.page.*` | ‏`src/app/pages/waitlist/` | הקבצים קיימים, אבל אין להם נתיב (ראו [פרק 12](#ch12)) |
 | ‏`select` גלובלי עם `!important` | ‏`_forms.scss` | ירושה מ־`styles.scss` הישן |
 
 ---
@@ -4098,7 +4098,7 @@ table {
 | 12.9 | אין תשתית לשדות תאריך | כל מסך מעצב בעצמו (`input type="date"` / `month`) | חוסר אחידות | להוסיף mixin או מחלקה |
 | 12.10 | אין רכיב "ללא נתונים" | מומש מקומית בכל מסך | חוסר אחידות | רכיב `app-empty-state` |
 | 12.11 | כפתורי חזרה לא אחידים | 4 מקומות ([9.1](#ch9)) | חזותית | הסבה ל־`.ui-back-link` |
-| 12.12 | קבצים בלי נתיב | ‏`src/app/waitlist/waitlist-my.page.*` (הנתיב הוסר ב־`dde8369`) | קוד מת | למחוק או להחזיר נתיב, בהחלטה מוצרית |
+| 12.12 | קבצים בלי נתיב | ‏`src/app/pages/waitlist/waitlist-my.page.*` (הנתיב הוסר ב־`dde8369`) | קוד מת | למחוק או להחזיר נתיב, בהחלטה מוצרית |
 | 12.13 | תיקייה ריקה | ‏`src/app/shared/components/waitlist-styles/` (לא במעקב Git) | אין | למחוק מקומית |
 | 12.14 | שני דיאלוגי אישור | ‏`shared/components/confirm-dialog` ו־`secretarial-requests-page/confirm-dialog.component.ts` | כפילות | לאחד |
 | 12.15 | חריגת budget | ‏`schedule.scss` (36.85kB), ‏`secretary-schedule.scss` (33.61kB) ו־`secretary-children.component.scss` (30.44kB, חדש בסבב 5). הגבול: אזהרה ב־30kB | אזהרת build בלבד. בסבב 5 הגודל עלה כי מצבי הכפתור החדשים (active / selected / busy) מוגדרים ב־`btn-skin`, וכל רכיב שעושה `@extend %btn-*` מקבל עותק שלהם | לפצל את הקבצים, או להעביר כפתורים מקומיים למחלקות הגלובליות (`class="btn-secondary"`) במקום `@extend` |
@@ -4193,7 +4193,7 @@ table {
 | [src/app/pages/secretary-children/secretary-children.component.html](../src/app/pages/secretary-children/secretary-children.component.html) | ‏tooltip הניקוי מעל הכפתור (2 מקומות) |
 | [src/app/pages/parent-activity-summary/parent-activity-summary.html](../src/app/pages/parent-activity-summary/parent-activity-summary.html) / [.scss](../src/app/pages/parent-activity-summary/parent-activity-summary.scss) | כרטיסי מידע עם אייקונים, בתשתית `ui-stat-*` ([4.11](#ch4)) |
 | [src/app/pages/secretary/secretary.component.html](../src/app/pages/secretary/secretary.component.html) / [.ts](../src/app/pages/secretary/secretary.component.ts) / [.scss](../src/app/pages/secretary/secretary.component.scss) | בית מזכירה: ‏`app-loading-panel`, לשוניות "שיעורי היום" ב־`app-tabs-frame`, קישורים ב־`.ui-back-link` ([4.3](#ch4), [4.9](#ch4)) |
-| [src/app/waitlist/waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) / [.scss](../src/app/waitlist/waitlist-board.page.scss) | דיאלוג "הוספה לרשימת המתנה": שדה `ui-search--lg`, ו"בחירה" ב־`.ui-back-link` |
+| [src/app/pages/waitlist/waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html) / [.scss](../src/app/pages/waitlist/waitlist-board.page.scss) | דיאלוג "הוספה לרשימת המתנה": שדה `ui-search--lg`, ו"בחירה" ב־`.ui-back-link` |
 | [docs/UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) | עדכון המסמך הזה |
 
 **מקור הנתונים (מכאן והלאה):** `git diff --name-status -M ee2ac40 UI-Design`. סך הכול 315 רשומות.
@@ -4562,32 +4562,32 @@ table {
 | [src/app/shared/slider/slider.scss](../src/app/shared/slider/slider.scss) | שונה | עיצוב | עיצוב מקומי |
 | [src/app/shared/slider/slider.ts](../src/app/shared/slider/slider.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
 
-**src/app/waitlist/**
+**src/app/pages/waitlist/**
 
 | קובץ | סטטוס | מקור | תפקיד |
 |---|---|---|---|
-| [src/app/waitlist/components/button-loading-content/button-loading-content.component.ts](../src/app/waitlist/components/button-loading-content/button-loading-content.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.html`) | עיצוב + מיזוג waitlist | תבנית |
-| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts](../src/app/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/matching-results/matching-results.component.html](../src/app/waitlist/components/matching-results/matching-results.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
-| [src/app/waitlist/components/matching-results/matching-results.component.scss](../src/app/waitlist/components/matching-results/matching-results.component.scss) | נוסף | עיצוב + מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/components/matching-results/matching-results.component.ts](../src/app/waitlist/components/matching-results/matching-results.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/matching-skips.component.ts](../src/app/waitlist/components/matching-skips.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html) | נוסף | מיזוג waitlist | תבנית |
-| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss) | נוסף | מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts](../src/app/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog-host.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
-| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts](../src/app/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.html](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.html) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.html`) | עיצוב + מיזוג waitlist | תבנית |
-| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts](../src/app/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.ts`) | מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/waitlist-board.page.html](../src/app/waitlist/waitlist-board.page.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
-| [src/app/waitlist/waitlist-board.page.scss](../src/app/waitlist/waitlist-board.page.scss) | שונה | עיצוב + מיזוג waitlist | עיצוב מקומי |
-| [src/app/waitlist/waitlist-board.page.ts](../src/app/waitlist/waitlist-board.page.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
-| [src/app/waitlist/waitlist-my.page.scss](../src/app/waitlist/waitlist-my.page.scss) | שונה | עיצוב | עיצוב מקומי |
+| [src/app/pages/waitlist/components/button-loading-content/button-loading-content.component.ts](../src/app/pages/waitlist/components/button-loading-content/button-loading-content.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html](../src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.html) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.html`) | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss](../src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.scss) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts](../src/app/pages/waitlist/components/external-waitlist-edit/external-waitlist-edit.component.ts) | שם שונה (מ־`src/app/shared/components/external-waitlist-edit/external-waitlist-edit.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/matching-results/matching-results.component.html](../src/app/pages/waitlist/components/matching-results/matching-results.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/components/matching-results/matching-results.component.scss](../src/app/pages/waitlist/components/matching-results/matching-results.component.scss) | נוסף | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/components/matching-results/matching-results.component.ts](../src/app/pages/waitlist/components/matching-results/matching-results.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/matching-skips.component.ts](../src/app/pages/waitlist/components/matching-skips.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html](../src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.html) | נוסף | מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss](../src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.scss) | נוסף | מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts](../src/app/pages/waitlist/components/offer-start-date-dialog/offer-start-date-dialog.component.ts) | נוסף | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts](../src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog-host.component.ts) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog-host.component.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.html](../src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.html) | נוסף | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss](../src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.scss) | שם שונה (מ־`src/app/shared/components/request-matching-dialog/request-matching-dialog.component.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts](../src/app/pages/waitlist/components/request-matching-dialog/request-matching-dialog.component.ts) | נוסף | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.html](../src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.html) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.html`) | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss](../src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.scss) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.scss`) | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts](../src/app/pages/waitlist/components/waiting-list-dialog/waiting-list-dialog.ts) | שם שונה (מ־`src/app/shared/components/waiting-list-dialog/waiting-list-dialog.ts`) | מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/waitlist-board.page.html](../src/app/pages/waitlist/waitlist-board.page.html) | שונה | עיצוב + מיזוג waitlist | תבנית |
+| [src/app/pages/waitlist/waitlist-board.page.scss](../src/app/pages/waitlist/waitlist-board.page.scss) | שונה | עיצוב + מיזוג waitlist | עיצוב מקומי |
+| [src/app/pages/waitlist/waitlist-board.page.ts](../src/app/pages/waitlist/waitlist-board.page.ts) | שונה | עיצוב + מיזוג waitlist | לוגיקה / רכיב |
+| [src/app/pages/waitlist/waitlist-my.page.scss](../src/app/pages/waitlist/waitlist-my.page.scss) | שונה | עיצוב | עיצוב מקומי |
 
 **src/assets/**
 

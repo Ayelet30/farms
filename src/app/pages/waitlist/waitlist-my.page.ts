@@ -1,8 +1,8 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RidingType } from '../Types/waitlist.types';
-import { WaitlistService } from '../services/waitlist.service';
-import { CurrentUserService } from '../core/auth/current-user.service';
+import { RidingType } from '../../Types/waitlist.types';
+import { WaitlistService } from '../../services/waitlist.service';
+import { CurrentUserService } from '../../core/auth/current-user.service';
 
 @Component({
   selector: 'app-waitlist-my',

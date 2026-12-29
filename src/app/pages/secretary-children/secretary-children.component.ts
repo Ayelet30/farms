@@ -16,9 +16,9 @@ import { matchLessonCovers, type Cover } from './child-lesson-covers';
 import { getAuth } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
-import { RequestMatchingDialogHostComponent } from '../../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
-import type { RequestMatchingDialogData } from '../../waitlist/components/request-matching-dialog/request-matching-dialog.component';
-import { WaitingListDialog } from '../../waitlist/components/waiting-list-dialog/waiting-list-dialog';
+import { RequestMatchingDialogHostComponent } from '../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
+import type { RequestMatchingDialogData } from '../waitlist/components/request-matching-dialog/request-matching-dialog.component';
+import { WaitingListDialog } from '../waitlist/components/waiting-list-dialog/waiting-list-dialog';
 import {
   onTenantChange,
   ensureTenantContextReady,

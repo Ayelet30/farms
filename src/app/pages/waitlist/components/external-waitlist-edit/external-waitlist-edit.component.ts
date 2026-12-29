@@ -8,14 +8,14 @@ import {
     inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { UiDialogService } from '../../../services/ui-dialog.service';
+import { UiDialogService } from '../../../../services/ui-dialog.service';
 
 import {
     ExternalWaitlistRequest,
     ExternalWaitlistAvailability,
     WaitlistService
-} from '../../../services/waitlist.service';
-import { UiTipDirective } from '../../../shared/directives/ui-tip.directive';
+} from '../../../../services/waitlist.service';
+import { UiTipDirective } from '../../../../shared/directives/ui-tip.directive';
 
 type FarmHours = {
     day_of_week: number;

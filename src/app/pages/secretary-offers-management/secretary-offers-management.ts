@@ -27,7 +27,7 @@ import { finalize, Subscription } from 'rxjs';
 import { LoadingPanelComponent } from '../../shared/components/loading-panel/loading-panel.component';
 import { A11yModule } from '@angular/cdk/a11y';
 // כפתורי פעולה (שיבוץ / שליחת הצעה) — לא כפתורי רענון
-import { ButtonLoadingContentComponent } from '../../waitlist/components/button-loading-content/button-loading-content.component';
+import { ButtonLoadingContentComponent } from '../waitlist/components/button-loading-content/button-loading-content.component';
 type OfferStatus =
   | 'pending'
   | 'accepted'

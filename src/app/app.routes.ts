@@ -250,7 +250,7 @@ export const routes: Routes = [
       {
         path: 'waitlist',
         loadComponent: () =>
-          import('./waitlist/waitlist-board.page')
+          import('./pages/waitlist/waitlist-board.page')
             .then(m => m.WaitlistBoardPage)
       },
       {

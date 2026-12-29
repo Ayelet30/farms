@@ -345,7 +345,7 @@
 | `src/app/shared/components/waiting-list-dialog/waiting-list-dialog.ts:938` | `saveWaitingList` | `RPC waitlist_create_request` |
 | `src/app/shared/components/waiting-list-dialog/waiting-list-dialog.ts:956` | `saveWaitingList` | `RPC waitlist_get_queue_position` |
 | `src/app/shared/slider/slider.ts:333` | `loadEnabledFeatures` | `RPC get_enabled_features_for_schema` |
-| `src/app/waitlist/waitlist-board.page.ts:1509` | `refreshDetailsQueuePosition` | `RPC waitlist_get_queue_position` |
+| `src/app/pages/waitlist/waitlist-board.page.ts:1509` | `refreshDetailsQueuePosition` | `RPC waitlist_get_queue_position` |
 | `functions/src/approve-remove-child-and-notify.ts:118` | `approveRemoveChildAndNotify` | `RPC schedule_child_deletion` |
 | `functions/src/bereshit-payroll.ts:337` | `rpc` | `RPC [dynamic]` |
 | `functions/src/bereshit-payroll.ts:353` | `bereshitPayrollApi` | `RPC payroll_reference_data` |
