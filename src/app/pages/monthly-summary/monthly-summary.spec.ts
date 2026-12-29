@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/
 // ✅ ודאי שהנתיב נכון אצלך. בדרך כלל זה monthly-summary.component
 import { MonthlySummaryComponent } from './monthly-summary';
 
+import { provideRouter } from '@angular/router';
+import { UiDialogService } from '../../services/ui-dialog.service';
 import { Auth } from '@angular/fire/auth';
 import * as supa from '../../services/supabaseClient.service';
 import { DB_TENANT } from '../../services/db-tenant.token';
@@ -91,6 +93,8 @@ describe('MonthlySummaryComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MonthlySummaryComponent], // standalone component
       providers: [
+        provideRouter([]),
+        {provide:UiDialogService,useValue:{alert:(text:string)=>window.alert(text)}},
         { provide: Auth, useValue: authMock },
       ],
     }).compileComponents();
@@ -106,7 +110,8 @@ function createComponentWithDb(mockDb: any) {
 
   fixture = TestBed.createComponent(MonthlySummaryComponent);
   component = fixture.componentInstance;
-  fixture.detectChanges();
+  spyOn<any>(component,'getFirebaseUidOrNull').and.returnValue('uid');
+  spyOn(component,'refreshManagement').and.resolveTo();
 }
 
 
@@ -311,7 +316,9 @@ function createComponentWithDb(mockDb: any) {
       createComponentWithDb(db);
     });
 
-    it('computes income sum, pending from occurrences, canceled includes exceptions, successPct from occWithAttendance', () => {
+    it('computes income sum, pending from occurrences, canceled counts scheduled rows once, successPct from occWithAttendance', () => {
+      component.year=2026;
+      component.month=1;
       component.payments.set([
         { amount: 100, date: '2026-01-01' } as any,
         { amount: null, date: '2026-01-02' } as any,
@@ -372,7 +379,7 @@ function createComponentWithDb(mockDb: any) {
 
       expect(k.income).toBe(150);
       expect(k.pending).toBe(2);
-      expect(k.canceled).toBe(2);
+      expect(k.canceled).toBe(1);
       expect(k.done).toBe(2);
       expect(k.workedHours).toBe('1:30');
       expect(k.successPct).toBe(50);
@@ -724,8 +731,8 @@ function createComponentWithDb(mockDb: any) {
         ])
       );
 
-      const from = '2025-12-31';
-      const to = '2026-01-30';
+      const from = '2026-01-01';
+      const to = '2026-01-31';
 
       expect(byTable['lessons_schedule_view'].gte).toEqual(
         jasmine.arrayContaining([{ col: 'lesson_date', val: from }])

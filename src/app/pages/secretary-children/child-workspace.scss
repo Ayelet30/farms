@@ -154,7 +154,17 @@ dd { font-weight: 600; }
 .state { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--color-neutral-50); color: var(--color-neutral-700); white-space: nowrap; }
 .lesson-status-chip {
   @extend %chip; display: inline-block; font-size: 12px; padding: 4px 8px; white-space: nowrap; }
-.state[data-state=paid] { background: var(--color-success-100); color: var(--color-success-600); }
+.financial-summary { display:flex; flex-wrap:wrap; gap:6px; padding:8px 16px 0; }
+.financial-summary button, .financial-cell summary { font-size:12px; color:var(--color-success-600); cursor:pointer; }
+.financial-summary button { border:0; border-radius:10px; padding:5px 10px; background:var(--color-neutral-50); }
+.financial-summary button.chosen, .financial-summary button:hover { background:var(--color-success-100); }
+.financial-cell { max-width: 210px; white-space: normal; overflow-wrap:anywhere; line-height:1.5; }
+.financial-cell .state { white-space:normal; }
+.financial-cell details[open] { padding:6px; background:var(--color-neutral-50); border-radius:8px; }
+.financial-cell summary { text-decoration:underline; text-underline-offset:3px; }
+.financial-warning { color:var(--color-warning-700); }
+.state:is([data-state=draftOffset],[data-state=pending],[data-state=reported]) { background:var(--color-warning-50); color:var(--color-warning-700); }
+.state[data-state=offset], .state[data-state=credit], .state[data-state=bank], .state[data-state=paid] { background: var(--color-success-100); color: var(--color-success-600); }
 .lesson-status-chip.completed { background: var(--color-success-100); color: var(--color-success-600); }
 .state[data-state=settled] { background: var(--color-white); color: var(--color-info-700); }
 .lesson-status-chip.moved { background: var(--color-white); color: var(--color-info-700); }

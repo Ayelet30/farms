@@ -1049,7 +1049,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     // ⚠️ בטעינה “לכולם” אנחנו חייבים להביא גם accepts_makeup_others וגם uid וכו'
     const { data, error } = await supa
-      .from('instructors')
+      .from('booking_instructors_v1')
       .select(`
       id_number,
       uid,
@@ -1059,7 +1059,6 @@ export class AppointmentSchedulerComponent implements OnInit {
       certificate,
       about,
       education,
-      phone,
       accepts_makeup_others,
       status,
       taught_child_genders,
@@ -3940,7 +3939,7 @@ export class AppointmentSchedulerComponent implements OnInit {
 
     try {
       const { data, error } = await dbTenant()
-        .from('instructors')
+        .from('booking_instructors_v1')
         .select('id_number, uid, first_name, last_name')
         .eq('status', 'Active');
 

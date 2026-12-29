@@ -84,14 +84,18 @@
       <div class="stack">
         <section>
           <h2><i class="material-icons" aria-hidden="true">bar_chart</i>שיעורים לשכר החודש</h2>
-          @if (pay(); as report) {
+          @let report = pay();
+          @if (report?.available===false) {
+            <small>מקור שכר רשמי אינו זמין בחווה זו.</small>
+          } @else if (report) {
             <strong>{{ report.total }} שיעורים עד עכשיו</strong>
+            @if(report.review){<small>בחודש זה יש {{report.review}} משבצות לבירור שכר</small>}
             @for (type of report.types; track type.name) {
               <div class="bar"><span>{{ type.name }}</span><meter min="0" [max]="report.total" [value]="type.count" [attr.aria-label]="type.name"></meter><strong>{{ type.count }}</strong></div>
             }
             <small>לפי סוג התשלום, כולל ביטולי הורים שנכללים בשכר וללא הפסקות</small>
           } @else { <ng-container *ngTemplateOutlet="state; context: {$implicit:pay()}" /> }
-          <a class="link" routerLink="/instructor/monthly-summary">לסיכום החודשי ‹</a>
+          <a class="link" routerLink="/instructor/monthly-summary" [queryParams]="{section:'pay'}">לפירוט השכר ‹</a>
         </section>
 
         <section>

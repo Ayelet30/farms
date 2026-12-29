@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { getAuth } from 'firebase/auth';
 
 import {
@@ -6,7 +6,7 @@ import {
 } from './legacy-compat';
 
 import {
-  requireTenant,
+  requireTenant, getCurrentRoleInTenantSync,
 } from './supabaseClient.service';
 
 @Injectable({
@@ -24,6 +24,7 @@ export class PayrollApiService {
 
     const tenant = requireTenant();
 
+    const activeRole = getCurrentRoleInTenantSync();
     const tenantId = String(tenant.id ?? '').trim();
     const tenantSchema = String(tenant.schema ?? '').trim();
 
@@ -43,7 +44,10 @@ export class PayrollApiService {
 
     const token = await user.getIdToken();
 
-    const response = await fetch(this.apiUrl, {
+    const localReport = isDevMode() && /^(own|farm|month)(Summary|Detail|Report|Activity)$/.test(action)
+      && ['localhost','127.0.0.1'].includes(location.hostname);
+    const url = localReport ? 'http://127.0.0.1:5001/bereshit-ac5d8/us-central1/bereshitPayrollApi' : this.apiUrl;
+    const response = await fetch(url, {
       method: 'POST',
 
       headers: {
@@ -55,7 +59,7 @@ export class PayrollApiService {
         ...payload,
         action,
         tenantId,
-        tenantSchema,
+        tenantSchema, activeRole, tenantToken:tenant.accessToken,
       }),
     });
 
@@ -80,6 +84,8 @@ export class PayrollApiService {
       throw new Error(String(message));
     }
 
+    if (requireTenant().id !== tenantId || getCurrentRoleInTenantSync() !== activeRole ||
+        getAuth().currentUser?.uid !== user.uid) throw new Error('המשתמש או החווה השתנו');
     return result.result as T;
   }
 }

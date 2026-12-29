@@ -1,4 +1,8 @@
 import { onRequest } from 'firebase-functions/v2/https';
+import { buildPayroll, summarizePay, payRows, israelCutoff } from './payroll-engine';
+import { defineSecret } from 'firebase-functions/params';
+import jwt from 'jsonwebtoken';
+const tenantSecret = defineSecret('SUPABASE_JWT_SECRET');
 import * as admin from 'firebase-admin';
 import { createClient } from '@supabase/supabase-js';
 
@@ -16,6 +20,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://bereshit-ac5d8.web.app',
   'https://bereshit-ac5d8.firebaseapp.com',
   'http://localhost:4200',
+  'http://127.0.0.1:4200',
   'https://localhost:4200',
 ]);
 
@@ -155,6 +160,17 @@ async function resolveTenantAccess(
     'חווה',
   );
 
+  let claims;
+  try {
+    claims = jwt.verify(body.tenantToken, tenantSecret.value().trim(), { algorithms:['HS256'] });
+  } catch {
+    throw new RequestError('נדרשת התחברות מחדש',401);
+  }
+  if (typeof claims === 'string' || !claims.exp || claims.role !== 'authenticated' ||
+      claims.sub !== decoded.uid || claims.tenant_id !== tenantId ||
+      !claims.role_in_tenant || claims.role_in_tenant !== body.activeRole) {
+    throw new RequestError('הקשר המשתמש השתנה',403);
+  }
   const publicDb = makeClient('public');
 
   // קודם בודקים חברות בחווה.
@@ -166,6 +182,7 @@ async function resolveTenantAccess(
     .select('role_in_tenant')
     .eq('tenant_id', tenantId)
     .eq('uid', decoded.uid)
+    .eq('role_in_tenant', claims.role_in_tenant)
     .eq('is_active', true);
 
   if (membershipError) {
@@ -237,7 +254,7 @@ async function resolveTenantAccess(
     uid: decoded.uid,
     tenantId,
     schema,
-    canManage,
+    canManage, role: claims.role_in_tenant,
     db: makeClient(schema),
   };
 }
@@ -246,7 +263,7 @@ export const bereshitPayrollApi = onRequest(
   {
     region: 'us-central1',
 
-    secrets: [
+    secrets: [tenantSecret,
       SUPABASE_URL_S,
       SUPABASE_KEY_S,
     ],
@@ -258,6 +275,7 @@ export const bereshitPayrollApi = onRequest(
     );
 
     res.setHeader('Vary', 'Origin');
+    res.setHeader('Cache-Control','private, no-store');
 
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       res.status(403).json({
@@ -322,7 +340,7 @@ export const bereshitPayrollApi = onRequest(
 
       if (
         !context.canManage &&
-        action !== 'ownMonth'
+        !['ownSummary','ownDetail','ownReport','ownActivity'].includes(action)
       ) {
         throw new RequestError(
           'הפעולה דורשת הרשאת משרד',
@@ -571,103 +589,62 @@ export const bereshitPayrollApi = onRequest(
           break;
         }
 
-        case 'month': {
-          result = await rpc(
-            'payroll_month_data',
-            {
-              p_month: validDate(body.month),
-            },
-          );
-
-          break;
-        }
-
-        case 'ownMonth': {
-          const {
-            data: instructor,
-            error: instructorError,
-          } = await db
-            .from('instructors')
-            .select('id_number')
-            .eq('uid', context.uid)
-            .single();
-
-          if (instructorError || !instructor) {
-            throw new RequestError(
-              'לא נמצא מדריך המשויך למשתמש',
-              403,
-            );
+        case 'ownActivity':
+        case 'farmActivity':
+        case 'ownSummary':
+        case 'monthSummary':
+        case 'ownReport':
+        case 'monthReport':
+        case 'ownDetail':
+        case 'monthDetail': {
+          const own = action.startsWith('own');
+          if (own === context.canManage) throw new RequestError('תפקיד לא מתאים',403);
+          const month = validDate(body.month);
+          if (!month.endsWith('-01')) throw new RequestError('נדרש תחילת חודש');
+          const activity = action.endsWith('Activity');
+          const section = activity ? body.section ?? 'main' : 'payAccess';
+          const offset=Number(body.offset ?? 0);
+          if (!Number.isSafeInteger(offset) || offset<0 || offset>10000000 || offset%50!==0)
+            throw new RequestError('עמוד לא תקין');
+          if (activity && !['main','activity','capacity','trend','openings','billing','children'].includes(section))
+            throw new RequestError('דוח לא תקין');
+          const access = await rpc('control_center_activity',{
+            p_uid:context.uid,p_role:context.role,p_tenant:context.tenantId,p_month:month,p_section:['billing','openings','children'].includes(section) ? section+':'+offset : section
+          });
+          if (activity) {
+            result = access;
+            break;
           }
-
-          const id = String(
-            instructor.id_number,
-          );
-
-          const monthData = await rpc(
-            'payroll_month_data',
-            {
-              p_month: validDate(body.month),
-            },
-          );
-
-          // הנתונים מסוננים בשרת לפני שליחתם.
-          result = {
-            reference: {
-              instructors:
-                monthData.reference.instructors.filter(
-                  (row: any) => row.id === id,
-                ),
-
-              ridingTypes:
-                monthData.reference.ridingTypes,
-
-            paymentTypes: monthData.reference.paymentTypes,
-            paymentRules: monthData.reference.paymentRules,
-
-              rates:
-                monthData.reference.rates.filter(
-                  (row: any) =>
-                    row.instructor_id === id,
-                ),
-
-              externals: [],
-            },
-
-            lessons: monthData.lessons.filter(
-              (row: any) =>
-                String(row.instructor_id) === id &&
-                !row.external_id,
-            ),
-
-            breaks: monthData.breaks.filter(
-              (row: any) =>
-                String(row.instructor_id_number) === id,
-            ),
-
-            absences: monthData.absences.filter(
-              (row: any) =>
-                String(row.instructor_id_number) === id,
-            ),
-
-            covers: monthData.covers
-              .filter(
-                (row: any) =>
-                  String(
-                    row.original_instructor_id,
-                  ) === id,
-              )
-              .map((row: any) => ({
-                lesson_id: row.lesson_id,
-                occur_date: row.occur_date,
-
-                original_instructor_id:
-                  row.original_instructor_id,
-
-                start_time: row.start_time,
-                end_time: row.end_time,
-              })),
-          };
-
+          if (access?.unavailable===true) {
+            if (!action.endsWith('Summary')) throw new RequestError('דוח שכר אינו זמין בחווה זו',409);
+            result={available:false};
+            break;
+          }
+          const id = own ? access?.teacher : undefined;
+          if (!access?.allowed || (own && !id)) throw new RequestError('אין הרשאה לדוח',403);
+          const input = await rpc('payroll_month_data',{p_month:month});
+          if (!['lessons','covers','breaks','absences'].every(k=>Array.isArray(input?.[k])) ||
+              !Array.isArray(input.reference?.rates) || input.lessons.some((r:any)=>!String(r.lesson_date).startsWith(month.slice(0,7)))) {
+            throw new RequestError('מקור השכר אינו שלם',409);
+          }
+          if (own && (typeof id !== 'string' || !id.trim() ||
+              !Array.isArray(input.reference?.instructors) ||
+              input.reference.instructors.filter((v:any)=>String(v.id)===id).length!==1 ||
+              input.lessons.some((v:any)=>String(v.instructor_id)===id &&
+                Object.hasOwn(v,'instructor_uid') && v.instructor_uid!==context.uid))) {
+            throw new RequestError('שיוך המדריך אינו חד־משמעי',403);
+          }
+          const {lines,...report}=buildPayroll({...input,month:month.slice(0,7)},id,action.endsWith('Report'));
+          const now=new Date();
+          const cutoff=israelCutoff(now);
+          if (action.endsWith('Report')) result=report;
+          else if (action.endsWith('Summary')) result={...summarizePay(lines,cutoff), cutoff, updated:now.toISOString()};
+          else {
+            const at=typeof body.cutoff==='string' && /^\d{4}-\d{2}-\d{4}:\d{2}$/.test(body.cutoff)
+              && body.cutoff<=cutoff ? body.cutoff : cutoff;
+            const selected=payRows(lines,body.metric,at);
+            result={rows:selected.slice(offset,offset+50),total:selected.length};
+          }
           break;
         }
 
@@ -955,7 +932,7 @@ case 'savePaymentRate': {
 
       // הודעות הבדיקה שהגדרנו בפונקציות SQL.
       if (
-        error?.code === 'P0001' &&
+        !String(req.body?.action).startsWith('own') && error?.code === 'P0001' &&
         typeof error?.message === 'string'
       ) {
         res.status(409).json({

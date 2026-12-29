@@ -375,7 +375,7 @@ export class ParentChildrenComponent implements OnInit {
     let instructorNameById: Record<string, string> = {};
     if (instrIds.length) {
       const { data: instRaw } = await dbc
-        .from('instructors')
+        .from('booking_instructors_v1')
         .select('id_number, first_name, last_name')
         .in('id_number', instrIds);
 
@@ -461,7 +461,7 @@ export class ParentChildrenComponent implements OnInit {
     let instructorNameById: Record<string, string> = {};
     if (instrIds.length) {
       const { data: instRaw } = await dbc
-        .from('instructors')
+        .from('booking_instructors_v1')
         .select('id_number, first_name, last_name')
         .in('id_number', instrIds);
       const inst = (instRaw ?? []) as InstructorRow[];
@@ -913,7 +913,7 @@ export class ParentChildrenComponent implements OnInit {
     let nameById: Record<string, string> = {};
     if (instrIds.length) {
       const { data: instRaw } = await dbc
-        .from('instructors')
+        .from('booking_instructors_v1')
         .select('id_number, first_name, last_name')
         .in('id_number', instrIds);
       const inst = (instRaw ?? []) as InstructorRow[];

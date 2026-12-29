@@ -266,7 +266,7 @@ export class ParentScheduleComponent implements OnInit {
     let instructorNameById: Record<string, string> = {};
     if (instructorIds.length) {
       const { data: inst, error: instructorError } = await checked(dbc
-        .from('instructors')
+        .from('booking_instructors_v1')
         .select('id_number, first_name, last_name')
         .in('id_number', instructorIds), signal);
       if (instructorError) throw instructorError;

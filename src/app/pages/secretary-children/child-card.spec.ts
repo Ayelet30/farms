@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { createClient } from '@supabase/supabase-js';
+import type { Evidence } from './lesson-settlements';
 import { ChildInvoice, ChildLedger, readChildLedger, readAllPages } from './child-ledger';
 import { SecretaryChildrenComponent } from './secretary-children.component';
 import { matchLessonCovers } from './child-lesson-covers';
@@ -19,6 +20,174 @@ const child = { child_uuid: 'a', first_name: 'בדיקה', last_name: 'אחת', 
 const second = { ...child, child_uuid: 'b', last_name: 'שתיים' };
 const lesson = { lessonId: 'series', childId: 'a', occurDate: '2026-12-03', status: 'מאושר', attendanceStatus: 'present',
   startTime: '13:00', endTime: '13:45', intakeType: 'REGULAR', isBillable: true };
+
+function settlementFixture() {
+  const first = { ...item, id: '00000000-0000-0000-0000-000000000001', occur_date:'2026-11-15' };
+  const next = { ...first, id: '00000000-0000-0000-0000-000000000002', occur_date:'2026-11-22' };
+  const rows = [first,next].map(i => ({ ...lesson, occurDate:i.occur_date, isCancellation:true, status:'בוטל', isBillable:false }));
+  const charges = ['family','december'].map((id,index) => ({
+    id, parent_uid:'p', status:'paid', amount_agorot:18000, currency:'ILS', billing_month:index ? '2026-12-01' : '2026-11-01',
+  }));
+  const views = charges.map(c => ({ ...paid, id:c.id, parent_uid:'p', charge_amount_agorot:18000, paid_agorot:18000, paymentVerified:true }));
+  const evidence: Evidence = {
+    charges, missing:[], credits:[], receipts:[],
+    adjustments:[first,next].map((i,k) => ({ id:'offset'+k, source_id:i.id, source_table:'lesson_billing_items',
+      parent_uid:'p', child_id:'a', charge_id:'december', item_date:i.occur_date, related_lesson_id:'series',
+      item_code:'prior_month_lesson_credit', quantity:1, amount_agorot:-4500 })),
+  };
+  const receipts = [first,next].map(i => ({ source:i.id, sourceCharge:'family', child:'a', lesson:'series',
+    day:i.occur_date, original:4500, prior:4500, reason:'בדיקת משרד' }));
+  const ledger = () => new ChildLedger('a',[first,next],[invoice],views,false,false,false,[],evidence);
+  return { evidence, first, next, rows, views, receipts, ledger, result: () => ledger().forLesson(rows[0])! };
+}
+
+describe('Lesson settlement evidence', () => {
+  it('distinguishes verified, partial, recorded and draft offsets even when the view says paid', () => {
+    const { evidence, result } = settlementFixture();
+    expect(result().net).toBe(0);
+    evidence.adjustments[0].amount_agorot = -1500;
+    expect(result()).toEqual(jasmine.objectContaining({ state:'partialOffset', net:30 }));
+    expect(result().settlement?.remaining).toBe(30);
+    evidence.charges[1].status = 'draft';
+    expect(result().state).toBe('draftOffset');
+    expect(result().settlement?.offset).toBe(0);
+    expect(result().settlement?.remaining).toBe(45);
+    evidence.charges[1].status = 'pending';
+    expect(result().state).toBe('recorded');
+    evidence.charges[1].status = 'cancelled';
+    expect(result().state).toBe('pending');
+    evidence.charges[0].status = 'cancelled';
+    expect(result().state).toBe('none');
+  });
+
+  it('keeps a normal paid lesson and an open charge distinct from a non-billable cancellation', () => {
+    const { evidence, result, rows, views } = settlementFixture();
+    evidence.adjustments = [];
+    expect(result().state).toBe('pending');
+    rows[0].isBillable = true;
+    expect(result().state).toBe('paid');
+    evidence.charges[0].status = views[0].status = 'partial';
+    views[0].paid_agorot = views[0].remaining_agorot = 9000;
+    expect(result().state).toBe('open');
+    expect(result().net).toBeNull();
+  });
+
+  it('uses only the matching verified transfer and does not count a reported one', () => {
+    const { evidence, result, receipts } = settlementFixture();
+    evidence.adjustments = [];
+    evidence.receipts = [{ ...receipts[0], prior:0, reason:'', pending:true }];
+    expect(result().state).toBe('reported');
+    expect(result().settlement?.bank).toBe(0);
+    Object.assign(evidence.receipts[0],{ pending:false, bankAmount:4500, bankDate:'2026-12-20' });
+    expect(result().state).toBe('bank');
+    expect(result().net).toBe(0);
+    evidence.receipts[0].day = '2026-11-22';
+    expect(result().state).toBe('review');
+    expect(result().settlement?.bank).toBe(0);
+  });
+
+  it('does not infer a credit by price, free-text dates or family charge', () => {
+    const { evidence, result, views, first } = settlementFixture();
+    evidence.adjustments = [];
+    const credit = { id:'credit', parent_uid:'p', child_id:'a', amount_agorot:4500, related_charge_id:'december', reason:'15/11' };
+    evidence.credits.push(credit);
+    views[1].credits_agorot = 4500;
+    views[1].paid_agorot = 13500;
+    expect(result().state).toBe('review');
+    expect(result().net).toBeNull();
+    credit.reason = 'lesson_billing_item_id=' + first.id;
+    expect(result().state).toBe('credit');
+    credit.amount_agorot = views[1].credits_agorot = 2000;
+    views[1].paid_agorot = 16000;
+    expect(result().state).toBe('partialCredit');
+    expect(result().settlement?.remaining).toBe(25);
+    credit.child_id = 'b';
+    expect(result().state).toBe('pending');
+  });
+
+  it('rejects wrong dates, families, siblings, duplicated amounts and mismatched payments', () => {
+    const { evidence, result, views } = settlementFixture();
+    const a = evidence.adjustments[0];
+    a.parent_uid = 'other';
+    expect(result().state).toBe('review');
+    a.parent_uid = 'p';
+    a.child_id = 'b';
+    expect(result().state).toBe('pending');
+    a.child_id = 'a';
+    a.item_date = '2026-11-22';
+    expect(result().state).toBe('review');
+    a.item_date = '2026-11-15';
+    evidence.adjustments.push({ ...a });
+    expect(result().settlement?.offset).toBe(45);
+    evidence.adjustments.push({ ...a, id:'other' });
+    expect(result().state).toBe('review');
+    expect(result().net).toBeNull();
+    views[1].paymentVerified = false;
+    expect(result().settlement?.offset).toBe(0);
+  });
+
+  it('does not turn a missing private API or a prior total into a verified payment or open entitlement', () => {
+    const { evidence, result, receipts } = settlementFixture();
+    evidence.missing = ['החזרים'];
+    expect(result().state).toBe('offset');
+    expect(result().settlement?.warnings.length).toBeGreaterThan(0);
+    evidence.adjustments = [];
+    expect(result().state).toBe('review');
+    evidence.missing = [];
+    evidence.receipts = receipts;
+    expect(result().state).toBe('review');
+    expect(result().settlement?.offset).toBe(0);
+  });
+
+  it('uses a unique moved source, keeps draft and original amounts separate and invalidates edited flags', () => {
+    const { evidence, rows, ledger } = settlementFixture();
+    evidence.charges[1].status = 'draft';
+    const moved = { ...rows[0], exceptionDate:rows[0].occurDate, occurDate:'2026-11-16' };
+    expect(ledger().forLesson(moved)?.state).toBe('draftOffset');
+    expect(ledger().forLesson({ ...moved,occurDate:rows[1].occurDate })?.state).toBe('review');
+    evidence.adjustments = [];
+    const snapshot = ledger();
+    expect(snapshot.forLesson(moved)?.state).toBe('pending');
+    moved.isBillable = true;
+    expect(snapshot.forLesson(moved)?.state).toBe('paid');
+    expect(snapshot.forLesson({ ...moved,childId:'b' })).toEqual(jasmine.objectContaining({
+      state:'review',amount:null,invoices:[],
+    }));
+  });
+
+  it('separates a verified bank payment from a partial offset and warns on conflicting totals', () => {
+    const { evidence, receipts, result } = settlementFixture();
+    evidence.adjustments[0].amount_agorot = -2500;
+    evidence.receipts = [{ ...receipts[0], reason:'', prior:2500, bankAmount:2000, bankDate:'2026-12-20' }];
+    expect(result().state).toBe('combined');
+    expect(result().settlement?.offset).toBe(25);
+    expect(result().settlement?.bank).toBe(20);
+    expect(result().net).toBe(0);
+    evidence.receipts[0].bankAmount = 4500;
+    expect(result().state).toBe('review');
+    expect(result().net).toBeNull();
+  });
+
+  it('loads both months once per source, verifies payments and calls only the child-scoped API', async () => {
+    const { evidence, first, next, views, rows, receipts } = settlementFixture();
+    const tables: Record<string,unknown[]> = {
+      lesson_billing_items:[first,next], charges:evidence.charges, charge_items:evidence.adjustments,
+      parent_credits:[], v_parent_charges:views, payments:views.map(v => ({ id:v.id,charge_id:v.id,parent_uid:'p',amount:180 })),
+    };
+    const reads:string[] = [];
+    const db = { rpc:jasmine.createSpy().and.resolveTo({ data:receipts }), from(name:string) {
+      let data = tables[name];
+      reads.push(name);
+      return { select(){return this;}, eq(){return this;}, lt(){return this;}, or(){return this;}, order(){return this;},
+        in(field:string,ids:string[]){data=data.filter((r:any) => ids.includes(r[field]));return this;},
+        range(){return { data,count:data.length };} };
+    }};
+    const ledger = await readChildLedger(db,'a',async () => [invoice],() => 'bereshit_farm');
+    expect(db.rpc).toHaveBeenCalledOnceWith('child_lesson_receipts',{ p_child_id:'a' });
+    expect(reads.length).toBe(7);
+    expect(rows.map(r => ledger.forLesson(r)?.state)).toEqual(['offset','offset']);
+  });
+});
 
 describe('Child ledger', () => {
   it('matches a cover only to the effective slot and instructor, including same-day moves', () => {
@@ -101,6 +270,32 @@ describe('Secretary child workspace', () => {
       lessonsHistory: [{ ...lesson }], ledger: new ChildLedger('a', [item], [invoice], [paid]) });
     (card as any).buildChildForm(child);
     fixture.detectChanges();
+  });
+
+  it('shows two November offsets with separate warnings, December charge, original invoice and a single 90 total', () => {
+    const { evidence, rows, ledger, receipts } = settlementFixture();
+    evidence.receipts = receipts;
+    Object.assign(card,{ lessonsHistory:rows, ledger:ledger() });
+    fixture.detectChanges();
+    expect(card.lessonSummary.offset).toBe(90);
+    expect(card.lessonSummary.paid).toBe(0);
+    expect(host.querySelectorAll('[data-state="offset"]').length).toBe(2);
+    expect(host.querySelectorAll('.financial-warning').length).toBe(2);
+    expect(host.querySelector('.financial-warning')?.textContent).toContain('בדיקת משרד');
+    expect(host.querySelector('.financial-summary')?.textContent).toContain('90');
+    const summary = host.querySelector<HTMLElement>('.financial-cell summary')!;
+    expect(summary.textContent).toContain('45');
+    expect(summary.textContent).toContain('12/2026');
+    summary.click();
+    fixture.detectChanges();
+    expect(host.querySelector('details[open]')?.textContent).toContain('180');
+    expect(host.querySelector('.doc-link')?.textContent).toContain('12345');
+    card.setLessonFilter('paid');
+    expect(card.filteredLessonsHistory.length).toBe(0);
+    card.setLessonFilter('offset');
+    expect(card.filteredLessonsHistory.length).toBe(2);
+    Object.assign(card,{ lessonsHistory:[...rows,rows[0]] });
+    expect(card.lessonSummary.offset).toBe(90);
   });
 
   it('links the parent name to that parent even when another parent has the same name', () => {

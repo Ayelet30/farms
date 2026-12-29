@@ -370,9 +370,11 @@ private async changeDraftItem(
   private additionalChargeDialogOpen = false;
 
   // להוסיף ליד signals הקיימים
+  private readonly reportMonth = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardMonth'];
+  private readonly selectedMonth = /^20\d\d-(0[1-9]|1[0-2])$/.test(this.reportMonth) ? String(this.reportMonth) : '';
   private readonly allPeriods = inject(Router).getCurrentNavigation()?.extras.state?.['dashboardBilling'] === true;
-  dateFrom = signal<string>(this.allPeriods ? '' : this.getCurrentMonthStart());
-  dateTo = signal<string>(this.allPeriods ? '' : this.getCurrentMonthEnd());
+  dateFrom = signal<string>(this.selectedMonth ? this.selectedMonth+'-01' : this.allPeriods ? '' : this.getCurrentMonthStart());
+  dateTo = signal<string>(this.selectedMonth ? new Date(Date.UTC(+this.selectedMonth.slice(0,4),+this.selectedMonth.slice(5),0)).toISOString().slice(0,10) : this.allPeriods ? '' : this.getCurrentMonthEnd());
 
   pageSize = signal<number>(50);
   pageIndex = signal<number>(0);

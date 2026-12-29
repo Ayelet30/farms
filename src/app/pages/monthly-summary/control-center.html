@@ -1,0 +1,163 @@
+<main dir="rtl">
+  <header>
+    <div><h1>{{ own?'הפעילות והשכר שלי':'מרכז הבקרה של החווה' }}</h1>
+      <small>סיכום וגרפים · השוואה לחודש הקודם {{previous}} @if(stamp){ · עודכן {{stamp}} }</small>
+    </div>
+    <div class="period">
+      <button aria-label="חודש קודם" (click)="change(shift(-1))">‹</button>
+      <input type="month" aria-label="חודש הדוח" min="2000-01" max="2099-12" [value]="month" (change)="change($any($event.target).value)">
+      <button aria-label="חודש הבא" (click)="change(shift(1))">›</button>
+      <button (click)="load()" [disabled]="loading">רענון</button>
+    </div>
+  </header>
+  @if(errors.length){<p class="warn" role="alert">טעינה חלקית · {{errors.join(' · ')}}. אפשר לנסות לרענן.</p>}
+  @if(current['review'] || current['conflicts']){
+    <p class="warn">סיכום חלקי · {{current['review'] ?? '—'}} משבצות שכר לבירור · {{current['conflicts'] ?? '—'}} מופעים כפולים הוצאו מהספירה</p>
+  }
+  <div class="cards" [attr.aria-busy]="loading">
+    @for(c of cards;track c[0]){
+      <button class="card" (click)="open(c[2],0,c[0])" [class.hero]="$first">
+        <span>{{c[1]}}</span><strong dir="rtl">{{loading && current[c[0]]==null?'…':value(c[0])}}</strong>
+        <small>{{c[3]}}</small>
+        @if(c[0]!=='active' && past[c[0]]!=null){
+          <small>בחודש הקודם {{value(c[0],past[c[0]])}}</small>
+        }
+      </button>
+    }
+  </div>
+  @if(own){
+    <section class="states">
+      @for(c of states;track c[0]){ @if(c[0]!=='paid'||current['paid']!=null){
+        <button (click)="open('pay')">{{c[1]}} · {{value(c[0])}}</button>
+      }}
+      <small>התחזית אינה התחייבות לתשלום. אישור ותשלום מוצגים רק כשיש תיעוד.</small>
+    </section>
+  }
+  @if(section){
+    <section id="center-detail" tabindex="-1">
+      <button class="close" (click)="section=null" aria-label="סגירת הפירוט">×</button>
+      @if(busy){<p role="status">הפירוט נטען…</p>}
+      @else if(section==='pay' && current['available']===false){<p>מקור שכר רשמי אינו זמין בחווה זו.</p>}
+      @else if(failed){<button (click)="open(section,offset,metric)">טעינת הפירוט נכשלה · ניסיון נוסף</button>}
+      @else {
+        @switch(section){
+          @case('pay'){
+            <h2>פירוט שכר · {{month}} · {{metricLabel}}</h2>
+            <div class="period">
+              <button (click)="open('pay')">כל המשבצות</button>
+              <button (click)="open('pay',0,'eligible')">מזכות ללא הפסקות</button>
+              <button (click)="open('pay',0,'excluded')">ללא זכאות</button>
+              <button (click)="open('pay',0,'review')">לבירור</button>
+              <span>{{detail['total']}} שורות</span>
+            </div>
+            <p>סכומים לפי תעריפים שנמצאו בלבד · נצבר לפי תעריף {{value('earned')}} · עתידי {{value('future')}} · לבירור {{value('review')}} משבצות
+              @if(current['review']){ · סכום לבירור {{value('reviewAmount')}} }</p>
+            <button class="primary" [disabled]="exporting" (click)="download()">ייצוא דוח שכר ל־Excel</button> <span role="status">{{message}}</span>
+            <div class="scroll" tabindex="0" aria-label="פירוט משבצות">
+              <table>
+                <thead><tr>@if(!own){<th>מדריך</th>}<th>תאריך</th><th>שעות</th><th>פעילות</th><th>ילדים</th><th>סוג תשלום</th><th>תעריף לשעה</th><th>סכום</th><th>זכאות וסיבה</th></tr></thead>
+                <tbody>
+                  @for(r of rows;track $index){
+                    <tr [class.warn]="r.state==='review'">
+                      @if(!own){<td>{{r.person}}</td>}
+                      <td>{{r.date}}</td><td dir="ltr">{{r.start}} – {{r.end}}</td>
+                      <td>{{r.kind}}</td><td>{{r.children??'—'}}</td><td>{{r.type||'—'}}</td>
+                      <td>{{value('earned',r.rate)}} @if(r.effective){<small>מ־{{r.effective}}</small>}</td>
+                      <td>{{r.amount==null?'—':value('earned',r.amount)}}</td>
+                      <td>{{r.state==='review'?'לבירור · ':r.state==='external'?'חיצוני · ':r.eligible?'מזכה · ':'ללא זכאות · '}}{{r.reason}}</td>
+                    </tr>
+                  } @empty {<tr><td colspan="9">אין משבצות להצגה</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+          }
+          @case('trend'){
+            <h2>מגמת תקבולי הורים · עד שישה חודשים</h2>
+            <p>לפי תאריך התקבול. לפני התאמת החזרים. חודשים ללא תיעוד אינם מוצגים.</p>
+            @for(row of detail['trend'];track row.month){
+              <div class="bar"><span>{{row.month.slice(0,7)}}</span><div><i [style.width.%]="width(row)"></i></div><b>{{value('receipts',row.receipts)}}</b></div>
+            } @empty {<p>אין נתונים זמינים</p>}
+          }
+          @case('billing'){
+            <h2>גבייה לפי חודש החיוב</h2>
+            <p>חויב {{value('billed')}} · שולם על חשבון החיובים {{value('applied')}} · זיכויים {{value('credits')}} · יתרה {{value('balance')}}</p>
+            <h3>יתרות חיוב פתוחות · {{detail['total']??'לא זמין'}}</h3>
+            <div class="scroll">
+              @for(row of detail['balances'];track row.id){
+                <div class="task"><span>{{row.parent_name}} · {{row.period_start}}</span><b>{{value('balance',row.remaining_agorot)}}</b></div>
+              } @empty {<p>{{detail['total']===0?'אין יתרות חיוב פתוחות':'אין פירוט זמין'}}</p>}
+            </div>
+            <a routerLink="/secretary/billing" [state]="{dashboardMonth:month}">למסך הטיפול בחיובי החודש (לפי תנאי הגבייה)</a>
+          }
+          @case('children'){
+            @if(own){
+              <h2>ילדים פעילים המשויכים אליי</h2>
+              <p>{{value('active')}} ילדים שונים עם סדרה פעילה היום. ילד המשתתף בכמה סדרות נספר פעם אחת.</p>
+              <div class="days">@for(row of detail['children'];track $index){<span>{{row.name}}</span>}</div>
+              <a routerLink="/instructor/schedule" [queryParams]="{day:today}">פתיחת הלוח שלי</a>
+            } @else {
+            <h2>מעקב אחר רצף הפעילות</h2>
+            <p>היעדר סדרה פעילה הוא סימן שכדאי לבדוק. ייתכן שכבר נקבעה סדרה עתידית.</p>
+            <a routerLink="/secretary/children" [queryParams]="{focus:'no-series'}">לילדים ללא סדרה</a>
+            <a routerLink="/secretary/children" [queryParams]="{focus:'active'}">לכל הילדים הפעילים</a>
+            }
+          }
+          @case('capacity'){
+            <h2>זמינות לשיבוץ · {{value('capacity')}} שעות פעילות בחודש</h2>
+            <p>{{detail['total']??'—'}} חלונות עתידיים לפי שעות העבודה. יש לוודא התאמה לפני השיבוץ.</p>
+            <div class="days">
+              @for(w of detail['openings'];track $index){
+                <a [routerLink]="own?'/instructor/schedule':'/secretary/schedule'" [state]="{dashboardDay:{date:w.d}}" [queryParams]="{day:w.d}">{{w.d}} {{w.instructor_name}} · <bdi>{{w.starts.slice(11,16)}}–{{w.ends.slice(11,16)}}</bdi></a>
+              } @empty {<span>אין חלונות זמינים להצגה</span>}
+            </div>
+          }
+          @case('activity'){
+            <h2>ביצוע, ביטולים ונוכחות</h2>
+            @if(metric==='reports'){ @for(day of days;track day.day){
+              <a [routerLink]="own?'/instructor/schedule':'/secretary/schedule'" [state]="{dashboardDay:{date:day.day}}" [queryParams]="{day:day.day}">{{day.day}} · חסרים {{day.total}} דיווחים</a>
+            } @empty {<p>אין דיווחים להצגה</p>} } @else {
+            <div class="days">
+              @for(day of days;track day.day){
+                <a [routerLink]="own?'/instructor/schedule':'/secretary/schedule'" [state]="{dashboardDay:{date:day.day}}" [queryParams]="{day:day.day}">
+                  {{day.day}} · בוצעו {{day.done}} · ביטולים {{day.cancelled}} · חסר סימון {{day.missing}}
+                </a>
+              } @empty {<p>אין פירוט זמין</p>}
+            </div>
+          } }
+          @case('legacy'){
+            @defer {<app-monthly-summary/>} @placeholder {<p>טעינת הדוחות…</p>}
+          }
+        }
+        @if(offset){<button (click)="open(section,offset-50,metric)">הקודם</button>}
+        @if(offset+50<detail['total']){<button (click)="open(section,offset+50,metric)">הבא</button>}
+      }
+    </section>
+  }
+  <div class="lower">
+    <section>
+      <h2>{{own?'לטיפול שלי':'הזדמנויות לשיפור'}}</h2>
+      @for(c of tasks;track c[0]){
+        @if(current[c[0]]!==0){
+        <button class="task" (click)="open(c[2],0,c[0])"><div>{{c[1]}}<small>{{c[3]}}</small></div><b>{{value(c[0])}} ‹</b></button>
+        }
+      }
+    </section>
+    <section>
+      <h2>{{own?'שיעורים לשכר עד עכשיו':'ניצול שעות הפעילות'}}</h2>
+      @if(own){
+        @for(t of current['types'];track t.name){
+          <div class="bar"><span>{{t.name}}</span><div><i [style.width.%]="100*t.count/current['total']"></i></div><b>{{t.count}}</b></div>
+        } @empty {<p>אין פירוט זמין</p>}
+        <button (click)="open('pay',0,'tile')">לשיעורים ולתעריפים</button>
+      } @else {
+        <strong>{{value('occupancy')}}</strong>
+        @if(current['occupancy']!=null){<div class="track"><i [style.width.%]="current['occupancy']"></i></div>}
+        <p>{{value('free')}} פנויות להמשך החודש</p>
+        <button (click)="open('capacity')">לחלונות הפנויים</button>
+        <button (click)="open('trend')">למגמת התקבולים</button>
+        @if(current['legacy']){<button (click)="open('legacy')">דוחות שנתיים וייצוא נוסף</button>}
+      }
+    </section>
+  </div>
+</main>

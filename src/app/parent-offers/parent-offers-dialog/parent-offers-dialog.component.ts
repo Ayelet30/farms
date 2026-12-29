@@ -135,7 +135,7 @@ export class ParentOffersDialogComponent implements OnInit {
 
       if (instructorIds.length > 0) {
         const { data: instructors, error: instructorsError } = await db
-          .from('instructors')
+          .from('booking_instructors_v1')
           .select('id_number, first_name, last_name')
           .in('id_number', instructorIds);
 

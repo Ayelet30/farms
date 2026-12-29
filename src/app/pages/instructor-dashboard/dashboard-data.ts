@@ -1,5 +1,5 @@
 import { dbTenant } from '../../services/supabaseClient.service';
-import { buildPayroll } from '../../services/instructor-payroll-report.service';
+import { buildPayroll, summarizePay } from '../../../../functions/src/payroll-engine';
 import { dateKey, offsetDate } from '../../custom-widget/schedule/schedule-dates';
 import type { farmTime } from '../secretary/secretary-dashboard';
 
@@ -128,16 +128,8 @@ export async function loadEndings(db:Db, instructor:string, now:Now) {
 
 export function payrollBreakdown(data: any, now:Now) {
   const month = now.date.slice(0,7);
-  const {details} = buildPayroll({...data,month});
-  const counts = new Map<string,number>();
-  for (const row of details) {
-    if (!row['מספר ילדים'] || !row['תאריך'].startsWith(month) ||
-        row['תאריך'] + row['שעת סיום'] > now.date + now.time) continue;
-    const name = row['סוג תשלום'];
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  const types = [...counts].map(([name,count]) => ({name,count})).sort((a,b) => b.count-a.count);
-  return {types,total:types.reduce((sum,t) => sum + t.count,0)};
+  const {types,total}=summarizePay(buildPayroll({...data,month}).lines,now.date+now.time);
+  return {types,total};
 }
 
 export async function loadRequests(db:Db, uid:string) {

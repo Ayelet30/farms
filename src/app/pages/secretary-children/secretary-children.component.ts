@@ -18,6 +18,7 @@ import { getCurrentRoleInTenantSync } from '../../services/supabaseClient.servic
 import { collectDirectory, directoryFilters, directoryRead, DirectoryNavigation, DirectoryOptions,
   DirectoryPage, DirectoryQuery, recipientEmails } from './child-directory';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { financialLabels, type FinancialState } from './lesson-settlements';
 import { ChildInvoice, ChildLedger, LessonPayment, readAllPages, readChildLedger } from './child-ledger';
 import { RequestMatchingDialogHostComponent } from '../../waitlist/components/request-matching-dialog/request-matching-dialog-host.component';
 import type { RequestMatchingDialogData } from '../../waitlist/components/request-matching-dialog/request-matching-dialog.component';
@@ -487,6 +488,15 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     }
     this.loadHistoryColumnPrefs();
     this.loadSavedFilters();
+    const focus = this.route.snapshot?.queryParamMap?.get('focus');
+    if (focus === 'no-series' || focus === 'active') {
+      this.page = 1;
+      this.advancedFilters = structuredClone(this.initialFilters);
+      this.searchText = '';
+      this.statusFilter = 'active';
+      this.parentFilter = 'all';
+      if (focus === 'no-series') this.advancedFilters.series = 'none';
+    }
     await this.loadChildren();
     if (version === this.tenantVersion && childId) void this.openDetails(childId);
   }
@@ -591,6 +601,8 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   previewLoading = false;
   previewError = '';
   attendanceFilter = 'all';
+  readonly trackFinancialState = (_: number, entry: {state: FinancialState}) => entry.state;
+  readonly financialOptions = Object.entries(financialLabels);
   paymentFilter = 'all';
   private cardVersion = 0;
   private tenantVersion = 0;
@@ -615,7 +627,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   }
 
 
-  setLessonFilter(filter: 'all' | 'present' | 'paid' | 'open'): void {
+  setLessonFilter(filter: 'all' | 'present' | FinancialState | 'offsets'): void {
     this.lessonsHistoryStatus = 'all';
     this.attendanceFilter = filter === 'present' ? 'נכח/ה' : 'all';
     this.paymentFilter = filter === 'present' ? 'all' : filter;
@@ -710,11 +722,23 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
 
   get lessonSummary() {
     const rows = this.datedLessons;
+    const seen = new Set<string>();
+    const counts = new Map<FinancialState,number>();
+    let offset = 0;
+    for (const row of rows) {
+      const payment = this.payment(row);
+      const key = payment.settlement?.source || row.lessonId + '_' + (row.exceptionDate || row.occurDate);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      counts.set(payment.state, (counts.get(payment.state) ?? 0) + 1);
+      offset += Math.round((payment.settlement?.offset ?? 0) * 100);
+    }
     return {
       count: rows.length,
       attended: rows.filter(l => this.lessonAttendanceLabel(l.attendanceStatus) === 'נכח/ה').length,
-      paid: rows.filter(l => this.payment(l).state === 'paid').length,
-      open: rows.filter(l => this.payment(l).state === 'open').length,
+      paid: counts.get('paid') ?? 0, open: counts.get('open') ?? 0, offset: offset / 100,
+      other: this.financialOptions.filter(([state]) => state !== 'paid' && state !== 'open' && counts.has(state as FinancialState))
+        .map(([state,label]) => ({ state: state as FinancialState, label, count: counts.get(state as FinancialState) })),
     };
   }
 
@@ -735,11 +759,11 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
   }
 
   payment(lesson: ChildLessonHistoryRow): LessonPayment {
-    const line = this.ledger?.byOccurrence.get(lesson.lessonId + '_' + lesson.occurDate);
+    const line = this.ledger?.forLesson(lesson);
     if (line) return line;
     const unknown = !this.ledger || this.ledger.itemsError;
     return {
-      label: this.ledgerLoading ? 'טוען…' : unknown ? 'לא ידוע' : lesson.isBillable === false ? 'ללא חיוב' : 'אין שורת חיוב',
+      label: this.ledgerLoading ? 'טוען…' : unknown ? financialLabels.review : lesson.isBillable === false ? 'ללא חיוב' : 'אין שורת חיוב',
       state: unknown ? 'review' : 'none', amount: null, invoices: [],
     };
   }
@@ -762,7 +786,7 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     try {
       const db = await this.dbc();
       if (version !== this.cardVersion) return;
-      const ledger = await readChildLedger(db, id, () => this.childRecords<ChildInvoice[]>(id, 'invoices'));
+      const ledger = await readChildLedger(db, id, () => this.childRecords<ChildInvoice[]>(id, 'invoices'), () => requireTenant().schema);
       if (version === this.cardVersion) this.ledger = ledger;
     } catch {
       if (version === this.cardVersion) this.ledger = new ChildLedger(id, [], [], [], true, true, true);
@@ -1319,7 +1343,8 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
         ? row.occurDate < today && !row.isCancellation && !['הועבר','הושלם'].includes(row.status) &&
           this.lessonAttendanceLabel(row.attendanceStatus) === 'לא דווח'
         : this.lessonAttendanceLabel(row.attendanceStatus) === this.attendanceFilter)) &&
-      (this.paymentFilter === 'all' || this.payment(row).state === this.paymentFilter));
+      (this.paymentFilter === 'all' || (this.paymentFilter === 'offsets'
+        ? !!this.payment(row).settlement?.offset : this.payment(row).state === this.paymentFilter)));
 
     rows.sort((a, b) => {
       const aDate = a.occurDate ?? '';
@@ -1379,27 +1404,37 @@ export class SecretaryChildrenComponent implements OnInit, OnDestroy {
     const version = this.cardVersion;
     const XLSX = await import('xlsx');
     if (version !== this.cardVersion) return;
-    const rows = this.filteredLessonsHistory.map((row, index) => ({
-      'מספר': index + 1,
-      'תאריך': row.occurDate ? this.formatDateForExcel(row.occurDate) : '—',
-      'יום': row.dayOfWeek ?? '—',
-      'שעה': `${this.formatTimeShort(row.startTime)}–${this.formatTimeShort(row.endTime)}`,
-      'מדריך': row.instructorName ?? '—',
-      'סוג שיעור': row.lessonType ?? '—',
-      'סטטוס': this.displayStatus(row),
-      'מצב חיוב': this.payment(row).label,
-      'סכום שורת חיוב': this.payment(row).amount ?? '',
-      'חשבוניות': this.payment(row).invoices.map(i => i.document_number).join(', '),
-      'נוכחות': this.lessonAttendanceLabel(row.attendanceStatus),
-      'מחויב': this.yesNoUnknown(row.isBillable),
-      'ניתן להשלמה': this.yesNoUnknown(row.isMakeupAllowed),
-      'שיעור השלמה': row.makeupLessonText ?? '—',
-      'הערות מדריך': row.instructorNotes ?? '',
-      'הערת משרד': row.officeNotes ?? '',
-    }));
+    const rows = this.filteredLessonsHistory.map((row, index) => {
+      const payment = this.payment(row);
+      return {
+        'מספר': index + 1,
+        'תאריך': row.occurDate ? this.formatDateForExcel(row.occurDate) : '—',
+        'יום': row.dayOfWeek ?? '—',
+        'שעה': `${this.formatTimeShort(row.startTime)}–${this.formatTimeShort(row.endTime)}`,
+        'מדריך': row.instructorName ?? '—',
+        'סוג שיעור': row.lessonType ?? '—',
+        'סטטוס': this.displayStatus(row),
+        'מצב חיוב': payment.label,
+        'מצב מקורי': payment.settlement?.originalLabel ?? payment.label,
+        'קיזוז ממומש': payment.settlement?.offset ?? '',
+        'זיכוי ממומש': payment.settlement?.credit ?? '',
+        'החזר מאומת': payment.settlement?.bank ?? '',
+        'נותר להסדרה': payment.settlement?.remaining ?? payment.outstanding ?? '',
+        'עלות נטו': payment.net ?? '',
+        'אזהרות': payment.settlement?.warnings.join(' · ') ?? '',
+        'סכום שורת חיוב': payment.amount ?? '',
+        'חשבוניות': payment.invoices.map(i => i.document_number).join(', '),
+        'נוכחות': this.lessonAttendanceLabel(row.attendanceStatus),
+        'מחויב': this.yesNoUnknown(row.isBillable),
+        'ניתן להשלמה': this.yesNoUnknown(row.isMakeupAllowed),
+        'שיעור השלמה': row.makeupLessonText ?? '—',
+        'הערות מדריך': row.instructorNotes ?? '',
+        'הערת משרד': row.officeNotes ?? '',
+      };
+    });
 
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet['!cols'] = [8, 13, 10, 15, 20, 18, 14, 14, 12, 16, 30, 35]
+    sheet['!cols'] = [8, 13, 10, 15, 20, 18, 28, 20, 16, 16, 16, 16, 16, 48, 18, 16, 12, 12, 15, 20, 30, 35]
       .map(width => ({ wch: width }));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, 'שיעורי הילד');

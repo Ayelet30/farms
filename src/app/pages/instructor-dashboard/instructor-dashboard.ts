@@ -7,7 +7,9 @@ import { PayrollApiService } from '../../services/payroll-api.service';
 import { requestTypeLabel } from '../../secretarial-requests-page/request-type-label';
 import { DASHBOARD_SESSION, farmTime } from '../secretary/secretary-dashboard';
 import { instructorNoteRequired } from '../../services/farm-settings.service';
-import { loadAgenda, loadTasks, loadEndings, loadRequests, payrollBreakdown } from './dashboard-data';
+import { loadAgenda, loadTasks, loadEndings, loadRequests } from './dashboard-data';
+
+type PayTile = {available?:boolean;types:{name:string;count:number}[];total:number;review:number};
 
 function panel<T extends (...args:any[]) => unknown>() {
   return signal<Awaited<ReturnType<T>> | null | undefined>(undefined);
@@ -37,7 +39,7 @@ export class InstructorDashboard implements OnInit, OnDestroy {
   private olderTasks?: { date:string; requireNote:boolean; rows:Awaited<ReturnType<typeof loadTasks>> };
   readonly endings = panel<typeof loadEndings>();
   readonly requests = panel<typeof loadRequests>();
-  readonly pay = panel<typeof payrollBreakdown>();
+  readonly pay = signal<PayTile|null|undefined>(undefined);
   readonly requestLabel = requestTypeLabel;
   readonly statuses:Record<string,string> = {
     APPROVED:'אושר', REJECTED:'נדחה', REJECTED_BY_SYSTEM:'נדחה אוטומטית',
@@ -52,7 +54,6 @@ export class InstructorDashboard implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.unsubscribe = this.session.onTenantChange(ctx => {
-      if (ctx && this.owner?.farm === String(ctx.id)) return;
       this.generation++;
       this.owner = undefined;
       this.olderTasks = undefined;
@@ -102,8 +103,7 @@ export class InstructorDashboard implements OnInit, OnDestroy {
         this.refreshTasks(version,instructor,at,manual),
         update(this.endings, loadEndings(db,instructor,at)),
         this.refreshRequests(version,me.uid),
-        update(this.pay, this.payroll.call('ownMonth',{month:at.date.slice(0,7)+'-01'})
-          .then(data => payrollBreakdown(data,at))),
+        update(this.pay, this.payroll.call<PayTile>('ownSummary',{month:at.date.slice(0,7)+'-01'})),
       ]);
     } catch {
       if (version === this.generation) this.error.set(true);

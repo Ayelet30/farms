@@ -101,10 +101,9 @@ export const routes: Routes = [
       {
         path: 'monthly-summary',
         loadComponent: () =>
-          import('./pages/monthly-summary/monthly-summary')
-            .then(m => m.MonthlySummaryComponent),
+          import('./pages/monthly-summary/control-center').then(m => m.ControlCenterComponent),
         data: {
-          monthlyTitle: 'הסיכום החודשי שלי',
+          personal: true, monthlyTitle: 'הסיכום החודשי שלי',
           yearlyTitle: 'הסיכום השנתי שלי',
         },
       },
@@ -261,8 +260,7 @@ export const routes: Routes = [
       {
         path: 'monthly-summary',
         loadComponent: () =>
-          import('./pages/monthly-summary/monthly-summary')
-            .then(m => m.MonthlySummaryComponent),
+          import('./pages/monthly-summary/control-center').then(m => m.ControlCenterComponent),
         data: {
           monthlyTitle: 'הסיכום החודשי של החווה',
           yearlyTitle: 'הסיכום השנתי של החווה',

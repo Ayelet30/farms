@@ -134,6 +134,17 @@ module.exports=async (context,seriesSetup)=>{
     ['bank',bank.closing[1].sourceCharge,bank.closing[1].source,4500,'3377','2027-01-01']),/תאריך/);
   await reject(()=>receipt(bank.closing[1],'3377',9000),/הסכום/);
   await receipt(bank.closing[1]);
+  // Exercise the read-only child adapter against the installed closing_lines
+  // (the longer fixture includes 15–17). The outer test owns the transaction.
+  const adapter = require('node:fs').readFileSync(require('node:path').join(__dirname,'../sql/child-lesson-receipts.sql'),'utf8')
+    .replace(/^BEGIN;$/m,'').replace(/COMMIT;\s*$/,'');
+  await query(adapter);
+  const childReceipts = kid => call('select child_lesson_receipts($1) r',[kid]);
+  const [{kid,sibling}] = await query("select kid,sibling from closing_cases where p='bank'");
+  const childBank = await childReceipts(kid);
+  assert.equal(childBank.find(x=>x.source===bank.closing[1].source).bankAmount,4500);
+  assert.ok(childBank.every(x=>x.child===kid && !('bankRef' in x) && !('note' in x)));
+  assert.deepEqual(await childReceipts(sibling),[]);
   const documented=await call('select closing_receipts($1,$2) r',['bank',bank.closing[1].sourceCharge]);
   assert.equal(documented.find(x=>x.source===bank.closing[1].source).bankAmount,4500);
   assert.deepEqual(await call('select closing_receipts($1,$2) r',['other',bank.closing[1].sourceCharge]),[]);
@@ -154,6 +165,9 @@ module.exports=async (context,seriesSetup)=>{
   assert.equal(post.after,0);
   assert.equal(post.closing[0].manual,0);
   assert.equal(post.closing[0].prior,2000);
+  const [childSplit] = await childReceipts(partial.child);
+  assert.equal(childSplit.prior,2000);
+  assert.equal(childSplit.bankAmount,2500);
   assert.deepEqual(await counts(),before);
   assert.equal((await query("select * from charges where parent_uid in(select p from closing_cases) and billing_month>='2027-01-01'")).length,0);
   if(seriesSetup) await require('./bereshit-unified.cjs')(context,seriesSetup);

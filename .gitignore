@@ -81,3 +81,5 @@ node_modules/
 /sql/bereshit-december/bereshit-lihi-*
 /sql/bereshit-december/bereshit-retro-plans.*.sql
 !/sql/bereshit-december/bereshit-retro-plans.scope.select.sql
+/docs/control-center-catalog*.csv
+/docs/control-center-catalog*.json
