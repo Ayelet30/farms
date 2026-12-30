@@ -38,6 +38,8 @@ if ($Inventory) {
 }
 node.exe security/farm-access/provisioning-test.cjs
 if ($LASTEXITCODE) { throw 'Provisioning check failed' }
+node.exe --test security/farm-access/structure.test.cjs security/farm-access/combined.test.cjs security/farm-access/complete-audit.test.cjs tests/child-lesson-receipts.cjs
+if ($LASTEXITCODE) { throw 'Catalog or receipt compatibility test failed' }
 if ($Inventory) {
     $metadata | ConvertTo-Json -Depth 5 -Compress | node.exe security/farm-access/api.cjs --catalog
 } else {

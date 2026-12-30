@@ -1,3 +1,4 @@
+import { routingError, verifyRoutingTicket } from './device-routing';
 import { authorizeTenant } from '../tenant-access';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
@@ -124,6 +125,14 @@ if (action === 'status') {
   return;
 }
 
+      const targetDeviceId = verifyRoutingTicket(
+        SUPABASE_SERVICE_KEY.value(), schema, 'MACCABI', req.body?.routingTicket
+      );
+      if (!targetDeviceId) {
+        res.status(400).json({ ok: false, message: routingError });
+        return;
+      }
+
       if (!Array.isArray(groups) || groups.length === 0) {
         res.status(400).json({
           ok: false,
@@ -155,6 +164,7 @@ if (action === 'status') {
   schema_name: schema,
   status: 'pending',
   payload: {
+    targetDeviceId,
     groups: [group],
     createdFrom: 'claims-page',
   },

@@ -59,7 +59,7 @@
         </summary>
         <div class="popover">
           <strong>תוכנת הדיווח לכללית ולמכבי {{ agentVersion }}</strong>
-          <p>אפשר להוסיף דרישות לתור גם בלי להפעיל את התוכנה במחשב הזה. תוכנת הדיווח יכולה לאסוף אותן מכל מחשב שמחובר לחווה.</p>
+          <p>תביעות יישלחו לקופה רק מהמחשב שבו הוספת אותן לתור. יש להפעיל כאן את תוכנת הדיווח לפני השליחה ולהשאיר אותה פעילה עד לסיום.</p>
           <div class="row">
             <button class="btn" [disabled]="agentDownloading" (click)="downloadHealthAgent()">
               {{ agentDownloading ? 'בהורדה…' : agentUpdateAvailable ? 'הורדת עדכון ' + latestAgentVersion : 'הורדת התוכנה' }}
@@ -200,7 +200,7 @@
         </button>
       </div>
       <small *ngIf="canSendSelection && !agentInstalled">
-        אפשר לשלוח לתור עכשיו. תוכנת הדיווח תאסוף את המשימה כשתפעל במחשב שמחובר לחווה.
+        הדיווח יתבצע רק במחשב זה. לפני השליחה יש להפעיל כאן את תוכנת הדיווח.
       </small>
       <small *ngIf="!canSendSelection && !busy">
         {{ activeTab === 'CLALIT' && selectedCount > 100 ? 'אפשר לשלוח עד 100 שיעורים בכל משימה. ניתן לעדכן שלב לכל הנבחרות.' :

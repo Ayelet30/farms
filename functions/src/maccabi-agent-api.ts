@@ -1,3 +1,4 @@
+import { deviceIdFor, issueRoutingTicket, runningDeviceFilter } from './automation/device-routing';
 import { createDecipheriv, createHash } from 'node:crypto';
 
 import { onRequest } from 'firebase-functions/v2/https';
@@ -247,6 +248,13 @@ export const maccabiAgentApi = onRequest(
         .trim()
         .toLowerCase();
 
+      const deviceId = deviceIdFor(req.body?.deviceKey);
+      // Older agents may finish jobs already running at deployment, but
+      // cannot acquire jobs or modify any device-bound job.
+      if (!deviceId && action === 'claim') {
+        res.status(200).json({ ok: true, job: null });
+        return;
+      }
       const agentId =
         String(req.body?.agentId ?? '')
           .trim() || null;
@@ -311,6 +319,7 @@ export const maccabiAgentApi = onRequest(
               })
               .eq('id', currentJobId)
               .eq('status', 'running')
+              .filter(...runningDeviceFilter(deviceId))
               .eq(
                 'agent_installation_id',
                 agentInstallation.id
@@ -327,6 +336,9 @@ export const maccabiAgentApi = onRequest(
         res.status(200).json({
           ok: true,
           serverTime: nowIso,
+          routingTicket: deviceId ? issueRoutingTicket(
+            SUPABASE_SERVICE_KEY.value(), agentInstallation.schema_name, 'MACCABI', deviceId
+          ) : null,
         });
 
         return;
@@ -336,7 +348,7 @@ export const maccabiAgentApi = onRequest(
       // CLAIM — קבלת המשימה הבאה
       // =====================================================
 
-      if (action === 'claim') {
+      if (action === 'claim' && deviceId) {
         /*
          * מחזירים לתור משימות שהמחשב תפס
          * אבל הפסיק לשלוח heartbeat.
@@ -380,6 +392,7 @@ export const maccabiAgentApi = onRequest(
           .select('*')
           .eq('provider', 'MACCABI')
           .eq('status', 'pending')
+          .eq('payload->>targetDeviceId', deviceId)
           .order('created_at', {
             ascending: true,
           })
@@ -440,6 +453,7 @@ export const maccabiAgentApi = onRequest(
           })
           .eq('id', candidate.id)
           .eq('status', 'pending')
+          .eq('payload->>targetDeviceId', deviceId)
           .select('*');
 
         if (claimError) {
@@ -722,6 +736,7 @@ export const maccabiAgentApi = onRequest(
     })
     .eq('id', jobId)
     .eq('status', 'running')
+    .filter(...runningDeviceFilter(deviceId))
     .eq(
       'agent_installation_id',
       agentInstallation.id
@@ -802,6 +817,7 @@ export const maccabiAgentApi = onRequest(
           })
           .eq('id', jobId)
           .eq('status', 'running')
+          .filter(...runningDeviceFilter(deviceId))
           .eq(
             'agent_installation_id',
             agentInstallation.id

@@ -23,7 +23,7 @@ function summarize(rows,targets){
   if(list&&list!=='null'&&list.split(',').map(v=>v.trim()).sort().join()!==[...exposed].sort().join())conflicts.add(list);
  }
  const target=new Set(targets.map(x=>x.schema_name+'.'+x.object_name));
- assert.equal(target.size,147);
+ assert.equal(target.size,151);
  assert(targets.every(x=>status(x.schema_name)==='כן'));
  const out=['','## התאמה להגדרות Data API שנבדקו ב־29.12.2026','',
  'תצוגת המערכת דיווחה על 389 מתוך 581 טבלאות ו־219 מתוך 998 פונקציות. הייצוא מוגבל לסכמות הרשומות בחוות ול־public ומכיל גם חתימות וטריגרים. הספירות להלן הן ספירות קטלוג. היכולת להחזיר שורות תלויה גם בהרשאות, במדיניות ובקוד הפונקציה.',

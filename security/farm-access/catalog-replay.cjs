@@ -10,7 +10,7 @@ async function applyGrants(db,extra) {
    from pg_class c join pg_namespace n on n.oid=c.relnamespace
    where (n.nspname=any($1) or (n.nspname='public' and c.relname in ('tenant_users','lessons_with_children')))
    and c.relkind in ('r','v')`,[farms])).rows;
- assert.equal(objects.length,147);
+ assert.equal(objects.length,151);
  const commands=[]; let policies=0;
  for(const x of objects){
   const k=asKey(x),meta=index.get(k);
@@ -43,7 +43,7 @@ async function applyGrants(db,extra) {
    from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join pg_roles r
    where (n.nspname=any($2) or (n.nspname='public' and c.relname in ('tenant_users','lessons_with_children')))
    and c.relkind in ('r','v') and r.rolname=any($3)`,[privileges,farms,roles])).rows;
- assert.equal(checked.length,441);
+ assert.equal(checked.length,453);
  for(const {rolname,usage,bypass,grants,...x} of checked){
   assert.deepEqual({usage,bypass,grants},index.get(asKey(x)).roles[rolname],asKey(x)+' '+rolname);
  }

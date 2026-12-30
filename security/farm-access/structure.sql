@@ -141,9 +141,10 @@ objects(kind,cls,id,sub,meta,body,hold) AS MATERIALIZED (
    'bypass',rolbypassrls,'inherit',rolinherit,'login',rolcanlogin,'create_role',rolcreaterole),
    NULL,false FROM pg_catalog.pg_roles r
  UNION ALL
- SELECT 'membership','pg_auth_members',m.oid,0,jsonb_build_object('role',roleid,
+ SELECT 'membership','pg_auth_members',coalesce((to_jsonb(m)->>'oid')::oid,
+   (row_number() OVER (ORDER BY roleid,member,grantor))::oid),0,jsonb_build_object('role',roleid,
    'member',member,'grantor',grantor,'admin',admin_option,
-   'inherit',inherit_option,'set',set_option),NULL,false FROM pg_catalog.pg_auth_members m
+   'inherit',to_jsonb(m)->'inherit_option','set',to_jsonb(m)->'set_option'),NULL,false FROM pg_catalog.pg_auth_members m
 ),
 addresses AS MATERIALIZED (
  SELECT DISTINCT ('pg_catalog.'||cls)::regclass::oid AS classid,id AS objid FROM objects
@@ -197,7 +198,8 @@ screen AS MATERIALIZED (
    (r.kind NOT IN ('dependencies','membership') AND
      (names.txt ~* p.private_value OR names.txt ~* $m$(password[[:space:]]*=|bearer[[:space:]]|secret[[:space:]]*=)$m$)) AS hidden_meta,
    CASE WHEN r.hold THEN 'manual'
-        WHEN r.body ~* $m$(\m(pwd|token|jwt|apikey|signature|api_token|cookie|authorization|passphrase)\M|[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}|[A-Za-z0-9_+/-]{28,}={0,2}['"]|\m(COPY|PROGRAM)\M)$m$ THEN 'manual'
+        WHEN r.body ~* $m$(\m(pwd|pass|token|apikey|signature|api_token|cookie|authorization|passphrase)\M|\mjwt\M(?!\()|[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}|[A-Za-z0-9_+/-]{28,}={0,2}['"]|\m(COPY|PROGRAM)\M)$m$ THEN 'manual'
+        WHEN r.body ~* $m$((access|refresh|auth|api|supabase|stripe|signing|encryption|session|service|anon)[_-]?(token|key)|\+972|(^|[^0-9])0[23489][- .][0-9]{3}[- .]?[0-9]{4}|[0-9]{4}([ -][0-9]{4}){3}|[0-9]{1,3}(\.[0-9]{1,3}){3}|(key|auth|pass|pwd|token|pin|code)[[:space:]]*(text|varchar)?[[:space:]]*(DEFAULT|:=|=|=>)[[:space:]]*['"$])$m$ THEN 'manual'
         WHEN r.body ~* p.private_value OR r.body ~* p.private_code THEN 'sensitive'
    END AS blocked
  FROM records r CROSS JOIN patterns p
@@ -207,7 +209,7 @@ screen AS MATERIALIZED (
    r.meta->>'language',r.meta->>'tags',r.meta->>'version') AS txt) names
 ),
 safe AS (
- SELECT kind,cls,id,sub,jsonb_build_array(kind,cls,id,sub,
+ SELECT kind,cls,id,sub,(hidden_meta OR blocked IS NOT NULL) AS withheld,jsonb_build_array(kind,cls,id,sub,
    CASE WHEN NOT hidden_meta THEN meta END,
    CASE WHEN NOT hidden_meta AND blocked IS NULL THEN body END,
    CASE WHEN hidden_meta THEN 'metadata' ELSE blocked END,acl)::text AS line
@@ -215,7 +217,7 @@ safe AS (
 ),
 bundle AS MATERIALIZED (
  SELECT string_agg(line,E'\n' ORDER BY kind COLLATE "C",cls COLLATE "C",id,sub) AS data,
-        count(*) AS record_count FROM safe
+        count(*) AS record_count,count(*) FILTER (WHERE withheld) AS withheld_count FROM safe
 ),
 snapshot AS MATERIALIZED (
  SELECT b.*,p.*,encode(sha256(convert_to(data,'UTF8')),'hex') AS export_id,
@@ -224,7 +226,7 @@ snapshot AS MATERIALIZED (
 )
 SELECT 'farm-structure-v1' AS format, current_setting('server_version_num') AS pg_version,
        export_id, page_no, ceil(total_chunks::numeric/chunks_per_page)::int AS page_count,
-       i AS chunk_no,total_chunks,record_count,
+       i AS chunk_no,total_chunks,record_count,withheld_count,
        '>'||substr(data,(i-1)*chunk_chars+1,chunk_chars) AS payload
 FROM snapshot CROSS JOIN LATERAL generate_series((page_no-1)*chunks_per_page+1,
    least(total_chunks,page_no*chunks_per_page)) i

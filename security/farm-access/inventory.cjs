@@ -7,7 +7,7 @@ assert.deepEqual(['r','v'].map(k=>targets.filter(x=>x.kind===k).length),[39,40])
 const meta=extra.map(x=>({...x,data:JSON.parse(x.info)}));
 const {status,summarize}=require('./exposure.cjs');
 const names=[...new Set(targets.map(name))].sort();
-const more=["charge_details_with_office_note","charges_with_office_notes","lessons_occurrences_with_resources","lessons_schedule_view_core","lessons_with_children","monthly_lessons_report","parent_charges_view","v_child_approval_balances","v_secretarial_requests","v_secretary_payments","v_secretary_payoaents","lesson_billing_items_with_note"];
+const more=["charge_items","charge_details_with_office_note","charges_with_office_notes","lessons_occurrences_with_resources","lessons_schedule_view_core","lessons_with_children","monthly_lessons_report","parent_charges_view","v_child_approval_balances","v_secretarial_requests","v_secretary_payments","v_secretary_payoaents","lesson_billing_items_with_note"];
 const scan=new Set([...names,...more,'booking_instructors_v1','get_farms_with_riding_type','publicCreateParentSignupRequest'.toLowerCase(),'publicCreateIndependentSignupRequest'.toLowerCase(),...access.filter(x=>x.kind==='routine').map(name),'tenant_users','lesson_attendance','payments','lessons','charges','lesson_billing_items']);
 const refs=new Map([...scan].map(n=>[n,[]]));
 function walk(dir){
@@ -80,7 +80,7 @@ for(const [n,h] of refs){
 assert(meta.length,'Missing full security catalog');
 {
  const targets2=meta.filter(x=>x.kind!=='routine'&&(names.includes(name(x))||more.includes(name(x))||['tenant_users','lessons','payments','lesson_attendance','charges','lesson_billing_items'].includes(name(x))));
- assert.equal(targets2.length,147);
+ assert.equal(targets2.length,151);
  out.push(...summarize(meta,targets2));
  out.push('','## הרשאות לפני ואחרי עבור רשימת ההתקנה המלאה','',
  'העמודות מציינות מענקי טבלה אפקטיביים בקטלוג והיעד המתוכנן. האותיות S I U D T R G מסמנות SELECT INSERT UPDATE DELETE TRUNCATE REFERENCES TRIGGER. סימן – מציין שאין הרשאה. הגבלות השורות והעמודות מפורטות במטריצה. שירות שומר על מצבו. תא הרשאות אינו מוכיח גישת HTTP.','','|יחס|סכמה חשופה|anon לפני ← אחרי|authenticated לפני ← אחרי|service_role|בעלים|RLS לפני ← אחרי|מדיניות קיימת|טריגרים|','|---|---|---|---|---|---|---|---|---|');

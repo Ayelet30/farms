@@ -1,3 +1,4 @@
+import { routingError, verifyRoutingTicket } from './device-routing';
 import { authorizeTenant } from '../tenant-access';
 import { checkIdentity, refreshedResult, sameBatch, seriesReferral } from './clalit-job-data';
 import { correctClaims, loadStages, ClaimChange } from './clalit-corrections';
@@ -21,6 +22,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 type SelectedLesson = { lesson_id: string; occur_date: string; child_id: string };
 type InvoiceRef = { child_id: string; charged_at: string; payment_id: string; charge_id: string; bucket: string; path: string };
 type RequestBody = {
+  routingTicket?: string;
   schema: string;
   lessons: (SelectedLesson & { expectedRevision?: string | null; expectedNumber?: string | null })[];
 
@@ -175,7 +177,11 @@ export const createClalitAutomationJob = onRequest({
     const body = req.body as RequestBody;
     const user = await authorizeTenant(req, res, body?.schema, { permission: 'claims' });
     if (!user) return;
+    const targetDeviceId = verifyRoutingTicket(
+      SUPABASE_SERVICE_KEY.value(), user.schema, 'CLALIT', body.routingTicket
+    );
     if (body.kind === 'clalit_rejections_v1') {
+      if (!targetDeviceId) fail(400, routingError);
   const maintenanceDb = createClient(
     SUPABASE_URL.value(),
     SUPABASE_SERVICE_KEY.value(),
@@ -195,6 +201,7 @@ export const createClalitAutomationJob = onRequest({
     body.schema,
     user.uid,
     body,
+    targetDeviceId,
   );
 
   res.status(201).json(result);
@@ -219,6 +226,7 @@ export const createClalitAutomationJob = onRequest({
       res.status(200).json({ ok: true, results });
       return;
     }
+    if (!targetDeviceId) fail(400, routingError);
     if (body.kind) fail(400, 'סוג פעולה לא מוכר');
     if (!Array.isArray(body.lessons) || !body.lessons.length ||
         body.lessons.length > MAX_LESSONS) {
@@ -236,7 +244,7 @@ export const createClalitAutomationJob = onRequest({
     const db = createClient(SUPABASE_URL.value(), SUPABASE_SERVICE_KEY.value(), {
       db: { schema: body.schema }, auth: { persistSession: false },
     });
-    const outcome = await enqueueClalitBatch(db, body, selections, user.uid, new URL(SUPABASE_URL.value()).origin);
+    const outcome = await enqueueClalitBatch(db, body, selections, user.uid, new URL(SUPABASE_URL.value()).origin, targetDeviceId);
     res.status(outcome.created ? 201 : 200).json({
       ok: true, jobId: outcome.jobId, lessonCount: selections.length,
     });
@@ -253,7 +261,7 @@ export const createClalitAutomationJob = onRequest({
 
 // The HTTP handler supplies an authorized, tenant-scoped client and validated selections.
 export async function enqueueClalitBatch(
-  db: any, body: RequestBody, selections: SelectedLesson[], uid: string, storageOrigin: string,
+  db: any, body: RequestBody, selections: SelectedLesson[], uid: string, storageOrigin: string, targetDeviceId: string,
 ) {
   const childIds = [...new Set(selections.map((x) => x.child_id))];
   const dates = [...new Set(selections.map((x) => x.occur_date))];
@@ -386,6 +394,7 @@ export async function enqueueClalitBatch(
   ]));
   const payload = {
     ...existing?.payload,
+    targetDeviceId,
     version: 1,
     workflow: tasks.every(task => task.claim_number)
       ? ['submit_all_payment_requests']

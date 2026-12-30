@@ -70,7 +70,7 @@ if(require.main===module){
   await checkProvisioning(s=>db.exec(s),s=>db.query(s),sql('provisioning-before'));
   await db.exec(sql('install')); await db.exec(sql('install'));
   const results=(await db.query(sql('after'))).rows;
-  assert.equal(results.length,147);
+  assert.equal(results.length,151);
   assert(results.every(x=>x.verified));
   assert.equal((await db.query("select has_table_privilege('service_role','good_point_farm.booking_instructors_v1','UPDATE') as access")).rows[0].access,false);
   await db.exec("grant select on good_point_farm.booking_instructors_v1 to anon");

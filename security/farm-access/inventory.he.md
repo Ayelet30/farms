@@ -190,7 +190,7 @@
 - `src/app/pages/schedule/parent-schedule/parent-schedule.ts#L103,199,363,364`
 - `src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts#L1035`
 - `src/app/pages/schedule/secretary-schedule/secretary-schedule.ts#L2235,2240,2518,2915`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L225,239,240,1199,2231,2467,3657,3853`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L226,240,241,1214,2257,2493,3683,3879`
 - `src/app/pages/secretary-offers-management/secretary-offers-management.ts#L665`
 - `src/app/pages/secretary-parent-billing/additional-charge-dialog.component.ts#L59,87`
 - `src/app/pages/secretary-parent-billing/billing-list.ts#L108`
@@ -241,6 +241,7 @@
 - `sql/bereshit-monthly-billing.snapshot.select.sql#L26`
 - `sql/bereshit-preview-check.select.sql#L10`
 - `sql/build-intake-install.cjs#L33,42`
+- `sql/child-lesson-receipts.sql#L24`
 - `sql/control-center-verify.sql#L24,35`
 - `sql/control-center.sql#L38,46,117,129,132`
 - `sql/fix-moacha-clalit-view.sql#L34`
@@ -698,7 +699,7 @@
 - `src/app/pages/schedule/instructor-schedule/instructor-schedule.ts#L643`
 - `src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts#L1053`
 - `src/app/pages/schedule/secretary-schedule/secretary-schedule.ts#L2556,2570`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L985,2835`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L1000,2861`
 - `src/app/pages/secretary-instructors/secretary-instructors.component.ts#L104,107,108,134,414,532,581,643,712,830,1143,1202,1476,1553,1578`
 - `src/app/pages/secretary-offers-management/secretary-offers-management.ts#L711`
 - `src/app/pages/secretary-parent-billing/billing-list.ts#L117`
@@ -1020,7 +1021,7 @@
 - `src/app/pages/monthly-summary/monthly-summary.ts#L795`
 - `src/app/pages/Notes/note.component.ts#L1340,1368,1450,1494,1502`
 - `src/app/pages/schedule/instructor-schedule/instructor-schedule.ts#L291,460,466`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L903,1290,1300`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L918,1305,1315`
 - `sql/control-center-verify.sql#L37`
 - `sql/control-center.sql#L158`
 - DB • bereshit_farm.end_lesson_series(p_lesson_id uuid, p_effective_occur_date date, p_note text)
@@ -1055,7 +1056,7 @@
 - `src/app/pages/schedule/instructor-schedule/instructor-schedule.ts#L752,2307`
 - `src/app/pages/schedule/parent-schedule/parent-schedule.ts#L234`
 - `src/app/pages/schedule/secretary-schedule/secretary-schedule.ts#L2141,2166,2816,2833,4380,4427`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L894`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L909`
 - `src/app/secretarial-requests-page/request-fill-in-details/request-fill-in-details.component.ts#L235`
 - `src/app/secretarial-requests-page/request-makeup-lesson-details/request-makeup-lesson-details.component.ts#L208`
 - `src/app/secretarial-requests-page/request-remove-child-details/request-remove-child-details.component.ts#L222`
@@ -1353,6 +1354,8 @@
 
 ### parent_credits
 
+- `src/app/pages/secretary-children/child-ledger.ts#L194,201`
+- `src/app/pages/secretary-children/lesson-settlements.ts#L89,175`
 - `src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts#L1169,2175`
 - `src/app/services/payments.service.ts#L237,265`
 - `src/app/services/supabaseClient.service.ts#L1175`
@@ -1384,7 +1387,7 @@
 - `src/app/appointment-scheduler/appointment-scheduler.component.ts#L540`
 - `src/app/pages/farm-settings/farm-settings.component.ts#L2122,2136,2413,2443,2471`
 - `src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts#L1081`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L860,2895`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L875,2921`
 - `src/app/secretarial-requests-page/request-new-series-details/request-new-series-details.component.ts#L333`
 - `src/app/secretarial-requests-page/request-single-lesson-details/request-single-lesson-details.component.ts#L530`
 - `functions/src/notify-single-lesson-approved.ts#L224`
@@ -1691,7 +1694,7 @@
 
 - `src/app/pages/secretary/secretary-dashboard.ts#L95`
 - `src/app/pages/secretary/secretary.component.ts#L83`
-- `src/app/pages/secretary-children/child-ledger.ts#L145`
+- `src/app/pages/secretary-children/child-ledger.ts#L211`
 - `src/app/services/payments.service.ts#L176`
 - `src/app/services/supabaseClient.service.ts#L1130,1195`
 - `functions/src/tranzila.ts#L1294,1638`
@@ -1722,6 +1725,51 @@
 - DB • moacha_atarim_app.get_parent_charges_summary(p_only_open boolean, p_parent_name text, p_date_from date, p_date_to date)
 - DB • raanana_farm.get_farm_management_dashboard(p_year integer, p_instructor_id text)
 - DB • raanana_farm.get_parent_charges_summary(p_only_open boolean, p_parent_name text, p_date_from date, p_date_to date)
+
+### charge_items
+
+- `src/app/pages/secretary-children/child-ledger.ts#L192`
+- `src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts#L1372`
+- `functions/src/tranzilaInvoices.ts#L1154,1158`
+- `sql/bereshit-approved-collection.verify.select.sql#L13`
+- `sql/bereshit-monthly-billing.preflight.select.sql#L41,58`
+- `sql/bereshit-monthly-billing.snapshot.select.sql#L6,41`
+- `sql/bereshit-preview-check.select.sql#L14`
+- DB • bereshit_farm.apply_draft_item_exclusions(p_charge_id uuid)
+- DB • bereshit_farm.create_monthly_charge_for_independent_rider(p_rider_uid text, p_billing_date date)
+- DB • bereshit_farm.create_rider_additional_charge_item(p_charge_id uuid, p_amount_agorot integer, p_description text)
+- DB • bereshit_farm.create_special_charge_items_for_parent(p_parent_uid text, p_charge_id uuid, p_billing_date date)
+- DB • bereshit_farm.edit_parent_billing(p_action text, p_parent_uid text, p_charge_id uuid, p_child_id uuid, p_amount integer, p_reason text, p_credit_id uuid)
+- DB • bereshit_farm.get_unbilled_rider_tasks_for_month(p_month date)
+- DB • bereshit_farm.recalc_charge_amount(p_charge_id uuid)
+- DB • bereshit_farm.recalc_rider_charge_amount(p_charge_id uuid)
+- DB • bereshit_farm.reconcile_parent_month(p_parent_uid text, p_billing_date date, p_mode text, p_expected text, p_approve_history boolean)
+- DB • bereshit_farm.record_closing_transfer(p_parent_uid text, p_charge_id uuid, p_item uuid, p_amount integer, p_reference text, p_date date)
+- DB • bereshit_farm.charge_details_with_office_note
+- DB • good_point_farm.create_monthly_charge_for_independent_rider(p_rider_uid text, p_billing_date date)
+- DB • good_point_farm.create_monthly_charge_for_parent(p_parent_uid text, p_billing_date date)
+- DB • good_point_farm.create_rider_additional_charge_item(p_charge_id uuid, p_amount_agorot integer, p_description text)
+- DB • good_point_farm.create_special_charge_items_for_parent(p_parent_uid text, p_charge_id uuid, p_billing_date date)
+- DB • good_point_farm.get_unbilled_rider_tasks_for_month(p_month date)
+- DB • good_point_farm.recalc_charge_amount(p_charge_id uuid)
+- DB • good_point_farm.recalc_rider_charge_amount(p_charge_id uuid)
+- DB • good_point_farm.charge_details_with_office_note
+- DB • moacha_atarim_app.create_monthly_charge_for_independent_rider(p_rider_uid text, p_billing_date date)
+- DB • moacha_atarim_app.create_monthly_charge_for_parent(p_parent_uid text, p_billing_date date)
+- DB • moacha_atarim_app.create_rider_additional_charge_item(p_charge_id uuid, p_amount_agorot integer, p_description text)
+- DB • moacha_atarim_app.create_special_charge_items_for_parent(p_parent_uid text, p_charge_id uuid, p_billing_date date)
+- DB • moacha_atarim_app.get_unbilled_rider_tasks_for_month(p_month date)
+- DB • moacha_atarim_app.recalc_charge_amount(p_charge_id uuid)
+- DB • moacha_atarim_app.recalc_rider_charge_amount(p_charge_id uuid)
+- DB • moacha_atarim_app.charge_details_with_office_note
+- DB • raanana_farm.create_monthly_charge_for_independent_rider(p_rider_uid text, p_billing_date date)
+- DB • raanana_farm.create_monthly_charge_for_parent(p_parent_uid text, p_billing_date date)
+- DB • raanana_farm.create_rider_additional_charge_item(p_charge_id uuid, p_amount_agorot integer, p_description text)
+- DB • raanana_farm.create_special_charge_items_for_parent(p_parent_uid text, p_charge_id uuid, p_billing_date date)
+- DB • raanana_farm.get_unbilled_rider_tasks_for_month(p_month date)
+- DB • raanana_farm.recalc_charge_amount(p_charge_id uuid)
+- DB • raanana_farm.recalc_rider_charge_amount(p_charge_id uuid)
+- DB • raanana_farm.charge_details_with_office_note
 
 ### charge_details_with_office_note
 
@@ -1885,6 +1933,7 @@
 - `functions/src/publicSignup.ts#L564,569,964,981`
 - `functions/src/syncExternalWaitlist.ts#L288`
 - `functions/src/tenant-access.ts#L48`
+- `sql/child-lesson-receipts.sql#L18`
 - `sql/control-center.sql#L44`
 - `sql/secretary-children-page.sql#L41`
 - SQL • bereshit_farm.secretary_children_page(p_request jsonb)
@@ -1925,7 +1974,7 @@
 - `src/app/pages/schedule/instructor-schedule/instructor-schedule.ts#L286,438,805`
 - `src/app/pages/schedule/secretary-schedule/secretary-schedule.ts#L2940,4410,4451`
 - `src/app/pages/secretary/secretary-dashboard.ts#L126`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L900,1230`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L915,1245`
 - SQL • bereshit_farm.lessons_occurrences_with_attendance
 - SQL • good_point_farm.lessons_occurrences_with_attendance
 - SQL • moacha_atarim_app.lessons_occurrences_with_attendance
@@ -1948,8 +1997,8 @@
 - `src/app/pages/independent-rider-payments/independent-rider-payments.ts#L43,46,47,134,347`
 - `src/app/pages/monthly-summary/monthly-summary.ts#L772`
 - `src/app/pages/parent-payments/parent-payments.component.ts#L8,16,65,68,69,186,373,463`
-- `src/app/pages/secretary-children/child-ledger.ts#L135,152`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L826`
+- `src/app/pages/secretary-children/child-ledger.ts#L213,226`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L841`
 - `src/app/pages/secretary-independent-riders/secretary-independent-riders.ts#L111,470`
 - `src/app/pages/secretary-parent-billing/billing-list.ts#L1,78`
 - `src/app/pages/secretary-parent-billing/collect-payments-dialog.component.ts#L10`
@@ -2020,7 +2069,7 @@
 - `src/app/pages/schedule/secretary-schedule/quick-appointment/makeup-roster.ts#L70`
 - `src/app/pages/schedule/secretary-schedule/quick-appointment/quick-appointment.component.ts#L1381`
 - `src/app/pages/schedule/secretary-schedule/secretary-schedule.ts#L2188`
-- `src/app/pages/secretary-children/secretary-children.component.ts#L587,593,1604,1654,2313,2788`
+- `src/app/pages/secretary-children/secretary-children.component.ts#L588,594,1630,1680,2339,2814`
 - `src/app/pages/secretary-parent-billing/closing-lessons.component.ts#L18`
 - `src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts#L11,2497`
 - `functions/src/approveFillInAndNotify.ts#L168,257`
@@ -2417,7 +2466,7 @@
 ### charges
 
 - `src/app/pages/farm-settings/farm-settings.component.ts#L291`
-- `src/app/pages/secretary-children/child-ledger.ts#L145,152`
+- `src/app/pages/secretary-children/child-ledger.ts#L191,210,225,226`
 - `src/app/pages/secretary-parent-billing/billing-list.ts#L61`
 - `src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts#L427,440,1089,1099,1329,1341,1351,1540`
 - `src/app/services/payments.service.ts#L153`
@@ -2428,6 +2477,7 @@
 - `sql/bereshit-monthly-billing.preflight.select.sql#L12,41,58`
 - `sql/bereshit-monthly-billing.snapshot.select.sql#L4,35,38,41`
 - `sql/bereshit-preview-check.select.sql#L10`
+- `sql/child-lesson-receipts.sql#L42`
 - `sql/control-center.sql#L92,100,110`
 - `sql/install-management-dashboard.sql#L390,472,516,540,814`
 - SQL • bereshit_farm.get_farm_billing_summary(p_year integer)
@@ -2512,7 +2562,8 @@
 
 ### lesson_billing_items
 
-- `src/app/pages/secretary-children/child-ledger.ts#L121`
+- `src/app/pages/secretary-children/child-ledger.ts#L166`
+- `src/app/pages/secretary-children/lesson-settlements.ts#L59,173`
 - `src/app/pages/secretary-parent-billing/billing-list.ts#L114`
 - `src/app/pages/secretary-parent-billing/secretary-parent-billing.component.ts#L185`
 - `functions/src/automation/clalit-rejections.server.ts#L286`
@@ -2522,6 +2573,7 @@
 - `sql/bereshit-monthly-billing.preflight.select.sql#L41,58`
 - `sql/bereshit-monthly-billing.snapshot.select.sql#L8,38`
 - `sql/bereshit-preview-check.select.sql#L11,12`
+- `sql/child-lesson-receipts.sql#L41`
 - `sql/install-management-dashboard.sql#L326,812`
 - SQL • bereshit_farm.get_farm_management_dashboard(p_year integer, p_instructor_id text)
 - SQL • bereshit_farm.v_parent_charges
@@ -2586,12 +2638,12 @@
 
 |סכמה|חשופה בהגדרות|טבלאות|תצוגות|חתימות|בטיפול|טבלאות מחוץ לתיקון עם SELECT אנונימי ו־RLS כבוי|פונקציות בעלים עם EXECUTE אנונימי|
 |---|---|---:|---:|---:|---:|---:|---:|
-|bereshit_farm|כן|114|25|257|35|40|61|
-|good_point_farm|כן|92|26|218|36|37|67|
+|bereshit_farm|כן|114|25|257|36|39|61|
+|good_point_farm|כן|92|26|218|37|36|67|
 |graphql_public|כן|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|
-|moacha_atarim_app|כן|114|24|267|34|37|80|
+|moacha_atarim_app|כן|114|24|267|35|36|80|
 |public|כן|19|3|51|2|3|16|
-|raanana_farm|כן|91|24|218|34|36|68|
+|raanana_farm|כן|91|24|218|35|35|68|
 |toranto_farm|כן|29|1|10|6|7|0|
 |bereshit_billing_private|לא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|
 |bereshit_schedule_private|לא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|לא בייצוא|
@@ -2619,6 +2671,7 @@
 
 |יחס|סכמה חשופה|anon לפני ← אחרי|authenticated לפני ← אחרי|service_role|בעלים|RLS לפני ← אחרי|מדיניות קיימת|טריגרים|
 |---|---|---|---|---|---|---|---|---|
+|bereshit_farm.charge_items|כן|S ← –|S ← S|SIUD|postgres|0 ← 1|–|bereshit_billing_private.protect_collection()|
 |bereshit_farm.charges|כן|S ← –|S ← S|SIUD|postgres|1 ← 1|SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE|bereshit_billing_private.protect_collection()|
 |bereshit_farm.children|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|UPDATE PERMISSIVE, SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, UPDATE PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE|bereshit_farm.set_children_updated_at()|
 |bereshit_farm.farm_working_hours|כן|S ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|–|bereshit_farm.set_updated_at()|
@@ -2654,6 +2707,7 @@
 |bereshit_farm.v_parent_charges|כן|S ← –|SIUD ← S|SIUD|postgres|מחסום וסינון|–|–|
 |bereshit_farm.v_secretarial_requests|כן|S ← –|SIUD ← S|SIUD|postgres|מחסום וסינון|–|–|
 |bereshit_farm.v_secretary_payments|כן|S ← –|SIUD ← S|SIUD|postgres|מחסום וסינון|–|–|
+|good_point_farm.charge_items|כן|SIUD ← –|SIUD ← SIUD|SIUDTRG|postgres|0 ← 1|–|–|
 |good_point_farm.charges|כן|SIUD ← –|SIUD ← SIUD|SIUDTRG|postgres|1 ← 1|SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE|–|
 |good_point_farm.children|כן|SIUD ← –|SIUD ← SIUD|SIUDTRG|postgres|0 ← 1|UPDATE PERMISSIVE, SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, UPDATE PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE|good_point_farm.set_children_updated_at()|
 |good_point_farm.farm_working_hours|כן|SIUD ← –|SIUD ← SIUD|SIUDTRG|postgres|0 ← 1|–|good_point_farm.set_updated_at()|
@@ -2690,6 +2744,7 @@
 |good_point_farm.v_secretarial_requests|כן|SIUD ← –|SIUD ← S|SIUDTRG|postgres|מחסום וסינון|–|–|
 |good_point_farm.v_secretary_payments|כן|SIUD ← –|SIUD ← S|SIUDTRG|postgres|מחסום וסינון|–|–|
 |good_point_farm.v_secretary_payoaents|כן|SIUD ← –|SIUD ← S|SIUDTRG|postgres|מחסום וסינון|–|–|
+|moacha_atarim_app.charge_items|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|–|–|
 |moacha_atarim_app.charges|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|1 ← 1|SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE|–|
 |moacha_atarim_app.children|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|1 ← 1|UPDATE PERMISSIVE, SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, UPDATE PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE|moacha_atarim_app.set_children_updated_at(), moacha_atarim_app.delete_waitlist_entries_on_child_deleted(), moacha_atarim_app.bump_matching_data_revision()|
 |moacha_atarim_app.farm_working_hours|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|–|moacha_atarim_app.set_updated_at()|
@@ -2726,6 +2781,7 @@
 |moacha_atarim_app.v_secretary_payoaents|כן|SIUD ← –|SIUD ← S|SIUD|postgres|מחסום וסינון|–|–|
 |public.tenant_users|כן|SIUDTRG ← –|SIUDTRG ← SIUD|SIUDTRG|postgres|1 ← 1|INSERT PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE|touch_updated_at()|
 |public.lessons_with_children|כן|SIUDTRG ← –|SIUDTRG ← S|SIUDTRG|postgres|מחסום וסינון|–|–|
+|raanana_farm.charge_items|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|–|–|
 |raanana_farm.charges|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|1 ← 1|SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE|–|
 |raanana_farm.children|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|1 ← 1|UPDATE PERMISSIVE, SELECT PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, UPDATE PERMISSIVE, SELECT PERMISSIVE, UPDATE PERMISSIVE, DELETE PERMISSIVE, INSERT PERMISSIVE, SELECT PERMISSIVE|raanana_farm.set_children_updated_at()|
 |raanana_farm.farm_working_hours|כן|SIUD ← –|SIUD ← SIUD|SIUD|postgres|0 ← 1|–|raanana_farm.set_updated_at()|
@@ -2888,6 +2944,7 @@
 |bereshit_farm.get_quick_booking_slot_info(p_instructor_id_number text, p_date date, p_start_time time without time zone, p_end_time time without time zone)|לא קבוע|0|0|
 |bereshit_farm.get_quick_makeup_candidates(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |bereshit_farm.get_quick_occupancy_candidates(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
+|bereshit_farm.get_unbilled_rider_tasks_for_month(p_month date)|לא קבוע|0|0|
 |bereshit_farm.inactivate_child_lessons_from_date(p_child_uuid uuid, p_from_date date)|search_path=pg_catalog, pg_temp|0|0|
 |bereshit_farm.is_my_child(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |bereshit_farm.move_lesson_series(p_lesson_id uuid, p_effective_occur_date date, p_new_first_occur_date date, p_new_instructor_id text, p_new_day_of_week text, p_new_start_time time without time zone, p_new_end_time time without time zone)|search_path=bereshit_farm, public|0|0|
@@ -2934,6 +2991,7 @@
 |good_point_farm.get_quick_booking_slot_info(p_instructor_id_number text, p_date date, p_start_time time without time zone, p_end_time time without time zone)|לא קבוע|0|0|
 |good_point_farm.get_quick_makeup_candidates(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |good_point_farm.get_quick_occupancy_candidates(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
+|good_point_farm.get_unbilled_rider_tasks_for_month(p_month date)|לא קבוע|0|0|
 |good_point_farm.inactivate_child_lessons_from_date(p_child_uuid uuid, p_from_date date)|search_path=good_point_farm, public|0|0|
 |good_point_farm.is_my_child(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |good_point_farm.move_lesson_occurrence(p_lesson_id uuid, p_occur_date date, p_new_instructor_id text, p_new_start_datetime timestamp without time zone, p_new_end_datetime timestamp without time zone, p_note text, p_created_by_role tenant_role, p_created_by_uid text)|search_path=good_point_farm, public, pg_temp|0|0|
@@ -2984,6 +3042,7 @@
 |moacha_atarim_app.get_quick_booking_slot_info(p_instructor_id_number text, p_date date, p_start_time time without time zone, p_end_time time without time zone)|לא קבוע|0|0|
 |moacha_atarim_app.get_quick_makeup_candidates(p_child_id uuid)|search_path=moacha_atarim_app, public|0|0|
 |moacha_atarim_app.get_quick_occupancy_candidates(p_child_id uuid)|search_path=moacha_atarim_app, public|0|0|
+|moacha_atarim_app.get_unbilled_rider_tasks_for_month(p_month date)|לא קבוע|0|0|
 |moacha_atarim_app.inactivate_child_lessons_from_date(p_child_uuid uuid, p_from_date date)|search_path=moacha_atarim_app, public|0|0|
 |moacha_atarim_app.is_my_child(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |moacha_atarim_app.move_lesson_occurrence(p_lesson_id uuid, p_occur_date date, p_new_instructor_id text, p_new_start_datetime timestamp without time zone, p_new_end_datetime timestamp without time zone, p_note text, p_created_by_role tenant_role, p_created_by_uid text)|search_path=moacha_atarim_app, public, pg_temp|0|0|
@@ -3038,6 +3097,7 @@
 |raanana_farm.get_quick_booking_slot_info(p_instructor_id_number text, p_date date, p_start_time time without time zone, p_end_time time without time zone)|לא קבוע|0|0|
 |raanana_farm.get_quick_makeup_candidates(p_child_id uuid)|search_path=raanana_farm, public|0|0|
 |raanana_farm.get_quick_occupancy_candidates(p_child_id uuid)|search_path=raanana_farm, public|0|0|
+|raanana_farm.get_unbilled_rider_tasks_for_month(p_month date)|לא קבוע|0|0|
 |raanana_farm.inactivate_child_lessons_from_date(p_child_uuid uuid, p_from_date date)|search_path=raanana_farm, public|0|0|
 |raanana_farm.is_my_child(p_child_id uuid)|search_path=bereshit_farm, public|0|0|
 |raanana_farm.move_lesson_occurrence(p_lesson_id uuid, p_occur_date date, p_new_instructor_id text, p_new_start_datetime timestamp without time zone, p_new_end_datetime timestamp without time zone, p_note text, p_created_by_role tenant_role, p_created_by_uid text)|search_path=raanana_farm, public, pg_temp|0|0|

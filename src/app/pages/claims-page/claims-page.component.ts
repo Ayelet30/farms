@@ -233,6 +233,7 @@ async startClalitMaintenance(
       throw new Error('יש להתחבר מחדש.');
     }
 
+    const routingTicket = await this.localRoutingTicket('CLALIT');
     const requestId =
       this.clalitRequestIds[mode] ??=
         crypto.randomUUID();
@@ -254,6 +255,7 @@ async startClalitMaintenance(
             this.tenantSvc.requireTenant().schema,
 
           kind: 'clalit_rejections_v1',
+          routingTicket,
           mode,
           requestId,
         }),
@@ -273,8 +275,8 @@ async startClalitMaintenance(
 
     this.clalitMaintenanceInfo =
       mode === 'scan'
-        ? 'סריקת כל דפי הדחויים נוספה לתור. תוכנת הדיווח תאסוף אותה כשתפעל במחשב של החווה. בסיום לחצי על רענון.'
-        : 'סריקה ותיקון חשבוניות נוספו לתור. יטופלו רק דחויים שחסרה להם חשבונית מתאימה. בסיום לחצי על רענון.';
+        ? 'סריקת כל דפי הדחויים נוספה לתור. הסריקה תתבצע במחשב זה בלבד. בסיום לחצי על רענון.'
+        : 'סריקה ותיקון חשבוניות נוספו לתור במחשב זה בלבד. יטופלו רק דחויים שחסרה להם חשבונית מתאימה. בסיום לחצי על רענון.';
   } catch (error) {
     this.clalitMaintenanceInfo =
       error instanceof Error
@@ -456,11 +458,30 @@ private async loadClalitMaintenanceSummary():
     await this.reloadCurrentTab();
   }
 
- async checkHealthAgent(): Promise<void> {
-  if (this.agentChecking) {
-    return;
+  private healthCheck?: Promise<Partial<Record<'CLALIT' | 'MACCABI', string>> | null>;
+
+  checkHealthAgent() {
+    return this.healthCheck ??= this.readLocalAgent().finally(() => {
+      this.healthCheck = undefined;
+    });
   }
 
+  private async localRoutingTicket(provider: 'CLALIT' | 'MACCABI'): Promise<string> {
+    const tickets = await this.checkHealthAgent();
+    if (!this.agentInstalled) {
+      throw new Error('המשימה לא נשלחה. יש להפעיל את תוכנת הדיווח במחשב זה ולאפשר לאתר להתחבר אליה.');
+    }
+    if (!tickets) {
+      throw new Error('המשימה לא נשלחה. יש לעדכן את תוכנת הדיווח במחשב זה ולנסות שוב.');
+    }
+    const ticket = tickets[provider];
+    if (!ticket || typeof ticket !== 'string') {
+      throw new Error('המשימה לא נשלחה. יש לבדוק שתוכנת הדיווח במחשב זה מחוברת לקופה ולנסות שוב.');
+    }
+    return ticket;
+  }
+
+  private async readLocalAgent(): Promise<Partial<Record<'CLALIT' | 'MACCABI', string>> | null> {
   this.agentChecking = true;
 
   const controller = new AbortController();
@@ -494,18 +515,19 @@ private async loadClalitMaintenanceSummary():
     this.agentVersion = this.agentInstalled
       ? health?.version ?? null
       : null;
+    return this.agentInstalled ? health.routingTickets ?? null : null;
 
   } catch (error) {
 
     this.agentInstalled = false;
     this.agentVersion = null;
+    return null;
   } finally {
     window.clearTimeout(timeoutId);
     this.agentChecked = true;
     this.agentChecking = false;
+    this.updateAgentVersionState();
   }
-
-  this.updateAgentVersionState();
 }
 
   private async loadClalitAutomationStates(): Promise<void> {
@@ -1471,8 +1493,7 @@ automationClaimNumber:
     return this.selectedRows.filter(row => this.isRowSelectable(row)).length;
   }
 
-  // The health check only sees this browser's machine. A different computer
-  // can process the farm's queue, so local connectivity is informational.
+  // Always check localhost at send time, even if a previous check succeeded.
   get canSendSelection(): boolean {
     return this.selectedCount > 0 && !this.busy &&
       (this.activeTab !== 'CLALIT' || this.selectedCount <= 100) &&
@@ -1481,18 +1502,28 @@ automationClaimNumber:
 
   async reportSelectedToFundingSource(): Promise<void> {
     if (!this.canSendSelection ||
-      !window.confirm(`להוסיף את השיעורים שנבחרו (${this.selectedCount}) לתור הדיווח של ${this.providerName}?\nתוכנת הדיווח תשלח אותם לקופה כשתאסוף את המשימה, גם אם היא פועלת במחשב אחר.`)) return;
+      !window.confirm(`להוסיף את השיעורים שנבחרו (${this.selectedCount}) לתור הדיווח של ${this.providerName}?\nהדיווח יתבצע רק במחשב זה. יש להשאיר את תוכנת הדיווח פעילה עד לסיום.`)) return;
 
     this.sending = true;
 
     try {
-      if (this.activeTab === 'CLALIT') {
-        await this.reportToClalitAutomation();
+      const provider = this.activeTab;
+      if (provider !== 'CLALIT' && provider !== 'MACCABI') return;
+      let routingTicket: string;
+      try {
+        routingTicket = await this.localRoutingTicket(provider);
+      } catch (error) {
+        this.notice = error instanceof Error ? error.message : 'בדיקת החיבור המקומי נכשלה.';
+        return;
+      }
+      if (this.activeTab !== provider) return;
+      if (provider === 'CLALIT') {
+        await this.reportToClalitAutomation(routingTicket);
         return;
       }
 
       if (this.activeTab === 'MACCABI') {
-        await this.reportToMaccabiAutomation();
+        await this.reportToMaccabiAutomation(routingTicket);
         return;
       }
 
@@ -1507,12 +1538,12 @@ automationClaimNumber:
   private async onReportQueued(jobId: string): Promise<void> {
     this.selectedIds.clear();
     this.failures = [];
-    this.notice = `הדרישות נוספו לתור הדיווח של ${this.providerName}. אפשר לעקוב אחר הביצוע בטבלה. מספר משימה: ${jobId}`;
+    this.notice = `הדרישות נוספו לתור הדיווח של ${this.providerName} במחשב זה בלבד. אפשר לעקוב אחר הביצוע בטבלה. מספר משימה: ${jobId}`;
     await this.reloadCurrentTab();
     this.feedback.nativeElement.focus();
   }
 
-  private async reportToClalitAutomation(): Promise<void> {
+  private async reportToClalitAutomation(routingTicket: string): Promise<void> {
     const selected = this.selectedRows.filter((row) => this.isRowSelectable(row));
     if (!selected.length) {
       alert('לא נבחרו שיעורים שניתן לדווח לכללית.');
@@ -1534,6 +1565,7 @@ automationClaimNumber:
         },
         body: JSON.stringify({
           schema: this.tenantSvc.requireTenant().schema,
+          routingTicket,
           lessons: selected.map((row) => ({
             lesson_id: row.lesson_id,
             occur_date: row.occur_date,
@@ -1560,7 +1592,7 @@ automationClaimNumber:
     return user.getIdToken();
   }
 
-  private async reportToMaccabiAutomation(): Promise<void> {
+  private async reportToMaccabiAutomation(routingTicket: string): Promise<void> {
     const tenant = this.tenantSvc.requireTenant();
 
     const selectedRows = this.selectedRows.filter((row) =>
@@ -1612,6 +1644,7 @@ automationClaimNumber:
         },
         body: JSON.stringify({
           schema: tenant.schema,
+          routingTicket,
           groups: Array.from(grouped.values()),
         }),
       }

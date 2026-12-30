@@ -61,7 +61,7 @@ describe('ClaimsPageComponent', () => {
     expect(cmp.dataSource.data).toEqual([manual]);
   });
 
-  it('lets an eligible Clalit claim reach the queue while the local agent is offline or being checked', async () => {
+  it('keeps the Clalit selection and blocks offline, outdated and wrong-provider agents', async () => {
     cmp.agentInstalled = false;
     cmp.lessons = [row('a')];
     cmp.applyFilters();
@@ -72,14 +72,24 @@ describe('ClaimsPageComponent', () => {
     expect(send.textContent).toContain('תור הדיווח של כללית');
     const enqueue = spyOn<any>(cmp, 'reportToClalitAutomation').and.resolveTo();
     spyOn(window, 'confirm').and.returnValue(true);
+    const request = spyOn(window, 'fetch').and.rejectWith(new Error('Offline'));
     send.click();
     await fixture.whenStable();
-    expect(enqueue).toHaveBeenCalledTimes(1);
-    cmp.agentChecking = true;
-    expect(cmp.canSendSelection).toBeTrue();
+    expect(cmp.notice).toContain('להפעיל');
+    const health = { ok: true, app: 'moach-maccabi-agent' };
+    request.and.resolveTo(Response.json(health));
+    await cmp.reportSelectedToFundingSource();
+    expect(cmp.notice).toContain('לעדכן');
+    request.and.resolveTo(Response.json({ ...health, routingTickets: { MACCABI: 'other' } }));
+    await cmp.reportSelectedToFundingSource();
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(cmp.selectedCount).toBe(1);
+    request.and.resolveTo(Response.json({ ...health, routingTickets: { CLALIT: 'local' } }));
+    await cmp.reportSelectedToFundingSource();
+    expect(enqueue).toHaveBeenCalledOnceWith('local');
   });
 
-  it('queues Maccabi reports after a failed local health check without claiming completion', async () => {
+  it('rechecks localhost and queues Maccabi reports with the correct ticket after reconnecting', async () => {
     cmp.activeTab = 'MACCABI';
     spyOn<any>(cmp, 'maccabiToken').and.resolveTo('mock-token');
     const tenant = TestBed.inject(SupabaseTenantService);
@@ -88,15 +98,22 @@ describe('ClaimsPageComponent', () => {
     await cmp.checkHealthAgent();
     expect(cmp.agentInstalled).toBeFalse();
     request.calls.reset();
-    request.and.resolveTo(new Response(JSON.stringify({ ok: true, jobId: 'queued' })));
     spyOn(window, 'confirm').and.returnValue(true);
     spyOn(cmp, 'reloadCurrentTab').and.resolveTo();
     cmp.lessons = [row('a', { can_select_claim: true })];
     cmp.applyFilters();
     cmp.selectAllFiltered(true);
     fixture.detectChanges();
+    request.and.returnValues(
+      Promise.resolve(Response.json({ ok: true, app: 'moach-maccabi-agent',
+        routingTickets: { CLALIT: 'other', MACCABI: 'local' } })),
+      Promise.resolve(Response.json({ ok: true, jobId: 'queued' }))
+    );
     await cmp.reportSelectedToFundingSource();
-    expect(request).toHaveBeenCalledOnceWith('/api/createMaccabiAutomationJob',
+    expect(request.calls.count()).toBe(2);
+    expect(request.calls.first().args[0]).toBe('http://127.0.0.1:38473/health');
+    expect(JSON.parse(String(request.calls.mostRecent().args[1]?.body)).routingTicket).toBe('local');
+    expect(request).toHaveBeenCalledWith('/api/createMaccabiAutomationJob',
       jasmine.objectContaining({ method: 'POST', headers: jasmine.objectContaining({ Authorization: 'Bearer mock-token' }) }));
     expect(cmp.notice).toContain('נוספו לתור הדיווח של מכבי');
     expect(cmp.selectedCount).toBe(0);

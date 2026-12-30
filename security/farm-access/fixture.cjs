@@ -45,6 +45,8 @@ const fixture=`
  create view lessons_with_children with(security_barrier=true) as select distinct lesson_id,child_id,occur_date,'hidden'::text child from lessons_occurrences;
  create table charges(parent_uid text);
  create table parent_credits(parent_uid text);
+ create table charge_items(parent_uid text,child_id int,source_id int,item_code text,amount_agorot int);
+ insert into charge_items values('a',1,11,'prior_month_lesson_credit',-4500),('b',2,12,'prior_month_lesson_credit',-4500);
  create table lesson_billing_items(id int,child_id int);
  create function payroll_reference_data() returns int language sql as $$select 1$$;
  revoke all on function payroll_reference_data() from public;

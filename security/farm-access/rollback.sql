@@ -18,7 +18,7 @@ drop table farm_guard_v1.routines restrict;
 do $$
 declare r record; q text; p text; current_acl aclitem[];
 begin
- if (select count(*) from farm_guard_v1.snapshot)<>147 then raise exception 'Incomplete snapshot'; end if;
+ if (select count(*) from farm_guard_v1.snapshot)<>151 then raise exception 'Incomplete snapshot'; end if;
  for r in select * from farm_guard_v1.snapshot order by ns,nm loop
  q:=format('%I.%I',r.ns,r.nm);
  if r.grantor<>current_user::regrole or to_regclass(q) is distinct from r.obj

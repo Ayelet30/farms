@@ -79,8 +79,8 @@ function fixture(lessons: ClaimKey[] = [a]) {
       return query;
     },
   };
-  const send = (selected = lessons) =>
-    enqueueClalitBatch(db, { schema: 'farm', lessons: selected }, selected, 'operator', origin);
+  const send = (selected = lessons, device = 'device-a') =>
+    enqueueClalitBatch(db, { schema: 'farm', lessons: selected }, selected, 'operator', origin, device);
   return { send, jobs, writes, tables, race: (fn: () => void) => { beforeUpdate = fn; } };
 }
 
@@ -121,7 +121,9 @@ test('retry refreshes the same job in one update, retaining the opened receipt, 
   const replacement = referral(a.lesson_id, 'replacement.webp');
   f.tables.lessons[0].payment_docs_url = replacement;
   f.tables.children[0].last_name = 'updated';
-  const retry = await f.send();
+  assert.equal(job.payload.targetDeviceId, 'device-a');
+  const retry = await f.send([a], 'device-b');
+  assert.equal(job.payload.targetDeviceId, 'device-b');
   assert.equal(retry.jobId, job.id);
   assert.equal(f.jobs.length, 1);
   assert.equal(f.writes.length, 1);

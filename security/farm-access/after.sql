@@ -1,4 +1,4 @@
--- Run as the installing owner. Expect 147 true results. Review before.sql again for external routines.
+-- Run as the installing owner. Expect 151 true results. Review before.sql again for external routines.
 with directories as (
  select c.oid from pg_class c join pg_namespace n on n.oid=c.relnamespace
  where n.nspname in ('bereshit_farm','good_point_farm','moacha_atarim_app','raanana_farm')
@@ -26,7 +26,7 @@ with directories as (
  exists(select from pg_trigger where tgrelid=c.oid and tgname='fg_v1_transition' and tgenabled='O')) end) ok
  from farm_guard_v1.snapshot s left join pg_class c on c.oid=s.obj
 )
-select *,coalesce(ok,false) and count(*) over()=147 and (select count(*)=4 from directories)
+select *,coalesce(ok,false) and count(*) over()=151 and (select count(*)=4 from directories)
  and (select count(*)=13 from farm_guard_v1.routines f join pg_proc p on p.oid=f.obj
  where p.proowner=f.owner_id and p.proacl is not distinct from f.grants and pg_get_functiondef(p.oid)=f.applied
  and not has_function_privilege('anon',p.oid,'execute')) as verified from checks order by ns,nm;

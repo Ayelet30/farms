@@ -89,7 +89,7 @@ begin
  select nspname::text ns from pg_namespace where nspname in ('bereshit_farm','good_point_farm','moacha_atarim_app','raanana_farm','toranto_farm')
  ), plan as (
  select ns,unnest(array['riding_types','children','instructors','lessons','payments','lessons_occurrences']) nm from farms
- union all select ns,unnest(array['farm_working_hours','instructor_weekly_availability','lesson_claims','lesson_notes_simple','parent_credits',
+ union all select ns,unnest(array['farm_working_hours','instructor_weekly_availability','lesson_claims','lesson_notes_simple','charge_items','parent_credits',
  'payment_plans','secretarial_requests','lesson_attendance','charges','lesson_billing_items','claims_clalit_occurrences_v',
  'claims_lessons_clalit_v','claims_lessons_maccabi_v','claims_lessons_meuhedet_v','lesson_billing_items_with_office_note',
  'lessons_occurrences_with_attendance','lessons_schedule_view','v_parent_charges']) from farms where ns<>'toranto_farm'
@@ -183,7 +183,9 @@ begin
  when n in ('lesson_claims','claims_clalit_occurrences_v','claims_lessons_clalit_v','claims_lessons_maccabi_v','claims_lessons_meuhedet_v') then
  rd:='('||staff||' or '||a||'=''manager'')'; ins:=rd; upd:=rd; del:=rd;
  when n in ('payments','parent_credits','v_parent_charges','charges') then rd:='('||staff||' or '||own||')';
- when n='lesson_billing_items_with_office_note' then rd:=staff;
+ -- Adjustment metadata contains internal approval notes. Only staff and
+ -- existing BYPASSRLS services need raw rows. Keep all existing DML grant ceilings.
+ when n in ('charge_items','lesson_billing_items_with_office_note') then rd:=staff;
  when n='lesson_billing_items' then rd:='('||staff||' or '||child||')';
  when n in ('lessons','lessons_occurrences','lessons_occurrences_with_attendance') then
  rd:=format('(%s or %s or %s)',staff,teacher,child);
@@ -236,7 +238,7 @@ begin
  applied_policies=(select jsonb_agg(to_jsonb(pp) order by pp.polname) from pg_policy pp where polrelid=t.oid)
  where obj=t.oid;
  end loop;
- if (select count(*) from farm_guard_v1.snapshot)<>147 then raise exception 'Unexpected manifest'; end if;
+ if (select count(*) from farm_guard_v1.snapshot)<>151 then raise exception 'Unexpected manifest'; end if;
 end $migrate$;
 -- Existing endpoints only. Keep OID, argument defaults, ownership and original query.
 create table if not exists farm_guard_v1.routines(

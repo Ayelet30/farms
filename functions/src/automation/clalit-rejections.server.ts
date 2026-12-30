@@ -1,3 +1,4 @@
+import { runningDeviceFilter } from './device-routing';
 import { randomUUID } from 'node:crypto';
 
 const KIND = 'clalit_rejections_v1';
@@ -64,6 +65,7 @@ export async function enqueueRejectionJob(
   schema: string,
   uid: string,
   body: any,
+  targetDeviceId: string,
 ) {
   if (!['scan', 'repair_invoice'].includes(body.mode)) {
     fail('Invalid rejection mode');
@@ -83,13 +85,16 @@ export async function enqueueRejectionJob(
   const existing = check(
     await db
       .from('automation_jobs')
-      .select('id,status')
+      .select('id,status,payload')
       .eq('provider', 'CLALIT')
       .eq('request_key', requestKey)
       .maybeSingle(),
   );
 
   if (existing) {
+    if (existing.payload?.targetDeviceId !== targetDeviceId) {
+      throw Object.assign(new Error('המשימה כבר נשלחה ממחשב אחר.'), { status: 409 });
+    }
     return {
       ok: true,
       jobId: existing.id,
@@ -108,6 +113,7 @@ export async function enqueueRejectionJob(
 
       payload: {
         kind: KIND,
+        targetDeviceId,
         mode: body.mode,
         lessons: [],
         created_by_uid: uid,
@@ -386,6 +392,7 @@ async function invoiceFor(db: any, lesson: any) {
 export async function handleRejectionAction(
   db: any,
   installationId: string,
+  deviceId: string | null,
   body: any,
 ): Promise<any | null> {
   const action = String(body.action ?? '');
@@ -402,6 +409,7 @@ export async function handleRejectionAction(
       .eq('provider', 'CLALIT')
       .eq('status', 'running')
       .eq('agent_installation_id', installationId)
+      .filter(...runningDeviceFilter(deviceId))
       .gt(
         'lease_expires_at',
         new Date().toISOString(),
@@ -442,6 +450,7 @@ export async function handleRejectionAction(
         .eq('id', job.id)
         .eq('status', 'running')
         .eq('agent_installation_id', installationId)
+        .filter(...runningDeviceFilter(deviceId))
         .select('id'),
     );
 
@@ -476,6 +485,7 @@ export async function handleRejectionAction(
       .eq('id', job.id)
       .eq('status', 'running')
       .eq('agent_installation_id', installationId)
+      .filter(...runningDeviceFilter(deviceId))
       .gt(
         'lease_expires_at',
         new Date().toISOString(),

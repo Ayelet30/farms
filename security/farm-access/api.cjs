@@ -14,7 +14,7 @@ const port=49000+crypto.randomInt(4000),httpPort=port+4001;
 const password=crypto.randomBytes(30).toString('hex'),secret=crypto.randomBytes(36).toString('hex');
 const env={SystemRoot:process.env.SystemRoot,TEMP:root,TMP:root,PATH:bin+path.delimiter+process.env.PATH};
 const db=new Client({host:'127.0.0.1',port,user:'postgres',database:'postgres',password,ssl:false});
-const run=(prog,...args)=>execFileSync(path.join(bin,prog),args,{env,windowsHide:true,cwd:root,timeout:180000,stdio:'ignore'});
+const run=(prog,...args)=>execFileSync(path.join(bin,prog),args,{env,windowsHide:true,cwd:root,timeout:prog==='initdb'?420000:180000,stdio:'ignore'});
 let api,started=false,checks=0;
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 function token(role,i,user){
@@ -53,7 +53,7 @@ async function main(){
  await db.query(sql('install')); await db.query(sql('install'));
  if(catalog)await require('./catalog-replay.cjs').instructorAccess(db,catalog,token,true);
  const after=(await db.query(sql('after'))).rows;
- assert.equal(after.length,147); assert.ok(after.every(x=>x.verified),after.filter(x=>!x.verified).map(x=>x.ns+'.'+x.nm).slice(0,12).join(','));
+ assert.equal(after.length,151); assert.ok(after.every(x=>x.verified),after.filter(x=>!x.verified).map(x=>x.ns+'.'+x.nm).slice(0,12).join(','));
  console.log('double install + after',after.length);
  api=spawn(pgr,[],{env:{...env,PGRST_DB_URI:'postgres://authenticator:'+password+'@127.0.0.1:'+port+'/postgres',
  PGRST_DB_ANON_ROLE:'anon',PGRST_DB_SCHEMAS:exposed.join(','),PGRST_DB_EXTRA_SEARCH_PATH:search.join(','),PGRST_SERVER_HOST:'127.0.0.1',PGRST_SERVER_PORT:String(httpPort),
@@ -94,6 +94,14 @@ async function main(){
   await test(i,'anon','children','deny','a',{child_uuid:3});
   await test(i,'instructor','rpc/payroll_month_data','private','a',{p_month:'2026-01-01'});
   if(i===4)continue;
+  const adjustments='charge_items?select=source_id,amount_agorot&child_id=eq.1&item_code=eq.prior_month_lesson_credit';
+  for(const role of ['parent','instructor']) await test(i,role,adjustments,0);
+  for(const user of ['inactive','outsider']) await test(i,'secretary',adjustments,0,user);
+  await test(i,'secretary',adjustments,0,'a',null,(i+1)%5);
+  for(const role of ['secretary','service_role']) await test(i,role,adjustments,[{source_id:11,amount_agorot:-4500}]);
+  await test(i,'admin',adjustments,1,'boss');
+  await test(i,'parent','charge_items','deny','a',{child_id:1,amount_agorot:-1});
+  await test(i,'instructor','charge_items','deny','a',{child_id:1,amount_agorot:-1});
   await test(i,'parent','rpc/my_completed_intakes',[],'a',{});
   await test(i,'instructor','rpc/my_completed_intakes',[1],'a',{});
   await test(i,'instructor','rpc/my_instructor_intakes',[],'a',{},(i+1)%5);
@@ -156,9 +164,15 @@ async function main(){
  console.log('exact rollback OK');
 }
 main().catch(e=>{console.error(e.message,e.where||'',e.position||'',e.stderr?.toString().slice(0,620)||'',checks);process.exitCode=1}).finally(async()=>{
- if(api&&!api.killed)api.kill();
+ if(api && api.pid && api.exitCode===null && api.signalCode===null) {
+   await new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>reject(new Error('PostgREST shutdown timeout')),30000);
+     api.once('exit',()=>{clearTimeout(timer);resolve();});
+     if(!api.killed)api.kill();
+   });
+ }
  await db.end().catch(()=>{});
  if(started)run('pg_ctl','-D','data','-m','fast','-w','stop');
  if(!fs.existsSync(path.join(root,'data','postmaster.pid'))&&path.dirname(root)===path.resolve(os.tmpdir())&&/^farm-guard-test-[a-zA-Z0-9]+$/.test(path.basename(root)))
- fs.rmSync(root,{recursive:true,maxRetries:12});
+ fs.rmSync(root,{recursive:true,maxRetries:20,retryDelay:180});
 });
