@@ -53,8 +53,8 @@
         </div>
       </details>
       <details #agent (toggle)="agent.open && !agentChecked && checkHealthAgent()">
-        <summary><span class="dot" [class.online]="agentInstalled"></span>
-          {{ agentChecking ? 'בודקים חיבור מקומי…' : !agentChecked ? 'תוכנת הדיווח · בדיקת חיבור' : agentInstalled ? 'תוכנת הדיווח פעילה במחשב זה' : 'לא זוהתה תוכנת דיווח במחשב זה' }}
+        <summary><span class="dot" [class.online]="activeAgentReady"></span>
+          {{ agentChecking ? 'בודקים חיבור מקומי…' : !agentChecked ? 'תוכנת הדיווח · בדיקת חיבור' : !agentInstalled ? 'לא זוהתה תוכנת דיווח במחשב זה' : !activeAgentReady ? 'אין אישור לדיווח ל' + providerName + ' במחשב זה' : 'תוכנת הדיווח פעילה במחשב זה' }}
           <mat-icon>expand_more</mat-icon>
         </summary>
         <div class="popover">
@@ -199,7 +199,11 @@
           <mat-icon>send</mat-icon>{{ sending ? 'בהוספה לתור…' : 'שליחה לתור הדיווח של ' + providerName }}
         </button>
       </div>
-      <small *ngIf="canSendSelection && !agentInstalled">
+      <small *ngIf="sendConnectionError" class="error" role="alert">
+        {{ sendConnectionError }}
+        <button class="link" [disabled]="agentChecking || busy" (click)="checkHealthAgent()">בדיקת חיבור מחדש</button>
+      </small>
+      <small *ngIf="canSendSelection && !agentInstalled && !sendConnectionError">
         הדיווח יתבצע רק במחשב זה. לפני השליחה יש להפעיל כאן את תוכנת הדיווח.
       </small>
       <small *ngIf="!canSendSelection && !busy">

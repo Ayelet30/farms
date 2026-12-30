@@ -75,18 +75,26 @@ describe('ClaimsPageComponent', () => {
     const request = spyOn(window, 'fetch').and.rejectWith(new Error('Offline'));
     send.click();
     await fixture.whenStable();
-    expect(cmp.notice).toContain('להפעיל');
+    expect(cmp.sendConnectionError).toContain('להפעיל');
     const health = { ok: true, app: 'moach-maccabi-agent' };
     request.and.resolveTo(Response.json(health));
     await cmp.reportSelectedToFundingSource();
-    expect(cmp.notice).toContain('לעדכן');
-    request.and.resolveTo(Response.json({ ...health, routingTickets: { MACCABI: 'other' } }));
+    expect(cmp.sendConnectionError).toContain('לעדכן');
+    request.and.resolveTo(Response.json({ ...health, routingTickets: { MACCABI: 'other', CLALIT: null } }));
     await cmp.reportSelectedToFundingSource();
     expect(enqueue).not.toHaveBeenCalled();
     expect(cmp.selectedCount).toBe(1);
+    expect(cmp.activeAgentReady).toBeFalse();
+    fixture.detectChanges();
+    const warning = fixture.nativeElement.querySelector('.selection [role="alert"]');
+    expect(warning.textContent).toContain('לא נוספה לתור');
+    expect(warning.textContent).toContain('כללית');
     request.and.resolveTo(Response.json({ ...health, routingTickets: { CLALIT: 'local' } }));
     await cmp.reportSelectedToFundingSource();
     expect(enqueue).toHaveBeenCalledOnceWith('local');
+    expect(cmp.activeAgentReady).toBeTrue();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.selection [role="alert"]')).toBeNull();
   });
 
   it('rechecks localhost and queues Maccabi reports with the correct ticket after reconnecting', async () => {

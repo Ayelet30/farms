@@ -167,6 +167,12 @@ agentUpdateAvailable = false;
   activeTab: HmoTab = 'CLALIT';
 
   agentInstalled = false;
+  sendConnectionError = '';
+  private providerReady = { CLALIT: false, MACCABI: false };
+
+  get activeAgentReady(): boolean {
+    return this.activeTab === 'MEUHEDET' ? this.agentInstalled : this.providerReady[this.activeTab];
+  }
   agentChecked = false;
   agentChecking = false;
   agentVersion: string | null = null;
@@ -437,6 +443,7 @@ private async loadClalitMaintenanceSummary():
   async onTabChange(index: number): Promise<void> {
     if (this.busy) return;
     this.notice = '';
+    this.sendConnectionError = '';
     this.failures = [];
     this.lessons = [];
     this.dataSource.data = [];
@@ -476,7 +483,8 @@ private async loadClalitMaintenanceSummary():
     }
     const ticket = tickets[provider];
     if (!ticket || typeof ticket !== 'string') {
-      throw new Error('המשימה לא נשלחה. יש לבדוק שתוכנת הדיווח במחשב זה מחוברת לקופה ולנסות שוב.');
+      const name = provider === 'CLALIT' ? 'כללית' : 'מכבי';
+      throw new Error(`המשימה לא נוספה לתור. תוכנת הדיווח פועלת, אך אין אישור לדיווח ל${name} במחשב זה. יש לבדוק את הגדרות ${name} ואת החיבור ולנסות שוב.`);
     }
     return ticket;
   }
@@ -515,11 +523,18 @@ private async loadClalitMaintenanceSummary():
     this.agentVersion = this.agentInstalled
       ? health?.version ?? null
       : null;
-    return this.agentInstalled ? health.routingTickets ?? null : null;
+    const tickets = this.agentInstalled ? health.routingTickets ?? null : null;
+    this.providerReady = {
+      CLALIT: typeof tickets?.CLALIT === 'string' && !!tickets.CLALIT,
+      MACCABI: typeof tickets?.MACCABI === 'string' && !!tickets.MACCABI,
+    };
+    if (this.activeAgentReady) this.sendConnectionError = '';
+    return tickets;
 
   } catch (error) {
 
     this.agentInstalled = false;
+    this.providerReady = { CLALIT: false, MACCABI: false };
     this.agentVersion = null;
     return null;
   } finally {
@@ -847,6 +862,7 @@ async onReportMonthChange(month: string): Promise<void> {
   }
 
   this.paginator?.firstPage();
+  this.sendConnectionError = '';
   this.notice = '';
   this.failures = [];
   this.lessons = [];
@@ -1505,6 +1521,8 @@ automationClaimNumber:
       !window.confirm(`להוסיף את השיעורים שנבחרו (${this.selectedCount}) לתור הדיווח של ${this.providerName}?\nהדיווח יתבצע רק במחשב זה. יש להשאיר את תוכנת הדיווח פעילה עד לסיום.`)) return;
 
     this.sending = true;
+    this.sendConnectionError = '';
+    this.notice = '';
 
     try {
       const provider = this.activeTab;
@@ -1513,7 +1531,7 @@ automationClaimNumber:
       try {
         routingTicket = await this.localRoutingTicket(provider);
       } catch (error) {
-        this.notice = error instanceof Error ? error.message : 'בדיקת החיבור המקומי נכשלה.';
+        this.sendConnectionError = error instanceof Error ? error.message : 'בדיקת החיבור המקומי נכשלה.';
         return;
       }
       if (this.activeTab !== provider) return;
