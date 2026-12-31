@@ -1,0 +1,134 @@
+diff --git a/src/app/services/supabaseClient.service.ts b/src/app/services/supabaseClient.service.ts
+index c347381..6ef5c71 100644
+--- a/src/app/services/supabaseClient.service.ts
++++ b/src/app/services/supabaseClient.service.ts
+@@ -64,6 +64,7 @@ type BootstrapResp = {
+ /** ===================== STATE ===================== **/
+ export let supabase: SupabaseClient | null = null;
+ let authBearer: string | null = null;
++let bearerUid: string | null = null;
+ let currentTenant: TenantContext | null = null;
+ let currentFarmMeta: FarmMeta | null = null;
+ let refreshTimer: any = null;
+@@ -86,7 +87,7 @@ let _lastBootstrap: { tenantId?: string; roleInTenant?: string | null } = {};
+ 
+ 
+ /** ===================== CLIENT ===================== **/
+-function makeClient(): SupabaseClient {
++function makeClient(bearer = authBearer): SupabaseClient {
+   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('Missing Supabase runtime config');
+ 
+   const storageKey = `sb-${currentTenant?.id ?? 'neutral'}-auth`;
+@@ -102,7 +103,7 @@ function makeClient(): SupabaseClient {
+     global: {
+       headers: {
+         apikey: SUPABASE_ANON_KEY,
+-        ...(authBearer ? { Authorization: `Bearer ${authBearer}` } : {}),
++        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+       },
+     },
+   });
+@@ -155,6 +156,7 @@ export async function setTenantContext(ctx: TenantContext) {
+   const run = async () => {
+     currentTenant = { ...ctx };
+     authBearer = ctx.accessToken ?? null;
++    bearerUid = authBearer ? getAuth().currentUser?.uid ?? null : null;
+     supabase = makeClient();
+     clearDbCache();
+     clearTimeout(refreshTimer);
+@@ -174,6 +176,7 @@ export async function clearTenantContext() {
+   userCache = null;
+   currentTenant = null;
+   authBearer = null;
++  bearerUid = null;
+   clearTimeout(refreshTimer);
+   refreshTimer = null;
+   supabase = makeClient();
+@@ -198,7 +201,7 @@ export function getCurrentRoleInTenantSync(): RoleInTenant | null {
+   return (currentRoleInTenant as RoleInTenant) ?? null;
+ }
+ 
+-export async function getFarmMetaById(farmId: string): Promise<FarmMeta | null> {
++export async function getFarmMetaById(farmId: string, client = getSupabaseClient()): Promise<FarmMeta | null> {
+   const cached = farmMetaCache.get(farmId);
+ 
+   // ✅ אם יש בקאש וגם יש name – מחזירים
+@@ -207,7 +210,7 @@ export async function getFarmMetaById(farmId: string): Promise<FarmMeta | null>
+   }
+ 
+   // אחרת נביא מה-DB (כולל name)
+-  const { data, error } = await getSupabaseClient()
++  const { data, error } = await client
+     .from('farms')
+     .select('id, name, schema_name, logo_url')
+     .eq('id', farmId)
+@@ -487,7 +490,7 @@ export async function getFarmLogoUrl(farmIdOrSchema: string): Promise<string | n
+ 
+ 
+ /** ===================== BOOTSTRAP + TOKEN REFRESH ===================== **/
+-export async function bootstrapSupabaseSession(tenantId?: string, roleInTenant?: string): Promise<BootstrapResp> {
++async function requestBootstrap(tenantId?: string, roleInTenant?: string): Promise<BootstrapResp> {
+   const version = sessionVersion;
+   const originalContext = currentTenant;
+   const user = getAuth().currentUser;
+@@ -515,6 +518,11 @@ export async function bootstrapSupabaseSession(tenantId?: string, roleInTenant?:
+       (tenantId && data.farm.id !== tenantId) || (roleInTenant && data.role_in_tenant !== roleInTenant)) {
+     throw new Error('החווה או התפקיד אינם תואמים לבחירה');
+   }
++  return data;
++}
++
++export async function bootstrapSupabaseSession(tenantId?: string, roleInTenant?: string): Promise<BootstrapResp> {
++  const data = await requestBootstrap(tenantId, roleInTenant);
+   currentRoleInTenant = data.role_in_tenant;
+   currentFarmMeta = data.farm;
+   _lastBootstrap = { tenantId: data.farm.id, roleInTenant: currentRoleInTenant };
+@@ -560,15 +568,20 @@ function scheduleTokenRefresh(jwt: string) {
+ 
+ /** ===================== MEMBERSHIPS (multi-tenant) ===================== **/
+ let membershipsCache: Membership[] = [];
+-export function clearMembershipCache() { membershipsCache = []; }
++let membershipsUid: string | null = null;
++export function clearMembershipCache() { membershipsCache = []; membershipsUid = null; }
+ 
+ export async function listMembershipsForCurrentUser(force = false): Promise<Membership[]> {
+   const fb = getAuth().currentUser;
+   if (!fb) throw new Error('No Firebase user');
+-  if (!force && membershipsCache.length) return membershipsCache;
++  if (!force && membershipsUid === fb.uid && membershipsCache.length) return membershipsCache;
+ 
+-  // מביאים רק מזהים ותפקיד
+-  const { data, error } = await dbPublic()
++  // On first login authenticate before reading memberships. Do not publish the
++  // bootstrap default farm while the user is still choosing a farm and role.
++  const version = sessionVersion;
++  const client = authBearer && bearerUid === fb.uid
++    ? getSupabaseClient() : makeClient((await requestBootstrap()).access_token);
++  const { data, error } = await client.schema('public')
+     .from('tenant_users')
+     .select('tenant_id, role_in_tenant')
+     .eq('uid', fb.uid)
+@@ -584,12 +597,13 @@ export async function listMembershipsForCurrentUser(force = false): Promise<Memb
+   const metaById = new Map<string, FarmMeta | null>();
+   await Promise.all(
+     rows.map(async (r) => {
+-      const meta = await getFarmMetaById(r.tenant_id);
++      const meta = await getFarmMetaById(r.tenant_id, client);
+       metaById.set(r.tenant_id, meta);
+     })
+   );
+ 
+-  if (getAuth().currentUser?.uid !== fb.uid) throw new Error('המשתמש התחלף');
++  if (version !== sessionVersion || getAuth().currentUser?.uid !== fb.uid) throw new Error('המשתמש התחלף');
++  membershipsUid = fb.uid;
+   membershipsCache = rows.map((r) => ({
+     tenant_id: r.tenant_id,
+     role_in_tenant: r.role_in_tenant!,
+@@ -636,6 +650,7 @@ export async function selectMembership(tenantId: string, roleInTenant?: string):
+   currentFarmMeta = boot.farm;
+ 
+   // ✅ מעדכנים רק את הממברשיפ שבאמת בחרנו (tenant + role)
++  membershipsUid = getAuth().currentUser?.uid ?? null;
+   membershipsCache = list.map(m =>
+     m.tenant_id === chosen.tenant_id &&
+       m.role_in_tenant === chosen.role_in_tenant

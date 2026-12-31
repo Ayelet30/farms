@@ -1,0 +1,7 @@
+A security/tenant-membership/files.txt
+A security/tenant-membership/install.sql
+A security/tenant-membership/login.patch
+A security/tenant-membership/login.test.cjs
+A security/tenant-membership/README.he.md
+A security/tenant-membership/rollback.sql
+A security/tenant-membership/test.cjs
