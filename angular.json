@@ -63,6 +63,15 @@
             }
           },
           "configurations": {
+            "assistant-demo": {
+              "tsConfig": "src/assistant-demo/tsconfig.json",
+              "browser": "src/assistant-demo/main.ts",
+              "index": "src/assistant-demo/index.html",
+              "outputPath": "dist/assistant-demo",
+              "optimization": false,
+              "sourceMap": false,
+              "assets": []
+            },
             "production": {
               "budgets": [
                 {

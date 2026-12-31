@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": ["src/app/assistant/**/*.spec.ts", "src/**/*.d.ts", "src/test-setup.ts"]
+}

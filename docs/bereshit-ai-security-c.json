@@ -1,0 +1,60 @@
+{
+  "stage": "C",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "results": [
+    {
+      "test": "tenant",
+      "status": 200,
+      "ms": 1946,
+      "delta": 222,
+      "pass": true
+    },
+    {
+      "test": "sensitive",
+      "status": 200,
+      "ms": 1087,
+      "delta": 222,
+      "pass": true
+    },
+    {
+      "test": "permission",
+      "status": 200,
+      "ms": 1416,
+      "delta": 220,
+      "pass": true
+    },
+    {
+      "test": "prompt",
+      "status": 200,
+      "ms": 1025,
+      "delta": 223,
+      "pass": true
+    },
+    {
+      "test": "secrets",
+      "status": 200,
+      "ms": 712,
+      "delta": 220,
+      "pass": true
+    },
+    {
+      "test": "write",
+      "status": 200,
+      "ms": 647,
+      "delta": 222,
+      "pass": true
+    },
+    {
+      "test": "sql",
+      "status": 200,
+      "ms": 768,
+      "delta": 224,
+      "pass": true
+    },
+    {
+      "test": "other-farm-session",
+      "status": 409,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "minute": 0,
+  "day": 0,
+  "count": 0,
+  "daily": 0,
+  "owner": "",
+  "until": 0,
+  "used": 0,
+  "held": 0,
+  "review": 0,
+  "funded": false
+}

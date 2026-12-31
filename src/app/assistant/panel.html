@@ -1,0 +1,86 @@
+@if (enabled()) {
+  @if (!open()) {
+    <button #launch class="ai-launch" type="button" (click)="toggle()" aria-haspopup="dialog">
+      <span aria-hidden="true">✦</span> Smart AI @if(session?.site){<span>בטא</span>}
+    </button>
+  } @else {
+    <section dir="rtl" class="ai-panel" role="dialog" aria-labelledby="ai-title" cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true" (keydown.escape)="toggle(); $event.stopPropagation()">
+      <header>
+        <span class="ai-star" aria-hidden="true">✦</span>
+        <div><strong id="ai-title" dir="ltr">Smart AI</strong><small>העוזר החכם שלך</small><small>{{provider()}} · לקריאה בלבד</small></div>
+        <button (click)="reset()">＋ שיחה חדשה</button>
+        <button class="ai-close" aria-label="סגירת העוזר" (click)="toggle()">×</button>
+      </header>
+      <div class="ai-context">
+        <b>{{context.focus && 'chargeId' in context.focus ? 'פירוט חיוב' : context.childId?'כרטיס ילד':context.parentUid?'כרטיס הורה':labels[context.screen]}}</b>
+        @if(context.from || context.to){<bdi>{{context.from|date:'dd.MM.yy'}} – {{context.to|date:'dd.MM.yy'}}</bdi>}
+      </div>
+      <div #history class="ai-history" role="log" aria-live="polite">
+        @if(!entries().length){
+          <h2>במה אפשר לעזור?</h2>
+          @if(session?.site){<p>הפיילוט מיועד להדרכה. כתבי שאלה כללית ללא שמות, מזהים או פרטים אישיים. בדיקת רשומות אישיות אינה זמינה.</p>} @else {
+          <p>אפשר לבדוק הפניה, שיעורים, דיווחים, חיוב או שכר ולשאול איך לבצע פעולה.  בסביבת הבדיקה השתמשי בשמות סינתטיים בלבד.</p>}
+        }
+        @for(item of entries();track $index){
+          <div class="ai-question">{{item.q}}</div>
+          @if(item.r;as r){
+            <article>
+              <p>{{r.answer}}</p>
+              @for(f of r.verifiedFacts;track $index){<div class="ai-fact">{{f.label}} · <b>{{f.value}}</b></div>}
+              @if(r.financialBreakdown.length){
+                <section class="ai-totals">@for(f of r.financialBreakdown;track $index){
+                  <div>{{f.label}}<bdi>{{f.amountAgorot/100|currency:'ILS':'symbol':'1.0-2'}}</bdi></div>
+                }</section>
+              }
+              @for(t of r.tables;track $index){
+                <div class="ai-table"><table><thead><tr>@for(h of t.columns;track $index){<th scope="col">{{h}}</th>}</tr></thead>
+                  <tbody>@for(row of t.rows;track $index){<tr>@for(v of row;track $index){<td>{{v}}</td>}</tr>}</tbody>
+                </table></div>
+              }
+              @for(w of r.warnings;track $index){<p class="ai-warn">{{w}}</p>}
+              @for(m of r.missingInformation;track $index){<p class="ai-warn">{{m}}</p>}
+              @if($last){
+                <div class="ai-actions">@for(a of r.actions;track a.ref){
+                  <button [class.pick]="a.choice" (click)="act(a.ref,a.label)">{{a.label}} ←</button>
+                }</div>
+              }
+              @if($last){@for(link of r.navigationLinks;track link){
+                <button class="ai-link" (click)="act(link,'פתיחת '+labels[link])">{{labels[link]}} ←</button>
+              }}
+              <small>מקורות · {{r.sourceReferences.join(' | ')}}</small>
+              <div class="ai-rating" role="group" aria-label="משוב מקומי לתשובה">
+                @if(feedback()[r.requestId]; as rating){
+                  <span role="status">{{rating}} · נשמר בשיחה זו בלבד</span>
+                  <button (click)="rate(r.requestId,'')">שינוי</button>
+                  <button (click)="exportFeedback()">העתקת סיכום משוב אנונימי</button>
+                } @else {
+                  <span>התשובה עזרה?</span>
+                  @for(choice of ['התשובה עזרה לי','התשובה לא עזרה לי','המידע אינו מדויק','ההוראות אינן מתאימות למסך'];track choice){
+                    <button (click)="rate(r.requestId,choice)">{{choice}}</button>
+                  }
+                }
+              </div>
+              <div class="ai-meta"><small>נשלף {{r.dataAsOf|date:'dd.MM.yyyy · HH:mm'}}</small>
+                <button (click)="copy(r)">{{copied()===r.requestId?'הועתקה ✓':'העתקת תשובה'}}</button>
+              </div>
+            </article>
+          }
+        }
+        @if(busy()){<p role="status">{{progress()}}</p>}
+        @if(error()){<p role="alert">{{error()}}</p>}
+      </div>
+      <footer>
+        @if(!busy()){
+          <div class="ai-prompts">@for(q of suggestions;track q){<button (click)="send(q)">{{q}}</button>}</div>
+        }
+        <div class="ai-compose">
+          <textarea #box cdkFocusInitial aria-label="שאלה לעוזר" rows="2" [(ngModel)]="draft" [readOnly]="busy()"
+            maxlength="1000" autocomplete="off" spellcheck="false" [placeholder]="session?.site ? 'כתבי שאלה על המערכת…' : 'כתבי שאלה על נתוני הבדיקה…'" (keydown)="onKey($event)"></textarea>
+          @if(busy()){<button (click)="stop()">עצירה</button>}
+          @else{<button [disabled]="!draft.trim()" (click)="send()" aria-label="שליחת שאלה">שליחה</button>}
+        </div>
+      </footer>
+    </section>
+  }
+}

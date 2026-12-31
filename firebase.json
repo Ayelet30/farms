@@ -65,6 +65,10 @@
     ],
     "rewrites": [
       {
+        "source": "/assistant",
+        "function": { "functionId": "bereshitAssistant", "region": "us-central1" }
+      },
+      {
         "source": "/api/sendEmail",
         "function": "sendEmail"
       },

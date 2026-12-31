@@ -40,6 +40,7 @@ export class ScheduleHostComponent {
   private active?: string;
   private generation = 0;
   private session?: ScheduleSession;
+  get assistantRange(){return this.session?.closed?undefined:this.session?.range;}
   private entry = true;
 
   ngOnInit() {

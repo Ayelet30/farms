@@ -35,7 +35,12 @@
 
   <main class="main-content">
     <div class="content-area">
-      <router-outlet></router-outlet>
+      <router-outlet #page="outlet"></router-outlet>
+      @defer (when assistantPilot) {
+        @if (assistantPilot && page.isActivated) {
+          <app-assistant-host [page]="page.component" />
+        }
+      }
     </div>
   </main>
   <!-- הצהרת נגישות — כפתור עגול צף. "מדיניות פרטיות" בכותרת העליונה.

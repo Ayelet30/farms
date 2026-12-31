@@ -1,0 +1,42 @@
+{
+  "searchSystemDocumentation": {
+    "site": "local-only",
+    "outboundIfEnabled": null
+  },
+  "getFarmSettings": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "searchChildrenAndParents": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "getChildLessonHistory": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "getParentBillingSummary": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "explainParentCharge": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "getReferralStatus": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "explainClaimFailure": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "getChildMakeupCandidates": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  },
+  "getInstructorPayrollBreakdown": {
+    "site": "blocked",
+    "outboundIfEnabled": null
+  }
+}

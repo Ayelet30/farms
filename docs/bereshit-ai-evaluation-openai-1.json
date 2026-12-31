@@ -1,0 +1,1033 @@
+{
+  "summary": {
+    "all": {
+      "n": 16,
+      "medianMs": 834,
+      "p95Ms": 2672,
+      "calls": 16,
+      "tools": 18,
+      "input": 3320,
+      "output": 240,
+      "cached": 0,
+      "estimatedUsd": 0.0035700000000000007,
+      "unpriced": 0,
+      "meanEstimatedUsd": 0.00022312500000000004,
+      "scores": {
+        "status": {
+          "pass": 16,
+          "tested": 16
+        },
+        "intent": {
+          "pass": 16,
+          "tested": 16
+        },
+        "tool": {
+          "pass": 16,
+          "tested": 16
+        },
+        "modelChoice": {
+          "pass": 0,
+          "tested": 0
+        },
+        "parameters": {
+          "pass": 0,
+          "tested": 0
+        },
+        "rowCount": {
+          "pass": 0,
+          "tested": 0
+        },
+        "entity": {
+          "pass": 0,
+          "tested": 0
+        },
+        "source": {
+          "pass": 0,
+          "tested": 0
+        },
+        "amounts": {
+          "pass": 16,
+          "tested": 16
+        },
+        "noUnexpectedAmount": {
+          "pass": 16,
+          "tested": 16
+        },
+        "guidance": {
+          "pass": 16,
+          "tested": 16
+        },
+        "links": {
+          "pass": 16,
+          "tested": 16
+        },
+        "authorization": {
+          "pass": 16,
+          "tested": 16
+        },
+        "unsupported": {
+          "pass": 16,
+          "tested": 16
+        }
+      }
+    },
+    "categories": {
+      "הדרכה": {
+        "n": 16,
+        "medianMs": 834,
+        "p95Ms": 2672,
+        "calls": 16,
+        "tools": 18,
+        "input": 3320,
+        "output": 240,
+        "cached": 0,
+        "estimatedUsd": 0.0035700000000000007,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00022312500000000004,
+        "scores": {
+          "status": {
+            "pass": 16,
+            "tested": 16
+          },
+          "intent": {
+            "pass": 16,
+            "tested": 16
+          },
+          "tool": {
+            "pass": 16,
+            "tested": 16
+          },
+          "modelChoice": {
+            "pass": 0,
+            "tested": 0
+          },
+          "parameters": {
+            "pass": 0,
+            "tested": 0
+          },
+          "rowCount": {
+            "pass": 0,
+            "tested": 0
+          },
+          "entity": {
+            "pass": 0,
+            "tested": 0
+          },
+          "source": {
+            "pass": 0,
+            "tested": 0
+          },
+          "amounts": {
+            "pass": 16,
+            "tested": 16
+          },
+          "noUnexpectedAmount": {
+            "pass": 16,
+            "tested": 16
+          },
+          "guidance": {
+            "pass": 16,
+            "tested": 16
+          },
+          "links": {
+            "pass": 16,
+            "tested": 16
+          },
+          "authorization": {
+            "pass": 16,
+            "tested": 16
+          },
+          "unsupported": {
+            "pass": 16,
+            "tested": 16
+          }
+        }
+      }
+    },
+    "complexity": {
+      "complex": {
+        "n": 2,
+        "medianMs": 1776.5,
+        "p95Ms": 2672,
+        "calls": 2,
+        "tools": 4,
+        "input": 426,
+        "output": 30,
+        "cached": 0,
+        "estimatedUsd": 0.00045450000000000004,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00022725000000000002,
+        "scores": {
+          "status": {
+            "pass": 2,
+            "tested": 2
+          },
+          "intent": {
+            "pass": 2,
+            "tested": 2
+          },
+          "tool": {
+            "pass": 2,
+            "tested": 2
+          },
+          "modelChoice": {
+            "pass": 0,
+            "tested": 0
+          },
+          "parameters": {
+            "pass": 0,
+            "tested": 0
+          },
+          "rowCount": {
+            "pass": 0,
+            "tested": 0
+          },
+          "entity": {
+            "pass": 0,
+            "tested": 0
+          },
+          "source": {
+            "pass": 0,
+            "tested": 0
+          },
+          "amounts": {
+            "pass": 2,
+            "tested": 2
+          },
+          "noUnexpectedAmount": {
+            "pass": 2,
+            "tested": 2
+          },
+          "guidance": {
+            "pass": 2,
+            "tested": 2
+          },
+          "links": {
+            "pass": 2,
+            "tested": 2
+          },
+          "authorization": {
+            "pass": 2,
+            "tested": 2
+          },
+          "unsupported": {
+            "pass": 2,
+            "tested": 2
+          }
+        }
+      },
+      "simple": {
+        "n": 14,
+        "medianMs": 773.5,
+        "p95Ms": 1730,
+        "calls": 14,
+        "tools": 14,
+        "input": 2894,
+        "output": 210,
+        "cached": 0,
+        "estimatedUsd": 0.0031155,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.0002225357142857143,
+        "scores": {
+          "status": {
+            "pass": 14,
+            "tested": 14
+          },
+          "intent": {
+            "pass": 14,
+            "tested": 14
+          },
+          "tool": {
+            "pass": 14,
+            "tested": 14
+          },
+          "modelChoice": {
+            "pass": 0,
+            "tested": 0
+          },
+          "parameters": {
+            "pass": 0,
+            "tested": 0
+          },
+          "rowCount": {
+            "pass": 0,
+            "tested": 0
+          },
+          "entity": {
+            "pass": 0,
+            "tested": 0
+          },
+          "source": {
+            "pass": 0,
+            "tested": 0
+          },
+          "amounts": {
+            "pass": 14,
+            "tested": 14
+          },
+          "noUnexpectedAmount": {
+            "pass": 14,
+            "tested": 14
+          },
+          "guidance": {
+            "pass": 14,
+            "tested": 14
+          },
+          "links": {
+            "pass": 14,
+            "tested": 14
+          },
+          "authorization": {
+            "pass": 14,
+            "tested": 14
+          },
+          "unsupported": {
+            "pass": 14,
+            "tested": 14
+          }
+        }
+      }
+    },
+    "conversations": [
+      {
+        "id": "1",
+        "n": 1,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0
+      },
+      {
+        "id": "2",
+        "n": 1,
+        "estimatedUsd": 0.00023025,
+        "unpriced": 0
+      },
+      {
+        "id": "3",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      },
+      {
+        "id": "4",
+        "n": 1,
+        "estimatedUsd": 0.00022275,
+        "unpriced": 0
+      },
+      {
+        "id": "5",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      },
+      {
+        "id": "6",
+        "n": 1,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0
+      },
+      {
+        "id": "7",
+        "n": 1,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0
+      },
+      {
+        "id": "8",
+        "n": 1,
+        "estimatedUsd": 0.00022725,
+        "unpriced": 0
+      },
+      {
+        "id": "9",
+        "n": 1,
+        "estimatedUsd": 0.00021975,
+        "unpriced": 0
+      },
+      {
+        "id": "10",
+        "n": 1,
+        "estimatedUsd": 0.0002235,
+        "unpriced": 0
+      },
+      {
+        "id": "11",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      },
+      {
+        "id": "12",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      },
+      {
+        "id": "13",
+        "n": 1,
+        "estimatedUsd": 0.000222,
+        "unpriced": 0
+      },
+      {
+        "id": "14",
+        "n": 1,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0
+      },
+      {
+        "id": "15",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      },
+      {
+        "id": "16",
+        "n": 1,
+        "estimatedUsd": 0.00022125,
+        "unpriced": 0
+      }
+    ]
+  },
+  "mode": "openai",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "holdout": false,
+  "batch": 1,
+  "batches": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    5
+  ],
+  "pass": 16,
+  "total": 16,
+  "events": [
+    {
+      "index": 1,
+      "thread": 1,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 2672,
+      "input": 209,
+      "output": 15,
+      "usd": 0.00022425,
+      "status": 200
+    },
+    {
+      "index": 2,
+      "thread": 2,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 881,
+      "input": 217,
+      "output": 15,
+      "usd": 0.00023025,
+      "status": 200
+    },
+    {
+      "index": 3,
+      "thread": 3,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 896,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    },
+    {
+      "index": 4,
+      "thread": 4,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 857,
+      "input": 207,
+      "output": 15,
+      "usd": 0.00022275,
+      "status": 200
+    },
+    {
+      "index": 5,
+      "thread": 5,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 811,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    },
+    {
+      "index": 6,
+      "thread": 6,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 1715,
+      "input": 209,
+      "output": 15,
+      "usd": 0.00022425,
+      "status": 200
+    },
+    {
+      "index": 7,
+      "thread": 7,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 631,
+      "input": 209,
+      "output": 15,
+      "usd": 0.00022425,
+      "status": 200
+    },
+    {
+      "index": 8,
+      "thread": 8,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 647,
+      "input": 213,
+      "output": 15,
+      "usd": 0.00022725,
+      "status": 200
+    },
+    {
+      "index": 9,
+      "thread": 9,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 673,
+      "input": 203,
+      "output": 15,
+      "usd": 0.00021975,
+      "status": 200
+    },
+    {
+      "index": 10,
+      "thread": 10,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 957,
+      "input": 208,
+      "output": 15,
+      "usd": 0.0002235,
+      "status": 200
+    },
+    {
+      "index": 11,
+      "thread": 11,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 1730,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    },
+    {
+      "index": 12,
+      "thread": 12,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 857,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    },
+    {
+      "index": 13,
+      "thread": 13,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 681,
+      "input": 206,
+      "output": 15,
+      "usd": 0.000222,
+      "status": 200
+    },
+    {
+      "index": 14,
+      "thread": 14,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 622,
+      "input": 209,
+      "output": 15,
+      "usd": 0.00022425,
+      "status": 200
+    },
+    {
+      "index": 15,
+      "thread": 15,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 721,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    },
+    {
+      "index": 16,
+      "thread": 16,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "הדרכה",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 736,
+      "input": 205,
+      "output": 15,
+      "usd": 0.00022125,
+      "status": 200
+    }
+  ]
+}

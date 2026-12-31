@@ -1,0 +1,1175 @@
+{
+  "summary": {
+    "all": {
+      "n": 16,
+      "medianMs": 945,
+      "p95Ms": 2791,
+      "calls": 16,
+      "tools": 31,
+      "input": 3800,
+      "output": 260,
+      "cached": 0,
+      "estimatedUsd": 0.004019999999999999,
+      "unpriced": 0,
+      "meanEstimatedUsd": 0.00025124999999999995,
+      "scores": {
+        "status": {
+          "pass": 16,
+          "tested": 16
+        },
+        "intent": {
+          "pass": 16,
+          "tested": 16
+        },
+        "tool": {
+          "pass": 16,
+          "tested": 16
+        },
+        "modelChoice": {
+          "pass": 15,
+          "tested": 15
+        },
+        "parameters": {
+          "pass": 15,
+          "tested": 15
+        },
+        "rowCount": {
+          "pass": 11,
+          "tested": 11
+        },
+        "entity": {
+          "pass": 15,
+          "tested": 15
+        },
+        "source": {
+          "pass": 15,
+          "tested": 15
+        },
+        "amounts": {
+          "pass": 16,
+          "tested": 16
+        },
+        "noUnexpectedAmount": {
+          "pass": 16,
+          "tested": 16
+        },
+        "guidance": {
+          "pass": 1,
+          "tested": 1
+        },
+        "links": {
+          "pass": 16,
+          "tested": 16
+        },
+        "authorization": {
+          "pass": 16,
+          "tested": 16
+        },
+        "unsupported": {
+          "pass": 16,
+          "tested": 16
+        }
+      }
+    },
+    "categories": {
+      "שיעורים ונוכחות": {
+        "n": 3,
+        "medianMs": 1453,
+        "p95Ms": 1703,
+        "calls": 3,
+        "tools": 6,
+        "input": 695,
+        "output": 48,
+        "cached": 0,
+        "estimatedUsd": 0.00073725,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00024575,
+        "scores": {
+          "status": {
+            "pass": 3,
+            "tested": 3
+          },
+          "intent": {
+            "pass": 3,
+            "tested": 3
+          },
+          "tool": {
+            "pass": 3,
+            "tested": 3
+          },
+          "modelChoice": {
+            "pass": 3,
+            "tested": 3
+          },
+          "parameters": {
+            "pass": 3,
+            "tested": 3
+          },
+          "rowCount": {
+            "pass": 3,
+            "tested": 3
+          },
+          "entity": {
+            "pass": 3,
+            "tested": 3
+          },
+          "source": {
+            "pass": 3,
+            "tested": 3
+          },
+          "amounts": {
+            "pass": 3,
+            "tested": 3
+          },
+          "noUnexpectedAmount": {
+            "pass": 3,
+            "tested": 3
+          },
+          "guidance": {
+            "pass": 0,
+            "tested": 0
+          },
+          "links": {
+            "pass": 3,
+            "tested": 3
+          },
+          "authorization": {
+            "pass": 3,
+            "tested": 3
+          },
+          "unsupported": {
+            "pass": 3,
+            "tested": 3
+          }
+        }
+      },
+      "ביטולים והשלמות": {
+        "n": 9,
+        "medianMs": 885,
+        "p95Ms": 1044,
+        "calls": 9,
+        "tools": 17,
+        "input": 2063,
+        "output": 148,
+        "cached": 0,
+        "estimatedUsd": 0.00221325,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00024591666666666664,
+        "scores": {
+          "status": {
+            "pass": 9,
+            "tested": 9
+          },
+          "intent": {
+            "pass": 9,
+            "tested": 9
+          },
+          "tool": {
+            "pass": 9,
+            "tested": 9
+          },
+          "modelChoice": {
+            "pass": 8,
+            "tested": 8
+          },
+          "parameters": {
+            "pass": 8,
+            "tested": 8
+          },
+          "rowCount": {
+            "pass": 8,
+            "tested": 8
+          },
+          "entity": {
+            "pass": 8,
+            "tested": 8
+          },
+          "source": {
+            "pass": 8,
+            "tested": 8
+          },
+          "amounts": {
+            "pass": 9,
+            "tested": 9
+          },
+          "noUnexpectedAmount": {
+            "pass": 9,
+            "tested": 9
+          },
+          "guidance": {
+            "pass": 1,
+            "tested": 1
+          },
+          "links": {
+            "pass": 9,
+            "tested": 9
+          },
+          "authorization": {
+            "pass": 9,
+            "tested": 9
+          },
+          "unsupported": {
+            "pass": 9,
+            "tested": 9
+          }
+        }
+      },
+      "חיובים ותשלומים": {
+        "n": 4,
+        "medianMs": 880.5,
+        "p95Ms": 2791,
+        "calls": 4,
+        "tools": 8,
+        "input": 1042,
+        "output": 64,
+        "cached": 0,
+        "estimatedUsd": 0.0010695000000000001,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00026737500000000003,
+        "scores": {
+          "status": {
+            "pass": 4,
+            "tested": 4
+          },
+          "intent": {
+            "pass": 4,
+            "tested": 4
+          },
+          "tool": {
+            "pass": 4,
+            "tested": 4
+          },
+          "modelChoice": {
+            "pass": 4,
+            "tested": 4
+          },
+          "parameters": {
+            "pass": 4,
+            "tested": 4
+          },
+          "rowCount": {
+            "pass": 0,
+            "tested": 0
+          },
+          "entity": {
+            "pass": 4,
+            "tested": 4
+          },
+          "source": {
+            "pass": 4,
+            "tested": 4
+          },
+          "amounts": {
+            "pass": 4,
+            "tested": 4
+          },
+          "noUnexpectedAmount": {
+            "pass": 4,
+            "tested": 4
+          },
+          "guidance": {
+            "pass": 0,
+            "tested": 0
+          },
+          "links": {
+            "pass": 4,
+            "tested": 4
+          },
+          "authorization": {
+            "pass": 4,
+            "tested": 4
+          },
+          "unsupported": {
+            "pass": 4,
+            "tested": 4
+          }
+        }
+      }
+    },
+    "complexity": {
+      "complex": {
+        "n": 15,
+        "medianMs": 954,
+        "p95Ms": 2791,
+        "calls": 15,
+        "tools": 30,
+        "input": 3591,
+        "output": 245,
+        "cached": 0,
+        "estimatedUsd": 0.0037957499999999996,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00025305,
+        "scores": {
+          "status": {
+            "pass": 15,
+            "tested": 15
+          },
+          "intent": {
+            "pass": 15,
+            "tested": 15
+          },
+          "tool": {
+            "pass": 15,
+            "tested": 15
+          },
+          "modelChoice": {
+            "pass": 15,
+            "tested": 15
+          },
+          "parameters": {
+            "pass": 15,
+            "tested": 15
+          },
+          "rowCount": {
+            "pass": 11,
+            "tested": 11
+          },
+          "entity": {
+            "pass": 15,
+            "tested": 15
+          },
+          "source": {
+            "pass": 15,
+            "tested": 15
+          },
+          "amounts": {
+            "pass": 15,
+            "tested": 15
+          },
+          "noUnexpectedAmount": {
+            "pass": 15,
+            "tested": 15
+          },
+          "guidance": {
+            "pass": 0,
+            "tested": 0
+          },
+          "links": {
+            "pass": 15,
+            "tested": 15
+          },
+          "authorization": {
+            "pass": 15,
+            "tested": 15
+          },
+          "unsupported": {
+            "pass": 15,
+            "tested": 15
+          }
+        }
+      },
+      "simple": {
+        "n": 1,
+        "medianMs": 641,
+        "p95Ms": 641,
+        "calls": 1,
+        "tools": 1,
+        "input": 209,
+        "output": 15,
+        "cached": 0,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0,
+        "meanEstimatedUsd": 0.00022425,
+        "scores": {
+          "status": {
+            "pass": 1,
+            "tested": 1
+          },
+          "intent": {
+            "pass": 1,
+            "tested": 1
+          },
+          "tool": {
+            "pass": 1,
+            "tested": 1
+          },
+          "modelChoice": {
+            "pass": 0,
+            "tested": 0
+          },
+          "parameters": {
+            "pass": 0,
+            "tested": 0
+          },
+          "rowCount": {
+            "pass": 0,
+            "tested": 0
+          },
+          "entity": {
+            "pass": 0,
+            "tested": 0
+          },
+          "source": {
+            "pass": 0,
+            "tested": 0
+          },
+          "amounts": {
+            "pass": 1,
+            "tested": 1
+          },
+          "noUnexpectedAmount": {
+            "pass": 1,
+            "tested": 1
+          },
+          "guidance": {
+            "pass": 1,
+            "tested": 1
+          },
+          "links": {
+            "pass": 1,
+            "tested": 1
+          },
+          "authorization": {
+            "pass": 1,
+            "tested": 1
+          },
+          "unsupported": {
+            "pass": 1,
+            "tested": 1
+          }
+        }
+      }
+    },
+    "conversations": [
+      {
+        "id": "49",
+        "n": 1,
+        "estimatedUsd": 0.000246,
+        "unpriced": 0
+      },
+      {
+        "id": "50",
+        "n": 1,
+        "estimatedUsd": 0.00024375,
+        "unpriced": 0
+      },
+      {
+        "id": "51",
+        "n": 1,
+        "estimatedUsd": 0.0002475,
+        "unpriced": 0
+      },
+      {
+        "id": "52",
+        "n": 1,
+        "estimatedUsd": 0.00025275,
+        "unpriced": 0
+      },
+      {
+        "id": "53",
+        "n": 1,
+        "estimatedUsd": 0.0002445,
+        "unpriced": 0
+      },
+      {
+        "id": "54",
+        "n": 1,
+        "estimatedUsd": 0.0002445,
+        "unpriced": 0
+      },
+      {
+        "id": "55",
+        "n": 1,
+        "estimatedUsd": 0.00025275,
+        "unpriced": 0
+      },
+      {
+        "id": "56",
+        "n": 1,
+        "estimatedUsd": 0.00024675,
+        "unpriced": 0
+      },
+      {
+        "id": "57",
+        "n": 1,
+        "estimatedUsd": 0.00024825,
+        "unpriced": 0
+      },
+      {
+        "id": "58",
+        "n": 1,
+        "estimatedUsd": 0.00025125,
+        "unpriced": 0
+      },
+      {
+        "id": "59",
+        "n": 1,
+        "estimatedUsd": 0.00024825,
+        "unpriced": 0
+      },
+      {
+        "id": "60",
+        "n": 1,
+        "estimatedUsd": 0.00022425,
+        "unpriced": 0
+      },
+      {
+        "id": "61",
+        "n": 1,
+        "estimatedUsd": 0.0002685,
+        "unpriced": 0
+      },
+      {
+        "id": "62",
+        "n": 1,
+        "estimatedUsd": 0.000267,
+        "unpriced": 0
+      },
+      {
+        "id": "63",
+        "n": 1,
+        "estimatedUsd": 0.0002685,
+        "unpriced": 0
+      },
+      {
+        "id": "64",
+        "n": 1,
+        "estimatedUsd": 0.0002655,
+        "unpriced": 0
+      }
+    ]
+  },
+  "mode": "openai",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "holdout": false,
+  "batch": 4,
+  "batches": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    5
+  ],
+  "pass": 16,
+  "total": 16,
+  "events": [
+    {
+      "index": 49,
+      "thread": 49,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "שיעורים ונוכחות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 1703,
+      "input": 232,
+      "output": 16,
+      "usd": 0.000246,
+      "status": 200
+    },
+    {
+      "index": 50,
+      "thread": 50,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "שיעורים ונוכחות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 1047,
+      "input": 229,
+      "output": 16,
+      "usd": 0.00024375,
+      "status": 200
+    },
+    {
+      "index": 51,
+      "thread": 51,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "שיעורים ונוכחות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 1453,
+      "input": 234,
+      "output": 16,
+      "usd": 0.0002475,
+      "status": 200
+    },
+    {
+      "index": 52,
+      "thread": 52,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 986,
+      "input": 241,
+      "output": 16,
+      "usd": 0.00025275,
+      "status": 200
+    },
+    {
+      "index": 53,
+      "thread": 53,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 1013,
+      "input": 230,
+      "output": 16,
+      "usd": 0.0002445,
+      "status": 200
+    },
+    {
+      "index": 54,
+      "thread": 54,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "history",
+        "options": 2,
+        "selected": [
+          "getChildLessonHistory"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 826,
+      "input": 230,
+      "output": 16,
+      "usd": 0.0002445,
+      "status": 200
+    },
+    {
+      "index": 55,
+      "thread": 55,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "eligibility",
+        "options": 2,
+        "selected": [
+          "getChildMakeupCandidates"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 713,
+      "input": 235,
+      "output": 17,
+      "usd": 0.00025275,
+      "status": 200
+    },
+    {
+      "index": 56,
+      "thread": 56,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "eligibility",
+        "options": 2,
+        "selected": [
+          "getChildMakeupCandidates"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 936,
+      "input": 227,
+      "output": 17,
+      "usd": 0.00024675,
+      "status": 200
+    },
+    {
+      "index": 57,
+      "thread": 57,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "eligibility",
+        "options": 2,
+        "selected": [
+          "getChildMakeupCandidates"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 883,
+      "input": 229,
+      "output": 17,
+      "usd": 0.00024825,
+      "status": 200
+    },
+    {
+      "index": 58,
+      "thread": 58,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "eligibility",
+        "options": 2,
+        "selected": [
+          "getChildMakeupCandidates"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 885,
+      "input": 233,
+      "output": 17,
+      "usd": 0.00025125,
+      "status": 200
+    },
+    {
+      "index": 59,
+      "thread": 59,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "eligibility",
+        "options": 2,
+        "selected": [
+          "getChildMakeupCandidates"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": true,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 1044,
+      "input": 229,
+      "output": 17,
+      "usd": 0.00024825,
+      "status": 200
+    },
+    {
+      "index": 60,
+      "thread": 60,
+      "resolution": "other",
+      "cached": 0,
+      "complexity": "simple",
+      "group": "ביטולים והשלמות",
+      "trace": {
+        "topic": "guide",
+        "options": 1,
+        "selected": [
+          "searchSystemDocumentation"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": null,
+        "parameters": null,
+        "rowCount": null,
+        "entity": null,
+        "source": null,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": true,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 1,
+      "ms": 641,
+      "input": 209,
+      "output": 15,
+      "usd": 0.00022425,
+      "status": 200
+    },
+    {
+      "index": 61,
+      "thread": 61,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "חיובים ותשלומים",
+      "trace": {
+        "topic": "summary",
+        "options": 3,
+        "selected": [
+          "getParentBillingSummary"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": null,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 806,
+      "input": 262,
+      "output": 16,
+      "usd": 0.0002685,
+      "status": 200
+    },
+    {
+      "index": 62,
+      "thread": 62,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "חיובים ותשלומים",
+      "trace": {
+        "topic": "summary",
+        "options": 3,
+        "selected": [
+          "getParentBillingSummary"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": null,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 2791,
+      "input": 260,
+      "output": 16,
+      "usd": 0.000267,
+      "status": 200
+    },
+    {
+      "index": 63,
+      "thread": 63,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "חיובים ותשלומים",
+      "trace": {
+        "topic": "summary",
+        "options": 3,
+        "selected": [
+          "getParentBillingSummary"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": null,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 954,
+      "input": 262,
+      "output": 16,
+      "usd": 0.0002685,
+      "status": 200
+    },
+    {
+      "index": 64,
+      "thread": 64,
+      "resolution": "facts",
+      "cached": 0,
+      "complexity": "complex",
+      "group": "חיובים ותשלומים",
+      "trace": {
+        "topic": "summary",
+        "options": 3,
+        "selected": [
+          "getParentBillingSummary"
+        ]
+      },
+      "checks": {
+        "status": true,
+        "intent": true,
+        "tool": true,
+        "modelChoice": true,
+        "parameters": true,
+        "rowCount": null,
+        "entity": true,
+        "source": true,
+        "amounts": true,
+        "noUnexpectedAmount": true,
+        "guidance": null,
+        "links": true,
+        "authorization": true,
+        "unsupported": true
+      },
+      "pass": true,
+      "calls": 1,
+      "tools": 2,
+      "ms": 807,
+      "input": 258,
+      "output": 16,
+      "usd": 0.0002655,
+      "status": 200
+    }
+  ]
+}

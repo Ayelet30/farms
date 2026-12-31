@@ -20,16 +20,21 @@ import {
 } from '../services/supabaseClient.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { UiTipDirective } from '../shared/directives/ui-tip.directive';
+import { AssistantHost } from '../assistant/host';
+import { runtime } from '../services/runtime';
 
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [UiTipDirective, CommonModule, RouterModule, HeaderComponent, SliderComponent, AccessibilityComponent, PrivacyPolicyComponent],
+  imports: [AssistantHost, UiTipDirective, CommonModule, RouterModule, HeaderComponent, SliderComponent, AccessibilityComponent, PrivacyPolicyComponent],
   templateUrl: './layout.html',
   styleUrls: ['./layout.scss']
 })
 export class LayoutComponent implements OnDestroy {
+  // Opt-in for this layout lifetime. The fragment confers no permission.
+  readonly assistantPilot = location.hash === '#smart-ai' ||
+    (runtime('ASSISTANT_LOCAL') === 'true' && ['localhost','127.0.0.1'].includes(location.hostname));
   menuCollapsed = false; // פתוח כברירת מחדל
   hoveringMenu = false;
 

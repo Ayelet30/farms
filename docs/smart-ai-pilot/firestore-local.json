@@ -1,0 +1,21 @@
+{
+  "projectId": "demo-bereshit-pilot",
+  "emulator": "1.22.0",
+  "rulesSha256": "ecf30f940747dcc3c5ba4993093e9a11ac9fc5df7e14b2a1512d2446923d84eb",
+  "denied": 100,
+  "clients": 4,
+  "paths": [
+    "assistantPilot/config",
+    "assistantPilot/meter",
+    "assistantPilot/usage",
+    "assistantPilot/feedback",
+    "assistantPilot/conversations",
+    "assistantPilot/meter/reservations/example",
+    "assistantPilot/config/tools/private"
+  ],
+  "concurrency": "one admitted",
+  "revocation": "blocked",
+  "uncertain": "retained",
+  "cap": "blocked",
+  "productionVerified": false
+}

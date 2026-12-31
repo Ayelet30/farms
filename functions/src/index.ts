@@ -20,6 +20,7 @@ export { connectGmailForFarm } from './connectGmailForFarm';
 
 
 export * from "./loginBootstrap.js";
+export {bereshitAssistant} from './assistant/endpoint';
 
 export { syncExternalWaitlist } from './syncExternalWaitlist';
 

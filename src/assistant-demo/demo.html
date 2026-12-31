@@ -1,0 +1,34 @@
+<header><strong>בראשית</strong><span>סביבת בדיקה · נתונים סינתטיים</span>
+  <select aria-label="חווה" [(ngModel)]="farm" (change)="login()"><option [ngValue]="0">חוות אלון</option><option [ngValue]="1">חוות אורן</option></select>
+  <select aria-label="תפקיד" [(ngModel)]="role" (change)="login()"><option value="secretary">מזכירה</option><option value="admin">מנהל חווה</option><option value="manager">מנהל דיווחים</option></select>
+  <button (click)="login()">חידוש חיבור</button>
+</header>
+<main dir="rtl">
+  @if(status()){<p role="status">{{status()}}</p>}
+  <nav>@for(s of pages.slice(0,4);track s){
+    <button [class.chosen]="screen===s" (click)="screen=s;selected=''">{{labels[s]}}</button>
+  }
+    <select aria-label="מסכים נוספים" [ngModel]="screen" (ngModelChange)="screen=$event;selected=''">
+      <option disabled value="">מסכים נוספים</option>
+      @for(s of pages;track s){<option [ngValue]="s">{{labels[s]}}</option>}
+    </select>
+  </nav>
+  <app-page-header [title]="labels[screen]" subtitle="תצוגת התנסות מקומית · לקריאה בלבד"></app-page-header>
+  <section>
+    <small>{{screen==='children'?'כרטיס ילד':screen==='parents'?'כרטיס הורה':labels[screen]}}</small>
+    <h2>{{selected || (screen==='children'?'יובל '+(farm?'ארז':'כהן'):screen==='parents'?'משפחת '+(farm?'ארז':'כהן'):labels[screen])}}</h2>
+    <div class="dates"><label>מתאריך <input type="date" [(ngModel)]="from"></label>
+      <label>עד תאריך <input type="date" [(ngModel)]="to"></label></div>
+    @if(screen==='children'&&!selected){
+      <h3>שיעורים</h3>
+      <table><thead><tr><th>תאריך</th><th>סטטוס</th><th>מחויב</th></tr></thead>
+      <tbody>@for(day of ['22','15','08'];track day){
+        @if((!from||from<='2026-12-'+day)&&(!to||to>='2026-12-'+day)){
+          <tr><td>{{day}}.12.2026</td><td>{{day==='15'?'בוטל':'התקיים'}}</td><td>{{day==='15'?'לבדיקה':'כן'}}</td></tr>
+        }
+      }</tbody></table>
+    }
+  </section>
+  <p>נסי לחפש את יובל לוי או להשוות את חיובי משפחת {{farm?'ארז':'כהן'}} בדצמבר 2026. החלפת חווה או תפקיד תנקה את השיחה.</p>
+</main>
+<app-bereshit-ai [session]="session()" [context]="context" (navigate)="go($event)" />

@@ -1,10 +1,11 @@
+import jwt from 'jsonwebtoken';
 import { getAuth } from 'firebase-admin/auth';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 // Same trust boundary as bereshit-payroll.resolveTenantAccess. Legacy endpoints
 // that have only a schema must still resolve one farm and an active membership.
 type Permission = 'staff' | 'admin' | 'claims' | 'payment-setup' | 'parent' | 'independent';
-type Access = { permission?: Permission; owner?: unknown; internal?: boolean };
+type Access = { permission?: Permission; owner?: unknown; internal?: boolean; signedRole?: { token: unknown; secret: string } };
 type Identity = { uid: string; email?: string };
 type PublicDb = Pick<SupabaseClient, 'from'>;
 function publicDb() {
@@ -48,7 +49,19 @@ export async function resolveTenantAccess(identity: Identity | null, schema: unk
     const { data, error: denied } = await db.from('tenant_users').select('role_in_tenant')
       .eq('tenant_id', farm.id).eq('uid', identity!.uid).eq('is_active', true);
     if (denied) throw denied;
-    if (!permits((data ?? []).map(r => r.role_in_tenant), identity!.uid, options)) return null;
+    let roles = (data ?? []).map(r => r.role_in_tenant);
+    if (options.signedRole) {
+      const {token, secret} = options.signedRole;
+      if (typeof token !== 'string' || !secret?.trim()) return null;
+      try {
+        const claims = jwt.verify(token, secret.trim(), {algorithms:['HS256']});
+        if (typeof claims === 'string' || !claims.exp || claims.role !== 'authenticated' ||
+            claims.sub !== identity!.uid || claims.tenant_id !== farm.id ||
+            typeof claims.role_in_tenant !== 'string') return null;
+        roles = roles.filter(role => role === claims.role_in_tenant);
+      } catch { return null; }
+    }
+    if (!permits(roles, identity!.uid, options)) return null;
   }
   return { uid: identity?.uid ?? 'INTERNAL', email: identity?.email, tenantId: farm.id, schema: farm.schema_name as string };
 }

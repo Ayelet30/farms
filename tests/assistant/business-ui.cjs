@@ -1,0 +1,72 @@
+const {chromium}=require('@playwright/test');
+const assert=require('node:assert/strict');
+const origin=process.argv.includes('--stage-d-local')?'http://127.0.0.1:'+(process.argv.includes('--approved-paid-check')?'4288':'4289'):'http://127.0.0.1:4286';
+(async()=>{
+ const live=process.argv.includes('--approved-paid-check');
+ await require('./verify-demo.cjs')(origin,live?'openai':'mock');
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:1240},locale:'he-IL'});
+  page.setDefaultTimeout(12000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.name));
+  await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  await page.goto(origin);
+  const open=()=>page.getByRole('button',{name:/Smart AI/}).click();
+  const box=page.getByLabel('שאלה לעוזר');
+  const send=async q=>{await box.fill(q);await box.press('Enter')};
+  await open();
+  await page.getByText(live?/OpenAI · אמיתי/:/Mock · מדומה/).waitFor();
+  const compare='למה משפחת כהן חויבה יותר בדצמבר 2026?';
+  const start=performance.now();
+  await send(compare);
+  await page.getByText(/הסכומים תואמים/).waitFor();
+  const elapsed=Math.round(performance.now()-start);
+  assert.equal(await page.locator('.ai-totals div').count(),4);
+  assert.match(await page.locator('article').innerText(),/150.00/);
+  await page.locator('.ai-panel').screenshot({path:process.argv.includes('--stage-d-local')?'dist/assistant-d-charge.png':live?'docs/bereshit-ai-charge-live.png':'docs/bereshit-ai-charge.png'});
+  await page.getByRole('button',{name:/שיעור · 2026-12-15/}).click();
+  await page.getByText('ביטול · הורה',{exact:true}).waitFor();
+  await page.getByRole('button',{name:/בלוח · 2026-12-15/}).click();
+  await page.getByText(/מועד בלוח · 2026-12-15/).waitFor();
+  if(live){
+    assert.deepEqual(errors,[]);
+    console.log('PASS · OpenAI charge, drilldown, schedule · response ms',elapsed);
+    return;
+  }
+  await open();
+  await page.setViewportSize({width:390,height:844});
+  await send('חפשי ילד יובל לוי');
+  await page.locator('.pick').first().waitFor();
+  assert.equal(await page.locator('.pick').count(),2);
+  await page.locator('.pick').first().click();
+  await page.getByText(/נמצא כרטיס מתאים/).waitFor();
+  await page.getByRole('button',{name:/כרטיס ילד · יובל/}).click();
+  await page.getByText('כרטיס שנבחר בחיפוש').waitFor();
+  await open();
+  await send(compare);
+  await page.getByText(/הסכומים תואמים/).waitFor();
+  assert.ok(await page.locator('.ai-history').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.setViewportSize({width:1440,height:1024});
+  let held,release;
+  const captured=new Promise(resolve=>held=resolve);
+  const resume=new Promise(resolve=>release=resolve);
+  await page.route('**/assistant',async r=>{
+    if(!r.request().postDataJSON().question)return r.continue();
+    const response=await r.fetch();
+    held(await response.text());await resume;
+    await r.fulfill({response}).catch(()=>{});
+  });
+  await send(compare);
+  const response=await captured;
+  assert.match(response,/הסכומים תואמים/);
+  assert.match(response,/סכומי החיוב והיתרות התקבלו/);
+  await page.getByLabel('חווה',{exact:true}).selectOption({index:1});
+  await open();release();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('article').count(),0);
+  assert.doesNotMatch(await page.locator('.ai-panel').innerText(),/350|כהן חויבה יותר בדצמבר 2026.*150/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS · charge, drilldown, schedule, ambiguity, mobile, card, delayed financial response discarded');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.message.slice(0,430));process.exitCode=1});

@@ -1,0 +1,21 @@
+{
+  "enabled": false,
+  "accessVerified": false,
+  "settingsVerified": false,
+  "modelEnabled": false,
+  "farmId": "<FARM_UUID>",
+  "testerUid": "<FIREBASE_UID>",
+  "expiresMs": 0,
+  "tools": {
+    "searchSystemDocumentation": false,
+    "getFarmSettings": false,
+    "searchChildrenAndParents": false,
+    "getChildLessonHistory": false,
+    "getParentBillingSummary": false,
+    "explainParentCharge": false,
+    "getReferralStatus": false,
+    "explainClaimFailure": false,
+    "getChildMakeupCandidates": false,
+    "getInstructorPayrollBreakdown": false
+  }
+}
